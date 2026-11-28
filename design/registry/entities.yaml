@@ -102,6 +102,7 @@ items:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/tools-and-gear.md
       - design/gdd/building.md
+      - design/gdd/crafting.md
     category: ore
     family: amber
     tier: 1
@@ -118,6 +119,7 @@ items:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/tools-and-gear.md
       - design/gdd/building.md
+      - design/gdd/crafting.md
     category: ore
     family: amber
     tier: 2
@@ -133,6 +135,7 @@ items:
     referenced_by:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/tools-and-gear.md
+      - design/gdd/crafting.md
     category: ore
     family: amber
     tier: 3
@@ -148,6 +151,7 @@ items:
     referenced_by:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/tools-and-gear.md
+      - design/gdd/crafting.md
     category: ore
     family: teal
     tier: 1
@@ -163,6 +167,7 @@ items:
     referenced_by:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/tools-and-gear.md
+      - design/gdd/crafting.md
     category: ore
     family: teal
     tier: 2
@@ -178,6 +183,7 @@ items:
     referenced_by:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/tools-and-gear.md
+      - design/gdd/crafting.md
     category: ore
     family: teal
     tier: 3
@@ -222,6 +228,7 @@ items:
     source: design/gdd/ore-and-item-economy.md
     referenced_by:
       - design/gdd/ore-and-item-economy.md
+      - design/gdd/crafting.md
     category: consumable
     family: none
     tier: 0
@@ -263,6 +270,7 @@ items:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/home-valley.md
       - design/gdd/building.md
+      - design/gdd/crafting.md
     category: tool
     family: none
     tier: 0
@@ -281,6 +289,7 @@ items:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/home-valley.md
       - design/gdd/game-data-and-tuning.md
+      - design/gdd/crafting.md
     category: tool
     family: none
     tier: 0
@@ -298,6 +307,7 @@ items:
       - design/gdd/tools-and-gear.md
       - design/gdd/ore-and-item-economy.md
       - design/gdd/game-data-and-tuning.md
+      - design/gdd/crafting.md
     category: tool
     family: none
     tier: 0
@@ -373,6 +383,7 @@ formulas:
     referenced_by:
       - design/gdd/home-valley.md
       - design/gdd/building.md
+      - design/gdd/crafting.md
     variables:
       - stock
       - need
@@ -653,6 +664,51 @@ formulas:
     notes: "F3. Visible wealth (Economy R10)."
     added: 2026-11-28
     revised: ""
+  - name: craft_count
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+    variables:
+      - have
+      - c
+      - room_out
+      - out_n
+      - count
+    output_range: [0, 50]
+    expression: "n_max = min(min over cost of floor(have/c), room_out/out_n); made = min(count, n_max)"
+    notes: "F1. Batch stops at the first refusal; craft_batch_max 10."
+    added: 2026-11-28
+    revised: ""
+  - name: rebuild_crafting_need
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+      - design/gdd/home-valley.md
+    variables:
+      - cost_hammer
+      - cost_basic_drill
+    output_range: [0, 1000]
+    expression: "need(m) = cost(recipe.hammer, m) + cost(recipe.drill.basic, m)"
+    notes: "F2. MVP rock 6, stick 8; with Building F6 the rebuild set is rock 12, stick 22 (Home Valley F3 and F4: about 53 s gathering)."
+    added: 2026-11-28
+    revised: ""
+  - name: recipe_amber_share
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - W_amber
+      - W_teal
+      - min_amber_share
+    output_range: [0, 1]
+    expression: "share = W_amber / (W_amber + W_teal); pass if W_teal > W_amber and share >= min_amber_share"
+    notes: "F3. Crafting CI test for per_run and per_death recipes with ore. Better drill 0.215, canister 0.20."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -877,6 +933,28 @@ constants:
     value: 10
     unit: count
     notes: "stash piece container.stack_scale; ten ore of a kind per slot, 200 rock or stick"
+    added: 2026-11-28
+    revised: ""
+  - name: craft_stash_range_m
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+      - design/gdd/building.md
+    value: 12
+    unit: m
+    notes: "tuning.crafting; equal to Building cost_stash_range_m"
+    added: 2026-11-28
+    revised: ""
+  - name: min_amber_share
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+      - design/gdd/ore-and-item-economy.md
+    value: 0.2
+    unit: share
+    notes: "tuning.crafting; Economy R10 a fifth"
     added: 2026-11-28
     revised: ""
 
