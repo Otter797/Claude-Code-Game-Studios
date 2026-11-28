@@ -101,6 +101,7 @@ items:
     referenced_by:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/tools-and-gear.md
+      - design/gdd/building.md
     category: ore
     family: amber
     tier: 1
@@ -116,6 +117,7 @@ items:
     referenced_by:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/tools-and-gear.md
+      - design/gdd/building.md
     category: ore
     family: amber
     tier: 2
@@ -192,6 +194,7 @@ items:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/home-valley.md
       - design/gdd/gathering.md
+      - design/gdd/building.md
     category: material
     family: none
     tier: 0
@@ -206,6 +209,7 @@ items:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/home-valley.md
       - design/gdd/gathering.md
+      - design/gdd/building.md
     category: material
     family: none
     tier: 0
@@ -258,6 +262,7 @@ items:
       - design/gdd/tools-and-gear.md
       - design/gdd/ore-and-item-economy.md
       - design/gdd/home-valley.md
+      - design/gdd/building.md
     category: tool
     family: none
     tier: 0
@@ -366,6 +371,7 @@ formulas:
     source: design/gdd/home-valley.md
     referenced_by:
       - design/gdd/home-valley.md
+      - design/gdd/building.md
     variables:
       - stock
       - need
@@ -512,6 +518,96 @@ formulas:
     notes: "F2. MVP t_pick 1.0 s (read by Home Valley F4), rate 0.97 units/s. Warns when Home Valley F4 exceeds valley_gather_time_max_s."
     added: 2026-11-28
     revised: ""
+  - name: storm_damage
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    variables:
+      - strength
+      - storm_resist
+      - storm_hp
+      - condition
+    output_range: [0, 5]
+    expression: "damage = max(0, strength - storm_resist) if exposed; falls when condition + damage >= storm_hp"
+    notes: "F1. Stick 0/2 falls after 2 strength-1 storms; amber 1/3 takes no damage at strength 1. Strength is Storms (provisional 1)."
+    added: 2026-11-28
+    revised: ""
+  - name: storms_to_fall
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    variables:
+      - storm_hp
+      - condition
+      - damage
+      - max_storm_strength
+    output_range: [1, 10]
+    expression: "n = ceil((storm_hp - condition) / damage); CI check n(0, max_storm_strength) >= 2"
+    notes: "F2. Building CI test fails the build if a ready piece can fall to one storm (concept: a ready home survives a run)."
+    added: 2026-11-28
+    revised: ""
+  - name: repair_cost
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    variables:
+      - cost
+      - repair_share
+      - condition
+      - storm_hp
+    output_range: [0, 999999]
+    expression: "repair(m) = ceil(sum over damaged pieces of cost(p,m) * repair_share * condition / storm_hp)"
+    notes: "F3. Reference shelter after one storm: 2 rock, 8 stick. recurrence per_storm."
+    added: 2026-11-28
+    revised: ""
+  - name: removal_refund
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    variables:
+      - cost
+      - storm_hp
+      - condition
+    output_range: [0, 999]
+    expression: "refund(m) = floor(cost(p,m) * (storm_hp - condition) / storm_hp)"
+    notes: "F4. Never more than paid."
+    added: 2026-11-28
+    revised: ""
+  - name: foundation_ground_fit
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/home-valley.md
+      - design/gdd/player-controller.md
+    variables:
+      - ground
+      - foundation_nominal_m
+      - foundation_min_drop_m
+      - foundation_max_drop_m
+    output_range: [0, 1]
+    expression: "top = ground(anchor) + foundation_nominal_m; fits if min_drop <= top - ground(corner) <= max_drop for 4 corners"
+    notes: "F5. Boolean. Ground under a structure must be within +-0.20 m of its anchor; needs building ground at about 0.5 deg (Home Valley OQ)."
+    added: 2026-11-28
+    revised: ""
+  - name: rebuild_building_need
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/home-valley.md
+    variables:
+      - workbench_cost
+      - repair
+    output_range: [0, 1000]
+    expression: "need(m) = cost(piece.workbench.stick, m) + repair(m) of the reference shelter after one storm"
+    notes: "F6. MVP rock 6, stick 14; feeds Home Valley F3 with Crafting hammer and basic drill."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -604,6 +700,7 @@ constants:
     source: design/gdd/player-controller.md
     referenced_by:
       - design/gdd/player-controller.md
+      - design/gdd/building.md
     value: 0.45
     unit: m
     notes: "tuning.player_controller; Building must keep walkable piece edges at or below it or provide stairs"
@@ -660,6 +757,58 @@ constants:
     value: 0.5
     unit: s
     notes: "tuning.gathering; range 0.1 to 1.5; with aim_s 0.5 gives t_pick 1.0 s (Gathering F2, Home Valley F4)"
+    added: 2026-11-28
+    revised: ""
+  - name: cell_size_m
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    value: 3.0
+    unit: m
+    notes: "tuning.building; range 2.5 to 4.0; restart; freeze before save format 1"
+    added: 2026-11-28
+    revised: ""
+  - name: level_height_m
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    value: 3.0
+    unit: m
+    notes: "tuning.building; range 2.6 to 4.0; restart; doorway 2.2 m tall, 1.2 m wide"
+    added: 2026-11-28
+    revised: ""
+  - name: max_home_pieces
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - docs/architecture/adr-0003-home-and-storm-persistence.md
+    value: 2000
+    unit: count
+    notes: "tuning.building; ADR-0003 design target"
+    added: 2026-11-28
+    revised: ""
+  - name: repair_share
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    value: 0.5
+    unit: share
+    notes: "tuning.building; range 0 to 1; F3"
+    added: 2026-11-28
+    revised: ""
+  - name: foundation_max_drop_m
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/player-controller.md
+    value: 0.45
+    unit: m
+    notes: "tuning.building; must be <= Player Controller step_offset (0.45)"
     added: 2026-11-28
     revised: ""
 
