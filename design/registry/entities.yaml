@@ -342,6 +342,7 @@ formulas:
     source: design/gdd/ore-and-item-economy.md
     referenced_by:
       - design/gdd/ore-and-item-economy.md
+      - design/gdd/stash.md
     variables:
       - count
       - worth
@@ -608,6 +609,50 @@ formulas:
     notes: "F6. MVP rock 6, stick 14; feeds Home Valley F3 with Crafting hammer and basic drill."
     added: 2026-11-28
     revised: ""
+  - name: stash_runs_to_fill
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+    variables:
+      - slots
+      - stack_scale
+      - pack_slots
+      - H
+      - w_haul
+    output_range: [0.03, 25000]
+    expression: "ore_per_run = min(pack_slots, H / w_haul); runs_to_fill = slots * stack_scale / ore_per_run"
+    notes: "F1. MVP 16 hauls per stash; warns outside 5 to 40."
+    added: 2026-11-28
+    revised: ""
+  - name: unpack_time
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+    variables:
+      - ore_moved
+      - unpack_step_s
+      - unpack_max_s
+    output_range: [0, 8]
+    expression: "t_unpack = min(ore_moved * unpack_step_s, unpack_max_s)"
+    notes: "F2. Full pack of 16 ore: 1.92 s; cap 4 s."
+    added: 2026-11-28
+    revised: ""
+  - name: stash_shown_models
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+    variables:
+      - count
+      - cap
+      - display_models_max
+    output_range: [0, 10]
+    expression: "shown = 0 if empty else max(1, ceil(display_models_max * count / cap))"
+    notes: "F3. Visible wealth (Economy R10)."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -647,6 +692,7 @@ constants:
     referenced_by:
       - design/gdd/pack.md
       - design/gdd/ore-and-item-economy.md
+      - design/gdd/stash.md
     value: 16
     unit: count
     notes: "tuning.pack; range 8 to 40; stack_scale 1, so one ore piece per slot (prototype, retested)"
@@ -809,6 +855,28 @@ constants:
     value: 0.45
     unit: m
     notes: "tuning.building; must be <= Player Controller step_offset (0.45)"
+    added: 2026-11-28
+    revised: ""
+  - name: stash_slots
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+      - design/gdd/ore-and-item-economy.md
+    value: 24
+    unit: count
+    notes: "stash piece container.slots; range 1 to 200"
+    added: 2026-11-28
+    revised: ""
+  - name: stash_stack_scale
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+      - design/gdd/ore-and-item-economy.md
+    value: 10
+    unit: count
+    notes: "stash piece container.stack_scale; ten ore of a kind per slot, 200 rock or stick"
     added: 2026-11-28
     revised: ""
 
