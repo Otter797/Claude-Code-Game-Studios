@@ -243,7 +243,8 @@ playTimeMs`:
    standing container piece.
 2. For each fallen piece that held a container: `ClearStash(pieceId,
    remove: true)` (Stash, R7).
-3. For each standing container piece whose `shelteredAtStart` is false:
+3. For each standing container piece (stashes and the hammer rack, Tools &
+   Gear R13) whose `shelteredAtStart` is false:
    `ClearStash(pieceId, remove: false)`. A stash whose roof falls in this storm
    keeps its contents this storm and is unsheltered from then on (Building R7,
    Stash R7: the player who saw a roof when the forecast came made the readable

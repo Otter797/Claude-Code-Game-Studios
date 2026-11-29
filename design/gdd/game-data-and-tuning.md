@@ -71,9 +71,9 @@ Two supporting lines follow from the same guarantee:
   Simulation tick (or as soon as the game unpauses), then keep it. That holds
   for values marked `apply: live`; a `next_run` value is felt at the next run
   launch or return home, a `restart` value only after keeping it and
-  restarting, and field-limits records and definitions (a creature's speed, an
-  ore's toughness) are not live today (Open Question 9 asks the designer
-  whether numeric definition fields should be).
+  restarting, and field-limits records are never live. Numeric definition
+  fields (a creature's speed, an ore's toughness) are live too (decided
+  2026-11-29 by the designer, Open Question 9; R12).
 
 What this asks of the rest of the design: no system may hide a number in code
 or in a scene, and no system may treat a tuning value as something the player
@@ -132,6 +132,17 @@ R9 and fingerprinted (D4). They are **restart-only**: never live-tunable, never
 changed by R12, never shown as editable on the panel. Each definition holds
 only its numbers, so no single ore can widen its own range.
 
+**Layout records** *(decided 2026-11-29 by the designer, Open Question 10)*.
+A fourth class of record, neither a definition, a tuning set nor a limits
+record: a *layout record* says where things sit in one place the host builds
+without reading a scene (ADR-0001): the Home Valley, an Asteroid World, and
+later outposts and planets. Each has the id `layout.<place>[.<qualifier>…]`
+(kind `layout`, R2), owned by the system that owns the place; spot ids inside
+it (such as `layout.valley.spot.rock.07`) are ids under R2 and R14. Layout
+records are checked by R9, **restart-only** like limits records (never
+changed by R12, never editable on the panel) and **fingerprinted** (D4), so a
+layout mismatch blocks a co-op join (R13). Their baked format is ADR-0004's.
+
 A tuning value that a player may adjust (look sensitivity, a stick dead
 zone) is the **designer's default**. Menus & Settings stores the player's own
 setting separately and passes it in; the tuning value is never changed by the
@@ -172,6 +183,7 @@ player, and the player's setting is never game data.
 | `zone` | Asteroid zones | Asteroid World |
 | `tuning` | Tuning sets (R4) | Each owning system |
 | `limits` | Field-limits records (R1): `limits.<kind>` for one kind's own numeric fields, `limits.holdable` for the shared holdable fields | Each kind's owner; `limits.holdable` is owned by Ore & Item Economy |
+| `layout` | Layout records (R1; added 2026-11-29, Open Question 10): the Home Valley, Asteroid Worlds, later outposts and planets, and the spots inside them | The place's owner (Home Valley, Asteroid World; later Ship & Destination Map, Stealth & Guard AI) |
 
 The first segment is always the kind: a seed is `item.seed.rootbulb`, never
 `seed.rootbulb` with a `kind: item` field, and a warden is
@@ -179,14 +191,12 @@ The first segment is always the kind: a seed is `item.seed.rootbulb`, never
 `upgrade`) were added in revision 4 because written design docs already use
 them; their owners decide their fields.
 
-**Layout spots are an open question.** Revision 3 said valley layout spots
-(where nodes and the shelter site sit) are scene content, not data. Home
+**Layouts are a record class** (decided 2026-11-29 by the designer, Open
+Question 10; reverses revision 3's "layout spots are scene content"). Home
 Valley, Asteroid World, Gathering, Ship & Destination Map and Stealth & Guard
-AI instead depend on a *layout record* loaded with the catalog, and the host
-places things without reading scenes (ADR-0001). Whether layouts become a
-fourth record class here (restart-only and fingerprinted, like limits
-records) is the designer's decision, Open Question 10. Until it is decided,
-no layout id is a catalog id and `valley.spot.*` is not a kind.
+AI depend on a layout record loaded with the catalog (R1, kind `layout`),
+restart-only and fingerprinted. A spot is named inside its layout
+(`layout.valley.spot.*`), never as a kind of its own.
 
 **Fields shared across kinds.** The *holdable* kinds (`ore`, `material`,
 `item`, `tool`, `gear`, `good`) all carry four common fields, `stack_max`, `worth`,
@@ -610,9 +620,18 @@ playing, from the development tuning panel:
    back to 6 while walk, `next_run`, is still 7), those `live` keys wait and
    revert together with it at the next run launch or return home.
 
-Only tuning values can change live. Definitions (items, pieces, recipes) never
-change during a session: a saved item or piece must never point at a
-definition that changed under it. Live tuning is not available in release
+**What can change live** (revised 2026-11-29 by the designer, Open Question
+9). Tuning values, and the **numeric fields of definitions** (a creature's
+speed, bite and windup, an ore's toughness, a drill's power, a recipe's
+counts, and the like), change live in development builds under steps 1 to 7
+exactly as a tuning value does: the request names the definition id and the
+field, D1 checks it against that kind's limits record, and check 9b and the
+change queue apply. Each such field applies `live` unless its limits record
+marks it `next_run` or `restart`. Everything else in a definition stays
+frozen for the session: ids, references to other ids, enums, lists, which
+fields exist, and the definition set itself (none added or removed). A saved
+item or piece holds only an id and counts, so a changed number never strands
+it. Limits records and layout records (R1) are never changed live. Live tuning is not available in release
 builds, or in any session with more than one player. A join request goes
 through the same queue, so a join and a live change in the same tick are
 handled in arrival order: the join is refused if the session's current
@@ -708,7 +727,7 @@ versions.
 | Ore & Item Economy | Out | `ore`, `material`, `item`, `good` definitions and the four holdable fields on `tool` and `gear` (R2); `limits.holdable` and `limits.ore` (R1); `tuning.ore_and_item_economy` (pacing report values). Worth is a field on each definition (R1), and each container's size belongs to the system that owns the container | Ore & Item Economy owns the fields, limits and values; this system owns ids and validation |
 | Every kind's owner | Out | Its `limits.<kind>` record (R1): min, max, step, unit and type per numeric field, restart-only, fingerprinted | Owner writes it; this system checks it (R9 checks 4, 6, 8) |
 | Input | Out | `tuning.input`, read every frame on each player's machine; picks up a new revision at the start of its next update (R10) | Input |
-| Home Valley, Gathering | Out | `gatherable` definitions; their tuning sets (respawn, yields). Whether valley layout spots are catalog data is Open Question 10; Home Valley's checks across systems are its own CI tests (R3) | Owners |
+| Home Valley, Gathering | Out | `gatherable` definitions; their tuning sets (respawn, yields). Valley layout spots are a layout record (R1, decided 2026-11-29); Home Valley's checks across systems are its own CI tests (R3) | Owners |
 | Player Controller | Out | `tuning.player_controller` (walk and sprint speed, look sensitivity in `deg_per_px`, turn rate in `deg_per_s`, accelerations in `m_per_s2`), plus Pack's `full_pack_slow` passed in (R4). Read on every peer, since movement is owner-authoritative; picks up a new revision at the start of its next update (R10) | Owner |
 | Save & Load | Out | Retired list and id lookup (known, retired or unknown, R14) for checking a loaded save; `tuning.save_and_load` (play-time note interval, about 30 s, ADR-0003). Its retry-product rule is its own CI test (R3); its size budget is a test budget, not tuning (R1); the fingerprint may sit in `writtenBy` as a diagnostic (R12 step 6) | Save & Load decides what to do with each answer; this system only answers |
 | Tools & Gear | Out | `tool`, `gear` definitions; `tuning.tools_and_gear` | Owner |
@@ -948,7 +967,9 @@ C# number formatting differs between Unity's Mono (editor) and IL2CPP
    the attribute name (`value`, `min`, `max`, `step`, `unit`, `apply` for a
    tuning key; `min`, `max`, `step`, `unit` for a limits record field;
    `value` for a definition field), then a one-byte type tag and the value.
-   Limits records are rules data and are always fingerprinted. For a `bool`
+   Limits records are rules data and are always fingerprinted, and so are
+   layout records (R1, decided 2026-11-29); how a layout's fields become
+   records is set with its format in ADR-0004. For a `bool`
    tuning key, the `min`, `max` and `step` records are **omitted** (no
    record at all, not tag 0). A tuning set's **`constraints`** list (R3) is
    rules data too: it is one record with the set's id, the field name
@@ -1302,13 +1323,13 @@ dependent cannot run without it.
 | Session & Authority (2) | Hard | Loads the catalog, builds systems from it (R10), live tuning through its request queue (R12), fingerprint check (R13); `tuning.session_and_authority` | [session-and-authority.md](session-and-authority.md) (in review) |
 | Input (3) | Hard | `tuning.input`, read every frame on each player's machine (R10) | [input.md](input.md) (in review) |
 | Ore & Item Economy (4) | Hard | `ore`, `material`, `item` definitions; the four holdable fields on `tool` and `gear` (R2); `limits.holdable`, `limits.ore` (R1); `tuning.ore_and_item_economy` | [ore-and-item-economy.md](ore-and-item-economy.md) (in review) |
-| Home Valley (5) | Hard | `gatherable` definitions; `tuning.home_valley`. Its layout record is Open Question 10 | [home-valley.md](home-valley.md) (designed) |
+| Home Valley (5) | Hard | `gatherable` definitions; `tuning.home_valley`; its layout record (R1, kind `layout`) | [home-valley.md](home-valley.md) (designed) |
 | Player Controller (6) | Hard | `tuning.player_controller`, read on every peer | [player-controller.md](player-controller.md) (needs revision) |
 | Save & Load (7) | Hard | Id lookup and retired list; `tuning.save_and_load` (play-time note interval) | [save-and-load.md](save-and-load.md) (designed) |
 | Pack (8) | Hard | `tuning.pack` (owns `full_pack_slow` and `full_pack_walk_slow`, passed to Player Controller, R4, and `drop_regrab_s`); Pack's escape and walk checks (its F4 to F6) run at catalog load and on every live change | [pack.md](pack.md) (designed) |
 | Tools & Gear (9) | Hard | `tool`, `gear` definitions; `tuning.tools_and_gear` | [tools-and-gear.md](tools-and-gear.md) (designed) |
 | Gathering, Building, Stash, Crafting, Storms (10 to 14) | Hard | Their definitions (`recipe`, `piece`, `storm`) and tuning sets | Designed. Their systems-index rows do not list Game Data & Tuning because every Simulation system depends on it implicitly (see below) |
-| Asteroid World (16) | Hard | `zone` definitions; `tuning.asteroid_world`. Its layout record is Open Question 10 | [asteroid-world.md](asteroid-world.md) (designed) |
+| Asteroid World (16) | Hard | `zone` definitions; `tuning.asteroid_world`; its layout record (R1, kind `layout`) | [asteroid-world.md](asteroid-world.md) (designed) |
 | Health & Damage (17) | Hard | `tuning.health_and_damage` | [health-and-damage.md](health-and-damage.md) (designed) |
 | Perception (18) | Hard | `tuning.perception` | [perception.md](perception.md) (designed) |
 | Oxygen, Creature AI, Mining, Run Flow, Hunter Escalation (19 to 23) | Hard | Their definitions (`creature`) and tuning sets | Designed (implicit dependency, as above) |
@@ -1340,8 +1361,8 @@ All of revision 3's rows were still open on 2026-11-29; rows marked Reconciled w
 | Owner | Conflict |
 |---|---|
 | Player Controller | **Reconciled 2026-11-29.** Angles are now `deg` and turn rates `deg_per_s` (R5); accelerations use the new `m_per_s2`. Its Tuning Knobs still use `rad`, `rad_per_s` and `rad_per_px` (`look_sens`, `key_turn`, `pitch_max`, `slope_limit_rad`, `fov_vertical_rad`). Confirm unit tokens are written as R5's tokens (`m_per_s`, not `m/s`) |
-| Home Valley | `rebuild_margin` is a `multiplier`, not a `share`. Its checks across systems and its warning tier become owner CI tests (R3); the runtime catalog has no warning tier. Its layout record and `valley.spot.*` ids wait on Open Question 10 |
-| Asteroid World, Gathering, Ship & Destination Map, Stealth & Guard AI | Their layout records wait on Open Question 10 |
+| Home Valley | `rebuild_margin` is a `multiplier`, not a `share`. Its checks across systems and its warning tier become owner CI tests (R3); the runtime catalog has no warning tier. Its layout record is now R1's class (decided 2026-11-29): spot ids become `layout.valley.spot.*` |
+| Asteroid World, Gathering, Ship & Destination Map, Stealth & Guard AI | Their layout records are R1's class (decided 2026-11-29, Open Question 10) |
 | Save & Load | **Reconciled 2026-11-29.** `size_budget_kb` is a test budget, not tuning (R1). The retry-product constraint becomes a CI test (or ranges chosen so it always holds). A fingerprint in `writtenBy` is fine as a diagnostic (R12 step 6) |
 | Input | `look_sens` takes the unit `deg_per_px` (R5); Input says Player Controller owns `look_sens`, so the unit is Player Controller's to change (row above) |
 | Farming, Crafting | **Reconciled 2026-11-29.** Seeds, crops and meals are `item` content, so their ids become `item.seed.*`, `item.crop.*`, `item.meal.*` (R2: the first segment is the kind; `seed.rootbulb` with `kind: item` fails check 2). Save & Load's version 2 farm fields name them, so the rename lands before any save holds them |
@@ -2047,8 +2068,8 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 | 6 | ~~Shared values with two candidate owners~~ **Decided provisionally (revision 1):** Pack owns `full_pack_slow`, Run Flow owns `safe_radius`, Perception owns the noise values (R4). Reversible when those design docs are written | Those design docs' authors may revise | When the first of each pair is designed |
 | 7 | Display text keys and localisation: display names are written in English now; a key scheme for translation is not designed | Menus & Settings / localization | Vertical Slice |
 | 8 | **Deferred (revision 3):** exporting live changes from a development player (outside the editor, where "keep" is unavailable) to a file the designer can merge into data | systems-designer with tools-programmer | After a playable build exists |
-| 9 | **Designer decision (fourth review):** should *numeric definition fields* (a creature's speed, bite and windup, an ore's toughness, a drill's power, recipe counts) change live, through the same D1, check 9b and queue path, with ids, references, lists and records still frozen and an `apply` per field in its limits record? Today decisions 5 and 16 together put about 25 of the prototype's 75 tuned values, the ones the tension retest turned on, outside the panel. **Recommended: yes** (game-designer and creative-director). Reverses logged decisions, so not applied without the designer | designer | Before the first Milestone A playtest |
-| 10 | **Designer decision (fourth review):** do layouts (valley spots, asteroid layouts, ship-map and stealth layouts) become a fourth record class in the catalog (neither definition nor tuning; restart-only; fingerprinted, so a layout mismatch blocks a co-op join; spot ids such as `layout.valley.spot.rock.07` covered by R14)? Five written design docs depend on a layout record loaded with the catalog; revision 3 called layouts scene content. **Recommended: yes**, with the baked format in ADR-0004 | designer, then technical-director in ADR-0004 | Before Home Valley's first story |
+| 9 | **Designer decision (fourth review):** should *numeric definition fields* (a creature's speed, bite and windup, an ore's toughness, a drill's power, recipe counts) change live, through the same D1, check 9b and queue path, with ids, references, lists and records still frozen and an `apply` per field in its limits record? Today decisions 5 and 16 together put about 25 of the prototype's 75 tuned values, the ones the tension retest turned on, outside the panel. **Recommended: yes** (game-designer and creative-director). Reverses logged decisions, so not applied without the designer. **Decided 2026-11-29 by the designer: yes. Numeric definition fields are live-tunable in development builds under R12's rules (R12, "What can change live"); decisions 5 and 16 are reversed as they bear on live tuning.** | designer | Done |
+| 10 | **Designer decision (fourth review):** do layouts (valley spots, asteroid layouts, ship-map and stealth layouts) become a fourth record class in the catalog (neither definition nor tuning; restart-only; fingerprinted, so a layout mismatch blocks a co-op join; spot ids such as `layout.valley.spot.rock.07` covered by R14)? Five written design docs depend on a layout record loaded with the catalog; revision 3 called layouts scene content. **Recommended: yes**, with the baked format in ADR-0004. **Decided 2026-11-29 by the designer: yes. Layouts (Home Valley, Asteroid World, later outposts and planets) are a catalog record class, kind `layout`, restart-only and fingerprinted, so a layout mismatch blocks a co-op join (R1, R2, D4). The baked format is still ADR-0004's (technical-director).** | designer, then technical-director in ADR-0004 | Done (designer); ADR-0004 before Home Valley's first story |
 | 11 | **Deferred (fourth review):** a development-only "run with errors" (skip failing sets, block saves, watermark) instead of fail-hard in development builds. Decision 12 already defers it until a playable build exists; not changed | designer | After a playable build exists |
 
 ### Decisions taken on the designer's behalf (2026-11-27, autonomous mode)
@@ -2065,7 +2086,8 @@ build exists. These were decided for them and are logged in
    clamped or replaced by a default (R9).
 4. An unknown key in a tuning set is an **error**, not a warning (R9).
 5. **Live tuning is included**, in development builds and solo sessions only,
-   for tuning values only, never definitions (R12).
+   for tuning values only, never definitions (R12). *(Reversed 2026-11-29 by
+   the designer, Open Question 9: numeric definition fields are live too.)*
 6. Each system is handed only its own tuning set; nothing looks tuning up
    through a global (R10).
 7. Renames go through Save & Load migrations; the catalog keeps only a retired
@@ -2094,7 +2116,9 @@ first `/design-review`; also logged in the decision log:
     check and any retired-list tooling wait for Tier 2a (D4, R13, R14).
 16. Numbers that describe one thing live on its definition, not in tuning;
     the prototype's per-creature, per-ore and recipe families move there (R1,
-    Tuning Knobs).
+    Tuning Knobs). *(Reversed 2026-11-29 by the designer, Open Question 9, as
+    to live tuning: those numbers stay on definitions but are no longer kept
+    off the panel.)*
 17. There is no catch-all unit; `ratio` is replaced by `level` and `none`,
     each with allowed types and signs (R5).
 
@@ -2191,3 +2215,13 @@ review log:
     fields (Open Question 9) and a layout record class (Open Question 10).
     Deferred: development-only "run with errors" (Open Question 11) and
     moving implementation detail into ADR-0004 once it exists (Dependencies).
+
+Decided by the designer (2026-11-29):
+
+47. **Numeric definition fields are live-tunable** in development builds
+    under R12's rules; ids, references, enums and lists stay frozen (R12;
+    Open Question 9). Reverses decisions 5 and 16 as they bear on live
+    tuning.
+48. **Layouts are a catalog record class**, kind `layout`, restart-only and
+    fingerprinted; a layout mismatch blocks a co-op join (R1, R2, D4; Open
+    Question 10).

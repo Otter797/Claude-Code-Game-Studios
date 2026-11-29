@@ -283,6 +283,9 @@ Build:
 - The ghost's look, the build ground outline (Home Valley) and the Remove hold
   ring (Input, F2) are drawn in the world and centre; the ghost's reason is on
   the feedback line (R6.4).
+- With an amber foundation or floor chosen and the ghost on a standing stick
+  foundation or floor, the ghost shows **Upgrade** with the amber cost line,
+  not Occupied (Building R6a, decided 2026-11-29).
 
 **R10. Panels share one frame.** Stash, workbench, home pack and Repair
 panels:
@@ -338,7 +341,8 @@ lists them in full):
   the stash total, the flying ore and the forecast block hides for Stash's F2
   time, and the forecast stays dimmed (never hidden: Accessibility & Options
   R10); each ore pops in and the total counts up from old to new in
-  the same fixed-width digits. Holding any Panel button action other than
+  the same fixed-width digits, with "+N" beside it (the worth this Unpack
+  added, counting up with the total: Stash R5, decided 2026-11-29). Holding any Panel button action other than
   Back and the close-only actions runs it `unpack_fast_mult` times faster;
   releasing returns to normal speed. A control already held when Unpack was
   accepted (the Confirm or Click that started it) counts only after it is
@@ -354,7 +358,8 @@ lists them in full):
   when met, the output, and where it will go; Craft (Click / Confirm) and
   Craft several (Quick Move).
 - **Home pack panel** (Pack, R9, at home): the 16 slots and worth, the tool
-  slots, no drop; and a **Next storm** column: countdown, strength and the
+  slots, no drop; a **Discard** button on the focused slot when it holds rock
+  or sticks, never on ore, items or tools (Pack R5a, decided 2026-11-29); and a **Next storm** column: countdown, strength and the
   preview detail (which pieces would be damaged or fall, which stashes would
   be emptied and their worth), plus the last statement of each kind (R8)
   under "Last storm", "While you were away" and "Abandoned run".
@@ -935,7 +940,13 @@ to get a UX spec before epics:
    the Repair panel when the sources cannot pay for every damaged piece;
    "Home ready" / "Home not ready" in those words where Run Flow's launch
    prompt shows readiness (no HUD badge, decision 6); a hover outline (a
-   pattern, not colour alone) on the piece Remove Piece targets.
+   pattern, not colour alone) on the piece Remove Piece targets; the ghost's
+   **Upgrade** state (Building R6a).
+9. **Strings decided 2026-11-29**, for specs 4 and 6 and Run Flow's launch
+   prompt (which uses this frame): the home pack panel's **Discard** button
+   (Pack R5a); "+N" beside the stash worth in the count-up (Stash R5); the
+   launch prompt's warning-style line "N stashes are exposed and hold items"
+   (Stash R12, Run Flow R2), information only.
 
 **Accessibility floor** (feeds `design/accessibility-requirements.md`, not yet
 written): 16 px at 1080p and the UI scale setting (F1); never colour alone
@@ -1202,3 +1213,10 @@ like a reward?
 7. The world dim is a UI slate element, not a post-process step.
 8. Zero per-frame allocation is binding; the 0.5 ms budget is advisory until a
    reference machine exists.
+
+### Designer decisions placed here (2026-11-29)
+
+Owned by other docs; this doc only places them: the home pack panel's Discard
+button (Pack R5a), the ghost's Upgrade state (Building R6a), "+N" in the
+count-up (Stash R5) and the exposed-stash line on the launch prompt (Stash
+R12).

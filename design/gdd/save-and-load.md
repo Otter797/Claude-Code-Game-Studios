@@ -153,7 +153,7 @@ the save model; Save & Load owns the document's framing, the part names,
 | `profileId` | The player's identity (Session & Authority, R2) | Session & Authority |
 | `profileSeed` | A 64-bit integer drawn once when the profile is created and never changed; the seed for Run Flow's run seed (its F1) and for Storms' generator at a new game (Storms R2) | Save & Load (read by Run Flow and Storms) |
 | `clock` | Play-time clock (`playTimeMs`, 64-bit integer milliseconds); `previousStormAtMs` (when the last storm was due; 0 in a new game) and `nextStormAtMs`, both 64-bit integer milliseconds; next storm's strength; the storm generator's state (ADR-0003, Decisions 4 and 5) | Storms |
-| `home` | Structures (anchor, grid), pieces (stable integer id, type id, structure and cell, rotation, condition; no piece has a free position, Building R2), and the **next piece id** counter so ids are never reused (ADR-0003, Decision 2) | Building |
+| `home` | Structures (stable integer id, anchor, grid), pieces (stable integer id, type id, structure and cell, rotation, condition; no piece has a free position, Building R2; an edge piece's place is its cell plus one edge, N, E, S or W, in Building R2's one canonical form), and the **next piece id** and **next structure id** counters (`nextPieceId`, `nextStructureId`) so neither id is ever reused (ADR-0003, Decision 2; structure ids and the edge form decided 2026-11-29 by the designer, in format 1 before the freeze, so no migration) | Building |
 | `containers` | Keyed by piece id; each a list of slots of id and count in slot order (Ore & Item Economy, Interactions; ADR-0003, Decision 3) | Stash (container contents format: Ore & Item Economy) |
 | `carried` | The pack's slots and the carried tools, at home only (ADR-0003, Decision 3); gear joins it from Tier 1a | Pack, Tools & Gear |
 | `valley` | Non-full gather spots: spot id, remaining, regrow time (Home Valley, R8) | Home Valley |
@@ -382,7 +382,7 @@ table is what the writer is doing):
 | Session & Authority (2) | In | `LoadAndWait`, `Request`, `RequestAndWait`, `NotePlayTime`, `Drain`; it is the store's only caller and owns waiting, "Saving…" and failure notices | ADR-0003 fixes it; Session & Authority calls it |
 | Session & Authority (2) | Out | Load results (R4), write results, the removed-content and archive details | Save & Load |
 | Game Data & Tuning (1) | In | Id lookup (known, retired, unknown), `tuning.save_and_load`, the catalog fingerprint for `writtenBy` | Game Data & Tuning |
-| Building (11) | Both | The `home` part, including the next piece id | Building (contents) |
+| Building (11) | Both | The `home` part, including the next piece id and next structure id | Building (contents) |
 | Stash (12), Ore & Item Economy (4) | Both | The `containers` part; slot format id and count | Stash; Economy owns the slot format |
 | Pack (8), Tools & Gear (9) | Both | The `carried` part at home | Their owners |
 | Home Valley (5) | Both | The `valley` part | Home Valley |
@@ -629,7 +629,7 @@ repeated; they are tested through those ADRs' verification items.
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Building (11) | Hard | The `home` part saved and loaded; the next piece id kept | Designed: its Interactions row names the `home` part and `nextPieceId`, matching |
+| Building (11) | Hard | The `home` part saved and loaded; the next piece id and next structure id kept | Designed: its Interactions row names the `home` part, `nextPieceId` and `nextStructureId`, matching |
 | Stash (12) | Hard | The `containers` part | Designed: its Interactions row matches |
 | Storms (14) | Hard | The `clock` part; F1 on load; `stats.stormsWeathered` | Designed: matches, except `previousStormAtMs` and the generator's seed (Open Questions 11) |
 | Run Flow (22) | Hard | `stats` and `runMarker`; run hooks; what the abandoned-run notice lists (the notice itself is this doc's, UI Requirements 4) | Designed: matches, except `profile_seed` (its OQ5; Open Questions 11) |

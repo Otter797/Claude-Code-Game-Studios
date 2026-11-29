@@ -138,6 +138,9 @@ top to bottom, and never skippable without being shown (art bible, Section 7):
    In the MVP the profile's first launch prompt adds one line under it:
    "Quitting or crashing during a run loses everything you carry."
    (Session & Authority owns the disclosure, its decision 32.)
+   When any stash holding items is not sheltered, a line in the warning
+   style: "N stashes are exposed and hold items" (Stash R12, decided
+   2026-11-29). Information only: it never refuses a launch (R3).
 4. Buttons: **Launch** (Confirm) and **Stay** (Back).
 
 **R3. Launch checks.** Launch is refused, with the reason on the prompt's
@@ -499,7 +502,8 @@ beats are written because the art bible gives them.
 
 - **Launch prompt** (Home HUD & Panels' frame, R2): forecast large with
   preview and home readiness; carried tools ("No drill"), canisters "2 of 2";
-  at risk; Launch and Stay; the refusal line.
+  at risk; the exposed-stash warning when it applies (Stash R12); Launch and
+  Stay; the refusal line.
 - **Ship prompt**: "E  Launch run" on the ramp (shared interaction prompt).
 - **Exit prompt** (Run HUD): "E  Leave with [worth]" in the exit volume.
 - **Death screen** (Run HUD): cause, "Lost:" list, grey.
@@ -517,7 +521,7 @@ beats are written because the art bible gives them.
 | Session states, launch and end sequences, quit confirmation, one end event | [session-and-authority.md](session-and-authority.md) | R12, States, Edge Cases, UI Requirements | R4, R8 to R10 |
 | `runMarker`, `stats`, abandoned-run notice | [save-and-load.md](save-and-load.md) | R2, UI Requirements | R10, F3 |
 | Storms first at the run's end; `max_run_s`; forecast and preview | [storms.md](storms.md) | R4, R5, R8, F3 | R2, R9, F2 |
-| The haul stays in the pack | [stash.md](stash.md) | R6 | R6, R9 |
+| The haul stays in the pack; the exposed-stash warning | [stash.md](stash.md) | R6, R12 | R2, R6, R9 |
 | Carried tools at launch, "No drill", equips, death | [tools-and-gear.md](tools-and-gear.md) | R7, R10, R11 | R2, R4, R7 |
 | Death sink, at risk | [ore-and-item-economy.md](ore-and-item-economy.md) | R8, R9, R10 | R2, R7 |
 | `ResetForRun`, Died, same-tick question | [health-and-damage.md](health-and-damage.md) | R2, R5, Open Questions 3 | R4, R7, R8 |

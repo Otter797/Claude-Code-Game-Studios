@@ -471,8 +471,8 @@ worth into a price; until then the player-facing word is "worth", never
   loaded; the Ore & Item Economy CI test refuses recipe cycles (R13), so the
   sum always ends. At risk is shown, not banked: it is never part of haul
   worth, the best-haul statistic or the pack glow. Pack and Run HUD decide
-  how both readouts look (whether at risk stays on screen all run or shows
-  only at the launch prompt and death screen is Open Questions 16).
+  how both readouts look; at risk stays on screen all run (Open Questions
+  16, decided 2026-11-29).
 - **Haul worth is crew-wide.** A run's *haul worth* is the sum of every crew
   member's pack worth at extraction minus the sum at launch, floored at 0 (F5
   applied per pack). Handing ore to a partner during a run cannot inflate it,
@@ -504,6 +504,7 @@ system that adds a faucet or a sink adds a row here.
 | A unit dropped or left in the world (ore that did not fit, a dropped item) | World (not a sink: it can be picked up again until the run or scene ends) | Mining, Pack | When a pack is full |
 | Left in the world: whatever world units remain when the run or scene ends | Sink (lost), posted to the ledger at scene end | Run Flow | Each run that leaves something behind |
 | Removed at load: stacks Save & Load deletes (a retired id mapped to nothing) or cannot place at load | Sink (lost), posted to the ledger at load | Save & Load | Rarely; only after a data change |
+| Discarded at home (rock and stick only): a stack the player discards from the pack at home (Pack R5a) | Sink | Pack | When a full pack has nowhere to go |
 
 Gathering's faucet row posts only `p`, the units it placed, never the `n`
 offered: what did not fit was never taken from the valley's spot.
@@ -1828,7 +1829,7 @@ criterion.
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | **Is the accepted MVP ceiling right, and what is the lasting sink?** Once the home is built in run materials, only recurring sinks take ore (R10). The lead candidate for a lasting sink is a placeable ore trophy or inlay piece with a rising cost (a Building sink the player walks past, not a number); a cost of acting at launch (ship or pad prep) is an option for Run Flow. The Ore pacing report's surplus per family (F4) gives the size of the pile. Also open here (revision 2): tier 3's only non-score use is refining (R2), accepted for the MVP; coverage counts existence, not frequency, so a required recurring amber use would be a scope change that waits for the lasting sink (R10); and equal worth per tier misprices the families once the home is built (amber's use ends, teal's continues), which an in-run "home needs" cue from Crafting or the Run HUD could correct (a scope change, Open Questions 22). Revision 3 sized the pile with the written docs: about 186 amber and 102 teal worth per attempted run is left over once the home is built (F4), and both families pile up | Designer, Building, Run Flow, Crafting, Run HUD | Before Milestone B |
+| 1 | **Is the accepted MVP ceiling right, and what is the lasting sink?** Once the home is built in run materials, only recurring sinks take ore (R10). The lead candidate for a lasting sink is a placeable ore trophy or inlay piece with a rising cost (a Building sink the player walks past, not a number); a cost of acting at launch (ship or pad prep) is an option for Run Flow. The Ore pacing report's surplus per family (F4) gives the size of the pile. Also open here (revision 2): tier 3's only non-score use is refining (R2), accepted for the MVP; coverage counts existence, not frequency, so a required recurring amber use would be a scope change that waits for the lasting sink (R10); and equal worth per tier misprices the families once the home is built (amber's use ends, teal's continues), which an in-run "home needs" cue from Crafting or the Run HUD could correct (a scope change, Open Questions 22, decided no on 2026-11-29). Revision 3 sized the pile with the written docs: about 186 amber and 102 teal worth per attempted run is left over once the home is built (F4), and both families pile up | Designer, Building, Run Flow, Crafting, Run HUD | Before Milestone B |
 | 2 | **Ore names and ids** (ochre, gild, sunstone; seaglass, verdite, tidestone) are provisional. The senior review recommends ids that carry family and tier instead of names (for example `ore.amber_t1`), with the names as display data, so a rename never needs a save migration. Not applied here because it changes registry ids, an always-ask schema change: **the designer decides** before the first build that writes a save with ore | Designer | Before the first build that writes a save with ore |
 | 3 | **The art bible's open question on teal's worth is answered here** (equal worth per tier; families differ by use). The art bible's note in Section 4 should point to R2 | Art director | Next art bible revision |
 | 4 | **Answered (2026-11-29):** the systems index now lists this system for Save & Load (7), Storms (14), Oxygen (19) and Run Flow (22), and row 4 lists Session & Authority. | Producer (`/map-systems` owns the index) | Done |
@@ -1837,19 +1838,19 @@ criterion.
 | 7 | **Per-item state.** Tool durability, ore quality or anything else held per unit is out of scope (R5). Tier 1a's gear tiers may want it; it would need a new slot shape and a save migration | Tools & Gear, Save & Load | Before Tier 1a design |
 | 8 | **Pacing values** (`pacing_haul_worth` 622, Asteroid World's layout estimate `H_ref`, not yet measured in play, `pacing_success_rate` 0.7, ceiling 15 to 30 runs, the cost bands) and all ore worth and toughness values are provisional until real runs are played in Unity. If playtests find death too soft, raise the drill-loss band before softening anything else (Pillar 3) | Designer, economy review | After Milestone B's first playtests (at least three logged successful hauls) |
 | 9 | **The pack is storm-proof at home** (Edge Cases): accepted as minor while the pack's `stack_scale` is 1. The Stash and Storms design docs should confirm they agree | Stash, Storms design docs | When they are written |
-| 10 | **One set of carried containers per player.** ADR-0003 saves a single `carried`; co-op needs one per player (R4) and per-player death clears (R8). Needs an ADR-0003 amendment. The best haul tagged `solo` or `crew` (R9) is deferred here too: it adds a save field (a save schema change) | technical-director, co-op ADR | Before Tier 2a |
+| 10 | **One set of carried containers per player.** ADR-0003 saves a single `carried`; co-op needs one per player (R4) and per-player death clears (R8). Needs an ADR-0003 amendment. The best haul tagged `solo` or `crew` (R9) is deferred here too: it adds a save field (a save schema change). **The solo or crew tag: Deferred to the co-op ADR (decided 2026-11-29); no save change now.** | technical-director, co-op ADR | Before Tier 2a |
 | 11 | **Replication of containers**: absolute slot values with a full snapshot on join, no client prediction for containers | network-programmer, co-op ADR | Before Tier 2a |
 | 12 | **Tier legibility under the helmet lamp**: the three teal colours share one brightness and differ only by saturation; cluster size and glint should be the primary tier cue (Acceptance Criteria 32) | Art director | Next art bible revision |
 | 13 | **CI-only keys in the runtime catalog.** `tuning.ore_and_item_economy` is read only by the Ore pacing report (R13), never at run time. Does it belong in the runtime catalog, given Game Data & Tuning's rule that the schema matches the code that reads it? | Game Data & Tuning | Before the pacing report is implemented |
 | 14 | **A `runs` unit.** The pacing bands and ceiling keys use `level` with "average runs" as the scale (Tuning Knobs); a dedicated `runs` unit (float, min ≥ 0) may be requested in Game Data & Tuning's R5 | Game Data & Tuning | Next Game Data & Tuning revision |
-| 15 | **A home discard as a sink row** (Pack's Open Question 1): rocks and sticks only, discarded at home when a full pack has no stash. If wanted, it becomes a new sink row in R10 | Designer, Pack | First playable |
-| 16 | **Where at risk is shown.** Pack and Run HUD show at risk on screen all run; the third review's game-designer and creative-director recommend showing it only at the launch prompt and on the death screen, so the run is read from the glow and fullness, not two numbers (Pillar 5). Not applied: it changes the approved Pack and the Run HUD designs | Pack, Run HUD, Run Flow, designer | Before the Run HUD is built |
+| 15 | **A home discard as a sink row** (Pack's Open Question 1): rocks and sticks only, discarded at home when a full pack has no stash. If wanted, it becomes a new sink row in R10. **Decided 2026-11-29 by the designer: yes. R10 gains the row "Discarded at home (rock and stick only)", owner Pack (Pack R5a).** | Designer, Pack | Done |
+| 16 | **Where at risk is shown.** Pack and Run HUD show at risk on screen all run; the third review's game-designer and creative-director recommend showing it only at the launch prompt and on the death screen, so the run is read from the glow and fullness, not two numbers (Pillar 5). Not applied: it changes the approved Pack and the Run HUD designs. **Decided 2026-11-29 by the designer: keep at risk on the pack box all run (the current design); Pack and Run HUD drop their "provisional" marks.** | Pack, Run HUD, Run Flow, designer | Done |
 | 17 | **Tier-legibility playtest criterion**: new players read tiers at 10 m and in lamp light (amber tiers 2 and 3 are close under a warm lamp); add as a playtest criterion beside criterion 32 | Designer, Art director | Milestone B's first playtests |
 | 18 | **Stash display and overflow of the haul**: whether the visible stash pile shows tier as well as family, and where the haul goes when every stash is full | Stash design doc | When it is written |
 | 19 | **Tier 3 has no direct use in the MVP.** Building's amber pieces cost ochre and gild; Crafting's better drill and canister cost seaglass, verdite, gild and ochre, so sunstone and tidestone are only score or refined (R2). Re-costing one existing amber piece and one existing teal recipe to name a tier-3 ore is asked of Building and Crafting (not a new piece); the Ore pacing report names the unused tiers meanwhile | Building, Crafting | Before Milestone B |
 | 20 | **Building's reference home** for F4's `ceiling_runs` and the per-structure one-off band: a named list of pieces and counts (the reference shelter grown into a reference home with amber pieces), and its repair after one storm for `surplus_f`. Until it exists `ceiling_runs` is `not_computed` | Building | Before Milestone B |
 | 21 | **Contract mismatches in written docs.** **Closed (2026-11-29):** Run Flow F3 now subtracts launch and its R7 names the containers; Pack cites the left-in-the-world sink, pitches the pickup by piece tier and counts ore slots for the glow; Save & Load names the removed-at-load sink and drops gear from `carried`; Run Flow and Stash say worth, not credits; Crafting re-costed the blade teal-main (0.89 runs) and the better drill (0.83) and canister (0.11) inside their bands. Still open: Crafting's output falling back to the stash needs a second `Exchange` | Crafting | When next revised |
-| 22 | **A "home needs" cue in the MVP** (Open Questions 1): telling the player in a run which family the home needs would correct equal worth once the home is built. A scope change, not applied | Designer | Before Milestone B |
+| 22 | **A "home needs" cue in the MVP** (Open Questions 1): telling the player in a run which family the home needs would correct equal worth once the home is built. A scope change, not applied. **Decided 2026-11-29 by the designer: no (scope).** | Designer | Done |
 | 23 | **At risk as a price, not worth** (from Tools & Gear's review, 2026-11-29): should R9's at-risk readout show a carried drill's F4 price (0.83 runs to re-make) instead of its recipe worth, since worth understates the loss (Pillar 2)? The creative director leans yes. Recorded, not changed | Designer, creative-director | Before the Run HUD is built |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
@@ -1989,3 +1990,13 @@ third `/design-review`; also logged in the decision log:
     (Open Questions 16, changes approved Pack and Run HUD), tier-3 re-costing
     (Open Questions 19), the reference home (Open Questions 20), the "home
     needs" cue (scope change, Open Questions 22).
+
+Decided by the designer (2026-11-29):
+
+49. **Home discard**: a new R10 sink row, "Discarded at home (rock and stick
+    only)", owner Pack (Open Questions 15; Pack R5a).
+50. **At risk stays on screen all run** (Open Questions 16). Decision 48's
+    "not applied" for it is settled: the current design stands.
+51. **Solo or crew best-haul tag**: deferred to the co-op ADR; no save change
+    (Open Questions 10).
+52. **No in-run "home needs" cue** (scope; Open Questions 22).

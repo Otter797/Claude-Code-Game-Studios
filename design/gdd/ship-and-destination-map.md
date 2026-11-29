@@ -135,7 +135,7 @@ Tuning, R2; owned here) with:
 | `name` | localised string key | Shown on the map and launch prompt |
 | `trade` | enum: `mining` in Alpha | Which trade's run it is; heists and planets add values later (Pillar 4) |
 | `range_tier` | int, 1 to `ship_tier_max` | The ship tier needed to reach it (F1) |
-| `layout` | layout record id | The hand-made layout Asteroid World loads (its R9) |
+| `layout` | layout record id | The hand-made layout Asteroid World loads (its R9); a Game Data & Tuning layout record (its R1, kind `layout`, decided 2026-11-29) |
 | `map_angle` | float, degrees | Where it sits on its ring on the map (presentation only) |
 | `pacing_haul_worth`, `pacing_success_rate` | int, float | Pacing inputs for F2 and Economy's Ore pacing report (placeholders until measured, as Economy's `H`); never shown |
 

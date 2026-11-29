@@ -119,7 +119,8 @@ and made in Save & Load's format version 3 (R14).
 
 **R1. Planet destinations.** A planet is a `dest` definition with `trade:
 planet` (Ship & Destination Map, R2), its layout a large hand-made map
-(owner: Open Questions 1) naming seams, dens, the ship and exit, safe ground,
+(owner: Open Questions 1; a Game Data & Tuning layout record, its R1, kind
+`layout`, decided 2026-11-29) naming seams, dens, the ship and exit, safe ground,
 recovery points, the **boss arena** (a bounded circle with one entrance) and
 the **boss cache** behind it. Every layout keeps the walk-back rule for its
 seams (Asteroid World's F1 idea: the walk home from the furthest seam at most

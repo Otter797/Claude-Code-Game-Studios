@@ -126,7 +126,8 @@ ore** (chosen; Pillar 4).
 **R1. Heist destinations and outposts.** A heist destination is a Ship &
 Destination Map `dest` definition with `trade: heist` (its R2) whose `layout` is
 an **outpost** layout record (baked from the authored scene like Asteroid
-World's, its R9). The outpost names: the landing pad, the ship and its exit
+World's, its R9; a Game Data & Tuning layout record, its R1, kind `layout`,
+decided 2026-11-29). The outpost names: the landing pad, the ship and its exit
 (Run Flow, R6; safe ground around the pad, `safe_radius`); **interior
 volumes** (pressurised; R12); **light zones** (R5); **patrol routes** and
 **reserve routes** (R3, R9); **locked crates** and one **vault** (R10);

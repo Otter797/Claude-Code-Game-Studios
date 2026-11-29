@@ -198,6 +198,16 @@ per structure, so the save shape is unchanged).
   cell; the save format needs no second shape (closes ADR-0003, Decision 14's
   open point).
 - A structure whose last piece is removed or falls is deleted.
+- **Structure ids are never reused** (decided 2026-11-29 by the designer,
+  Open Questions 16). A new structure takes the `home` part's
+  `nextStructureId` counter, which then rises by 1, as pieces take
+  `nextPieceId`; a deleted structure's id is never given again. Both counters
+  are saved in `home` (Save & Load, R2).
+- **An edge piece's position is its cell plus one edge** (N, E, S or W), in
+  one canonical form: each shared edge is stored once, on the cell with the
+  lower x, then the lower y (R1's horizontal indices). A wall aimed at from
+  the other cell is stored on that lower cell instead, so the same edge is
+  always written the same way.
 
 **R3. Pieces in the MVP.** Each piece type is a `piece` definition (Game Data &
 Tuning, R2; owned here) with: `socket`, `tier` (`stick` or `amber`), `cost`
@@ -207,7 +217,8 @@ footprint checks), `repair_basis` (the id and count pairs F3 charges repair
 against: a stick piece's own cost; an amber piece's stick twin's cost, so
 amber is repaired with valley materials and run ore is never spent on upkeep;
 added at design review, 2026-11-29) and, for a stash, its `container` fields
-(owned by Stash).
+(owned by Stash); for the hammer rack, its one-slot `container` (owned by
+Tools & Gear, its R13).
 
 | Id | Socket | Cost | `storm_resist` / `storm_hp` | Exposure |
 |---|---|---|---|---|
@@ -226,6 +237,11 @@ added at design review, 2026-11-29) and, for a stash, its `container` fields
 | `piece.stash.stick` | Inside, or open ground | 4 rock, 8 stick | 0 / 2 | inside |
 | `piece.workbench.stick` | Inside, or open ground | 4 rock, 6 stick | 0 / 2 | inside |
 | `piece.table.stick` | Inside, or open ground | 5 stick | 0 / 2 | inside |
+| `piece.rack.hammer` | Inside, or open ground | 3 rock, 4 stick | 0 / 2 | inside |
+
+The hammer rack (added 2026-11-29 by the designer's decision, Tools & Gear
+Open Questions 11) is a stick furnishing that holds one hammer; Tools & Gear
+R13 owns what it does.
 
 (`rock`, `stick`, `ochre`, `gild` are `material.rock`, `material.stick`,
 `ore.ochre`, `ore.gild`: Economy, R2 and R11.) Every cost carries
@@ -322,8 +338,8 @@ build bar shows (pack plus stashes in range); the host's check stays the
 authority, and a host refusal the ghost did not predict is shown the same way.
 
 On success, in one Simulation step: the cost is taken, the piece is added with
-the next piece id (never reused: ADR-0003) and condition 0, a stash's empty
-container is created through Economy's contract with the size its definition
+the next piece id (never reused: ADR-0003) and condition 0, a stash's or
+hammer rack's empty container is created through Economy's contract with the size its definition
 names (Building creates it; it never calls Stash), the home's revision rises
 and a change list is returned (ADR-0003 guidelines). The request is a save
 point (ADR-0003, Decision 9).
@@ -374,6 +390,24 @@ changes). On success the piece leaves the model, its empty container is
 removed (Economy, `Remove`), the refund is added, the revision rises, and it
 is a save point. A player standing on the removed piece drops to whatever is
 below (no fall damage: Player Controller).
+
+**R6a. Upgrade in place** *(decided 2026-11-29 by the designer, Open
+Questions 13: foundations and floors first)*. In Build mode, with
+`piece.foundation.amber` or `piece.floor.amber` picked, aiming at a standing
+`piece.foundation.stick` or `piece.floor.stick` makes the ghost show
+**Upgrade** on it instead of **Occupied**; Place then sends
+`TryUpgrade(pieceId)`. The host checks, in order: session (as R4); **Too far**
+(as R4); the target is a stick foundation or floor and the picked piece is
+its amber version (else **Occupied**, as R4); **Cost**: the amber piece's
+full cost, taken by `TakeCost` from the same sources as R4 check 11, with no
+refund of the stick piece. On success, in one Simulation step, the piece's
+type becomes the amber version in the same cell; it keeps its piece id,
+structure, cell and rotation, and every piece it supports stays where it is;
+its condition resets to 0 (sound). The revision rises, a change list is
+returned, and it is a save point. Support never changes (the amber piece
+supports what the stick piece did, R5), so nothing falls. A later removal
+refunds the amber cost by F4, never the stick cost. Walls, doorways, roofs,
+stairs and furnishings have no upgrade yet (Open Questions 13).
 
 **R7. Condition and storm damage.** `condition` is an integer from 0 (sound)
 to `storm_hp` − 1 (damaged); a piece whose condition would reach `storm_hp`
@@ -587,7 +621,7 @@ is **Ready** or **Not ready** (R12).
 | Input (3) | In | Build Mode, Place, Rotate Piece, Cycle Piece, Next/Previous Piece, Remove Piece (deliberate hold), Interact; Use Tool (hammer) | Input |
 | Player Controller (6) | Both | In: view ray, reported position, capsule. Out: piece colliders (Presentation) | Each its own |
 | Tools & Gear (9) | In | The hammer's `repair` use reaches R10 | Tools & Gear (routing), Building (effect) |
-| Save & Load (7) | Out | The `home` part: structures, anchors, pieces, `nextPieceId` | Save & Load stores; Building owns contents |
+| Save & Load (7) | Out | The `home` part: structures, anchors, pieces, `nextPieceId`, `nextStructureId`, edges in one canonical form (R2) | Save & Load stores; Building owns contents |
 | Storms (14) | Out | `IStructureDamage.ApplyStorm(strength)` returning `StormResult` (damaged, fallen, `shelteredAtStart`), `SimulateStorm(strength)` for the preview, `IsSheltered`, `IsHomeReady` | Building; Storms calls, never the reverse |
 | First-Run Guidance (28) | Out | Pieces in the home, `IsSheltered`, placed events, storm damage | Building |
 | Farming (31), Melee Combat & Bosses (34), Market & Trading (35) | Out | Plot, trophy and trade-post pieces (Later-tier additions) | Building places; each owns its piece's use |
@@ -1328,6 +1362,33 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
 51. **GIVEN** any home change (Vertical Slice), **THEN** `CoveredCells`
     matches R8's cover rule for every cell of the structure. *(Logic)*
 
+**Decided 2026-11-29 (R2, R6a, R3's hammer rack)**
+
+52. **GIVEN** a stick foundation at condition 1 with a stick wall and a stash
+    standing on it, and a pack holding 3 ochre, 1 gild and 4 rock, **WHEN**
+    `TryUpgrade` targets the foundation with `piece.foundation.amber` picked,
+    **THEN** it is now `piece.foundation.amber` with the same piece id, cell
+    and rotation, condition 0, the wall and stash unchanged, the pack empty
+    and no rock or stick refunded; **AND GIVEN** 2 ochre only, **THEN** it is
+    refused **Not enough** naming ochre and nothing changes; **AND GIVEN** a
+    stick wall targeted with `piece.wall.amber`, **THEN** it is refused
+    **Occupied**. *(Logic)*
+53. **GIVEN** Build mode with `piece.floor.amber` picked, **WHEN** the ghost
+    aims at a standing stick floor, **THEN** it shows **Upgrade**, not
+    **Occupied**. *(UI: screenshot in `production/qa/evidence/building/`)*
+54. **GIVEN** structures 1 and 2 placed and structure 2 then deleted (its last
+    piece removed), **WHEN** a new structure starts, **THEN** its id is 3;
+    **AND WHEN** the home is saved and reloaded, **THEN** `nextStructureId` is
+    4. *(Logic + Integration with Save & Load)*
+55. **GIVEN** a wall placed on the edge between cells (0, 0, 0) and (1, 0, 0)
+    aimed from (1, 0, 0), and another between (2, 0, 0) and (2, 1, 0) aimed
+    from (2, 1, 0), **THEN** the saved `home` stores them on cells (0, 0, 0)
+    and (2, 0, 0); the same walls aimed from the other cells save
+    identically. *(Logic)*
+56. **GIVEN** the MVP catalog, **THEN** `piece.rack.hammer` exists with socket
+    inside or open ground, cost 3 rock and 4 stick (`one_off`), 0 / 2,
+    exposure inside, and a one-slot container accepting `tool`. *(Logic)*
+
 ## Open Questions
 
 | # | Question | Owner | Target |
@@ -1344,10 +1405,10 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
 | 10 | More workbench pieces (a teal workbench for Crafting's better recipes) are defined here when Crafting asks; their costs are set here. | Crafting (13) | Crafting design doc |
 | 11 | **Answered at design review (2026-11-29):** repair is now as much as the player can pay, in a fixed order (R10, F3), reversing logged decision 8. The designer confirms at the first playable. | Designer | First playable |
 | 12 | More furniture for Pillar 5 (shelves that show contents, ore trophies: Economy's lasting-sink candidate, its Open Questions 1). | Designer | Tier 1a planning |
-| 13 | **Scope (designer decides): upgrade in place.** Placing a higher-tier piece on a filled socket of the same kind would swap it in one step (new cost taken, F4 refund of the old, same piece id, support unchanged). Today a stick foundation or floor under a built home can be made amber only by taking down everything above it; walls can be swapped one at a time. Reviewers recommend yes, at least for foundations and floors (Pillar 5). Not applied: it adds a verb. | Designer | Before the first Building story |
+| 13 | **Scope (designer decides): upgrade in place.** Placing a higher-tier piece on a filled socket of the same kind would swap it in one step (new cost taken, F4 refund of the old, same piece id, support unchanged). Today a stick foundation or floor under a built home can be made amber only by taking down everything above it; walls can be swapped one at a time. Reviewers recommend yes, at least for foundations and floors (Pillar 5). Not applied: it adds a verb. **Decided 2026-11-29 by the designer: yes, foundations and floors first (R6a): same cell, same piece id, everything it supports kept, the amber piece's full cost with no refund of the stick piece, condition reset to sound. Still open for walls, doorways, roofs and the other pieces.** | Designer | Before the first Building story (walls, roofs and others) |
 | 14 | "Strike the tent": a sound piece refunds in full (F4), so a player can take sound pieces down before a strong storm and rebuild after. A `refund_share` (about 0.75) for pieces older than one storm, full only inside a short undo window, would close it. | economy-designer | `/balance-check` |
 | 15 | Storm upkeep in valley time is unbounded: a three-level stick home's repair can take most of the valley's sticks. Add a check (F7) that a reference mid-size home's repair per storm stays under a set share of the valley's regrowth over Storms' `interval_min_s`. | economy-designer; Home Valley owner | Before Milestone B stories |
-| 16 | **Save shape (designer and Save & Load decide before format 1 freezes):** structure ids are never reused (a saved `nextStructureId`, like `nextPieceId`), and an edge socket is stored in one canonical form (x, y, level, N or E; S and W written as the neighbour's N or E). Not applied here; R2 only says an empty structure is deleted. | Designer; Save & Load owner; technical-director | First save story |
+| 16 | **Save shape (designer and Save & Load decide before format 1 freezes):** structure ids are never reused (a saved `nextStructureId`, like `nextPieceId`), and an edge socket is stored in one canonical form (x, y, level, N or E; S and W written as the neighbour's N or E). Not applied here; R2 only says an empty structure is deleted. **Decided 2026-11-29 by the designer: both. Structure ids come from a saved `nextStructureId` and are never reused; an edge is stored as its cell plus N, E, S or W, each shared edge once, on the cell with the lower x, then lower y (R2; Save & Load R2's `home` row, format 1, no migration).** | Designer; Save & Load owner; technical-director | Done |
 | 17 | Decor sockets (Full Vision): a lantern, banner or rug would take a wall's, roof's or floor's socket. Give decor host-dependent sub-sockets before that tier (Later-tier additions). | Designer | Full Vision planning |
 | 18 | **Answered by Home Valley (2026-11-29):** the lattice datum is the minimum-x, minimum-z corner of the building ground's bounding rectangle, stored in the layout record (Home Valley R1, R7). | Home Valley owner | Done |
 | 19 | The trade post (Full Vision) is a costly teal piece at stick fragility (0 / 2): two storms unsheltered fell it. Consider 1 / 3 and name its tier. A stick plot on open ground falls in two storms and loses its crop (Farming). | economy-designer; Farming owner | Their tiers |
@@ -1403,3 +1464,9 @@ logged. The designer reviews them at the first playable.
     shelter list; item-backed pieces never damaged and always returned.
     Upgrade in place (OQ 13) and the save-shape points (OQ 16) are left to
     the designer.
+
+17. **Decided by the designer, 2026-11-29:** upgrade in place for foundations
+    and floors (R6a; OQ 13 stays open for the other pieces); structure ids
+    never reused through `nextStructureId`, and one canonical edge form (R2;
+    OQ 16); a hammer rack, `piece.rack.hammer`, in the catalog (R3; Tools &
+    Gear R13).

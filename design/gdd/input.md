@@ -110,8 +110,8 @@ document, requested by its owner.
 | Sprint | Button (hold, or toggle by setting) | On Foot, Build, Run Pack (Locomotion group, R4) | Left Shift | Player Controller, Oxygen |
 | Use Tool | Button (hold, or toggle by setting) | On Foot | Left mouse button; F | The equipped tool: Mining (drill), Building (hammer, repair); from Tier 3 Melee Combat & Bosses (strike, a charge action, R9) |
 | Interact | Button | On Foot, Build; Panel (close only, R4) | E | Gathering, Stash, Crafting, Pack (pick up), Run Flow (exits). In Build it only leaves build mode; a second press acts on the target (no panel opens from Build) |
-| Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in Pack's drop target, the cheapest slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses |
-| Select Tool 1 / 2 / 3 | Button | On Foot | 1 / 2 / 3 | Tools & Gear |
+| Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in Pack's drop target, the cheapest slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses; Pack's home **Discard** (rock and sticks only, Pack R5a, decided 2026-11-29) is a button in the pack panel, reached with Click or Navigate and Confirm, with no key binding of its own |
+| Select Tool 1 / 2 / 3 | Button | On Foot | 1 / 2 / 3 | Tools & Gear (a key on an empty slot unequips: hands empty, Tools & Gear R5) |
 | Cycle Tool | Axis 1D | On Foot | Scroll wheel | Tools & Gear |
 | Use Canister | Button | On Foot, Run Pack (run only) | Q | Oxygen |
 | Open Pack | Button | On Foot; Run Pack, Panel (close only, R4) | Tab | Pack |

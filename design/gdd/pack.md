@@ -221,6 +221,18 @@ whatever is still loose then goes to Economy's **left-in-the-world sink**
 lies in the world during the run it is not a sink (Economy R10, "A unit
 dropped or left in the world").
 
+**R5a. Discarding at home** *(decided 2026-11-29 by the designer, Open
+Questions 1)*. At home the pack panel offers **Discard** on a slot holding
+`material.rock` or `material.stick`, and on nothing else: never ore, items or
+tools. The request `Discard(slot)` uses `TakeSlot(pack, slot, discard)`: the
+whole stack goes to Economy's discarded-at-home sink (Economy R10,
+"Discarded at home (rock and stick only)") and is gone. It is refused
+`cant_discard` (reason code owned here) on a slot holding anything else, and
+on a run, where the player drops instead (R5). Discard is a button in the
+panel, with no key binding (Input). It is the way out of a full pack at home
+with no stash: the player discards rocks or sticks, then gathers what a stash
+costs.
+
 **R6. Fill and weight.** The pack's **fill** is the share of its slots that
 hold anything (F1), from 0 to 1. Player Controller reads it with the slow for
 the current gait, both owned here, and slows the player (F2; Player
@@ -252,12 +264,11 @@ when idle and returns on any change, Run HUD R1 and Home HUD & Panels F3), it
 shows the pack's **worth** (Economy, F5), the largest number on screen (art
 bible, Section 7), **at risk** (Economy, R9: worth plus the replacement worth
 of carried tools and canisters), fill as filled slots out of 16, and the drop
-target (R5). Showing at risk all run is **provisional**: Ore & Item Economy's
-Open Question 16 recommends showing it only at the launch prompt and on the
-death screen; the designer decides, and Pack and Run HUD change together (Open
-Questions, 8). A carried tool made only from rock and stick has a
-replacement worth of 0; the box labels it "re-make at home" instead of a
-number (Economy, R9). At home the box shows worth and fill only (Home HUD & Panels,
+target (R5). At risk stays on the box all run (decided 2026-11-29 by the
+designer: Ore & Item Economy Open Question 16; Open Questions, 8). A carried tool made only from rock and stick has a
+replacement worth of 0; the box labels it with its re-make cost ("Re-make at
+home: 2 rock, 4 stick" for the hammer, Tools & Gear R11) instead of a number
+(Economy, R9). At home the box shows worth and fill only (Home HUD & Panels,
 R1): nothing is at risk and nothing can be dropped there.
 
 **R9. The pack panel.** Open Pack (Tab) opens the panel:
@@ -271,7 +282,8 @@ R1): nothing is at risk and nothing can be dropped there.
   highlight, so the slot G drops is always the one marked. G drops the
   selected slot; right-click drops the clicked slot (R5).
 - **At home (Panel):** modal. The same slots with no drop (right-click and G
-  do nothing to the pack), worth only; Home HUD & Panels places the tool
+  do nothing to the pack), worth only, and a **Discard** button on the
+  selected slot when it holds rock or sticks (R5a); Home HUD & Panels places the tool
   slots and the storm details beside it (its R10). When a stash or workbench
   is open, its panel shows the pack beside it and owns the moves (Stash,
   Crafting); Open Pack does nothing while such a panel is open.
@@ -588,6 +600,10 @@ found is included. Cases added by the 2026-11-29 design review are marked
   names the count). G with the panel closed drops items last (R5).
 - **If the player drops at home**: refused `cant_drop_here` ("Put it in a
   stash").
+- **If the player comes home with a full pack and no stash**: they discard a
+  stack of rock or sticks (R5a), then gather the stash's cost. A pack of only
+  ore and items has no discard; it is spent by building or crafting, or taken
+  on the next run.
 - **If the pack has overflow slots on a run** *(review)*: G with the panel
   closed drops the last overflow slot first (R5); fill and glow ignore
   overflow slots (F1, F3).
@@ -813,7 +829,7 @@ Required for this `Gameplay` system.
 - **Pack box (HUD, bottom-right), by context.** Both fade when idle and return
   on any change (Run HUD R1, Home HUD & Panels F3).
   - *On a run* (Run HUD places it): worth (largest text), at risk (smaller,
-    labelled "at risk"; provisional, R8), filled slots "13 / 16" as 16
+    labelled "at risk", R8), filled slots "13 / 16" as 16
     segments (solid for ore, hollow for anything else), amber brightness from
     F3, and the drop target with a G keycap and its count ("G  Drop 2
     canisters"). The drop-target line hides while the panel is open.
@@ -821,7 +837,8 @@ Required for this `Gameplay` system.
 - **Pack panel:** 4 × 4 slots in slot order, overflow row below, icon and
   count per slot, worth and at risk; one selected slot (focus ring); on a run
   G drops the selected slot and right-click the clicked one; keyboard Navigate
-  moves the selection to every slot (Input). At home, no drop.
+  moves the selection to every slot (Input). At home, no drop; a Discard
+  button shows on a selected slot of rock or sticks (R5a).
 - **Hints:** "Pack full" (`no_room`), "Too far" (`too_far`), "Pack empty"
   (`not_enough` on a drop), "Put it in a stash" (`cant_drop_here`), and
   "Dropped [item] × [n]", each on Run HUD's feedback line for its standard
@@ -1019,18 +1036,31 @@ Numbers: ± 0.001 for shares, ± 0.05 for m/s, s and m unless stated.
 40. **GIVEN** a meal stack in the pack at home (Alpha), **THEN** the panel
     shows Eat on it; **AND** on a run it does not. *(Integration, Alpha)*
 
+**Home discard (R5a)**
+
+41. **GIVEN** at home a pack with 20 sticks in slot 0, `ore.ochre` in slot 1
+    and a canister stack in slot 2, **WHEN** `Discard(0)` is requested,
+    **THEN** slot 0 is empty and the ledger shows one `TakeSlot` row pack →
+    discarded-at-home sink for 20 sticks; **AND WHEN** `Discard(1)` or
+    `Discard(2)` is requested, **THEN** each is refused `cant_discard` and the
+    pack is unchanged; **AND GIVEN** on a run, **WHEN** `Discard(0)` is
+    requested, **THEN** it is refused `cant_discard`. *(Logic)*
+42. **GIVEN** the home pack panel open, **WHEN** the selection is on a slot of
+    rock, **THEN** a Discard button shows; **AND WHEN** it is on ore, **THEN**
+    no Discard button shows. *(Integration, screenshot)*
+
 ## Open Questions
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | **Full pack at home with no stash** (Edge Cases). No drop at home means a player who comes home with 15 or 16 slots full and owns no stash cannot gather the rock and sticks a stash costs (Building: 4 rock, 8 stick, 2 slots); today the way out is a run spent dropping things. Options: **A, a starter stash on a new profile (recommended by the 2026-11-29 review's creative director)**; B, Building may draw a stash's cost straight from a valley spot; C, a home discard of worth-0 items only (a new sink row in Ore & Item Economy R10; does not help a pack of ore). Each changes Building, Home Valley or Economy, so it is the designer's call; R5's "no drop at home" stands meanwhile. | Designer; Building, Home Valley, Ore & Item Economy | Before the first playable |
+| 1 | **Full pack at home with no stash** (Edge Cases). No drop at home means a player who comes home with 15 or 16 slots full and owns no stash cannot gather the rock and sticks a stash costs (Building: 4 rock, 8 stick, 2 slots); today the way out is a run spent dropping things. Options: **A, a starter stash on a new profile (recommended by the 2026-11-29 review's creative director)**; B, Building may draw a stash's cost straight from a valley spot; C, a home discard of worth-0 items only (a new sink row in Ore & Item Economy R10; does not help a pack of ore). Each changes Building, Home Valley or Economy, so it is the designer's call; R5's "no drop at home" stands meanwhile. **Decided 2026-11-29 by the designer: C, a home discard of rock and sticks only (R5a), into a new Ore & Item Economy R10 sink row, "Discarded at home (rock and stick only)". No drop at home still stands.** | Designer; Building, Home Valley, Ore & Item Economy | Done |
 | 2 | ~~Does the haul at extraction go into the pack or straight to a stash?~~ **Resolved:** it stays in the pack until the player unpacks (Stash R6, Run Flow R6). | — | — |
 | 3 | Pack size upgrades (more slots) are a natural Tier 1a gear item. Out of the MVP; `pack_slots` stays a tuning value until then. | Designer, Tools & Gear | Tier 1a planning |
 | 4 | **Answered (2026-11-29):** the systems index's Depends On for Pack now lists Input. | `/map-systems` (producer) | Done |
 | 5 | Glow counts ore slots (F3). In co-op, teammates read a player's stake from the glow on their back, where worth would say more (four tier-3 ore, 480, glow at 25% while sixteen tier-1, 160, glow at full). Revisit a worth-based glow (`min(1, worth / glow_full_worth)`) for the co-op tier. | art-director, designer | Co-op tier planning |
 | 6 | The fullness layer under the pickup cue (Visual/Audio) needs its worth bands. | audio-director | Audio design doc |
 | 7 | `full_pack_slow` 0.5 is unplayed. The review showed the threshold players will meet is the catch fill (F4b: about 11 to 12.5 of 16 slots), not the long-race crossover (about 9). The first Milestone B playtest checks both slows against the escape targets. | Designer | First run playtest |
-| 8 | **At risk all run or only at the launch prompt and death screen** (Ore & Item Economy Open Question 16, its decision 48). Pack keeps it on the box while visible (Pillar 2: the stake readable before it is risked), provisionally. Also: should the launch prompt warn about last run's haul still in the pack, or slots holding worth-0 items that will only slow the player? | Designer; Pack, Run HUD, Run Flow together | Before Run HUD is built |
+| 8 | **At risk all run or only at the launch prompt and death screen** (Ore & Item Economy Open Question 16, its decision 48). Pack keeps it on the box while visible (Pillar 2: the stake readable before it is risked). Also: should the launch prompt warn about last run's haul still in the pack, or slots holding worth-0 items that will only slow the player? **Decided 2026-11-29 by the designer: at risk stays on the box all run (R8); the "provisional" marks are removed. The launch-prompt warnings about the pack were not part of the decision and stay open for Run Flow.** | Designer; Pack, Run HUD, Run Flow together | Done |
 | 9 | Weight and oxygen: a slower walk back spends more oxygen, and canister slots raise launch fill. Not modelled (Formulas); a return-trip check (full-pack walk time against the oxygen budget, canister slots counted) may be wanted. | Oxygen, Asteroid World, systems-designer | Milestone B balance pass |
 | 10 | A slow with a free band (`factor = 1 − slow × max(0, fill − free) / (1 − free)`) would put the tension in the last slots instead of spreading it evenly. Not adopted; F4 and F5 would need re-running. | Designer, game-designer | After the first run playtest |
 | 11 | A danger mark on the box at the catch fill (game-designer) was declined: the catch fill moves with distance and creature (0.70 to 0.78 for one burrower), and Game Feel keeps weight in the legs. Revisit if playtesters cannot feel the threshold. | Designer | First run playtest |
@@ -1048,7 +1078,8 @@ logged. The designer reviews them at the first playable. Items marked
    "worth more than 0", which later-tier meals would have lit)*.
 3. Fill counts slots, not units (the prototype's rule).
 4. **No drop at home.** *Major: a full pack at home empties only into a stash
-   or by spending.* The no-stash case is Open Question 1.
+   or by spending.* The no-stash case is Open Question 1 *(decided 2026-11-29
+   by the designer: a home discard of rock and sticks, R5a; see 15)*.
 5. Drop Item (G) with the panel closed drops the whole stack in the
    **cheapest slot** (overflow first, items last, ties to the highest index);
    with the panel open, the selected slot; right-click drops the clicked slot
@@ -1069,9 +1100,13 @@ logged. The designer reviews them at the first playable. Items marked
 10. No sorting, splitting, dragging, auto-pickup or size upgrades in the MVP.
 11. The slow applies on a run only (revised 2026-11-28, with Player
     Controller).
-12. At risk stays on the run box while visible, provisionally (Open Question
-    8) *(2026-11-29)*.
+12. At risk stays on the run box while visible (Open Question 8)
+    *(2026-11-29; confirmed by the designer 2026-11-29, no longer
+    provisional)*.
 13. Loose units left at scene end are Economy's left-in-the-world sink, not
     "no sink" *(corrected 2026-11-29)*.
 14. Every drop is named on the feedback line; segments show ore solid and
     everything else hollow *(2026-11-29, UX review)*.
+15. **Home discard** *(decided 2026-11-29 by the designer)*: at home, Discard
+    on a stack of rock or sticks only, into Economy's discarded-at-home sink
+    (R5a; Open Question 1).

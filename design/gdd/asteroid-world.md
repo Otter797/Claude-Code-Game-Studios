@@ -246,7 +246,9 @@ Creatures' walkable surface is baked as navigation data from the same scene
 (Unity's AI Navigation); whether the host queries it with the scene loaded or
 from baked data is an ADR question (Open Questions, 1). A validation step
 checks the record against R2 to R7 and F1, F2, F3 and F5, and refuses to ship a
-layout that breaks them (Acceptance Criteria).
+layout that breaks them (Acceptance Criteria). The record is a Game Data &
+Tuning layout record (its R1, kind `layout`: restart-only and fingerprinted;
+decided 2026-11-29).
 
 **R10. What the asteroid does not have in the MVP.** Low gravity, falls into
 the void, caves with ceilings over walkable ground outside the Deep, water,

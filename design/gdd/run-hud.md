@@ -128,7 +128,8 @@ adds a helmet crack line (Health & Damage, R7). Both are always visible on a
 run; nothing hides them (not the pack panel, not a notice).
 
 **R3. The stake.** Worth pops with every piece that enters the pack (Pack's
-Visual/Audio) in fixed-width digits; at risk sits under it. When the pack
+Visual/Audio) in fixed-width digits; at risk sits under it, on the box all
+run (Ore & Item Economy Open Question 16, decided 2026-11-29). When the pack
 fills (16 / 16), the box outline pulses once, "Pack full" shows on the
 feedback line and a short cue plays (CD note: "Run HUD: a cue when the pack is
 full"); a piece that then drops at a seam repeats "Pack full" (Mining, R4).

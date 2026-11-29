@@ -215,7 +215,12 @@ Home HUD & Panels R11 owns the screen, including hiding the forecast for its
 length): each moved ore unit flies into the stash one after another with a
 small pop, and the stash's worth counts up from its old to its new value,
 stepping by each ore's own worth on its beat, over F2's time. Rocks and
-sticks move with the first beat, uncounted (worth 0). **Input during the
+sticks move with the first beat, uncounted (worth 0). **The "+N" readout**
+(decided 2026-11-29 by the designer, Open Questions 11): during the count-up
+the panel shows "+N" beside the stash's worth, where N is the worth this
+Unpack added (the new worth minus the old), counting up with it and ending on
+the full amount. It shows the worth this Unpack moved, so a split unpack
+shows each part's own "+N". **Input during the
 sequence:** every request-sending action (moves, Unpack) is ignored until it
 ends. A **fresh press** of Confirm, Click, Quick Move or Alternate Click made
 after the sequence starts runs it `unpack_fast_mult` times faster (Home HUD &
@@ -305,6 +310,15 @@ the player. Stash owns its presentation and its take rules:
 Whether `salvage` is an Economy container (its length is unlimited, Economy's
 `slots` range is 1 to 200) is Save & Load's and Economy's to settle (reported
 2026-11-29); R11's moves need it to answer to `Move`.
+
+**R12. The exposed-stash warning at launch** *(decided 2026-11-29 by the
+designer, Open Questions 9)*. Stash offers Run Flow one read, `ExposedStashes`:
+the number N of stash pieces that hold anything (an indexed or overflow slot
+filled) and are not sheltered (Building's `IsSheltered`). When N is at least
+1, Run Flow's launch prompt (its R2) shows "N stashes are exposed and hold
+items" ("1 stash is exposed and holds items" for one) in the warning style.
+It is information only: it never refuses or delays a launch. The salvage
+crate (R11) is never counted.
 
 ### States and Transitions
 
@@ -519,8 +533,8 @@ found is included.
   Building's pre-damage shelter for this to hold (reported).
 - **If a stash goes unsheltered while the player is on a run**: the next storm
   resolves at the end of the run and empties it; the player sees it in the
-  storm report on arrival. Storms' preview names it at home before launch; a
-  launch-time warning is a designer decision (Open Questions 9).
+  storm report on arrival. Storms' preview names it at home before launch,
+  and the launch prompt warns "N stashes are exposed and hold items" (R12).
 
 **Data**
 
@@ -560,7 +574,10 @@ found is included.
 - **A full pack at home before the first stash exists**: Pack refuses a drop
   at home, and a stash needs 4 rock and 8 stick, so a pack of 16 rock (or 16
   ore after a run, with no rock or stick) cannot build one: a soft-lock.
-  Open, a designer decision (Open Questions 8; Pack, Open Questions 1).
+  Settled 2026-11-29 by a home discard of rock and sticks (Pack R5a; Open
+  Questions 8): the player discards rock or sticks and gathers the cost. A
+  pack of only ore and items still cannot discard; it is spent or carried on
+  the next run.
 
 ## Dependencies
 
@@ -697,7 +714,8 @@ layout and the small per-item display models.
 ## UI Requirements
 
 - **Stash panel** (R3, in Home HUD & Panels' shared frame): title "Stash",
-  shelter line, stash worth, 24 slot rows, overflow rows marked "Over
+  shelter line, stash worth (with "+N" beside it during the count-up, R5),
+  24 slot rows, overflow rows marked "Over
   capacity"; pack and tool slots beside; the Unpack button in R5's states
   (focus on it only when it is live, else on the first stash row; greyed
   states stay focusable and announce their reason); the selected mark (R4).
@@ -715,6 +733,8 @@ layout and the small per-item display models.
   Crafting.
 - **Salvage panel** (R11): title "Salvage", rows and worth, no shelter line,
   no Unpack button.
+- **Launch prompt line** (R12, shown by Run Flow): "N stashes are exposed and
+  hold items" in the warning style.
 - **Accessibility:** shelter shown by words, not colour; tier marks by shape,
   in the panel and in the world; the count-up runs fast while a fresh press is
   held (never a wait); Reduce motion replaces the ore arcs with fades and the
@@ -933,6 +953,20 @@ slots) and tool slots empty, no write pending.
 51. **GIVEN** the panel opened, **THEN** it is drawn within 0.15 s of the
     Interact press. *(Performance)*
 
+**Decided 2026-11-29 (R5's "+N", R12)**
+
+52. **GIVEN** a stash worth 100 and a pack holding 2 `ore.gild` and 1
+    `ore.ochre`, **WHEN** Unpack runs, **THEN** "+N" shows beside the stash
+    worth during the count-up and ends on "+80" as the worth ends on 180;
+    **AND GIVEN** a second Unpack moving 1 `ore.ochre`, **THEN** it ends on
+    "+10". *(Integration with Home HUD & Panels, screenshot)*
+53. **GIVEN** three stashes, one unsheltered holding 1 rock, one unsheltered
+    and empty, one sheltered holding ore, **THEN** `ExposedStashes` returns
+    1 and the launch prompt shows "1 stash is exposed and holds items" in the
+    warning style; **AND WHEN** launch is confirmed, **THEN** the run starts;
+    **AND GIVEN** every stash sheltered or empty, **THEN** returns 0 and no
+    line shows. *(Logic + Integration with Run Flow)*
+
 ## Open Questions
 
 | # | Question | Owner | Target |
@@ -944,10 +978,10 @@ slots) and tool slots empty, no write pending.
 | 5 | **Closed (2026-11-29): the index row now lists all four.** The systems index's Depends On for Stash omits Input and Session & Authority (and now Asteroid World for F1 and Home HUD & Panels for the frame). | `/map-systems` (producer) | Next systems-index update |
 | 6 | Shelves (art bible, Section 7) as a second storage piece with the same panel; out of the MVP piece list (Building, Open Questions 12). | Designer | Tier 1a planning |
 | 7 | **Answered by Home HUD & Panels (2026-11-28): no.** No home-wide wealth total on the HUD; worth shows only on the stash being used (Pillar 5). | Home HUD & Panels (15) | Done |
-| 8 | **Soft-lock before the first stash** (Edge Cases): a full pack at home cannot be emptied and a stash cannot be built. Recommended (creative-director, 2026-11-29): a **home discard** of rock and stick (Pack's Open Question 1, a new sink row in Economy R10), which also fixes "pack full, every stash full"; a starter stash optional for onboarding. *Scope change: not applied.* | Designer, Pack, Ore & Item Economy | Before the first playable |
-| 9 | **An exposed stash emptied while the player is away.** Recommended: a launch-time warning naming exposed stashes that hold items and their worth when a storm is forecast (Run Flow or Home HUD & Panels). A loss cap was considered and rejected (it weakens Pillar 3). *Scope change: not applied.* | Designer, Run Flow, Home HUD & Panels | Before the first playable |
+| 8 | **Soft-lock before the first stash** (Edge Cases): a full pack at home cannot be emptied and a stash cannot be built. Recommended (creative-director, 2026-11-29): a **home discard** of rock and stick (Pack's Open Question 1, a new sink row in Economy R10), which also fixes "pack full, every stash full"; a starter stash optional for onboarding. *Scope change: not applied.* **Decided 2026-11-29 by the designer: the home discard of rock and sticks (Pack R5a, Pack's Open Question 1; Economy R10's "Discarded at home" row).** | Designer, Pack, Ore & Item Economy | Done |
+| 9 | **An exposed stash emptied while the player is away.** Recommended: a launch-time warning naming exposed stashes that hold items and their worth when a storm is forecast (Run Flow or Home HUD & Panels). A loss cap was considered and rejected (it weakens Pillar 3). *Scope change: not applied.* **Decided 2026-11-29 by the designer: yes. The launch prompt shows "N stashes are exposed and hold items" in the warning style whenever any stash with items is unsheltered; information only, never a refusal (R12; Run Flow R2).** | Designer, Run Flow, Home HUD & Panels | Done |
 | 10 | F3 reads materials coarsely (1 to 40 rock show one model) and does not tell tiers apart by size; a separate `display_models_max` for materials, or tier-scaled glow, may be wanted. | art-director, economy-designer | `/asset-spec system:stash` |
-| 11 | Show the run's haul ("+N") beside the count-up, so a split unpack still shows the run's total. Recommended (small presentation change). | Designer, Home HUD & Panels | `/ux-design` for the stash panel |
+| 11 | Show the run's haul ("+N") beside the count-up, so a split unpack still shows the run's total. Recommended (small presentation change). **Decided 2026-11-29 by the designer: yes. During the count-up the panel shows "+N", the worth this Unpack added, beside the stash's worth (R5).** | Designer, Home HUD & Panels | Done |
 | 12 | "N from stash" in Building's ghost and Crafting's panel when a cost draws from a stash (R10). Recommended to those owners. | Building, Crafting | Their next revision |
 | 13 | Gamepad in Panel: Interact and Confirm share a button, and Quick Move and Alternate Click have none (Accessibility & Options R9). | Accessibility & Options, Input | Alpha |
 | 14 | Unpack also takes rocks and sticks; a player who keeps sticks for building moves them back. A "haul only" toggle may be wanted. | ux-designer | After the first playtest |
@@ -990,3 +1024,12 @@ recommended option.
     `w_haul` removed. F2 gains `unpack_min_beat_s`.
 16. Named refusals `pack_empty`, `nothing_to_unpack`, `stash_full`,
     `stash_gone`; reach measured to the collider's nearest point.
+
+### Decisions by the designer (2026-11-29)
+
+17. The soft-lock before the first stash is settled by Pack's home discard of
+    rock and sticks (Open Questions 8).
+18. **Exposed-stash warning at launch**, information only (R12; Open
+    Questions 9).
+19. **"+N" beside the stash worth** during the count-up (R5; Open Questions
+    11).

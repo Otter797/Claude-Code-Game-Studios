@@ -363,7 +363,9 @@ measures. The host never reads the scene. A validation step checks the record
 against R1 to R6 and R9, and F3 and F6, and refuses to ship a layout that
 breaks them; each refusal names the rule and the offending id or field
 (Acceptance Criteria, 1 to 3). How the record is baked and stored →
-becomes an ADR (Open Questions, 4).
+becomes an ADR (Open Questions, 4). The record is a Game Data & Tuning
+layout record (its R1, kind `layout`: restart-only and fingerprinted;
+decided 2026-11-29).
 
 **R8. What is saved.** Only gather spots that are not full are saved: for each,
 its spot id, `remaining` and `regrow_at`. Full spots are
@@ -1303,7 +1305,7 @@ bible's Section 8 budgets after the test-valley measurement, not here.
 | 10 | Are 24 + 24 spots, yields 3 and 5, 10-minute regrowth with 25% jitter right? They are sized from F3, F4 and F6 against catalog costs, not played. | Designer | First playable |
 | 11 | The primary clearance is sized from the ship: Run Flow must state the ship's footprint and ramp length, and `arrival_clearance_radius_m` (provisional 10 m) is then set to footprint + ramp + 2 m. | Run Flow (22) | Before the first valley layout story |
 | 12 | **Answered (2026-11-29):** Farming now puts root spots along the meadow edges; the valley stays without water. | Farming (31), level-designer | Done |
-| 13 | If testers strip the valley and then wait (AC 33's idle signal), add faster regrowth while the valley is nearly bare? That is a new rule (scope), deferred and not designed here. | Designer | First playable |
+| 13 | If testers strip the valley and then wait (AC 33's idle signal), add faster regrowth while the valley is nearly bare? That is a new rule (scope), deferred and not designed here. **Decided 2026-11-29 by the designer: not now. AC 33's idle signal stays the playtest signal to watch.** | Designer | Done |
 | 14 | **Answered (2026-11-29):** Player Controller R9 calls `PlacementFor(position, reason)` (R3) and takes the bounds box from R6. | Player Controller (6) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
@@ -1364,3 +1366,6 @@ designer reviews them at the first playable.
 25. Not taken: arrival facing turned toward the home (rejected for the MVP:
     untestable at fixed values, fights the storm framing); faster regrowth when
     the valley is bare (a new rule: Open Questions, 13).
+26. **Decided by the designer (2026-11-29):** no faster regrowth when the
+    valley is stripped bare, for now; AC 33's idle signal is still watched
+    in playtests (Open Questions, 13).

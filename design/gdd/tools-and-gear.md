@@ -178,14 +178,16 @@ goes through Economy's container operations inside an accepted request
    example a stash beside the bench) and it must never destroy the tool.
 2. **Moved at home.** In a stash panel, a tool moves between a stash (which
    accepts `tool`: Economy, R4) and the tool slots with Economy's `Move`.
-   This is the only way to leave a tool at home.
+   This and the hammer rack (R13, the hammer only) are the only ways to leave
+   a tool at home.
 3. **Restored from a save.** At load, `carried` refills the slots (Save &
    Load).
+4. **Taken from the hammer rack** (R13), at home.
 
 On a run, tools cannot be moved, dropped or swapped into the pack: there is no
 place to put one. A tool leaves the game in exactly three ways in the MVP:
-death on a run (R10), an abandoned run (R10), and a stash lost in a storm
-(Storms, Stash; Edge Cases). There is no other way to destroy or sell one.
+death on a run (R10), an abandoned run (R10), and a stash (or the hammer
+rack, R13) lost in a storm (Storms, Stash; Edge Cases). There is no other way to destroy or sell one.
 
 **R5. One equipped slot, owned by the host.** Exactly one slot index (0 to
 `tool_slots` − 1) is *equipped* at any time. The host owns the equipped index
@@ -196,7 +198,9 @@ Saving and Paused). If the equipped slot is empty, the player has **bare
 hands**: Use Tool does nothing and no tool is drawn (Gathering and pick-up use
 Interact, not Use Tool, so bare hands lose nothing). Selection:
 
-- **Select Tool 1 / 2 / 3** (Input) equips that slot, empty or not.
+- **Select Tool 1 / 2 / 3** (Input) equips that slot, empty or not. A key on
+  an empty slot unequips: the tool lowers and the hands are empty, at home
+  and on a run alike (kept by the designer 2026-11-29, Open Questions 11c).
 - **Cycle Tool** (scroll wheel, Input) moves to the next or previous
   *non-empty* slot after the equipped index, wrapping; with no tools, it does
   nothing; with one tool, already equipped, it does nothing.
@@ -225,7 +229,8 @@ automatic equip is skipped, not deferred):
 
 - **Arriving on a run** (Run Flow's arrival): the drill with the highest
   `drill_tier` in the slots; ties go to the higher `drill_power`, then to the
-  lower slot index. With no drill, the selection is unchanged.
+  lower slot index. With no drill, the selection is unchanged. (Kept by the
+  designer 2026-11-29, Open Questions 11a.)
 - **Arriving home** (after extraction, a load, or a new game): the hammer if
   one is carried, else the lowest non-empty slot, else bare hands.
 
@@ -306,12 +311,45 @@ inputs are worth 0), so the list is the only place a hammer on a run is
 visible; it must be shown (Pillar 2: the risk is readable). Launching with
 no drill is allowed (risk is a choice) and the prompt says **"No drill"**.
 
+**Re-make hints** (decided 2026-11-29 by the designer, Open Questions 11e).
+Wherever a carried hammer or basic drill would read as worth 0 (Pack's at-risk
+line, the launch prompt's tool list, the death screen's lost list), it shows
+its re-make cost instead: **"Re-make at home: 2 rock, 4 stick"** for the
+hammer and **"Re-make at home: 4 rock, 4 stick"** for the basic drill. The
+counts are read from the tool's cheapest recipe in the catalog (Crafting's
+`recipe.hammer` and `recipe.drill.basic`), never written into the UI text, so
+a recipe change updates the hint. A tool with replacement worth above 0 (the
+better drill) shows its worth as before.
+
 **R12. Gear is reserved.** `gear` is a holdable kind in the catalog (Game Data
 & Tuning, R2) owned here, with no definitions in the MVP and no gear slot. Its
 fields, slots and effects are designed with Tier 1a's gear tiers (concept,
 Scope Tiers). Until then the catalog accepts zero `gear` definitions, and a
 stash's `accepts` list keeps `gear` so no container contract changes later
 (Economy, R4).
+
+**R13. The hammer rack** *(decided 2026-11-29 by the designer, Open
+Questions 11b)*. `piece.rack.hammer` is a stick piece in Building's catalog
+(Building, R3: 3 rock, 4 stick; inside or open ground; 0 / 2; exposure
+inside). It holds one hammer. Building creates it with a one-slot container
+(`container.slots` 1, `stack_scale` 1, `accepts` tool), owned here; a tool
+other than `tool.hammer` is refused `cant_go_there`. **Interact** on the rack,
+within `stash_reach_m` measured as Stash R3 measures it, sends one `Move`
+request (Economy, R6):
+
+- **Rack holds the hammer:** it moves into the first empty tool slot
+  ("[Interact key]  Take hammer"). With no empty tool slot: refused **No
+  room** (`no_room`).
+- **Rack empty, a hammer carried:** the hammer in the lowest tool slot
+  holding one moves onto the rack ("[Interact key]  Return hammer"). If that
+  slot was equipped, the hands are empty after it (R6 applies).
+- **Rack empty, no hammer carried:** no prompt; Interact does nothing.
+
+No panel opens. A taken hammer is not re-equipped by itself (R7). The rack's
+container follows Building's container rules: removal is refused while it
+holds the hammer (**Empty it first**, Building R6). In a storm it is treated
+as a stash's contents are (Stash R7: cleared when unsheltered, lost when the
+piece falls).
 
 
 ### Later-tier additions (2026-11-29)
@@ -1021,6 +1059,30 @@ screenshot; *(Performance)* a PlayMode test in a Development player.
     selection code grows by 0 bytes. *(Performance; API to be confirmed
     against the Unity 6.3 reference)*
 
+**Decided 2026-11-29 (R5, R11, R13)**
+
+41. **GIVEN** a hammer rack holding the hammer and tool slots [basic drill,
+    empty, empty], **WHEN** Interact is pressed within reach, **THEN** slot 2
+    holds the hammer and the rack is empty; **WHEN** Interact is pressed
+    again, **THEN** the hammer is back on the rack and slot 2 is empty;
+    **GIVEN** the rack holding the hammer and all 3 tool slots full, **THEN**
+    Interact is refused `no_room` and nothing moves; **GIVEN** a `Move` of a
+    basic drill onto the rack, **THEN** it is refused `cant_go_there`.
+    *(Logic)*
+42. **GIVEN** a hammer rack holding the hammer, **WHEN** its removal is
+    attempted, **THEN** it is refused "Empty it first"; **WHEN** empty,
+    **THEN** it is removed and refunds 3 rock and 4 stick. *(Integration with
+    Building)*
+43. **GIVEN** on a run slot 1 holding the basic drill equipped and slot 3
+    empty, **WHEN** key 3 is pressed, **THEN** the state is Equipping toward
+    slot 3 for `equip_ticks`, then Bare hands, and Use Tool sends nothing.
+    *(Logic)*
+44. **GIVEN** a hammer and a basic drill carried at launch, **THEN** the
+    launch prompt shows "Re-make at home: 2 rock, 4 stick" beside the hammer
+    and "Re-make at home: 4 rock, 4 stick" beside the basic drill, and no "0";
+    **GIVEN** a fixture `recipe.hammer` costing 3 rock, 4 stick, **THEN** the
+    hammer's hint reads "3 rock, 4 stick". *(UI, screenshot + Logic)*
+
 ## Open Questions
 
 | # | Question | Owner | Target |
@@ -1035,7 +1097,7 @@ screenshot; *(Performance)* a PlayMode test in a Development player.
 | 8 | The better drill is near-dominant to carry once owned (Edge Cases). Should it be louder (more noise per second), making speed a noise trade, so the basic drill is the quiet choice near creatures? Out of the MVP unless the first playtest finds owners leave it home on under 1 launch in 10. | Perception, Mining; designer | First Milestone B playtest |
 | 9 | ~~Who handles a creature in the drill's ray.~~ **Closed 2026-11-29:** Mining sends contact time to Creature AI (Mining, R3); this system adds nothing (R8). | Mining, Creature AI | Done |
 | 10 | Removing a built piece must not need the hammer (Home Valley, Open Questions 5); the hammer's verb stays `repair`. Building R6 matches (removal needs no hammer). | Building | Done in Building; kept for the record |
-| 11 | **Designer questions raised by the review (scope, not applied):** (a) R7's automatic drill equip on arrival removes the fantasy's "press 2" moment: keep it, or leave the player's selection? (b) A hammer rack at home (one bench-side slot), so leaving the hammer behind is not a chore at every launch (the creative director recommends it). (c) A number key on an empty slot unequips the drill (0.3 s, then 0.3 s back): keep it, or make an empty-slot key a no-op on a run? (d) `equip_time_s` 0.15 so that a swap plus a stun beats a wind-up, or keep 0.3 with the tell as the cue (F4)? (e) The hammer and basic drill have worth 0, so the at-risk readout and the death screen do not show the minutes it takes to re-make them; show a time instead? | Designer | First playable review |
+| 11 | **Designer questions raised by the review (scope, not applied):** (a) R7's automatic drill equip on arrival removes the fantasy's "press 2" moment: keep it, or leave the player's selection? (b) A hammer rack at home (one bench-side slot), so leaving the hammer behind is not a chore at every launch (the creative director recommends it). (c) A number key on an empty slot unequips the drill (0.3 s, then 0.3 s back): keep it, or make an empty-slot key a no-op on a run? (d) `equip_time_s` 0.15 so that a swap plus a stun beats a wind-up, or keep 0.3 with the tell as the cue (F4)? (e) The hammer and basic drill have worth 0, so the at-risk readout and the death screen do not show the minutes it takes to re-make them; show a time instead? **Decided 2026-11-29 by the designer: (a) keep the automatic drill equip on arrival (R7); (b) yes, a hammer rack, `piece.rack.hammer` (R13; Building R3); (c) keep: a number key on an empty slot unequips (R5); (d) `equip_time_s` stays 0.3; (e) the hammer and basic drill show "Re-make at home: 2 rock, 4 stick" style hints from their Crafting costs where worth would read 0 (R11).** | Designer | Done |
 | 12 | Later tiers: with a hammer, a drill and a weapon, three slots leave no spare; and both weapons are now priced through Economy's F4 (the blade, re-costed by Crafting to 4 verdite, 4 seaglass, 2 gild, prices at 0.89 runs; the club is 0). Decide whether `tool_slots` 3 holds at Tier 3 (it needs more Select actions in Input). | Melee Combat & Bosses, Ore & Item Economy | Tier 3 planning |
 | 13 | Crafting tags `recipe.hammer` as `one_off`, but a hammer carried on a run is lost on death like a drill; it is effectively `per_death` when carried. | Crafting, Ore & Item Economy | Crafting revision |
 
@@ -1087,3 +1149,13 @@ option; the review log has the findings behind them.
     Mining's and Creature AI's.
 23. `equip_ticks` is computed once with a 0.0001 tolerance (F3).
 24. R7's arrival equip breaks `drill_tier` ties by `drill_power`.
+
+### Decisions by the designer (2026-11-29)
+
+25. The automatic drill equip on arriving on a run stays (R7).
+26. **A hammer rack** at home, `piece.rack.hammer`, holding one hammer; Interact
+    takes or returns it (R13).
+27. A number key on an empty slot unequips (R5).
+28. `equip_time_s` stays 0.3.
+29. **Re-make hints** for the hammer and basic drill where worth would read 0
+    (R11).
