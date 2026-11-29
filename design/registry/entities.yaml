@@ -996,6 +996,91 @@ formulas:
     notes: "F4. Low at 30 hp; Run HUD draws share as the inner arc of the oxygen ring."
     added: 2026-11-28
     revised: ""
+  - name: noise_heard
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+    variables:
+      - amount
+      - d
+      - radius
+      - noise_falloff
+    output_range: [0, 10]
+    expression: "heard = amount * (1 - noise_falloff * d / radius) if d < radius else 0"
+    notes: "F1. Full at source, 40% at the edge, 0 beyond; rock does not block noise."
+    added: 2026-11-28
+    revised: ""
+  - name: creature_alert
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+    variables:
+      - alert
+      - heard
+      - seen
+      - sight_alert
+      - noise_decay
+      - wake_noise
+      - tick_dt_s
+    output_range: [0, 20]
+    expression: "alert' = max(0, alert + sum heard + seen * sight_alert * dt - noise_decay * dt); wake at wake_noise or aggro"
+    notes: "F2. Seen and silent: 2.3 s to wake."
+    added: 2026-11-28
+    revised: ""
+  - name: creature_seen
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+    variables:
+      - d
+      - see_m
+      - dot
+      - sight_cone_cos
+      - near_share
+      - ray_clear
+    output_range: [0, 1]
+    expression: "seen = d < see_m and (dot >= sight_cone_cos or d < near_share * see_m) and ray_clear"
+    notes: "F3. Rock blocks sight; checked every sight_check_s."
+    added: 2026-11-28
+    revised: ""
+  - name: creature_stir
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+    variables:
+      - alert
+      - wake_noise
+      - stir_step_1
+      - stir_step_2
+    output_range: [0, 1]
+    expression: "stir = alert / wake_noise; steps at 0.5 and 0.8"
+    notes: "F4. World and sound cues at each step."
+    added: 2026-11-28
+    revised: ""
+  - name: pieces_to_wake
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - drill_noise
+      - t_piece
+      - break_noise
+      - d
+      - hear_radius
+      - noise_decay
+      - wake_noise
+    output_range: [0, 100]
+    expression: "per_piece = (drill_noise * t_piece + break_noise) * f(d) - noise_decay * t_piece; pieces = wake_noise / per_piece"
+    notes: "F5. Tier 2 basic drill at 15 m: 3.1 pieces; CI requires >= pieces_min at half hear_radius."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -1418,6 +1503,74 @@ constants:
     value: 6
     unit: s
     notes: "tuning.health_and_damage; floor on time from full health to death by a damage rate"
+    added: 2026-11-28
+    revised: ""
+  - name: hear_radius
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/game-data-and-tuning.md
+    value: 26
+    unit: m
+    notes: "tuning.perception; prototype; earshot of drilling and breaks"
+    added: 2026-11-28
+    revised: ""
+  - name: wake_noise
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/game-data-and-tuning.md
+    value: 6
+    unit: level
+    notes: "tuning.perception; alert threshold for every creature in the MVP"
+    added: 2026-11-28
+    revised: ""
+  - name: noise_decay
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/game-data-and-tuning.md
+    value: 0.4
+    unit: per_s
+    notes: "tuning.perception; alert lost per second"
+    added: 2026-11-28
+    revised: ""
+  - name: drill_noise
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/game-data-and-tuning.md
+    value: 1.0
+    unit: per_s
+    notes: "tuning.perception; raised by Mining while drilling"
+    added: 2026-11-28
+    revised: ""
+  - name: break_noise
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/game-data-and-tuning.md
+    value: 1.6
+    unit: level
+    notes: "tuning.perception; raised by Mining per piece"
+    added: 2026-11-28
+    revised: ""
+  - name: sprint_noise
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/player-controller.md
+      - design/gdd/game-data-and-tuning.md
+    value: 1.2
+    unit: per_s
+    notes: "tuning.perception; within sprint_noise_radius_m 12"
     added: 2026-11-28
     revised: ""
 
