@@ -369,6 +369,7 @@ formulas:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/ship-and-destination-map.md
       - design/gdd/farming.md
+      - design/gdd/melee-combat-and-bosses.md
     variables:
       - count
       - worth
@@ -2029,6 +2030,96 @@ formulas:
     notes: "F6. Layout validation per crate."
     added: 2026-11-29
     revised: ""
+  - name: melee_damage
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - damage_hp
+      - heavy_mult
+      - block_share
+      - parry_window_s
+    output_range: [0, 400]
+    expression: "out = damage_hp * (heavy_mult if heavy); taken = 0 if parried, ceil(dmg * (1 - block_share)) if blocked, else dmg"
+    notes: "F1. Heavy blade 50; blocked brute swing 8."
+    added: 2026-11-29
+    revised: ""
+  - name: kill_hits
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/creature-ai.md
+    variables:
+      - health
+      - damage_hp
+      - kill_hits_min
+      - kill_hits_max
+      - club_hits_max_ratio
+    output_range: [1, 50]
+    expression: "hits = ceil(health / damage_hp); best weapon in band; club <= ratio * best"
+    notes: "F2. Brute blade 4, club 8."
+    added: 2026-11-29
+    revised: ""
+  - name: attack_telegraph
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - windup_s
+      - phase3_speed_mult
+      - telegraph_min_s
+      - damage_hp
+      - one_hit_max_share
+      - max_health
+      - time_to_kill_min_s
+    output_range: [0, 1]
+    expression: "windup (x phase3 mult) >= telegraph_min_s; damage <= one_hit_max_share * max_health; t_kill >= time_to_kill_min_s"
+    notes: "F3. Slam p3 0.96 s, 45 hp; brute t_kill 8.2 s."
+    added: 2026-11-29
+    revised: ""
+  - name: planet_longest_run
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/oxygen.md
+      - design/gdd/run-flow.md
+    variables:
+      - oxygen_tank_s
+      - canister_carry
+      - canister_refill
+      - air_drain_mult
+      - max_run_s
+      - interval_min_s
+    output_range: [0, 3000]
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) / air_drain_mult <= max_run_s(planet) < interval_min_s"
+    notes: "F4. 2660 s; per-trade max_run_s requested."
+    added: 2026-11-29
+    revised: ""
+  - name: boss_fight
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+    variables:
+      - health
+      - damage_hp
+      - windup_s
+      - recovery_s
+      - uptime_ref
+      - boss_fight_min_s
+      - boss_fight_max_s
+    output_range: [0, 600]
+    expression: "phase = 1 + [hp <= 0.66 H] + [hp <= 0.33 H]; t_boss = ceil(H / dmg) * (windup + recovery) / uptime_ref in band"
+    notes: "F5. Blade 67.2 s, club 160 s."
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -2423,6 +2514,7 @@ constants:
       - design/gdd/health-and-damage.md
       - design/gdd/game-data-and-tuning.md
       - design/gdd/farming.md
+      - design/gdd/melee-combat-and-bosses.md
     value: 100
     unit: hp
     notes: "tuning.health_and_damage; prototype value"
@@ -2434,6 +2526,7 @@ constants:
     referenced_by:
       - design/gdd/health-and-damage.md
       - design/gdd/farming.md
+      - design/gdd/melee-combat-and-bosses.md
     value: 0.5
     unit: share
     notes: "tuning.health_and_damage; CI cap on any single hit (creatures, hunters)"
@@ -2538,6 +2631,7 @@ constants:
       - design/gdd/asteroid-world.md
       - design/gdd/game-data-and-tuning.md
       - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/melee-combat-and-bosses.md
     value: 420
     unit: s
     notes: "tuning.oxygen; retest round 2 (was 540)"
@@ -2645,6 +2739,7 @@ constants:
     referenced_by:
       - design/gdd/creature-ai.md
       - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/melee-combat-and-bosses.md
     value: 6
     unit: s
     notes: "tuning.creature_ai; F1 floor"
@@ -2687,6 +2782,7 @@ constants:
       - design/gdd/first-run-guidance.md
       - design/gdd/ship-and-destination-map.md
       - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/melee-combat-and-bosses.md
     value: 900
     unit: s
     notes: "tuning.run_flow; at least Oxygen t_max 806, below Storms interval_min_s 3000"
@@ -2838,6 +2934,27 @@ constants:
     value: 0.5
     unit: share
     notes: "Oxygen drain inside outpost interiors (F5)."
+    added: 2026-11-29
+    revised: ""
+  - name: telegraph_min_s
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+    value: 0.6
+    unit: s
+    notes: "Shortest wind-up of any planet creature or boss attack (F3)."
+    added: 2026-11-29
+    revised: ""
+  - name: dodge_oxygen_s
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/oxygen.md
+    value: 4
+    unit: s
+    notes: "Tank cost of one dodge (R5)."
     added: 2026-11-29
     revised: ""
 
