@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-26
-> **Last Updated**: 2026-11-28 (Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
+> **Last Updated**: 2026-11-28 (Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -82,7 +82,7 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 17 | Health & Damage (inferred) | Gameplay | MVP | Designed | [health-and-damage.md](health-and-damage.md) | Session & Authority, Game Data & Tuning |
 | 18 | Perception (inferred) | Gameplay | MVP | Designed | [perception.md](perception.md) | Game Data & Tuning, Asteroid World |
 | 19 | Oxygen | Gameplay | MVP | Designed | [oxygen.md](oxygen.md) | Player Controller, Health & Damage |
-| 20 | Creature AI | Gameplay | MVP | Not Started | — | Player Controller, Health & Damage, Asteroid World, Perception |
+| 20 | Creature AI | Gameplay | MVP | Designed | [creature-ai.md](creature-ai.md) | Player Controller, Health & Damage, Asteroid World, Perception |
 | 21 | Mining | Gameplay | MVP | Not Started | — | Player Controller, Pack, Tools & Gear, Asteroid World, Ore & Item Economy, Perception |
 | 22 | Run Flow | Core | MVP | Not Started | — | Save & Load, Health & Damage, Asteroid World, Pack, Tools & Gear, Stash |
 | 23 | Hunter Escalation | Gameplay | MVP | Not Started | — | Creature AI, Run Flow |
@@ -415,10 +415,10 @@ None remaining. Two near-cycles were found and removed:
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 35 |
-| Design docs started | 19 |
+| Design docs started | 20 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 19/24 |
+| MVP systems designed | 20/24 |
 | Vertical Slice systems designed | 0/4 |
 
 ---

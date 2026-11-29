@@ -1145,6 +1145,73 @@ formulas:
     notes: "F4. Warning at 147 s left; walk home from the furthest seam at most 140 s."
     added: 2026-11-28
     revised: ""
+  - name: creature_time_to_kill
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - windup_s
+      - cooldown_s
+      - damage_hp
+      - max_health
+      - time_to_kill_min_s
+    output_range: [0, 100]
+    expression: "t_kill = windup_s + (ceil(max_health / damage_hp) - 1) * (windup_s + cooldown_s); CI requires >= time_to_kill_min_s"
+    notes: "F1. Burrower 8.75 s (5 bites); spitter 14 s after first landing."
+    added: 2026-11-28
+    revised: ""
+  - name: creature_speed_bracket
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/player-controller.md
+    variables:
+      - move_speed_mps
+      - walk_speed
+      - sprint_speed
+      - speed_step
+      - tier
+    output_range: [0, 1]
+    expression: "walk_speed < move_speed_mps < sprint_speed; hunters: move_speed * (1 + speed_step * tier) < sprint_speed"
+    notes: "F2. 3.8 < 4.4 < 6.2; prototype hunter tier 5 = 6.60 fails."
+    added: 2026-11-28
+    revised: ""
+  - name: creature_stun_window
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+    variables:
+      - mine_range_m
+      - reach_m
+      - move_speed_mps
+      - windup_s
+      - stun_drill_s
+      - stun_margin_s
+    output_range: [0, 5]
+    expression: "t_window = (mine_range_m - reach_m) / move_speed_mps + windup_s; CI requires >= stun_drill_s + stun_margin_s"
+    notes: "F3. 0.85 s vs 0.70 s."
+    added: 2026-11-28
+    revised: ""
+  - name: glob_dodge
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/pack.md
+    variables:
+      - splash_m
+      - flight_s
+      - walk_speed
+      - full_pack_slow
+    output_range: [0, 1]
+    expression: "splash_m / flight_s <= walk_speed * (1 - full_pack_slow)"
+    notes: "F4. 1.76 needed vs 1.9 available; fails at full_pack_slow 0.6."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -1707,6 +1774,50 @@ constants:
     value: 2
     unit: count
     notes: "tuning.oxygen; enforced by Run Flow at launch"
+    added: 2026-11-28
+    revised: ""
+  - name: burrower_speed
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/player-controller.md
+      - design/gdd/pack.md
+    value: 4.4
+    unit: m_per_s
+    notes: "creature.burrower move_speed_mps; prototype; between walk and sprint"
+    added: 2026-11-28
+    revised: ""
+  - name: burrower_bite
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    value: 22
+    unit: hp
+    notes: "creature.burrower attack damage_hp; 5 hits from full"
+    added: 2026-11-28
+    revised: ""
+  - name: spitter_damage
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    value: 18
+    unit: hp
+    notes: "creature.spitter glob damage_hp; 6 hits from full"
+    added: 2026-11-28
+    revised: ""
+  - name: time_to_kill_min_s
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+    value: 6
+    unit: s
+    notes: "tuning.creature_ai; F1 floor"
     added: 2026-11-28
     revised: ""
 
