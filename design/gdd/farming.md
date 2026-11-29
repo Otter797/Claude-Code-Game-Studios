@@ -191,8 +191,10 @@ rules), at the cookfire station:
 | `recipe.meal.stew` | 4 rootbulb | 1 `meal.stew` | `per_run` | `piece.cookfire.stick` |
 | `recipe.meal.broth` | 3 glowcap, 2 rootbulb | 1 `meal.broth` | `per_run` | `piece.cookfire.stick` |
 
-Both are known once their crops have been in a container (Crafting, R3).
-Worth in and out is 0, so they count toward no coverage and no price band.
+Neither has ore in its cost, so both are `known_from: start` under
+Crafting's R3 as written (only ore makes a recipe known), and the cookfire
+lists them from its first use. Worth in and out is 0, so they count toward
+no coverage and no price band.
 
 **R9. Eating and being fed.** In the pack panel at home, a meal stack offers
 **Eat** (a panel button, Navigate and Confirm or the mouse; no new key

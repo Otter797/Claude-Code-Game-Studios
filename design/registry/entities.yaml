@@ -403,6 +403,7 @@ formulas:
       - design/gdd/home-valley.md
       - design/gdd/player-controller.md
       - design/gdd/gathering.md
+      - design/gdd/first-run-guidance.md
     variables:
       - need
       - yield
