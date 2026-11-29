@@ -596,7 +596,7 @@ costs (Economy, Crafting).
 |---|---|---|---|
 | 1 | **Who owns planet layouts** (as for moons: Stealth & Guard AI's Open Questions 1). A shared "run layouts" owner for asteroids, moons and planets may be simplest. | producer, level-designer | Before Tier 3 planning |
 | 2 | ~~**Save change**~~ **Resolved 2026-11-29:** the designer approved it; Save & Load's format version 3 adds `stats.bossesBeaten` with a `2 → 3` migration (R14). | Designer, Save & Load | Done |
-| 3 | **Per-trade `max_run_s`** (mining 900, heist 1,800, planet 2,700), with First-Run Guidance's F5 reading mining's and Storms' guarantee the largest. Answers Stealth & Guard AI's Open Questions 3. | Run Flow, First-Run Guidance, Storms | Tier 2b planning |
+| 3 | **Per-trade `max_run_s`** (mining 900, heist 1,800, planet 2,700), with First-Run Guidance's F5 reading mining's and Storms' guarantee the largest. The same request as Stealth & Guard AI's Open Questions 3. | Run Flow, First-Run Guidance, Storms | Tier 2b planning |
 | 4 | **No loot from kills** (a *major* decision on the designer's behalf). Revisit if planets feel unrewarding between seams. | Designer | Designer's review |
 | 5 | **Requested revisions**: Tools & Gear (`strike` verb, weapon fields), Creature AI (`health`, Dead, two kinds), Oxygen (dodge cost, `air_drain_mult`), Player Controller and Input (Block, Dodge and their keys), Hunter Escalation (planet hunter), Building (trophy piece), Crafting (two recipes), Run HUD (boss bar). | Owners | Tier 3 planning |
 | 6 | **More bosses and weapons**: a boss per planet and a weapon tier ladder (Tools & Gear's gear tiers). Each boss must pass F3 and F5. | game-designer | Tier 3 planning |

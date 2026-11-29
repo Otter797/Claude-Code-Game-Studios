@@ -143,13 +143,14 @@ owned here) with Perception's `senses` block (its R5) and these fields:
 | `hears` | true | Gains suspicion from noise (Perception, R2) |
 | `see_m` | 14 | Sight range in full light (F1) |
 | `sight_cone_cos` | 0.5 | Cone of about 120° |
-| `near_share` | 0.3 | Sees all round within 4.2 m (in full light) |
 | `aggro_m` | 3 | Inside this, from any side, the alarm is raised at once (R7) |
 | `patrol_speed` | 1.6 m/s | Walking a route |
 | `search_speed` | 2.4 m/s | Going to and around a search point |
-| `chase_speed` | 3.5 m/s | Alarmed; inside Creature AI's speed bracket (its F2: above a full-pack walk, below a sprint) |
+| `chase_speed` | 4.4 m/s | Alarmed; the burrower's speed, inside Creature AI's speed bracket (its F2: faster than a walk, 3.8, slower than a sprint, 6.2) |
 | `bolt` | `windup_s` 0.8, `cooldown_s` 2.5, `damage_hp` 20, `speed_mps` 20, `range_m` 25, `radius_m` 0.3 | The stun bolt (R8) |
 
+Its all-round circle is Perception's `near_share` (0.4, a Perception tuning
+value for every senser, not a field on the definition): 5.6 m in full light.
 Wardens move only on the outpost's navigation and open no doors the player
 cannot (doors are open archways in Tier 2b). They are robots, never killed,
 stunned, pushed or blocked by the player's drill (Mining's beam passes
@@ -317,7 +318,7 @@ The outpost: level 0 at the run start → +1 per alarm and per shift → at most
 |---|---|---|---|
 | Perception (18) | Both | In: noise events, F1 heard, F2 alert maths, F3 seen, `CanSee`. Out: the warden `senses` values, two new noise rows, the light factor on sight | Perception owns the maths; this doc owns warden values and the light factor's use |
 | Creature AI (20) | In | Navigation, the telegraphed ranged attack pattern and dodge check (its F4), the speed bracket (its F2) | Creature AI |
-| Run Flow (22) | Both | Run start and end, run clock, seed, death and extraction; `max_run_s` raised for heists (F5) | Run Flow |
+| Run Flow (22) | Both | Run start and end, run clock, seed, death and extraction; per-trade `max_run_s`, heist 1,800 (F5) | Run Flow |
 | Ship & Destination Map (30) | In | Destinations with `trade: heist` and their layout | Ship & Destination Map |
 | Oxygen (19) | Out | `indoor_drain_mult` inside interior volumes (R12) | Oxygen applies it |
 | Mining (21), Tools & Gear (9) | Both | Lock drilling with Mining's rules and Tools & Gear's gate; drilling noise | Mining |
@@ -347,10 +348,10 @@ The guard_sight_range formula is defined as:
 | `light_mult` | float | 0 to 1 | data file (`tuning.stealth`: lit 1.0, dim 0.6, dark 0.3) | How light the player's spot is |
 | `level_sight_step` | float, share | 0 to 0.5 | `tuning.stealth` (0.10) | Sight added per security level |
 | `L` | int | 0 to `level_max` (3) | calculated (F4) | Security level |
-| `near_share` | float | 0 to 1 | data file (warden 0.3) | All-round circle share |
+| `near_share` | float | 0 to 1 | Perception (`tuning.perception`: 0.4) | All-round circle share |
 
 **Output Range:** 0 to 18.2 m with these values (lit, level 3).
-**Example:** dark, level 0: 14 × 0.3 × 1.0 = **4.2 m** ahead, 1.26 m all
+**Example:** dark, level 0: 14 × 0.3 × 1.0 = **4.2 m** ahead, 1.68 m all
 round. Dim, level 2: 14 × 0.6 × 1.2 = **10.08 m**. Lit, level 3: 14 × 1.3 =
 **18.2 m**.
 **Boundaries:** a player in two zones at once uses the zone at their chest
@@ -436,7 +437,7 @@ minutes never passes level 0.
 
 The heist_longest_run formula is defined as:
 
-`t_max_heist = oxygen_tank_s × (1 + canister_carry × canister_refill) / indoor_drain_mult`, and the check `t_max_heist ≤ max_run_s < interval_min_s`
+`t_max_heist = oxygen_tank_s × (1 + canister_carry × canister_refill) / indoor_drain_mult`, and the check `t_max_heist ≤ max_run_s(heist) < interval_min_s`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -445,15 +446,17 @@ The heist_longest_run formula is defined as:
 | `canister_carry` | int | — | Oxygen (2) | Canisters per run |
 | `canister_refill` | float, share | — | Oxygen (0.45) | Share of a tank per canister |
 | `indoor_drain_mult` | float | 0.25 to 1 | `tuning.stealth` (0.5) | Drain inside interior volumes |
-| `max_run_s` | float, s | — | Run Flow (900 today; this doc asks 1,800 when heists ship) | Longest run the game designs for |
+| `max_run_s(heist)` | float, s | — | Run Flow (requested: per trade, heist 1,800; Melee Combat & Bosses' F4) | Longest heist run |
 | `interval_min_s` | float, s | — | Storms (3,000) | Shortest storm interval |
 
 **Output Range:** seconds; the worst case assumes the whole run indoors.
 **Example:** 420 × (1 + 2 × 0.45) / 0.5 = 420 × 1.9 / 0.5 = **1,596 s** (26.6
-minutes), inside the concept's 20 to 30 minutes. It needs Run Flow's
-`max_run_s` raised from 900 to 1,800 (still below 3,000, so Storms' guarantee
-holds). First-Run Guidance's F5 then reads 3,000 − (1,200 + 1,800) = **0**:
-it still passes, with no margin (Open Questions 3).
+minutes), inside the concept's 20 to 30 minutes. It needs a heist
+`max_run_s` of 1,800 (still below 3,000, so Storms' guarantee holds). With
+Melee Combat & Bosses, this doc asks Run Flow for a per-trade `max_run_s`
+(mining 900, heist 1,800, planet 2,700): First-Run Guidance's F5 reads
+mining's (the first run is a mining run) and Storms' guarantee the largest
+(Open Questions 3).
 
 ### F6. Every crate can be reached unseen (layout check)
 
@@ -520,7 +523,7 @@ unseen at level 0.
 |---|---|---|---|
 | Perception (18) | Hard | Noise, F1 to F3, `CanSee`; two noise rows and the light factor (requested) | Designed (revision requested) |
 | Creature AI (20) | Hard | Navigation; the telegraphed ranged attack and dodge check; speed bracket; time-to-kill check | Designed |
-| Run Flow (22) | Hard | Run states, clock, seed, death, extraction; `max_run_s` 1,800 (requested) | Designed (revision requested) |
+| Run Flow (22) | Hard | Run states, clock, seed, death, extraction; per-trade `max_run_s`, heist 1,800 (requested) | Designed (revision requested) |
 | Ship & Destination Map (30) | Hard | `trade: heist` destinations on the map | Designed (its Open Questions 5) |
 | Oxygen (19) | Hard | `indoor_drain_mult` (requested) | Designed (revision requested) |
 | Mining (21), Tools & Gear (9) | Hard | Lock drilling; the drill gate | Designed |
@@ -656,7 +659,7 @@ the HUD and the warden's threat outline when that option is on
    moves 1 m sideways during the wind-up is not hit. *Integration.*
 7. **GIVEN** the catalog, **WHEN** the Stealth CI test runs, **THEN** F3 gives
    4.8 s and 14.0 s and fails if either falls below its floor; F5 gives
-   1,596 s and fails if it exceeds `max_run_s` or `max_run_s` reaches
+   1,596 s and fails if it exceeds `max_run_s(heist)` or that reaches
    `interval_min_s`. *Logic.*
 8. **GIVEN** a run at 780 s with one alarm, **WHEN** the level is computed,
    **THEN** it is 2, two reserve wardens are active, and sight is +20%.
@@ -692,7 +695,7 @@ the HUD and the warden's threat outline when that option is on
 |---|---|---|---|
 | 1 | **Who owns outpost layouts.** Asteroid World owns asteroid layouts; no system owns moon outposts (their record format, validation beyond F6, landing pad, interior volumes, recovery points). A "Moon World" system, or Asteroid World widened to every run layout? | producer, level-designer | Before Tier 2b planning |
 | 2 | **No harm to wardens** (a *major* decision on the designer's behalf): no stun, takedown or weapon. Revisit with Melee Combat & Bosses (34). | Designer, creative-director | Designer's review |
-| 3 | **`max_run_s` 1,800.** Heists need Run Flow's `max_run_s` raised from 900 to 1,800 (F5). Storms' guarantee holds (below 3,000), but First-Run Guidance's F5 margin falls to 0; a later longer heist would fail it. Per-trade `max_run_s`, or keep one value? | Run Flow, First-Run Guidance | Tier 2b planning |
+| 3 | **Per-trade `max_run_s`.** Heists need 1,800 (F5), planets 2,700 (Melee Combat & Bosses, F4), mining keeps 900. Run Flow is asked for a per-trade value, with First-Run Guidance's F5 reading mining's and Storms' guarantee the largest (both below 3,000). | Run Flow, First-Run Guidance, Storms | Tier 2b planning |
 | 4 | **Requested revisions**: Perception (two noise rows, the light factor), Oxygen (`indoor_drain_mult`), Player Controller and Input (Sneak, and its key: Left Ctrl provisional, gamepad left stick click), Economy (`good` kind, four goods), Crafting (four refine recipes), Run HUD (security level), Ship & Destination Map (heist cards, F3 and F4 for a trade with no dens). | Owners | Their revisions for Tier 2b |
 | 5 | **Other security**: cameras, laser trips, locked doors with keycards. Out of Tier 2b; each needs a readable telegraph and an F6 check. | game-designer | After the first heist playtest |
 | 6 | **Recipes that name goods directly** (Pillar 4: something another trade's player wants): a ship upgrade, gear or a piece that needs circuits or cores. | economy-designer | Tier 2b planning |
@@ -705,7 +708,7 @@ the HUD and the warden's threat outline when that option is on
 1. Wardens cannot be harmed, stunned or pushed. *Major.*
 2. Sneak is a slow silent walk with no crouch or height change.
 3. The heist's worsening hazard is a security level from alarms and ten-minute shifts; no hunters on moons.
-4. Oxygen drains at half rate indoors, bounding a heist to about 27 minutes; Run Flow's `max_run_s` is asked to rise to 1,800.
+4. Oxygen drains at half rate indoors, bounding a heist to about 27 minutes; Run Flow is asked for a per-trade `max_run_s` (heist 1,800).
 5. Wardens only in Tier 2b; no cameras or traps.
 6. Heist goods sit in the amber and teal families and refine into ore.
 7. Crates and the vault open by drilling their locks under Mining's rules.
