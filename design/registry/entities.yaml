@@ -1482,6 +1482,54 @@ formulas:
     notes: "F6. Sky and HUD read the same countdown."
     added: 2026-11-28
     revised: ""
+  - name: audio_distance_gain
+    status: active
+    source: design/gdd/audio.md
+    referenced_by:
+      - design/gdd/audio.md
+      - design/gdd/perception.md
+    variables:
+      - d
+      - min_d
+      - max_d
+      - hear_radius
+      - audible_floor_db
+    output_range: [-80, 0]
+    expression: "gain_db = -20 * log10(d / min_d) between min_d and max_d; CI: stir and notice cues >= audible_floor_db at hear_radius"
+    notes: "F1. Stir cue -22.3 dB at 26 m."
+    added: 2026-11-28
+    revised: ""
+  - name: warning_duck
+    status: active
+    source: design/gdd/audio.md
+    referenced_by:
+      - design/gdd/audio.md
+    variables:
+      - duck_db
+      - duck_player_db
+      - warning_floor_db
+      - sfx_slider_db
+      - ambience_db
+    output_range: [-80, 0]
+    expression: "non-warning buses duck by duck_db; warnings at max(sfx_slider, ambience + warning_floor_db)"
+    notes: "F2. Warnings always 6 dB over the bed."
+    added: 2026-11-28
+    revised: ""
+  - name: drone_pitch
+    status: active
+    source: design/gdd/audio.md
+    referenced_by:
+      - design/gdd/audio.md
+      - design/gdd/hunter-escalation.md
+    variables:
+      - threat_level
+      - drone_step_semitones
+      - drone_cap_level
+    output_range: [-40, 0]
+    expression: "semitones = -drone_step * min(level, cap)"
+    notes: "F3. 0, -2, -4, -6 then held."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
