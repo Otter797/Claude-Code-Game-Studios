@@ -1671,6 +1671,102 @@ formulas:
     notes: "F6. 4 * 195.7 = 782.8 s."
     added: 2026-11-29
     revised: ""
+  - name: hold_time
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/input.md
+    variables:
+      - hold_duration_s
+      - hold_mult
+      - hold_min_s
+      - hold_max_s
+    output_range: [0.2, 3.0]
+    expression: "hold_eff_s = clamp(hold_duration_s * hold_mult, hold_min_s, hold_max_s)"
+    notes: "F1. Remove 0.6 s x2 = 1.2 s."
+    added: 2026-11-29
+    revised: ""
+  - name: caption_direction
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/audio.md
+    variables:
+      - theta
+      - phi
+      - gain_db
+      - caption_floor_db
+      - audible_floor_db
+    output_range: [ahead, behind]
+    expression: "ahead |theta|<=45, right 45<theta<=135, left -135<=theta<-45, else behind; captioned if gain_db(d) >= caption_floor_db and d <= max_d; CI requires caption_floor_db <= audible_floor_db"
+    notes: "F2. Den at 15 m, -100 deg: left."
+    added: 2026-11-29
+    revised: ""
+  - name: range_compress
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/audio.md
+    variables:
+      - in_db
+      - T
+      - ratio
+    output_range: [-80, 0]
+    expression: "out_db = in_db if in_db <= T else T + (in_db - T) / ratio; Warnings bus not compressed"
+    notes: "F3. Bed -12 dB -> -20 dB; warning floor kept."
+    added: 2026-11-29
+    revised: ""
+  - name: threat_outline
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/visual-feedback-and-lighting.md
+    variables:
+      - threat_outline_px
+      - screen_h
+      - pulse_amp
+      - pulse_hz
+    output_range: [1.0, 20]
+    expression: "w_px = threat_outline_px * (screen_h / 1080) * (1 + pulse_amp * sin(2 pi pulse_hz t)); pulse_amp 0 with Reduce motion"
+    notes: "F4. 3 to 5 px at 1080 lines."
+    added: 2026-11-29
+    revised: ""
+  - name: caption_time
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+    variables:
+      - w
+      - caption_base_s
+      - caption_per_word_s
+      - caption_min_s
+      - caption_max_s
+    output_range: [2, 6]
+    expression: "caption_s = clamp(caption_base_s + w * caption_per_word_s, caption_min_s, caption_max_s)"
+    notes: "F5. 3 words = 2.4 s."
+    added: 2026-11-29
+    revised: ""
+  - name: flash_safety
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/oxygen.md
+      - design/gdd/run-hud.md
+    variables:
+      - f
+      - delta_L
+      - flash_max_hz
+    output_range: [0, 3]
+    expression: "max f(e) over elements with delta_L > 10% <= flash_max_hz"
+    notes: "F6. WCAG 2.3.1; today 2 Hz max."
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -2103,6 +2199,7 @@ constants:
       - design/gdd/perception.md
       - design/gdd/asteroid-world.md
       - design/gdd/game-data-and-tuning.md
+      - design/gdd/accessibility-and-options.md
     value: 26
     unit: m
     notes: "tuning.perception; prototype; earshot of drilling and breaks"
@@ -2382,6 +2479,27 @@ constants:
     value: 120
     unit: s
     notes: "Time without progress before the Next line pulses once (F2)."
+    added: 2026-11-29
+    revised: ""
+  - name: flash_max_hz
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+    value: 3
+    unit: Hz
+    notes: "WCAG 2.3.1 three-flashes limit (F6)."
+    added: 2026-11-29
+    revised: ""
+  - name: caption_floor_db
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/audio.md
+    value: -30
+    unit: dB
+    notes: "Quietest cue still captioned; must be <= audible_floor_db (F2)."
     added: 2026-11-29
     revised: ""
 
