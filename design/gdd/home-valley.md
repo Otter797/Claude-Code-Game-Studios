@@ -164,11 +164,17 @@ profile. Its layout, in bands from the middle out:
 | **Wild margin** | Grass and the foot of the slopes around the building ground | 5 to 30 m wide, widened where a landing pocket sits (R3); holds every gather spot (R4); walkable, at most 10° slope; where it meets the building ground no step is higher than Player Controller's `step_offset` (0.45 m) |
 | **Slopes and rim** | Wooded slopes rising to the rim crest | The rim crest encloses the whole valley (target about 260 × 220 m inside the crest), rising 25 to 40 m above the floor. Cross-section: wooded slope 15° to 35° up to the tree line, then at least 55° from the tree line to the crest (steeper than Player Controller's 45° walkable limit, with room for noisy terrain normals: R6) |
 
-**Ground height.** Each structure has its own grid (Building, R1), so the
-valley sets no grid of its own. The height grid inside the building ground has
-samples at most 1 m apart; between samples Home Valley returns the bilinear
-interpolation. With the ±0.10 m flatness above, any foundation's corners are
-within Building F5's ±0.20 m of its anchor wherever it is placed.
+**Lattice datum.** Building's 3 m lattice is world-aligned (Building, R2).
+Its origin, the **datum corner**, is the minimum-x, minimum-z corner of the
+building ground's bounding rectangle, whose sides run along the world axes;
+the layout record stores it (R7). The building ground's size target above is a
+whole number of 3 m cells each way from that corner.
+
+**Ground height.** The height grid inside the building ground has samples at
+most 1 m apart; between samples Home Valley returns the bilinear
+interpolation. Building F5 sets every foundation top at the reference height
+`H_ref` + 0.25 m; with the ±0.10 m flatness above, any foundation fits
+wherever it is placed on the building ground.
 
 Nothing in the valley is built or pre-made except what the player builds. No
 creatures live in it. It has no day and night: it is always calm daylight
@@ -309,9 +315,11 @@ request (Session & Authority, R4):
    until either they take it or `regrow_at` comes, whichever is first; a
    refill replaces the leftover, it does not add to it.
 5. On every home tick the Authority layer passes the current clock to
-   `RegrowTo(clock)` **before** it handles that tick's requests (Session &
-   Authority, R4), so a take at the tick a spot comes due always finds it
-   Full. Every spot that is not Full and has `regrow_at ≤ clock` fills to its
+   `RegrowTo(clock)` at the start of the tick. Requests are drained before the
+   frame's ticks (Session & Authority, R4), so regrowth runs in the tick after
+   that frame's requests are applied: a take always sees the valley as of the
+   last tick, and a spot that comes due in this frame's tick fills after this
+   frame's takes (at most one frame late). Every spot that is not Full and has `regrow_at ≤ clock` fills to its
    full `yield`, and its `regrow_at` is cleared. Filling is not a request and
    needs no save point of its own: it follows from the saved `regrow_at` and
    the saved clock, so a reload gives the same result.
@@ -345,7 +353,7 @@ bounds, the kill height and the arrival points.
 **R7. The layout is data.** Everything the Simulation needs from the valley is
 baked from the authored scene into one layout record at authoring time, and
 loaded with the catalog: the building ground's outline, its reference height
-and its height grid (samples at most 1 m apart), the arrival
+(`H_ref`), its lattice datum corner (R1) and its height grid (samples at most 1 m apart), the arrival
 points (clearance centre, player spawn and facing), the gather spots (id,
 gatherable, position), the bounds box, the kill height, the lowest walkable
 ground height, slope samples above the tree line, the storm horizon (the
@@ -388,8 +396,8 @@ Applied at the designer's request from the later-tier design docs. None of
 this changes an MVP rule above; each item applies from the tier named.
 
 - **Seed spots (Alpha; Farming R2).** The wild margin gains
-  `valley.spot.root.*` (8 spots, `seed.rootbulb`, 2 units) and
-  `valley.spot.glowcap.*` (3 spots, `seed.glowcap`, 1 unit, in the shade under
+  `valley.spot.root.*` (8 spots, `item.seed.rootbulb`, 2 units) and
+  `valley.spot.glowcap.*` (3 spots, `item.seed.glowcap`, 1 unit, in the shade under
   the tree line), with R4 and R5 (regrowth) and R8 (saving non-full spots)
   unchanged; `gives` names Farming's seed items (R4). Seed spots are not part
   of F1 to F4 or F6, which cover rock and stick only. Farming places the root
@@ -427,7 +435,7 @@ the take from Full sets `regrow_at` (R5, rules 3 and 4).
 | State | When | What happens |
 |---|---|---|
 | **Not loaded** | Before the session's load finishes | Nothing |
-| **At home** | Session state At Home (Session & Authority) | Ticked: `RegrowTo(clock)` at the start of each home tick, then requests; answers `CheckFootprint`, `TakeFromSpot` and `PlacementFor` |
+| **At home** | Session state At Home (Session & Authority) | Ticked: requests drained first (Session & Authority, R4), then `RegrowTo(clock)` at the start of each home tick; answers `CheckFootprint`, `TakeFromSpot` and `PlacementFor` |
 | **Dormant** | Launching Run, In Run, Ending Run | Kept in session state, not ticked, the scene unloaded; spot state unchanged; receives no requests (Session & Authority's session check) |
 
 A load always lands At home: a save is resumed only at home (Save & Load),
@@ -763,8 +771,10 @@ zero, maximum, simultaneous and degenerate cases; every case found is included.
 - **If a request is in flight when a run launches**: Session & Authority's
   session check refuses it once the session is no longer At Home; the Dormant
   valley never sees it (R5).
-- **If a take and a spot's regrowth fall on the same tick**: `RegrowTo` runs
-  first (R5, rule 5), so the take finds the spot Full.
+- **If a take and a spot's regrowth fall in the same frame**: the take is
+  handled first (requests drain before ticks; R5, rule 5), so it sees the spot
+  as it was: an Empty spot refuses Already taken, a Partial one gives its
+  leftover; the tick's `RegrowTo` then fills it.
 
 **Bounds**
 
@@ -832,14 +842,14 @@ zero, maximum, simultaneous and degenerate cases; every case found is included.
 
 | System | Hard / soft | What it needs from Home Valley | Status |
 |---|---|---|---|
-| Player Controller (6) | Hard | `PlacementFor` (R3), the bounds box, kill height; the scene's walkable ground | Designed. Its R9 picks "the nearest arrival point" itself; it should call `PlacementFor` instead (Open Questions, 14). Its index row does not list Home Valley (Open Questions, 3) |
-| Save & Load (7) | Hard | The non-full spot entries (R8) in format version 1 | Designed. Its index row does not list Home Valley (Open Questions, 3) |
+| Player Controller (6) | Hard | `PlacementFor` (R3), the bounds box, kill height; the scene's walkable ground | Designed; its R9 calls `PlacementFor` and lists Home Valley, matching |
+| Save & Load (7) | Hard | The non-full spot entries (R8) in format version 1 | In Review; its index row lists Home Valley |
 | Gathering (10) | Hard | Spots, `TakeFromSpot`, Already taken, the `gatherable` definitions | Designed; lists Home Valley, matching |
-| Building (11) | Hard | `CheckFootprint` and its two refusals, ground heights | Designed; lists Home Valley, matching. Its OQ 1 (flat ground) is answered by R1's ±0.10 m; its F6 still defines a repair, not a rebuild (Open Questions, 6) |
+| Building (11) | Hard | `CheckFootprint` and its two refusals, ground heights | Designed; lists Home Valley, matching. Its OQ 1 (flat ground) is answered by R1's ±0.10 m; its F6 now publishes the reference shelter and workbench (18 rock, 39 stick) that F3 sums, and its F5 uses `H_ref` and R1's datum corner |
 | Crafting (13) | Soft | The F3 and F6 checks against its recipe costs | Designed. Its index row does not list Home Valley; the checks are run by validation, so a soft link |
 | Storms (14) | Soft | The storm horizon bearing, for Presentation | Designed; lists Home Valley |
 | Home HUD & Panels (15) | Soft | The building ground outline while placing | Designed |
-| Run Flow (22) | Soft | The valley going Dormant and back; the primary arrival point for the ship and the player's return | Designed; lists Home Valley (its R1). Must supply the ship's footprint (Open Questions, 11). Its index row does not list Home Valley (Open Questions, 3) |
+| Run Flow (22) | Soft | The valley going Dormant and back; the primary arrival point for the ship and the player's return | Designed; lists Home Valley (its R1). Must supply the ship's footprint (Open Questions, 11) |
 | Visual Feedback & Lighting (25) | Soft | Lighting states and the storm horizon | Designed; lists Home Valley |
 | Audio (26), Menus & Settings (27) | Soft | Ambience and ground types; the menu view and *Return to arrival point* | Designed |
 | Farming (31, Alpha) | Soft | Seed spots (later-tier additions) | Designed; lists Home Valley |
@@ -904,7 +914,7 @@ framing (R9). Changing them means editing the scene and re-baking.
 | `walk_speed` (provisional 3.8 m/s) | Player Controller | F4 |
 | Pick-up time `t_pick` (1.0 s; Gathering F2) | Gathering | F4 |
 | Building's piece costs and Crafting's recipe costs | Building, Crafting | F3 and F6 (the rebuild and onboarding sets) |
-| `step_offset` (0.45 m), `slope_limit_rad` (45°), default field of view (70°) | Player Controller | R1, R3, R6 |
+| `step_offset` (0.45 m), `slope_limit_deg` (45°), default field of view (70°) | Player Controller | R1, R3, R6 |
 | `stack_max` of rock and stick (20) | Ore & Item Economy | Edge Cases (pack room) |
 | Storm interval and strength | Storms | Not used; the storm horizon is layout data |
 
@@ -1005,7 +1015,8 @@ The valley adds little UI of its own:
   reasons in plain words: "Outside building ground", "Keep the landing spot
   clear".
 - **Already taken.** If a take is refused because the spot emptied, Gathering
-  shows "Already taken" briefly at the spot; no other UI.
+  shows "Already taken" briefly beside the crosshair, like all gather feedback
+  (creative-director ruling); no other UI.
 - **Return to arrival point.** A pause-menu option (Menus & Settings) that
   places the player by `PlacementFor` (R3). Shown only at home; absent from
   the pause menu during a run.
@@ -1136,8 +1147,9 @@ value from the tuning set, never a literal.
 14. **GIVEN** two take requests for the same Full rock spot (yield 3) in one
     tick, asking for 2 and then 2, **WHEN** the tick runs, **THEN** the first
     gets 2, the second gets 1, and the spot is Empty; **AND GIVEN** an Empty
-    spot whose `regrow_at` equals this tick's clock and a take request in the
-    same tick, **THEN** the take gets the full yield (`RegrowTo` ran first).
+    spot whose `regrow_at` equals this tick's clock and a take request drained
+    before that tick, **THEN** the take is refused Already taken and the spot
+    is Full after the tick (requests drain before ticks).
     *(Logic)*
 15. **GIVEN** `regrow_jitter_max_pct` 25 and the MVP layout, **WHEN** each
     spot's `regrow_ms` is computed twice in separate runs, **THEN** both runs
@@ -1281,7 +1293,7 @@ bible's Section 8 budgets after the test-valley measurement, not here.
 |---|---|---|---|
 | 1 | **Answered by Run Flow (2026-11-28):** the ship stands on the primary arrival clearance and opens the launch prompt (Run Flow R1). Flagged for the designer's review at the first playable. | Run Flow | Done |
 | 2 | Gather spot state is now part of save format version 1 (R8). ADR-0003's out-of-scope note ("whether gathered rocks and sticks come back, and so whether the valley's gather points are saved") is answered: yes, keyed by stable spot id. ADR-0003 or the Save & Load doc should record it. | Save & Load (7); technical-director | Before format version 1 is frozen at the first save story |
-| 3 | The systems index's Depends On for Player Controller (6), Save & Load (7) and Run Flow (22) do not list Home Valley, though each reads it (arrival points and bounds; spot entries; placing the player on return). Add them, or record why not. | `/map-systems` (producer) | Next systems-index update |
+| 3 | **Answered (2026-11-29):** the systems index's Depends On for Player Controller (6), Save & Load (7) and Run Flow (22) now list Home Valley. | `/map-systems` (producer) | Done |
 | 4 | How is the layout record (R7) baked from the scene and stored: building ground outline, height grid, spots, arrival points, bounds? Its format must let the host decide placement with no scene loaded. → ADR (could fold into ADR-0004, the data ADR due before the first data story). | technical-director, lead-programmer | Before the first Home Valley story |
 | 5 | **Answered by Building (its R6):** removal needs no hammer, so a player who lost the hammer and walled themselves in is not trapped (Edge Cases). | Building (11) | Done |
 | 6 | **Answered in this doc (design review, 2026-11-29):** F3 now computes the rebuild set from catalog costs: the reference shelter rebuilt from Fallen, a workbench, a hammer and a basic drill (24 rock, 47 stick). Building's F6 still defines its share as a workbench plus *one repair* (6 rock, 14 stick) and says it replaces this doc's provisional need; it should be changed to match or retired as superseded. | Building (11); Crafting (13) confirms its F2 share | Building's next revision |
@@ -1290,9 +1302,9 @@ bible's Section 8 budgets after the test-valley measurement, not here.
 | 9 | Does the valley's ambience stay without birdsong (no creatures in the valley, art bible Section 5)? A calm valley with no life sound may feel empty. | audio-director, designer | First playable |
 | 10 | Are 24 + 24 spots, yields 3 and 5, 10-minute regrowth with 25% jitter right? They are sized from F3, F4 and F6 against catalog costs, not played. | Designer | First playable |
 | 11 | The primary clearance is sized from the ship: Run Flow must state the ship's footprint and ramp length, and `arrival_clearance_radius_m` (provisional 10 m) is then set to footprint + ramp + 2 m. | Run Flow (22) | Before the first valley layout story |
-| 12 | Farming puts root spots "along the stream banks", but the valley has no water (R10). Add a stream to R1 for Alpha (routed out of the arrival and menu views), or move the root spots to damp ground. | Farming (31), level-designer | Before Alpha |
+| 12 | **Answered (2026-11-29):** Farming now puts root spots along the meadow edges; the valley stays without water. | Farming (31), level-designer | Done |
 | 13 | If testers strip the valley and then wait (AC 33's idle signal), add faster regrowth while the valley is nearly bare? That is a new rule (scope), deferred and not designed here. | Designer | First playable |
-| 14 | Player Controller R9 places a stuck or out-of-bounds player at "the nearest arrival point" and takes bounds as an axis-aligned box. It should call Home Valley's `PlacementFor(position, reason)` (R3), so the two rules cannot disagree; the box is defined in R6. | Player Controller (6) | Its next revision |
+| 14 | **Answered (2026-11-29):** Player Controller R9 calls `PlacementFor(position, reason)` (R3) and takes the bounds box from R6. | Player Controller (6) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -1346,7 +1358,8 @@ designer reviews them at the first playable.
 22. `PlacementFor(position, reason)` decides every placement.
 23. The load clamp uses the range top (3,600 s), so a patch lowering
     `regrow_s` never clamps a legitimate timer.
-24. `RegrowTo` runs before a tick's requests; `TakeFromSpot` with `n` < 1 is a
+24. `RegrowTo` runs at the start of each tick, after that frame's request
+    drain (revised 2026-11-29 to match Session & Authority R4); `TakeFromSpot` with `n` < 1 is a
     logged no-op.
 25. Not taken: arrival facing turned toward the home (rejected for the MVP:
     untestable at fixed values, fights the storm framing); faster regrowth when

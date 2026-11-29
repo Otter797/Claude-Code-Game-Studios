@@ -113,7 +113,12 @@ costs (chosen); (d) a lethal hit and an extraction in the same tick: **the one
 Session & Authority processed first wins** (chosen; Health & Damage OQ3).
 
 **R1. The ship in the valley.** The ship stands on Home Valley's primary
-arrival point clearance (its R3 reserved that space for a launcher): the one
+arrival point clearance, the landing pocket outside the building ground (its
+R3 reserved that space for a launcher). Its footprint and ramp must fit that
+clearance with 2 m to spare: footprint radius plus ramp length at most
+`arrival_clearance_radius_m` − 2 m (8 m with Home Valley's provisional 10 m);
+the exact sizes come from the ship's model, and Home Valley's radius follows
+them (its Open Questions 11). The player spawn is at the ramp's foot. The one
 made, straight-edged thing in the valley, with its cream beacon (art bible,
 Section 6). It is not a building piece, cannot be moved or damaged, and storms
 never touch it. Interact on its ramp ("E  Launch run") opens the **launch
@@ -125,11 +130,14 @@ vehicle" is not in the MVP); launching cuts to the run.
 top to bottom, and never skippable without being shown (art bible, Section 7):
 
 1. **The storm forecast, large**: countdown, strength pips and word, and the
-   preview line (Storms, R4 and R5), with "Home ready" or "Home needs repair"
+   preview line (Storms, R4 and R5), with "Home ready" or "Home not ready"
    (Building's `IsHomeReady`, R12).
 2. **What you carry**: every tool by name ("No drill" if none: Tools & Gear,
    R11), canisters "2 of 2", and the pack's contents summary.
 3. **At risk**: Economy's at-risk worth (its R9), the number in Haul Amber.
+   In the MVP the profile's first launch prompt adds one line under it:
+   "Quitting or crashing during a run loses everything you carry."
+   (Session & Authority owns the disclosure, its decision 32.)
 4. Buttons: **Launch** (Confirm) and **Stay** (Back).
 
 **R3. Launch checks.** Launch is refused, with the reason on the prompt's
@@ -180,8 +188,10 @@ pack (Stash, R6); tools and canisters come home with the player.
    name and the canisters, in grey, with no consolation.
 2. After `death_screen_min_s` (3 s), any fresh press, or `death_screen_max_s`
    (12 s), raises the end of the run with outcome **died**.
-3. In the end sequence, the pack, tool slots and carried canisters are cleared
-   through Economy's death sink (`Clear(death)`; Pack R3, Tools & Gear R10).
+3. In the end sequence, the player's two carried containers are cleared
+   through Economy's death sink: `Clear(carried.<playerId>.pack, death)` (ore,
+   materials and the canisters, which ride in the pack) and
+   `Clear(carried.<playerId>.tools, death)` (Pack R3, Tools & Gear R10).
    Loose units on the asteroid go to the left-in-the-world sink.
 
 **R8. One outcome per run.** The first of extraction or death that Session &
@@ -204,7 +214,9 @@ from Storms).
 confirmation ("Quitting now ends the run. Everything you carry will be lost.").
 A quit or crash leaves the marker; at the next start Session & Authority
 resolves it (storms for the time actually played, carried items lost, marker
-cleared) and Run Flow's part is the statistics: `stats.abandonedRuns` += 1. The
+cleared) and Run Flow's part is the statistics: `stats.abandonedRuns` += 1.
+The abandoned-run notice is Save & Load's (its UI Requirements 4), not Run
+Flow's. The
 loss equals a death's; there is no other way to end a run early in the MVP.
 
 **R11. Getting unstuck on a run.** The pause menu on a run offers **Return to
@@ -348,19 +360,22 @@ fails, naming both.
 
 The run_stats formula is defined as, at `EndRun(outcome)`:
 
-extracted: `extractions += 1`; `total_haul += haul_worth`; `best_haul = max(best_haul, haul_worth)`. died: `deaths += 1`. Abandoned (resolved at start-up): `abandoned_runs += 1`.
+`haul_worth = max(0, Σ extract_worth − Σ launch_worth)` over the crew (Economy R9: worth at extraction minus worth carried at launch, floored at 0). extracted: `extractions += 1`; `total_haul += haul_worth`; `best_haul = max(best_haul, haul_worth)`. died: `deaths += 1`. Abandoned (resolved at start-up): `abandoned_runs += 1`.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| haul_worth | int, 64-bit, `credits` | 0 and up | calculated (Economy F5: the pack's worth at extraction) | Worth brought home |
-| best_haul, total_haul | int, 64-bit, `credits` | 0 and up | Save & Load `stats` | Saved statistics |
+| extract_worth, launch_worth | int, 64-bit, worth | 0 and up | calculated (Economy F5: the pack's worth at extraction; at launch, from the run marker) | Per player |
+| haul_worth | int, 64-bit, worth | 0 and up | calculated | Worth brought home beyond what was taken out |
+| best_haul, total_haul | int, 64-bit, worth | 0 and up | Save & Load `stats` | Saved statistics |
 | extractions, deaths, abandoned_runs, runs_started | int, 64-bit, `count` | 0 and up | Save & Load `stats` | Saved counters |
 
 **Output Range:** counters only rise; `runs_started = extractions + deaths +
 abandoned_runs` after every resolution (CI and a load-time check log any
 difference). An extraction with an empty pack counts with `haul_worth` 0.
-**Example:** a 590 extraction after a best of 410: best 590, total + 590.
+**Example:** launch with an empty pack, extract with 590, after a best of 410:
+haul 590, best 590, total + 590. Launch with 120 of ore and extract with 590:
+haul 470.
 
 ## Edge Cases
 
@@ -369,7 +384,8 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If the player launches with no drill**: allowed; the prompt says "No
   drill" (Tools & Gear, R11); they can still pick up nothing and come back.
 - **If the player launches with ore in the pack**: allowed; it is at risk and
-  shown; it adds to the haul if they extract.
+  shown; it comes home if they extract but does not count as haul (F3
+  subtracts what was carried at launch).
 - **If a storm is due within the run**: allowed; the prompt shows the forecast
   and the preview; the storm resolves at the run's end (Storms, R8).
 - **If the marker write fails at launch**: the player stays home with a

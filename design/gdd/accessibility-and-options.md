@@ -129,14 +129,14 @@ listed here.
 | Group | Option | Values (default) | Applied by |
 |---|---|---|---|
 | **Motion** | Reduce motion | on / off (off) | Player Controller, HUDs (Menus & Settings, now) |
-| | Head bob | on / off (on) | Player Controller (its F5 bob amplitude to 0) |
-| | Hit shake | on / off (on) | Health & Damage's short shake; Run HUD |
+| | Head bob | on / off (off) | Player Controller (its F5 bob amplitude to 0); forced off and greyed out while Reduce motion is on |
+| | Hit shake | on / off (on) | Health & Damage's short shake; Run HUD; forced off and greyed out while Reduce motion is on |
 | | Field of view | 60° to 90° (70°) | Player Controller (Menus & Settings, now) |
 | **Seeing** | UI scale | 1.0 to 2.0 (1.0) | HUDs' F1 (Menus & Settings, now) |
 | | Solid HUD backing | on / off (off) | HUDs: the slate panel behind every text element at full opacity |
 | | Stronger threat outlines | on / off (off) | Visual Feedback & Lighting: creatures and globs get a thick outline that pulses (F4) |
 | | Crosshair | small / large / large with ring (small) | Player Controller's crosshair |
-| | Reduced weather effects | on / off (off) | Visual Feedback & Lighting, Audio (Menus & Settings, now) |
+| | Reduced weather effects | on / off (off) | Visual Feedback & Lighting, Audio (Menus & Settings, now): reduces rain density and wind sway only; the sky wall, the sun dimming, the storm light and the forecast are unchanged (Visual Feedback & Lighting, Edge Cases) |
 | **Hearing** | Captions | off / warnings / all danger cues (off) | This system (R4), from Audio's cue events |
 | | Caption size | 1.0 to 2.0 (1.25) | This system |
 | | Mono audio | on / off (off) | Audio (the mix summed to mono after positioning) |
@@ -145,7 +145,7 @@ listed here.
 | | Holds | hold / arm then confirm (hold) | Input (R6 here) |
 | | Repeat gather while held | on / off (off) | Gathering, through Input (R7 here) |
 | | Horizontal / vertical sensitivity | 0.1 to 5 each (1.0, linked) | Input (R8 there: sensitivity split in two) |
-| | Restore toggles after a menu | on / off (off) | Input (R5 there: Sprint and Use Tool toggles come back on returning to On Foot) |
+| | Restore toggles after a menu | on / off (off) | Input (R5 there: Sprint and Sneak toggles come back on returning to On Foot; a toggled Use Tool never does) |
 | | Keyboard layout | standard / one-handed left / one-handed right (standard) | Input (R8 here) |
 | | Gamepad | default layout; stick sensitivity; invert | Input (R9 here) |
 | **Reading** | Screen reader for menus | on / off (off; on when the system screen reader is on) | Menus & Settings' screens (R11 here) |
@@ -183,7 +183,7 @@ Audio's cues:
 | Setting | Captioned cues |
 |---|---|
 | Warnings | Audio R4's warning table: storm on the way, low oxygen, creature notices, hunter rises, hit, pack full, death |
-| All danger cues | Also: den stir steps 1 and 2 (Perception), a creature's chase and wind-up hiss, glob throw and whistle (Creature AI), the escalation drone dropping a step (Audio R3) |
+| All danger cues | Also: den stir steps 1 and 2 (Perception), a creature's chase and wind-up hiss, glob throw and whistle (Creature AI), the escalation drone dropping a step (Audio R3), and during a storm at home thunder and each piece falling ("[Thunder]", "[Wall falls, left]"; Storms, Visual/Audio) |
 
 Each caption names the source and, for positional sounds, its direction from
 the player (F2): "[Burrower noticed you, behind]", "[Den stirring, left]",
@@ -226,6 +226,9 @@ player can still rebind any action from them (Menus & Settings R6).
 |---|---|---|
 | Move | W A S D | I J K L |
 | Sprint | Left Shift | Right Shift |
+| Sneak (Tier 2b) | Left Ctrl | Right Ctrl |
+| Dodge (Tier 3) | Space | Right Alt |
+| Block (Tier 3) | Mouse right, or Q on the keyboard | Mouse right, or U on the keyboard |
 | Interact | E | O |
 | Build Mode | B | H |
 | Open Pack | Tab | P |
@@ -242,8 +245,12 @@ table fixes only that each layout is complete on its side.
 **R9. Gamepad.** The gamepad default layout (Input R10 defers it here): left
 stick move, right stick look (Input F3), A Interact and Confirm, B Back, X
 Open Pack, Y Build Mode, right trigger Use Tool and Place, left trigger
-Remove Piece (hold or arm), left stick press Sprint, Start Pause, d-pad
-cycle pieces and tools. Stick sensitivity and invert are options. Every
+Remove Piece (hold or arm; Build) and, from Tier 3, Block (On Foot), left
+stick press Sprint, Start Pause, d-pad left and right cycle pieces and tools.
+From the later tiers: **Dodge on right stick press** (Tier 3) and **Sneak on
+d-pad down, as a toggle** (Tier 2b), so neither shares B (Back) or the left
+stick press (Sprint); Input's per-context conflict check (its R7) confirms
+the set when it is authored. Stick sensitivity and invert are options. Every
 screen is navigable with the d-pad and A and B (Menus & Settings R9). Hint
 strips show gamepad glyphs while the last input was a gamepad (Input R6).
 
@@ -251,6 +258,8 @@ strips show gamepad glyphs while the last input was a gamepad (Input R6).
 
 - changes a game rule, value or timer (oxygen, damage, creature senses,
   costs, storms, run length);
+- lets anything flash faster than F6 allows: every pulsing or flashing
+  element, storm lightning included, stays within `flash_max_hz` (F6);
 - hides, shortens or quiets a warning: Warnings keep their floor above the
   bed (Audio F2) with Mono or Reduced range on (F3); the forecast is never
   hidden by Reduced weather (Storms, Edge Cases); Captions never replace the
@@ -296,7 +305,7 @@ read; the HUDs are not.
 | Visual Feedback & Lighting (25) | Out | Stronger threat outlines; reduced weather | Visual Feedback & Lighting |
 | Player Controller (6) | Out | Head bob off, crosshair style, field of view, Reduce motion | Player Controller |
 | Health & Damage (17) | Out | Hit shake off | Health & Damage (presentation part) |
-| Gathering (4) | Out | Repeat while held | Gathering |
+| Gathering (10) | Out | Repeat while held | Gathering |
 | Perception (18), Creature AI (20), Hunter Escalation (23) | In (via Audio) | Stir steps, notices, chases, globs, rises for captions | Their owners publish; Audio emits cues |
 | First-Run Guidance (28) | Shared | Show guidance on the Comfort page; tips follow UI scale | First-Run Guidance |
 | Session & Authority (2) | In | Contexts (arming cancels on a change) | Session & Authority |
@@ -326,8 +335,12 @@ The hold_time formula is defined as:
 **Output Range:** 0.2 to 3.0 s. Remove Piece (0.6 s): ×0.5 = 0.3 s, ×2 = 1.2
 s, ×3 = 1.8 s. A 1.0 s hold at ×3 is 3.0 s, the cap. Input's MVP cap of 1.0 s
 applies to designed values, not to the player's multiplier.
-**Example:** a player with a tremor sets ×2 so a brief slip does not cancel;
-another with limited endurance uses arm then confirm (R6) instead.
+**Example:** a player who presses slowly sets ×2 so a hold is not finished
+before they mean it to be; against a tremor, it is Input's release grace
+(`hold_release_grace_s`, Input F2), not a longer hold, that stops a brief
+slip from cancelling. Another player with limited endurance uses arm then
+confirm (R6) instead. *Option, not adopted:* expose `hold_release_grace_s`
+as a player setting beside Hold time.
 
 ### F2. Caption direction and audibility
 
@@ -481,7 +494,7 @@ until it is slowed or its change kept under 10%.
 | Visual Feedback & Lighting (25) | Soft | The outline pass; reduced weather | Designed |
 | Player Controller (6) | Soft | Head bob amplitude, crosshair, field of view | Needs Revision |
 | Health & Damage (17) | Soft | The hit shake as a presentation option | Designed |
-| Gathering (4) | Soft | The gather lock end (R6) for repeat | Designed |
+| Gathering (10) | Soft | The gather lock end (R6) for repeat | Designed |
 | Perception (18), Creature AI (20), Hunter Escalation (23) | Soft | Events behind captioned cues (through Audio) | Designed |
 | Oxygen (19), Run HUD (24) | Soft | Pulse rates for F6 | Designed |
 
@@ -494,7 +507,7 @@ Input; the rest are named here (Open Questions, 5).
 |---|---|---|
 | Input (3) | Soft | Its Open Questions 2 and 9 answered (gamepad layout, assistive options) |
 | Audio (26) | Soft | Its Open Questions 4 answered (captions) |
-| Gathering (4) | Soft | Its Open Questions 4 answered (repeat while held) |
+| Gathering (10) | Soft | Its Open Questions 4 answered (repeat while held) |
 | Storms (14) | Soft | Its Open Questions 6 (reduced weather) placed on the Comfort page |
 
 ## Tuning Knobs

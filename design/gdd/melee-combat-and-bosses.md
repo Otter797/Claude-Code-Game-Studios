@@ -117,7 +117,7 @@ length: **thin air, drain ×0.3, and per-trade `max_run_s`** (chosen; F4); (f)
 "bosses beaten" in the save: **approved by the designer on 2026-11-29**
 and made in Save & Load's format version 3 (R14).
 
-**R1. Planet destinations.** A planet is a `destination` with `trade:
+**R1. Planet destinations.** A planet is a `dest` definition with `trade:
 planet` (Ship & Destination Map, R2), its layout a large hand-made map
 (owner: Open Questions 1) naming seams, dens, the ship and exit, safe ground,
 recovery points, the **boss arena** (a bounded circle with one entrance) and
@@ -133,20 +133,27 @@ strike's sweep, as a cone). Two weapons (costs provisional):
 | Id | `damage_hp` | `windup_s` / `recovery_s` | `reach_m` | Cost (Crafting) | Recurrence | Price (Economy F4) |
 |---|---|---|---|---|---|---|
 | `tool.club` | 12 | 0.35 / 0.45 | 2.2 | 3 rock, 6 stick | `per_death` | 0 |
-| `tool.blade.amber` | 25 | 0.30 / 0.40 | 2.4 | 6 gild, 4 ochre, 2 verdite (worth 320; amber 250, 78%) | `per_death` | 320 / 420 = **0.76 runs** |
+| `tool.blade.amber` | 25 | 0.30 / 0.40 | 2.4 | 4 verdite, 4 seaglass, 2 gild (worth 250; teal-main, amber 70, 28%: Economy R2) | `per_death` | max(250 / 435.4, teal 16 / 18.03) = **0.89 runs** |
 
 Weapons take a tool slot, are lost on death like every carried tool (Tools &
 Gear, R10), and are made at the workbench (Crafting). The club keeps the
 rebuild promise: a player who lost everything can always fight again. Every
 strike's `arc_cos` is 0.5 (about 120°).
 
-**R3. Striking.** Use Tool with a weapon equipped starts a strike: the
-weapon winds up for `windup_s`, then hits every creature or boss with
-`health` inside `reach_m` and the arc (F1), then recovers for `recovery_s`,
-during which no other strike, block or dodge starts (the commitment).
-Holding Use Tool for at least `heavy_hold_s` (0.5 s) before release makes a
-**heavy** strike: `heavy_mult` (2.0) damage and `heavy_recovery_add_s` (0.4)
-more recovery. A strike that hits makes a short hit-stop (Visual/Audio). A
+**R3. Striking.** A Use Tool press with a weapon equipped starts a strike at
+once: the weapon winds up for `windup_s`, then hits every creature or boss
+with `health` inside `reach_m` and the arc (F1), then recovers for
+`recovery_s`, during which no other strike, block or dodge starts (the
+commitment). The strike is **heavy** if Use Tool is still held at
+`heavy_hold_s` (0.5 s) after the press (Input R9's charge-action rule: the
+wind-up never waits to learn whether the press is a tap or a hold):
+`heavy_mult` (2.0) damage and `heavy_recovery_add_s` (0.4) more recovery.
+Both weapons' `windup_s` is shorter than `heavy_hold_s`, so when the hit lands
+relative to the heavy check is open (Open Questions).
+Input's Use Tool toggle setting does not apply to weapons: a weapon always
+reads the press and the held state. A strike, block or dodge pressed during
+recovery is buffered by this system (the last press only) and starts the
+tick recovery ends; Input buffers nothing. A strike that hits makes a short hit-stop (Visual/Audio). A
 strike on something with no `health` (asteroid creatures, wardens, rock) has
 no effect beyond a dull clang. Striking makes Perception's noise as a piece
 breaking free (`break_noise`) at the hit, so fights wake nearby dens.
@@ -164,7 +171,11 @@ ground ring or a line (R9). Block needs a weapon equipped.
 **R5. Dodge.** **Dodge** (a new action; provisional: Space, which Input
 reserved unbound) dashes `dodge_m` (3 m) over `dodge_s` (0.3 s) in the
 movement direction (backwards with none), with `dodge_iframe_s` (0.25 s) in
-which no damage is taken, then `dodge_cooldown_s` (0.6 s). Each dodge takes
+which no damage is taken, then `dodge_cooldown_s` (0.6 s), measured from
+the dodge's end. The distance shrinks with the pack: `dodge_m × (1 −
+full_pack_slow × fill)` over the same `dodge_s` (Pack R6; at 15 of 16 slots
+1.6 m), and there is no sprinting during a dodge or its cooldown, so chaining
+dodge with sprint never outruns the escape checks (Player Controller R5). Each dodge takes
 `dodge_oxygen_s` (4 s) from the tank at once (a request to Oxygen; refused
 "Not enough air" below 4 s). Dodge works on every run (on asteroids it costs
 the same oxygen); it is not allowed while a canister is in use (Oxygen, R5)
@@ -444,6 +455,7 @@ Heavy strikes in the charge stun (2.5 s) shorten the real fight.
 | Oxygen (19) | Hard | Dodge cost; `air_drain_mult` (revised 2026-11-29) | Designed (revised 2026-11-29) |
 | Hunter Escalation (23) | Soft | Planet hunter definition (revised 2026-11-29) | Designed |
 | Ship & Destination Map (30) | Hard | `trade: planet` destinations | Designed |
+| Game Data & Tuning (1) | Hard | The `boss`, `dest` and `tool` definitions, `tuning.melee`, validation | In Review |
 | Stealth & Guard AI (33) | Soft | The tier 3 cores (its R11) | Designed |
 | Player Controller (6), Input (3) | Hard | Block and Dodge actions (revised 2026-11-29) | Designed (revised 2026-11-29) |
 | Crafting (13), Ore & Item Economy (4), Building (11) | Hard | Weapon recipes, trophy item and piece | Designed / In Review (revised 2026-11-29) |
@@ -603,6 +615,7 @@ costs (Economy, Crafting).
 | 7 | **Co-op**: boss health and targeting with a crew; revive. The co-op ADR. | Co-op Sessions | Tier 2a |
 | 8 | **Index row 34 dependencies**: add Run Flow, Oxygen, Ship & Destination Map, Player Controller and Input. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 | 9 | **Melee under netcode** is a named technical risk (concept): host-resolved strikes need latency hiding for guests. | technical-director | Co-op ADR |
+| 10 | **Heavy strike timing (from Input's review, 2026-11-29).** R3 now starts the wind-up on press and makes the strike heavy if Use Tool is still held at `heavy_hold_s` (0.5 s), but both weapons wind up in less (0.35 s, 0.30 s). Either the hit waits for the heavy check, or the heavy check comes earlier, or the wind-up lengthens while held. | game-designer | Tier 3 planning |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)
 

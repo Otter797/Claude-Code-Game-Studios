@@ -155,14 +155,14 @@ the save model; Save & Load owns the document's framing, the part names,
 | `clock` | Play-time clock (`playTimeMs`, 64-bit integer milliseconds); `previousStormAtMs` (when the last storm was due; 0 in a new game) and `nextStormAtMs`, both 64-bit integer milliseconds; next storm's strength; the storm generator's state (ADR-0003, Decisions 4 and 5) | Storms |
 | `home` | Structures (anchor, grid), pieces (stable integer id, type id, structure and cell, rotation, condition; no piece has a free position, Building R2), and the **next piece id** counter so ids are never reused (ADR-0003, Decision 2) | Building |
 | `containers` | Keyed by piece id; each a list of slots of id and count in slot order (Ore & Item Economy, Interactions; ADR-0003, Decision 3) | Stash (container contents format: Ore & Item Economy) |
-| `carried` | The pack's slots and the carried tools and gear, at home only (ADR-0003, Decision 3) | Pack, Tools & Gear |
+| `carried` | The pack's slots and the carried tools, at home only (ADR-0003, Decision 3); gear joins it from Tier 1a | Pack, Tools & Gear |
 | `valley` | Non-full gather spots: spot id, remaining, regrow time (Home Valley, R8) | Home Valley |
 | `recipes` | Unlocked recipe ids (ADR-0002, Decision 1) | Crafting |
 | `stats` | Best haul, total haul, runs started, extractions, deaths, abandoned runs, storms weathered (64-bit counters; Ore & Item Economy: haul statistics are 64-bit); *(v2)* `bestHaulByDestination`, best haul keyed by destination id; *(v3)* `bossesBeaten`, keyed by boss id: count and first play time | Run Flow (storms weathered: Storms; best haul by destination: Ship & Destination Map; bosses beaten: Melee Combat & Bosses) |
 | `runMarker` | Absent at home; during a run, everything carried at launch (ADR-0002, Decision 4; ADR-0003, Decision 3); *(v2)* `destination`, the destination id launched to | Run Flow (destination: Ship & Destination Map) |
 | `ship` *(v2)* | `tier` (integer), `destination` (the last destination id launched to), `launched` (destination ids launched to at least once) (Ship & Destination Map, R11) | Ship & Destination Map |
 | `market` *(v3)* | Keyed by holdable id, for each id with saturation above 0: `saturation` (units) and `updatedAtMs` (64-bit, Storms' clock) (Market & Trading, R9) | Market & Trading |
-| `salvage` | A list of slots (id and count, unlimited length) holding items R5 could place nowhere; empty in normal play. Shown at home as a salvage crate beside the primary arrival point that can only be emptied, never filled (Stash's take rules) | Save & Load (crate presentation: Stash) |
+| `salvage` | A list of slots (id and count, unlimited length) holding items R5 could place nowhere; empty in normal play. It is an Ore & Item Economy container (its R4) with the save-only rules: unlimited slots, take-only, never a source for costs. Shown at home as a salvage crate beside the primary arrival point that can only be emptied, never filled (Stash's take rules) | Save & Load (crate presentation: Stash) |
 | `farm` *(v2)* | `plots`, keyed by plot piece id: crop id and `plantedAtMs` (64-bit, on Storms' clock) for each planted plot; `fed`, a meal id or none (Farming, R12) | Farming |
 
 A part whose owner has no data yet is written empty, never left out, so a
@@ -219,12 +219,14 @@ document is checked against the catalog (Game Data & Tuning, R14: *known*,
 
 - **Known**: kept.
 - **Retired or unknown**: handled per field, as below. Every catalog id the
-  document holds is in this table; a part added later must add its row.
+  document holds is in this table; a part added later must add its row. Every
+  unit removed here is posted to Ore & Item Economy's **removed-at-load
+  sink** (its R10).
 
 | Field | Retired or unknown id |
 |---|---|
 | Item stack in a `containers` slot | Removed |
-| Pack slot, tool slot or gear in `carried` | Removed; the slot is empty |
+| Pack slot or tool slot in `carried` (gear slot from Tier 1a) | Removed; the slot is empty |
 | Item in `runMarker` | Removed from the marker and listed (it is lost with the abandoned run anyway) |
 | `recipes` entry | Removed |
 | Item stack in `salvage` | Removed and listed (salvage holds only what R5 already placed) |
@@ -253,7 +255,8 @@ document is checked against the catalog (Game Data & Tuning, R14: *known*,
   (Open Questions 10, decided 2026-11-29). A known container piece whose type now has fewer slots keeps
   its first slots; the stacks beyond are moved the same way. R5 removes only
   the piece itself: pieces left without support are not removed here
-  (Building decides, Open Questions 12).
+  (Building runs its support rule once after load and drops them: Building,
+  Edge Cases).
 
   **Order and the copy.** R5 runs after migrations and before an abandoned run
   is resolved. Before anything is removed, the file as loaded (after
@@ -497,17 +500,17 @@ The `replace_retry_time` formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| replace_retry_count | int, `count` | 0 to 10 | data file | Extra tries in one write when another program blocks a file operation (shared by the backup shifts and the replace, R9) |
-| replace_retry_delay_s | float, `s` | 0.05 to 1.0 | data file | Wait between those tries |
+| replace_retry_count | int, `count` | 0 to 4 | data file | Extra tries in one write when another program blocks a file operation (shared by the backup shifts and the replace, R9) |
+| replace_retry_delay_s | float, `s` | 0.05 to 0.5 | data file | Wait between those tries |
 | waited_write_timeout_s | float, `s` | 5 to 30 | data file (Session & Authority) | Its time limit for a waited write |
-| t_retry | float, `s` | 0 to 10 | calculated | Longest a single write spends retrying blocked file operations, all operations together |
+| t_retry | float, `s` | 0 to 2 | calculated | Longest a single write spends retrying blocked file operations, all operations together |
 
 **Output Range:** 0.6 s with MVP values (3 × 0.2 s), well inside Session &
 Authority's 10 s.
 **Boundaries:** count 0: a blocked operation fails the write at once and
-Session & Authority's slower retries (its F3) take over. At 10 × 1.0 = 10 s it
-would use up the whole waited-write limit with MVP values, so the constraint
-keeps it under half. Because the budget is per write (R9), a write with four
+Session & Authority's slower retries (its F3) take over. At the caps, 4 × 0.5
+= 2.0 s, still under half of `waited_write_timeout_s`'s minimum of 5 s (2.5
+s), so no pair inside the ranges can break the constraint. Because the budget is per write (R9), a write with four
 file operations (three backup shifts and the replace) still spends at most
 `t_retry`. The constraint spans two tuning sets, so it is an owner-written CI
 test (Game Data & Tuning, R3), not catalog validation; the test fails a pair
@@ -602,7 +605,7 @@ repeated; they are tested through those ADRs' verification items.
   game and accepted (it is the player's disk); the game never offers it.
 - **Deleting or corrupting the main file mid-run to recover the pack: OPEN
   HOLE.** Every save shifts the backups, so during a run backup 1 is the save
-  written just before the marker: no marker, the gear still in `carried`. If
+  written just before the marker: no marker, the pack and tools still in `carried`. If
   the main file is missing or unreadable, the game itself loads that backup
   (Loaded from backup) and the pack comes back. A genuinely corrupt main file
   mid-run gives the same softened loss with no cheating. Not accepted; the fix
@@ -629,11 +632,11 @@ repeated; they are tested through those ADRs' verification items.
 | Building (11) | Hard | The `home` part saved and loaded; the next piece id kept | Designed: its Interactions row names the `home` part and `nextPieceId`, matching |
 | Stash (12) | Hard | The `containers` part | Designed: its Interactions row matches |
 | Storms (14) | Hard | The `clock` part; F1 on load; `stats.stormsWeathered` | Designed: matches, except `previousStormAtMs` and the generator's seed (Open Questions 11) |
-| Run Flow (22) | Hard | `stats` and `runMarker`; run hooks; abandoned-run notice | Designed: matches, except `profile_seed` (its OQ5; Open Questions 11) |
+| Run Flow (22) | Hard | `stats` and `runMarker`; run hooks; what the abandoned-run notice lists (the notice itself is this doc's, UI Requirements 4) | Designed: matches, except `profile_seed` (its OQ5; Open Questions 11) |
 | Home Valley (5) | Hard | The `valley` part | Designed: its R8 matches this doc's R2 |
 | Pack (8), Tools & Gear (9) | Hard | The `carried` part at home | Designed: both name this doc's R2 as matching |
 | Crafting (13) | Hard (its own Dependencies table says Hard) | The `recipes` part | Designed: matches |
-| Menus & Settings (27) | Hard (its own table says Hard) | New game, Open save folder, the load notices | Designed: matches, except its unreadable-save row omits Open save folder (Open Questions 12) |
+| Menus & Settings (27) | Hard (its own table says Hard) | New game, Open save folder, the load notices | Designed: matches; its unreadable-save row has Open save folder |
 | Ship & Destination Map (30) | Hard | *(v2)* The `ship` part, `runMarker.destination`, `stats.bestHaulByDestination` | Designed: its R11 matches this doc's R2 |
 | Farming (31) | Hard | *(v2)* The `farm` part | Designed: its R12 matches this doc's R2 |
 | Melee Combat & Bosses (34) | Hard | *(v3)* `stats.bossesBeaten` | Designed: its R14 matches this doc's R2 |
@@ -660,13 +663,15 @@ Home Valley, Pack, Tools & Gear or Crafting (Open Questions, 3).
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `note_interval_s` | float | 30 | 5 | 120 | 1 | s | live | Many tiny writes (harmless but busy) | A crash gives back more storm time | ADR-0003's "about 30 seconds" |
-| `replace_retry_count` | int | 3 | 0 | 10 | 1 | count | live | A momentary lock fails the write | Long stalls before reporting | Covers antivirus and cloud-sync blips; one budget per write (R9) |
-| `replace_retry_delay_s` | float | 0.2 | 0.05 | 1.0 | 0.05 | s | live | Retries finish before the lock clears | Long stalls | With count 3, 0.6 s in all |
+| `replace_retry_count` | int | 3 | 0 | 4 | 1 | count | live | A momentary lock fails the write | Long stalls before reporting | Covers antivirus and cloud-sync blips; one budget per write (R9) |
+| `replace_retry_delay_s` | float | 0.2 | 0.05 | 0.5 | 0.05 | s | live | Retries finish before the lock clears | Long stalls | With count 3, 0.6 s in all |
 
 **Constraint:** `replace_retry_count × replace_retry_delay_s <
 waited_write_timeout_s / 2` (F4), across this set and Session & Authority's.
 It spans two sets, so it is an owner-written CI test (Game Data & Tuning, R3),
-not a catalog constraint.
+not a catalog constraint. With the caps above (4 and 0.5 s) and Session &
+Authority's minimum of 5 s it holds for every pair in range; the test guards
+a later change to any of the three ranges.
 
 **Test budget, not tuning:** `size_budget_kb` = 1,024 KB, four times F3's
 estimate for the 2,000-piece test home, is a constant of the size test (Game
@@ -870,10 +875,12 @@ with those decisions.
     GIVEN** a fake that blocks one backup shift twice and then the replace
     twice, **THEN** the write fails after 3 retries in total (one budget per
     write, R9). *(Logic)*
-23. **GIVEN** Save & Load's tuning-constraint CI test with
-    `waited_write_timeout_s` 10, **WHEN** run on count 10 and delay 1.0, and
-    on 10 and 0.5 (5 = 10 / 2, the strict boundary), **THEN** it fails naming
-    F4 both times; **AND WHEN** run on 3 and 0.2, **THEN** it passes.
+23. **GIVEN** Save & Load's tuning-constraint CI test (not catalog
+    validation), **WHEN** run on the range maxima, count 4 and delay 0.5,
+    with `waited_write_timeout_s` at its minimum 5, **THEN** it passes (2.0 <
+    2.5); **AND WHEN** run on 3 and 0.2 with 10, **THEN** it passes; **AND
+    WHEN** run on a fixture outside the ranges, count 10 and delay 0.5 with
+    10 (5 = 10 / 2, the strict boundary), **THEN** it fails naming F4.
     *(Logic)*
 
 **Visual and feel**
@@ -997,10 +1004,10 @@ with those decisions.
 | 6 | ~~Statistics in `stats` are a first guess.~~ **Resolved by Run Flow** (its OQ5): runs started, extractions, deaths, abandoned runs, best haul, total haul, plus Storms' storms weathered, which is R2's list. Run Flow also asks for `profile_seed` (Open Questions 11). | Run Flow (22), Storms (14) | Done |
 | 7 | ADR-0002's registry entries (`persistent_profile`, `run_state_saved`) and ADR-0003's revisions live in `docs/registry/architecture.yaml`; this doc's R2 ownership table should be reflected there when the architecture registry is next updated. | technical-director | Next `/architecture-review` |
 | 8 | Format versions 2 and 3's parts (R2, R6) should be reflected in `docs/registry/architecture.yaml` with item 7. | technical-director | Next `/architecture-review` |
-| 9 | **Schema decision (BLOCKING): the backup-1 hole.** Mid-run, backup 1 is the pre-launch save (no marker, gear in `carried`); a missing or corrupt main file makes the game load it and return the pack (Edge Cases, degenerate strategies). Review recommendation: the play-time note (R7) also records an `onRun` flag and the run's launch clock; on load, if the note shows a run that started after the loaded save's clock and the loaded save has no marker, resolve it as an abandoned run against the loaded `carried`. Changes the note's format; check whether the note's contents are fixed by ADR-0003, Decision 8 (if so, an ADR revision too). **Decided 2026-11-29 by the designer: the note records `onRun` and `launchClockMs` and the load resolves the hole (R7). ADR-0003, Decision 8 needs the note fields added (technical-director).** | Designer; technical-director | Done |
+| 9 | **Schema decision (BLOCKING): the backup-1 hole.** Mid-run, backup 1 is the pre-launch save (no marker, pack and tools in `carried`); a missing or corrupt main file makes the game load it and return the pack (Edge Cases, degenerate strategies). Review recommendation: the play-time note (R7) also records an `onRun` flag and the run's launch clock; on load, if the note shows a run that started after the loaded save's clock and the loaded save has no marker, resolve it as an abandoned run against the loaded `carried`. Changes the note's format; check whether the note's contents are fixed by ADR-0003, Decision 8 (if so, an ADR revision too). **Decided 2026-11-29 by the designer: the note records `onRun` and `launchClockMs` and the load resolves the hole (R7). ADR-0003, Decision 8 needs the note fields added (technical-director).** | Designer; technical-director | Done |
 | 10 | **Schema decision (BLOCKING): R5's "else lost".** The Overview promises the home is never lost to an update, but R5 destroys a removed piece's items when no container or pack slot has room. Review recommendation (creative-director): no refunds in R5 (it never invents items), but make it lossless: overflow goes to a holding place in the save (for example a `salvage` part the home shows as a crate) instead of being destroyed. Also, Game Data & Tuning validation should fail a build that retires an id without a migration (now only "should"). **Decided 2026-11-29 by the designer: overflow goes to the `salvage` part and crate (R2, R5); Game Data & Tuning R14 now fails a retirement without a migration.** | Designer; Game Data & Tuning (1) | Done |
 | 11 | **Schema decision (BLOCKING): version 1 fields and number types.** (a) Run Flow F1 needs a saved `profile_seed` (its OQ5), and Storms R2 seeds its generator "once when a new game starts" from an unnamed source: one saved `profileSeed` in v1 can serve both. (b) Storms F1 marks `previousStormAtMs` as "saved", but the `clock` part does not hold it: add it, or Storms says it is never stored. (c) The clock is a 64-bit integer in Storms R1 but a double in this doc's F1 and Session & Authority's F4; choose 64-bit integer milliseconds everywhere. (d) The neutral document type must hold 64-bit integers without loss above 2^53 and write numbers culture-invariantly (a German-locale Windows must not write `1,5`); add a sample-save test with a value above 2^53 and one run under a non-English culture. Cheap before the freeze, a migration after it. **Decided 2026-11-29 by the designer: (a) `profileSeed` in format 1; (b) `previousStormAtMs` in `clock`; (c) 64-bit integer milliseconds everywhere (Session & Authority F2 revised); (d) culture-invariant, lossless numbers (R1, a new acceptance criterion).** | Designer; Run Flow (22), Storms (14), Session & Authority (2) | Done |
-| 12 | **Sibling docs to update.** Building: what happens to pieces left unsupported when R5 removes a retired piece (R5 never cascades). Menus & Settings: its unreadable-save row omits Open save folder (R4). Home Valley: its Dependencies row for this doc still says "Not written: provisional". | Building (11), Menus & Settings (27), Home Valley (5) | Their next revision |
+| 12 | **Closed (2026-11-29).** Building now runs its support rule once after load (pieces left unsupported by R5 fall, their items placed by R5, salvage last); Menus & Settings' unreadable-save row has Open save folder; Home Valley's Dependencies row is current. | Building (11), Menus & Settings (27), Home Valley (5) | Done |
 | 13 | **Write path on Windows (technical-director; may revise ADR-0002).** (a) No Windows file replace is guaranteed atomic (`ReplaceFile` has a failure mode that leaves no main file, and fails when no main exists yet), so ADR-0002 Decision 6's "the main file is never absent" needs a stated mechanism, or becomes "always recoverable": promote a parseable temp file when the main is missing, instead of deleting it. (b) Backups are shifted before the replace, so each retried write shifts again and wears away backup 3; rotate once per successful replace. (c) `LoadAndWait` at start-up (ADR-0003, Decision 15) takes the lock before the process knows whether it will host, but ADR-0002 Decision 6 says only a hosting process opens the store; a second instance joining as a guest on the same machine would be refused. Say what the title screen may read without the lock. (d) New game's archive as copy-then-remove is not atomic; a live `current/` folder moved in one directory move would be. (e) The drain's bounded wait has no value or owner, and the Editor's Play Mode exit needs its own quit path. | technical-director | Before the first save story |
 | 14 | The reference machine for AC 25's load time is not named anywhere (`project.yaml` performance). | technical-director | First save story |
 | 15 | F1 has no upper limit: a corrupt note with a matching profile and a huge clock would resolve thousands of storms at load. A cap must not break a player idling at home (storm resolutions at home are saved, so a genuine gap is at most one storm interval plus `note_interval_s`). | Storms (14); systems-designer | Before the first save story |

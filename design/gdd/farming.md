@@ -127,8 +127,8 @@ and a roofed garden does not. Nothing about a plot needs light or water.
 
 **R2. Seeds from the valley.** Home Valley's wild margin gains two kinds of
 gather spot (its R4 and R5 rules, regrowth included; counts provisional):
-`valley.spot.root.*` (8 spots, `seed.rootbulb`, 2 per full spot) along the
-stream banks, and `valley.spot.glowcap.*` (3 spots, `seed.glowcap`, 1 per
+`valley.spot.root.*` (8 spots, `item.seed.rootbulb`, 2 per full spot) along the
+meadow edges (the valley has no water), and `valley.spot.glowcap.*` (3 spots, `item.seed.glowcap`, 1 per
 full spot) in the shade under the tree line. Gathering's request, lock and
 feedback apply unchanged (its R4 to R7; units go into the pack).
 
@@ -137,12 +137,12 @@ feedback apply unchanged (its R4 to R7; units go into the pack).
 
 | Id | `stack_max` | Notes |
 |---|---|---|
-| `seed.rootbulb` | 20 | Plants a rootbulb |
-| `seed.glowcap` | 20 | Plants a glowcap |
-| `crop.rootbulb` | 20 | Harvested; cooked |
-| `crop.glowcap` | 20 | Harvested; cooked |
-| `meal.stew` | 5 | Root stew; eaten (R8) |
-| `meal.broth` | 5 | Glowcap broth; eaten (R8) |
+| `item.seed.rootbulb` | 20 | Plants a rootbulb |
+| `item.seed.glowcap` | 20 | Plants a glowcap |
+| `item.crop.rootbulb` | 20 | Harvested; cooked |
+| `item.crop.glowcap` | 20 | Harvested; cooked |
+| `item.meal.stew` | 5 | Root stew; eaten (R8) |
+| `item.meal.broth` | 5 | Glowcap broth; eaten (R8) |
 
 Crop definitions (owned here, `crop` kind) carry `seed_id`, `crop_id`,
 `plot_tier` (the lowest plot tier it grows in), `grow_s` and `base_yield`:
@@ -188,8 +188,8 @@ rules), at the cookfire station:
 
 | Id | Cost | Output | Recurrence | Station |
 |---|---|---|---|---|
-| `recipe.meal.stew` | 4 rootbulb | 1 `meal.stew` | `per_run` | `piece.cookfire.stick` |
-| `recipe.meal.broth` | 3 glowcap, 2 rootbulb | 1 `meal.broth` | `per_run` | `piece.cookfire.stick` |
+| `recipe.meal.stew` | 4 rootbulb | 1 `item.meal.stew` | `per_run` | `piece.cookfire.stick` |
+| `recipe.meal.broth` | 3 glowcap, 2 rootbulb | 1 `item.meal.broth` | `per_run` | `piece.cookfire.stick` |
 
 Neither has ore in its cost, so both are `known_from: start` under
 Crafting's R3 as written (only ore makes a recipe known), and the cookfire
@@ -273,7 +273,7 @@ meal) → Fed (better meal) → (run start) → **Not fed**.
 | Pack (8) | Both | Seeds, crops and meals in the pack; the Eat button on a meal stack | Pack |
 | Save & Load (7) | Out | `farm` part with `plots` and `fed` (R12) | Save & Load (format version 2) |
 | Session & Authority (2) | Both | `Plant`, `Harvest`, `Eat` requests; save points | Session & Authority |
-| Home HUD & Panels (15), Run HUD (24) | Out | Plot prompts, fed line and icon; the health arc above 100% | The HUDs own the look |
+| Home HUD & Panels (15), Run HUD (24) | Out | Plot prompts, the fed line on the launch prompt; the health arc above 100% | The HUDs own the look |
 
 ## Formulas
 
@@ -440,6 +440,7 @@ ceil(2 × 1,200 / (3 × 1,200)) = 1: **2** plots. Both within 4.
 | Storms (14) | Hard | `playTimeMs`; preview listing plots | Designed |
 | Health & Damage (17) | Hard | `ResetForRun` with `fed_hp`; share above 1 | Designed (revision requested: R2) |
 | Ore & Item Economy (4) | Hard | Holdables, `Add` and `Remove`, new faucet and sink rows | In Review |
+| Pack (8) | Hard | Seeds, crops and meals held in the pack (Pack accepts `kind: item` before Alpha); the Eat button on a meal stack in the pack panel | In Review |
 | Run Flow (22) | Soft | The fed line on the launch prompt; clearing fed at run start | Designed (revised 2026-11-29) |
 
 ### Downstream (systems that depend on this one)
@@ -507,8 +508,9 @@ storm strengths (Storms).
    seed", "Needs a planter bed", "Growing: [m] min", "E  Harvest [crop]".
 2. **Eat** button on a meal stack in the pack panel at home, with the meal's
    bonus ("+35 health next run"); the replace confirmation (R9).
-3. **Fed line** on the launch prompt (R9) and a small fed icon on the home HUD
-   while fed.
+3. **Fed line** on the launch prompt (R9) only, where the decision to launch
+   is made; no fed icon on the home HUD (Home HUD & Panels, Later-tier
+   additions).
 4. **Health arc above 100%** on the Run HUD: the overfill segment in gold, a
    request to Run HUD (its health arc).
 5. **Storm preview** naming plots that would fall (R10), a request to Home

@@ -675,7 +675,7 @@ found is included.
 | Input (3) | Hard | Use Tool, Select Tool 1 to 3, Cycle Tool; contexts; the latch | Designed (Needs Revision) |
 | Save & Load (7) | Hard | The tool slots in `carried` at home | Designed |
 | Player Controller (6) | Soft | Sprinting flag, hand motion | Designed (being revised in another session) |
-| Pack (5) | Soft | The pack refuses tools (Pack, R1) | Designed |
+| Pack (8) | Soft | The pack refuses tools (Pack, R1) | In Review |
 | Oxygen (19) | Soft | "Canister in use" as a stow reason | Designed |
 | Creature AI (20) | Soft | Creature `windup_s` for F4 | Designed |
 
@@ -1026,7 +1026,7 @@ screenshot; *(Performance)* a PlayMode test in a Development player.
 | # | Question | Owner | Target |
 |---|---|---|---|
 | 1 | ~~Where a crafted tool goes when the tool slots are full.~~ **Closed 2026-11-29:** Crafting sends it to the nearest stash in range, else refuses with No room before spending (Crafting, Edge Cases). | Crafting | Done |
-| 2 | The better drill's price is unsettled: Crafting R1 gives 325 / 420 = **0.77 runs** (worth only), while Economy F4 prices the same recipe (8 seaglass, 5 verdite, 2 gild) at max(325 / 435.4, teal `N_1` 23 / 18.03) = **1.28 runs**, above the `per_death` band of 0.5 to 1.0. The two docs must agree on the formula and on `H_attempt` (420 or 435.4); Economy's worked example (6 seaglass, 3 verdite, 2 gild: 0.83 runs) is a ready candidate. Linked: whether the at-risk readout (Economy, R9) should show the F4 price rather than worth, since a readout below the real rebuild cost understates the loss (Pillar 2); and how Economy's surplus model counts drills stockpiled in advance (Edge Cases). | Crafting, Ore & Item Economy | Crafting and Economy revisions; `/balance-check` |
+| 2 | **Closed (2026-11-29, Crafting re-price):** Crafting now costs the better drill 6 seaglass, 3 verdite, 2 gild and prices it with Economy's F4 at H_attempt 435.4: **0.83 runs**, inside the `per_death` band; the canister is 0.11 runs. Still open, and recorded in Economy's Open Questions: whether the at-risk readout (Economy, R9) should show the F4 price rather than worth. | Crafting, Ore & Item Economy | Crafting and Economy revisions; `/balance-check` |
 | 3 | Run Flow's launch prompt lists carried tools and "No drill" (Run Flow, R2: matching). Should "No drill" also say what it means in creature terms ("No drill: no way to stun")? | Run Flow; ux-designer | `/ux-design` for the launch prompt |
 | 4 | The systems index's Depends On for Tools & Gear lists Game Data & Tuning and Ore & Item Economy only; Session & Authority, Input and Save & Load are hard dependencies too. | `/map-systems` (producer) | Next systems-index update |
 | 5 | Player Controller should confirm that the sprinting flag is readable by this system for R9. | Player Controller revision | Its revision, in progress |
@@ -1036,7 +1036,7 @@ screenshot; *(Performance)* a PlayMode test in a Development player.
 | 9 | ~~Who handles a creature in the drill's ray.~~ **Closed 2026-11-29:** Mining sends contact time to Creature AI (Mining, R3); this system adds nothing (R8). | Mining, Creature AI | Done |
 | 10 | Removing a built piece must not need the hammer (Home Valley, Open Questions 5); the hammer's verb stays `repair`. Building R6 matches (removal needs no hammer). | Building | Done in Building; kept for the record |
 | 11 | **Designer questions raised by the review (scope, not applied):** (a) R7's automatic drill equip on arrival removes the fantasy's "press 2" moment: keep it, or leave the player's selection? (b) A hammer rack at home (one bench-side slot), so leaving the hammer behind is not a chore at every launch (the creative director recommends it). (c) A number key on an empty slot unequips the drill (0.3 s, then 0.3 s back): keep it, or make an empty-slot key a no-op on a run? (d) `equip_time_s` 0.15 so that a swap plus a stun beats a wind-up, or keep 0.3 with the tell as the cue (F4)? (e) The hammer and basic drill have worth 0, so the at-risk readout and the death screen do not show the minutes it takes to re-make them; show a time instead? | Designer | First playable review |
-| 12 | Later tiers: with a hammer, a drill and a weapon, three slots leave no spare; and neither weapon has been priced through Economy's F4 (the blade costs 6 gild). Decide whether `tool_slots` 3 holds at Tier 3 (it needs more Select actions in Input). | Melee Combat & Bosses, Ore & Item Economy | Tier 3 planning |
+| 12 | Later tiers: with a hammer, a drill and a weapon, three slots leave no spare; and both weapons are now priced through Economy's F4 (the blade, re-costed by Crafting to 4 verdite, 4 seaglass, 2 gild, prices at 0.89 runs; the club is 0). Decide whether `tool_slots` 3 holds at Tier 3 (it needs more Select actions in Input). | Melee Combat & Bosses, Ore & Item Economy | Tier 3 planning |
 | 13 | Crafting tags `recipe.hammer` as `one_off`, but a hammer carried on a run is lost on death like a drill; it is effectively `per_death` when carried. | Crafting, Ore & Item Economy | Crafting revision |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)

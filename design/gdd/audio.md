@@ -364,6 +364,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Run Flow (22) | Hard | Launch, extraction, run end | Designed |
 | Health & Damage (17) | Hard | Hits, Died | Designed |
 | Building (11), Visual Feedback & Lighting (25) | Soft | Shelter cells; approach progress | Designed |
+| Gathering (10) | Soft | Pick-up events (material, count, refused or not) for the stone clacks and stick sounds, the duller pack-full clack, the No room thud and the refusal scrape (Gathering, Visual/Audio) | In Review |
 | Asteroid World (16), Pack (8), Stash (12), Player Controller (6), the HUDs (15, 24), Session & Authority (2) | Soft | Zone light, pops, footsteps, UI events, pause | Various |
 
 The systems index lists Mining, Creature AI, Oxygen, Perception, Hunter

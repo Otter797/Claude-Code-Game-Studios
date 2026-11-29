@@ -542,8 +542,9 @@ playing, from the development tuning panel:
 2. the Authority layer checks it against D1 and the set's constraints (R3)
    and refuses an invalid value with the reason shown on the panel;
 3. valid requests wait in the Authority layer's single **change queue**
-   (Session & Authority's request queue). At the start of each Simulation
-   tick, the requests queued since the last tick are taken in arrival order
+   (Session & Authority's request queue), taken in arrival order with every
+   other request. At the start of the first Simulation tick in At Home or In
+   Run, the requests queued since the last such tick are taken in arrival order
    and **each is checked against the revision built from the requests
    accepted before it in the same tick** (D1 and every constraint of its
    set). A request that fails is refused with the reason shown on the panel
@@ -1126,9 +1127,11 @@ against ADR-0001 to ADR-0003.
 
 **Live tuning (development builds)**
 
-- **If a live change is requested during a waited save, a loading state or a
-  run**: it is queued and applied at the next Simulation tick like any other
-  (R12). A pending waited write (ADR-0003) holds the clock but not tuning; the
+- **If a live change is requested during a waited save, a scene load
+  (Launching Run or Ending Run) or a run**: it is queued and applied at the
+  next Simulation tick in At Home or In Run like any other (R12). In Starting,
+  Loading, Resolving and Stopping it is refused with Not now (Session &
+  Authority, R5). A pending waited write (ADR-0003) holds the clock but not tuning; the
   change only affects how future ticks compute. The save being written holds
   no tuning and no revision, so it is the same whichever revision is current.
 - **If several live changes arrive in one tick**: each is checked against the
@@ -1302,7 +1305,7 @@ dependent cannot run without it.
 | Home Valley (5) | Hard | `gatherable` definitions; `tuning.home_valley`. Its layout record is Open Question 10 | [home-valley.md](home-valley.md) (designed) |
 | Player Controller (6) | Hard | `tuning.player_controller`, read on every peer | [player-controller.md](player-controller.md) (needs revision) |
 | Save & Load (7) | Hard | Id lookup and retired list; `tuning.save_and_load` (play-time note interval) | [save-and-load.md](save-and-load.md) (designed) |
-| Pack (8) | Hard | `tuning.pack` (owns `full_pack_slow`, passed to Player Controller, R4) | [pack.md](pack.md) (designed) |
+| Pack (8) | Hard | `tuning.pack` (owns `full_pack_slow` and `full_pack_walk_slow`, passed to Player Controller, R4, and `drop_regrab_s`); Pack's escape and walk checks (its F4 to F6) run at catalog load and on every live change | [pack.md](pack.md) (designed) |
 | Tools & Gear (9) | Hard | `tool`, `gear` definitions; `tuning.tools_and_gear` | [tools-and-gear.md](tools-and-gear.md) (designed) |
 | Gathering, Building, Stash, Crafting, Storms (10 to 14) | Hard | Their definitions (`recipe`, `piece`, `storm`) and tuning sets | Designed. Their systems-index rows do not list Game Data & Tuning because every Simulation system depends on it implicitly (see below) |
 | Asteroid World (16) | Hard | `zone` definitions; `tuning.asteroid_world`. Its layout record is Open Question 10 | [asteroid-world.md](asteroid-world.md) (designed) |
@@ -1332,20 +1335,20 @@ under its upstream dependencies when written.
 
 Revisions 3 and 4 changed rules that written design docs already use. This
 document does not edit theirs; each owner reconciles at its next revision.
-All of revision 3's rows were still open on 2026-11-29.
+All of revision 3's rows were still open on 2026-11-29; rows marked Reconciled were applied in the owners' docs the same day.
 
 | Owner | Conflict |
 |---|---|
-| Player Controller | Angles are now `deg` and turn rates `deg_per_s` (R5); accelerations use the new `m_per_s2`. Its Tuning Knobs still use `rad`, `rad_per_s` and `rad_per_px` (`look_sens`, `key_turn`, `pitch_max`, `slope_limit_rad`, `fov_vertical_rad`). Confirm unit tokens are written as R5's tokens (`m_per_s`, not `m/s`) |
+| Player Controller | **Reconciled 2026-11-29.** Angles are now `deg` and turn rates `deg_per_s` (R5); accelerations use the new `m_per_s2`. Its Tuning Knobs still use `rad`, `rad_per_s` and `rad_per_px` (`look_sens`, `key_turn`, `pitch_max`, `slope_limit_rad`, `fov_vertical_rad`). Confirm unit tokens are written as R5's tokens (`m_per_s`, not `m/s`) |
 | Home Valley | `rebuild_margin` is a `multiplier`, not a `share`. Its checks across systems and its warning tier become owner CI tests (R3); the runtime catalog has no warning tier. Its layout record and `valley.spot.*` ids wait on Open Question 10 |
 | Asteroid World, Gathering, Ship & Destination Map, Stealth & Guard AI | Their layout records wait on Open Question 10 |
-| Save & Load | `size_budget_kb` is a test budget, not tuning (R1). The retry-product constraint becomes a CI test (or ranges chosen so it always holds). A fingerprint in `writtenBy` is fine as a diagnostic (R12 step 6) |
+| Save & Load | **Reconciled 2026-11-29.** `size_budget_kb` is a test budget, not tuning (R1). The retry-product constraint becomes a CI test (or ranges chosen so it always holds). A fingerprint in `writtenBy` is fine as a diagnostic (R12 step 6) |
 | Input | `look_sens` takes the unit `deg_per_px` (R5); Input says Player Controller owns `look_sens`, so the unit is Player Controller's to change (row above) |
-| Farming, Crafting | Seeds, crops and meals are `item` content, so their ids become `item.seed.*`, `item.crop.*`, `item.meal.*` (R2: the first segment is the kind; `seed.rootbulb` with `kind: item` fails check 2). Save & Load's version 2 farm fields name them, so the rename lands before any save holds them |
-| Stealth & Guard AI | Wardens are `creature.guard.*`, not a `guard` kind (R2); heist goods are `good` (R2) |
-| Ore & Item Economy, Melee Combat & Bosses, Ship & Destination Map | Confirm `good` (now a holdable kind, so `limits.holdable` and container `accepts` sets cover it), `boss`, `dest` and `upgrade` against R2 |
-| Storms | Its interval conversion rounds to whole milliseconds (`round(1000 × …)`); D3 forbids rounding at conversion |
-| Mining, Stash, Market & Trading, Melee Combat & Bosses | Name Game Data & Tuning as an upstream dependency |
+| Farming, Crafting | **Reconciled 2026-11-29.** Seeds, crops and meals are `item` content, so their ids become `item.seed.*`, `item.crop.*`, `item.meal.*` (R2: the first segment is the kind; `seed.rootbulb` with `kind: item` fails check 2). Save & Load's version 2 farm fields name them, so the rename lands before any save holds them |
+| Stealth & Guard AI | **Reconciled 2026-11-29.** Wardens are `creature.guard.*`, not a `guard` kind (R2); heist goods are `good` (R2) |
+| Ore & Item Economy, Melee Combat & Bosses, Ship & Destination Map | **Reconciled 2026-11-29.** Confirm `good` (now a holdable kind, so `limits.holdable` and container `accepts` sets cover it), `boss`, `dest` and `upgrade` against R2 |
+| Storms | **Reconciled 2026-11-29.** Its interval conversion rounds to whole milliseconds (`round(1000 × …)`); D3 forbids rounding at conversion |
+| Mining, Stash, Market & Trading, Melee Combat & Bosses | **Reconciled 2026-11-29.** Name Game Data & Tuning as an upstream dependency |
 | Pack | None known |
 
 ## Tuning Knobs
@@ -1402,7 +1405,7 @@ Where R1 says a number belongs on a definition, the "Lands as" column says so.
 | Owning system | Prototype values (key: value) | Lands as |
 |---|---|---|
 | Player Controller | walk_speed 3.8 m_per_s, sprint_speed 6.2 m_per_s, look_sens about 0.126 deg_per_px (converted from the prototype's 0.0022 rad/px), key_turn about 108.9 deg_per_s (converted from 1.9 rad/s) | `tuning.player_controller`, with constraint `walk_speed ≤ sprint_speed`; converted numbers are rounded by the owner when set |
-| Pack | **Set by its design doc** (2026-11-28): pack_slots 16, `full_pack_slow` **0.5** share (raised from the prototype's 0.35 by Pack F5; Pack owns it, R4; passed to Player Controller). Source of truth: `design/gdd/pack.md` | `tuning.pack` |
+| Pack | **Set by its design doc** (2026-11-28): pack_slots 16, `full_pack_slow` **0.5** share (the sprint slow, raised from the prototype's 0.35 by Pack F5; Pack owns it, R4; passed to Player Controller); added 2026-11-29: `full_pack_walk_slow` **0.3** share (the walk slow, also passed to Player Controller) and `drop_regrab_s` **3.0** s. Pack's checks (F4 to F6, warnings) run at catalog load and on every live change. Source of truth: `design/gdd/pack.md` | `tuning.pack` |
 | Oxygen | **Set by its design doc** (2026-11-28): `oxygen_tank_s` 420 s (was `oxygen_tank_s`), `sprint_oxygen_mult` 2.4, `oxygen_low` **0.35** share (raised from the prototype's 0.3, Oxygen F4), `suffocate_hp_per_s` 12 (was `suffocate_dps`), `canister_refill` 0.45 share, `canister_carry` 2, `canister_use_s` 0.8 s. Source of truth: `design/gdd/oxygen.md` | `tuning.oxygen` |
 | Health & Damage | max_health 100 hp | `tuning.health_and_damage` |
 | Mining | `mine_range_m` 3.6 m (the registry's key name) | `tuning.mining` |

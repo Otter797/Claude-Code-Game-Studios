@@ -370,6 +370,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Storms (14) | Hard | Forecast state, countdown, show | Designed |
 | Home Valley (5) | Hard | Storm horizon bearing | Designed |
 | Pack (8) | Hard | Glow | Designed |
+| Gathering (10) | Soft | Pick-up events (material, count, refused or not) for the hand reach and the pieces lifting into the pack; the cream rim on a targeted spot (Gathering, Visual/Audio) | In Review |
 | Building (11) | Hard | Shelter cells and change lists | Designed |
 | Health & Damage (17) | Hard | Died | Designed |
 | Run Flow (22) | Soft | Launch and extraction beats | Designed |

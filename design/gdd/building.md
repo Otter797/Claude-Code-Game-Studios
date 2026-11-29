@@ -241,7 +241,7 @@ foundation's top stands 0.05 to 0.40 m above the ground under it (F5), so its
 edge is never above `step_offset` less the controller's skin width; a doorway is 1.2 m wide and 2.2 m tall; a
 stair flight rises one level (3.0 m) over two cells (6.0 m), about 27°, with
 steps of `level_height_m` ÷ round(`level_height_m` ÷ 0.3) (0.3 m with MVP
-values) and a smooth ramp collider under the stepped look; there is no other
+values) and one smooth ramp collider per stair flight under the stepped look; there is no other
 raised edge the player must climb.
 
 **Stair flights.** A flight's *anchor cell* is the cell aimed at; its second
@@ -399,7 +399,8 @@ sheltered at the start of a storm keeps its contents that storm even if its
 roof falls during it; it is unsheltered from then on, and `IsSheltered`
 answers from the model as it now stands. Storms must clear a standing
 container only when its `shelteredAtStart` is false, not by calling
-`IsSheltered` after `ApplyStorm` (cross-doc: Storms R6 step 3 to change). A
+`IsSheltered` after `ApplyStorm` (Storms R6 step 3 does this: done
+2026-11-29). A
 player who saw a roof over the stash when the forecast came made the readable
 choice (Pillar 2); the next storm finds it uncovered (Pillar 3).
 
@@ -408,8 +409,8 @@ query, `SimulateStorm(strength) → StormResult`, which runs steps 1 to 5 on a
 scratch overlay of conditions and fallen ids and changes nothing. `ApplyStorm`
 is `SimulateStorm` followed by committing its result, so the forecast's
 preview and the storm's effect come from one function and cannot differ.
-Storms' `Preview` calls it instead of copying the home model (cross-doc:
-Storms R5 and its Interactions row to change). A player standing on or under
+Storms' `Preview` calls it instead of copying the home model (Storms R5 and
+its Interactions row: done 2026-11-29). A player standing on or under
 a falling piece drops or is left standing in the open; rubble has no collider,
 so it never traps anyone.
 
@@ -472,7 +473,8 @@ In Build: the build bar shows the piece types with their costs; Cycle Piece
 and Next/Previous Piece choose; Rotate Piece turns the ghost by one step;
 Place places; Remove Piece removes; Interact, Build Mode or Pause / Back
 leaves (Input). No panel opens from Build (Input). The held tool is stowed
-(Input: Use Tool is not live in Build). Movement and look stay live. The
+and any tool use in progress ends (Input: Use Tool is not live in Build; Build
+mode is one of Tools & Gear's stow reasons). Movement and look stay live. The
 session freezing, or any change to Panel or Menu context, leaves Build.
 
 **R12. Home readiness.** The home is **ready** when no standing piece would
@@ -796,7 +798,8 @@ found is included.
   nothing is spent.
 - **If the cost is split between the pack and a stash**: `TakeCost` draws
   each material from the pack first, then the stashes nearest first (R4); all
-  or nothing.
+  or nothing. The build bar and ghost show "N from stash" for the part a
+  stash pays (UI Requirements).
 - **If a stash within 12 m is unsheltered or about to be hit by a storm**: it
   still pays costs; the shelter rule only matters when a storm resolves.
 - **If a foundation is placed edge-adjacent to two structures**: it joins the
@@ -869,8 +872,12 @@ found is included.
 
 - **If a piece type is retired by a patch**: Save & Load's removed-id rule
   applies (Save & Load, R5); its refund is not given (the piece was removed by
-  the game, not the player). A piece left unsupported by that removal falls on
-  load, in id order, before the first frame, and the notice lists it.
+  the game, not the player). Save & Load R5 never cascades,
+  so Building's support rule (R5) runs once after load: a piece left
+  unsupported by that removal falls, in id order, before the first frame, and
+  the notice lists it. A fallen container's items are placed by Save & Load
+  R5's order (other containers, then the pack if there is no run marker,
+  then salvage last), never destroyed.
 - **If a patch changes a piece's `storm_hp` below a saved condition**: the
   condition is clamped to `storm_hp` − 1 on load (it does not fall from a
   patch).
@@ -913,22 +920,25 @@ found is included.
 | Input (3) | Hard | Build Mode, Place, Rotate, Cycle, Next/Previous, Remove Piece hold, Interact, Use Tool | Designed (Needs Revision) |
 | Player Controller (6) | Hard | View ray, position, capsule, `step_offset` | Designed (being revised in another session) |
 | Tools & Gear (9) | Hard | The hammer's `repair` use | Designed |
-| Save & Load (7) | Hard | The `home` part | Designed |
+| Save & Load (7) | Hard | The `home` part | In Review |
+| Pack (8) | Hard | The pack as the first source for costs and the target of refunds (R4, R6) | In Review |
+| Stash (12) | Hard | Stashes within `cost_stash_range_m` as cost sources and refund targets (R4, R6); "N from stash" | In Review |
+| Gathering (10) | Soft | None directly: Gathering fills the pack with the rock and sticks every stick piece costs | In Review |
 | Game Data & Tuning (1) | Hard | `piece` definitions, `tuning.building` | Designed (Needs Revision) |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Storms (14) | Hard | `ApplyStorm` and its `StormResult` (with `shelteredAtStart`), `SimulateStorm` for the preview, `IsSheltered`, `IsHomeReady` | Designed; asks Building for a model copy for `Preview` and clears containers by `IsSheltered` after the cascade: both to change to this doc's R7 (cross-doc) |
-| Stash (12) | Hard | Stash pieces, their containers keyed by piece id, `IsSheltered` | Designed; its edge case "a stash keeps its contents the storm its roof falls" matches R7 once Storms reads `shelteredAtStart` |
+| Storms (14) | Hard | `ApplyStorm` and its `StormResult` (with `shelteredAtStart`), `SimulateStorm` for the preview, `IsSheltered`, `IsHomeReady` | In Review; its R5 calls `SimulateStorm` and its R6 step 3 reads `shelteredAtStart`, matching: both to change to this doc's R7 (cross-doc) |
+| Stash (12) | Hard | Stash pieces, their containers keyed by piece id, `IsSheltered` | In Review; its edge case "a stash keeps its contents the storm its roof falls" matches R7 (Storms reads `shelteredAtStart`) |
 | Crafting (13) | Hard | Workbench pieces | Designed |
 | Home HUD & Panels (15) | Hard | Build bar, ghost (fits, can't afford, refused), refusal strings, Repair panel | Designed |
 | Run Flow (22) | Soft | `IsHomeReady` at launch | Designed |
 | First-Run Guidance (28) | Soft | Pieces, `IsSheltered`, placed events, the costs in its F6 | Designed |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Change lists, conditions; `CoveredCells` (Vertical Slice) | Designed |
 | Farming (31), Melee Combat & Bosses (34), Market & Trading (35) | Soft | Their later-tier pieces | Designed |
-| Home Valley (5) | Soft | The reference shelter and workbench costs (F6) for its F3 and F6; the lattice datum and `H_ref` flow the other way (R2, F5) | Designed; its F3 sums catalog costs itself (matching F6 as revised); it does not yet name a lattice datum corner (cross-doc) |
+| Home Valley (5) | Soft | The reference shelter and workbench costs (F6) for its F3 and F6; the lattice datum and `H_ref` flow the other way (R2, F5) | Designed; its F3 sums catalog costs itself (matching F6 as revised); its R1 names the lattice datum corner and `H_ref` |
 
 Bidirectional check: Home Valley's Interactions list "Building (11) | Out |
 `CheckFootprint` and its two refusals; ground height inside the building
@@ -938,10 +948,11 @@ taken down; must follow R2's family use and R10's coverage, and tag each
 cost's `recurrence`", matching (amber pieces, `one_off`, `per_storm`). Tools &
 Gear routes the hammer's `repair` verb here, matching R10. Player Controller
 lists Building for colliders, view ray and capsule, matching. Save & Load's R2
-names the `home` part with its next piece id; its owner column should read
-Building (Open Questions, 6). The systems index lists Player Controller, Home
-Valley, Tools & Gear, Ore & Item Economy and Save & Load; Input and Session &
-Authority are missing (Open Questions, 6). Accessibility & Options supplies
+names the `home` part with its next piece id and Building as its owner,
+matching. The systems index lists Player Controller, Home Valley, Tools &
+Gear, Ore & Item Economy, Save & Load, Input and Session & Authority
+(Open Questions 6, closed). Gathering supplies the valley materials and the
+gather feedback the build bar's counts depend on. Accessibility & Options supplies
 the hold alternatives R6 cites (through Input).
 
 ## Tuning Knobs
@@ -1052,7 +1063,8 @@ damaged states, the rubble mound and the piece icons.
 
 - **Build bar** (Home HUD): piece icons with cost, the chosen one highlighted
   by outline (not colour alone); the material counts the player has from the
-  pack plus stashes in range.
+  pack plus stashes in range; when a cost draws on a stash, its line says
+  "N from stash" (Stash's request).
 - **Ghost reason line**: the first failing check, in exactly R4's bold words:
   Session & Authority's Not now, Paused, Saving or Wrong place; Too far;
   Occupied; Too high; Nothing holds it up with its detail (Needs a wall below,
@@ -1325,7 +1337,7 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
 | 3 | Economy's one-off band (0.5 to 3 runs) suits a workbench, not every wall. Priced by yield (Economy F4), an amber wall is about 0.33 runs, not 0.15, and a 3 × 3 amber hall about 10 runs, a third to two-thirds of `ceiling_runs` (15 to 30): amber may be too dear at scale. Building should publish a *reference home* (about one 2 × 2 amber room on the stick base) for Economy's `ceiling_runs`; run `/balance-check`. Amber stairs alone carry no gild (2 ochre, 4 rock): confirm or change. | economy-designer | Before Milestone B stories |
 | 4 | **Answered by Storms (2026-11-28):** two strengths (normal 1, strong 2) and a cap of one damage per piece per storm (`max_damage_per_storm`, F1), so F2 holds and strength decides which tiers are reached. | Storms (14) | Done |
 | 5 | Rubble is not saved, so it vanishes on reload rather than at repair. Saving rubble markers would change the save format (needs the designer's approval). | art-director; designer | First playable |
-| 6 | The systems index's Depends On for Building omits Input and Session & Authority; Save & Load's R2 should name Building as owner of `home`. | `/map-systems` (producer); Save & Load owner | Next updates |
+| 6 | **Closed (2026-11-29):** the systems index's Depends On for Building lists Input and Session & Authority, and Save & Load's R2 names Building as owner of `home`. | `/map-systems` (producer); Save & Load owner | Done |
 | 7 | `cell_size_m` and `level_height_m` must be frozen before format version 1 ships, or homes rescale. | technical-director | First save story |
 | 8 | Stairs: a 27° walking slope with 0.3 m steps; Player Controller to confirm both are inside its slope and step limits with the chosen collider. | Player Controller revision | Its revision |
 | 9 | Stash may replace "Empty it first" with moving the contents into the pack in the same step (ADR-0003, Decision 3). | Stash (12) | Stash design doc |
@@ -1337,7 +1349,7 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
 | 15 | Storm upkeep in valley time is unbounded: a three-level stick home's repair can take most of the valley's sticks. Add a check (F7) that a reference mid-size home's repair per storm stays under a set share of the valley's regrowth over Storms' `interval_min_s`. | economy-designer; Home Valley owner | Before Milestone B stories |
 | 16 | **Save shape (designer and Save & Load decide before format 1 freezes):** structure ids are never reused (a saved `nextStructureId`, like `nextPieceId`), and an edge socket is stored in one canonical form (x, y, level, N or E; S and W written as the neighbour's N or E). Not applied here; R2 only says an empty structure is deleted. | Designer; Save & Load owner; technical-director | First save story |
 | 17 | Decor sockets (Full Vision): a lantern, banner or rug would take a wall's, roof's or floor's socket. Give decor host-dependent sub-sockets before that tier (Later-tier additions). | Designer | Full Vision planning |
-| 18 | The building lattice (R2) needs a datum corner from Home Valley (its building ground is already a whole number of 3 m cells each way). | Home Valley owner | Next Home Valley revision |
+| 18 | **Answered by Home Valley (2026-11-29):** the lattice datum is the minimum-x, minimum-z corner of the building ground's bounding rectangle, stored in the layout record (Home Valley R1, R7). | Home Valley owner | Done |
 | 19 | The trade post (Full Vision) is a costly teal piece at stick fragility (0 / 2): two storms unsheltered fell it. Consider 1 / 3 and name its tier. A stick plot on open ground falls in two storms and loses its crop (Farming). | economy-designer; Farming owner | Their tiers |
 | 20 | Pieces are found by silhouette only; with the hammer equipped or in Build, damaged pieces could carry a pattern outline and a count, for low-vision players and large homes. Also: Too far's eye measure and refusal detail lines are new strings for Home HUD & Panels. | ux-designer | `/ux-design` for Building |
 

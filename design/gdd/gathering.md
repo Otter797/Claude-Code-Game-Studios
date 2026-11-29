@@ -271,8 +271,8 @@ Applied at the designer's request from the later-tier design docs. None of
 this changes an MVP rule above; each item applies from the tier named.
 
 - **Seed spots (Alpha; Farming R2).** R1's "only rock and stick" holds for the
-  MVP; from Alpha Home Valley's seed spots give `seed.rootbulb` (2 per full
-  spot) and `seed.glowcap` (1 per full spot). R2 to R8 apply unchanged.
+  MVP; from Alpha Home Valley's seed spots give `item.seed.rootbulb` (2 per full
+  spot) and `item.seed.glowcap` (1 per full spot). R2 to R8 apply unchanged.
 - **What changes with seeds.** Seeds are worth 0 and do not sell (Market &
   Trading R3), so R7's glow and haul rules hold. But a gathered seed replaces
   a market purchase and grows into a crop worth chits, so the Formulas
@@ -410,7 +410,7 @@ where `h` = the horizontal (x, z) distance from `p_player` to `c_spot`,
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| p_player | vector, `m` | inside the valley bounds | calculated (Player Controller's reported position, R8) | The player's position, taken as the point on the ground under the capsule (feet); Player Controller R8 to confirm (Open Questions, 8) |
+| p_player | vector, `m` | inside the valley bounds | calculated (Player Controller's reported position, R8) | The player's position, the point on the ground under the capsule (feet), as Player Controller R8 states |
 | c_spot | vector, `m` | in the wild margin | data file (Home Valley layout record) | The spot's centre (the middle of the pile, on the ground) |
 | h | float, `m` | 0 and up | calculated | Horizontal distance |
 | Δy | float, `m` | any | calculated | Height of the spot above the feet (negative below) |
@@ -587,7 +587,7 @@ found is included.
 | Building (11), Crafting (13) | Hard | Rocks and sticks reaching the pack; the rebuild path (R9) | Designed. Crafting names Gathering; Building does not (Open Questions, 13) |
 | Home Valley (5) | Soft | `t_pick` for its F4 | Designed: its F4 reads `t_pick` from F2 ("Gathering F2: `gather_lock_s + aim_s`"), matching |
 | Home HUD & Panels (15) | Hard | Prompt, result line, refusals | Designed; names Gathering |
-| Visual Feedback & Lighting (25), Audio (26) | Soft | Pick-up events | Designed; neither names Gathering (Open Questions, 13) |
+| Visual Feedback & Lighting (25), Audio (26) | Soft | Pick-up events | Designed; both now list Gathering (2026-11-29) |
 | Accessibility & Options (29) | Soft | R6's behaviour for Repeat gather while held | Designed; names Gathering (it numbers it 4; Gathering is 10) |
 
 Bidirectional check: Home Valley's Interactions list "Gathering (10) | Out |
@@ -868,23 +868,23 @@ unless stated.
 | # | Question | Owner | Target |
 |---|---|---|---|
 | 1 | Home Valley's F4 should read `t_pick` from F2. **Answered 2026-11-29: Home Valley's F4 variable table now cites Gathering F2.** | Home Valley owner | Done |
-| 2 | The systems index's Depends On for Gathering omits Input (and Session & Authority, implicit for every Simulation system). | `/map-systems` (producer) | Next systems-index update |
+| 2 | **Answered (2026-11-29):** the systems index row 10 now lists Input. The systems index's Depends On for Gathering omits Input (and Session & Authority, implicit for every Simulation system). | `/map-systems` (producer) | Next systems-index update |
 | 3 | Should later destinations have gatherables (loose rubble on asteroids, plants on planets)? Out of the MVP; the request shape already allows other spot owners. | Designer | Tier 1a planning |
 | 4 | Accessibility: an option to gather repeatedly while E is held (one gather per lock), for players who find repeated presses hard. **Answered 2026-11-29 by Accessibility & Options R7 (repeat gather while held).** | Accessibility & Options | Done |
 | 5 | The shared interaction prompt and nearest-hit priority (R2) across Gathering, Pack, Stash and Crafting belong in one interaction-patterns spec. | ux-designer | `/ux-design` for the Home HUD |
 | 6 | Co-op: two players on one spot already resolve by arrival order; per-player packs need Economy's ADR-0003 amendment (Economy, Open Questions 10). | network-programmer | Before Tier 2a |
-| 7 | Who owns the client-side Interact arbiter that takes the nearest candidate offer from Gathering, Stash, Crafting, Pack pick-up and Run Flow (R2)? Gathering states its offer and the rule; the arbiter needs one owner before epics. | Technical director / Input owner | Before epics |
-| 8 | Player Controller R8 says only "position"; F3 takes it as the feet (the ground under the capsule), while R9 places the capsule by its centre. R8 should say which point it reports. Pack's `pickup_range_m` shares the question. | Player Controller owner | Next Player Controller revision |
-| 9 | Ore & Item Economy R7 defines the *world* as including units "in the valley, owned by Gathering". Spot stock is outside the ledger until `Add` brings it in from `faucet.gathering` (R4 step 6); R7's world definition should drop the valley spots. | Ore & Item Economy owner | Next Economy revision |
+| 7 | **Raised to Input (its Open Questions 16, owner to be named by the technical director), 2026-11-29.** Who owns the client-side Interact arbiter that takes the nearest candidate offer from Gathering, Stash, Crafting, Pack pick-up and Run Flow (R2)? Gathering states its offer and the rule; the arbiter needs one owner before epics. | Technical director / Input owner | Before epics |
+| 8 | **Answered (2026-11-29):** Player Controller R8 now reports the feet point. Was: R8 said only "position"; F3 takes it as the feet (the ground under the capsule), while R9 places the capsule by its centre. R8 should say which point it reports. Pack's `pickup_range_m` shares the question. | Player Controller owner | Next Player Controller revision |
+| 9 | **Answered (2026-11-29):** Economy R7 no longer counts spot stock as world. Ore & Item Economy R7 defines the *world* as including units "in the valley, owned by Gathering". Spot stock is outside the ledger until `Add` brings it in from `faucet.gathering` (R4 step 6); R7's world definition should drop the valley spots. | Ore & Item Economy owner | Next Economy revision |
 | 10 | Is `spot_target_radius_m` 0.6 right for a stick pile of five, now that stick yield is 5? | Designer | First playable |
 | 11 | Gather spots look like the valley's scenery by design (Home Valley, art bible Section 6). If criterion 27 fails, legible placement or a far cue (not a glow) is the art-director's fix. | art-director | First playable |
-| 12 | Seeds are `kind: item`; Pack must accept them in the carried pack before seed spots arrive (Later-tier additions). | Pack / Farming owners | Before Alpha |
-| 13 | Building, Visual Feedback & Lighting and Audio do not name Gathering, though each depends on it (Dependencies). Accessibility & Options numbers Gathering as 4 (it is 10). | Their owners | Next revision of each |
-| 14 | Home Valley's UI Requirements show "Already taken" "briefly at the spot"; this doc shows all gather feedback at the crosshair (R5, creative director's ruling 2026-11-29). Home Valley should match. | Home Valley owner | Next Home Valley revision |
-| 15 | Session & Authority's refusal reasons are a closed list of session reasons; this doc declares Busy, Too far and Malformed-for-a-spot as its own (R4). Session & Authority should confirm that owning systems return their own reasons, including Malformed. | Session & Authority owner | Next Session & Authority revision |
-| 16 | Home Valley R5 runs `RegrowTo` before "that tick's requests", while Session & Authority drains requests once per frame before that frame's ticks. A gather at the tick a spot comes due may see it un-refilled. The two owners should agree the order. | Home Valley and Session & Authority owners | Before the home-tick story |
-| 17 | F3 now uses horizontal reach plus a height limit; Pack's pick-up uses a 3D distance. Keeping "every Interact feels the same reach" needs Pack to match or to state why not. | Pack owner | Next Pack revision |
-| 18 | Ore & Item Economy R10 calls the gathering faucet "Endless"; it is renewable and bounded (Home Valley F1, F2: stock 72 rock, 120 stick; at most 7.2 and 12 a minute). | Ore & Item Economy owner | Next Economy revision |
+| 12 | **Answered (2026-11-29):** Pack's `accepts` includes `item`, which covers seeds. Seeds are `kind: item`; Pack must accept them in the carried pack before seed spots arrive (Later-tier additions). | Pack / Farming owners | Before Alpha |
+| 13 | **Answered (2026-11-29):** Building, Visual Feedback & Lighting and Audio now list Gathering; Accessibility & Options numbers it 10. Building, Visual Feedback & Lighting and Audio do not name Gathering, though each depends on it (Dependencies). Accessibility & Options numbers Gathering as 4 (it is 10). | Their owners | Next revision of each |
+| 14 | **Answered (2026-11-29):** Home Valley now shows Already taken beside the crosshair. Home Valley's UI Requirements show "Already taken" "briefly at the spot"; this doc shows all gather feedback at the crosshair (R5, creative director's ruling 2026-11-29). Home Valley should match. | Home Valley owner | Next Home Valley revision |
+| 15 | **Answered (2026-11-29):** Session & Authority R5 now says owning systems return their own reasons. Session & Authority's refusal reasons are a closed list of session reasons; this doc declares Busy, Too far and Malformed-for-a-spot as its own (R4). Session & Authority should confirm that owning systems return their own reasons, including Malformed. | Session & Authority owner | Next Session & Authority revision |
+| 16 | **Answered (2026-11-29):** Home Valley R5 now runs regrowth in the tick after the frame's requests, matching Session & Authority R4. Home Valley R5 runs `RegrowTo` before "that tick's requests", while Session & Authority drains requests once per frame before that frame's ticks. A gather at the tick a spot comes due may see it un-refilled. The two owners should agree the order. | Home Valley and Session & Authority owners | Before the home-tick story |
+| 17 | **Answered (2026-11-29):** Pack's pick-up now uses this horizontal reach and height limit. F3 now uses horizontal reach plus a height limit; Pack's pick-up uses a 3D distance. Keeping "every Interact feels the same reach" needs Pack to match or to state why not. | Pack owner | Next Pack revision |
+| 18 | **Answered (2026-11-29):** Economy R10 now says renewable, bounded. Ore & Item Economy R10 calls the gathering faucet "Endless"; it is renewable and bounded (Home Valley F1, F2: stock 72 rock, 120 stick; at most 7.2 and 12 a minute). | Ore & Item Economy owner | Next Economy revision |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

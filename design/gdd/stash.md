@@ -119,7 +119,7 @@ container is `shared` (Economy, R4): every player at home may use it.
 |---|---|---|---|
 | `container.slots` | 24 | 1 to 200 (Economy, R4) | Slots in the stash |
 | `container.stack_scale` | 10 | 1 to 100 | 10 ore of a kind per slot; 200 rocks or sticks |
-| `container.accepts` | ore, material, item, tool, gear | Economy's holdable kinds | Everything a player can hold |
+| `container.accepts` | ore, material, item, tool, gear; `good` from Tier 2b | Economy's holdable kinds | Everything a player can hold |
 
 These are Economy's provisional values, adopted. With them one stash holds 240
 ore pieces; with room left for rocks, sticks, tools and canisters it fills in
@@ -251,10 +251,9 @@ never receives this call.
 
 **Which shelter counts.** A stash's shelter for a storm is its shelter at the
 **start** of that storm, before any damage: a stash whose roof falls in a
-storm keeps its contents that storm and is Not sheltered from then on. This
-needs Building's `ApplyStorm` to return the pre-damage shelter and Storms'
-step 3 to use it; today Storms R6 step 3 reads `IsSheltered` after the
-cascade (reported to Storms and Building, 2026-11-29).
+storm keeps its contents that storm and is Not sheltered from then on. Building's
+`ApplyStorm` returns it as `StormResult.shelteredAtStart`, and Storms R6 step
+3 clears only a stash whose `shelteredAtStart` is false (done 2026-11-29).
 
 **R8. Contents shown in the world.** Every stash shows what it holds on the
 piece itself, so the home displays its wealth (Economy, R10; art bible,
@@ -583,6 +582,7 @@ Statuses are the systems index's on 2026-11-29.
 | Player Controller (6) | Soft | View ray, position | Needs Revision |
 | Asteroid World (16) | Soft (F1 only) | `expected_yield` | Designed |
 | Home HUD & Panels (15) | Soft | The shared panel frame, `unpack_fast_mult`, the screen during the sequence | Designed |
+| Game Data & Tuning (1) | Hard | The stash piece's `container` fields, `tuning.stash`, validation | In Review |
 
 ### Downstream (systems that depend on this one)
 
@@ -600,16 +600,15 @@ Bidirectional check (2026-11-29): Ore & Item Economy's container table lists
 the stash (Stash, 24, 10, all kinds), matching R2, and asks Stash to show
 contents in the world, met by R8. Building places the stash piece, creates and
 removes its container, and refuses removal while not empty, matching R1 and
-R9; its Dependencies row for Stash still reads "Not written: provisional"
-(stale). Pack lists Stash in Interactions, matching; its Dependencies row is
-stale and its Open Question 2 is answered by R6. Tools & Gear lists the tool
-slots beside the stash, matching (its Dependencies row is stale). Save & Load
+R9; its Dependencies rows list Stash, current (2026-11-29). Pack lists Stash
+in Interactions and Dependencies, matching; its Open Question 2 is answered
+by R6. Tools & Gear lists the tool slots beside the stash, matching. Save & Load
 lists Stash as owner of `containers` and of the salvage crate's presentation,
-met by R11. Storms calls `ClearStash`, matching, except step 3's shelter
-timing (R7). Run Flow keeps the haul in the pack, matching R6. Home HUD &
+met by R11. Storms calls `ClearStash`, matching, and its step 3 reads `shelteredAtStart`
+(R7). Run Flow keeps the haul in the pack, matching R6. Home HUD &
 Panels R10 to R12 match R3 to R5. The systems index lists Building, Save &
-Load, Pack and Ore & Item Economy as Depends On; Input and Session & Authority
-are missing (Open Questions, 5).
+Load, Pack, Ore & Item Economy, Input, Session & Authority, Asteroid World and
+Home HUD & Panels as Depends On (Open Questions 5, closed 2026-11-29).
 
 ## Tuning Knobs
 
@@ -942,7 +941,7 @@ slots) and tool slots empty, no write pending.
 | 2 | Removing a non-empty stash: keep Building's refusal (MVP) or move its contents into the pack in the same step (ADR-0003 allows it). | Designer | First playable |
 | 3 | A sort or "stack all" button for stashes; Economy reserves sorting as a separate operation owned here. | ux-designer | `/ux-design` for the stash panel |
 | 4 | Economy's `pacing_success_rate` (0.7) and Asteroid World's `expected_yield` are layout estimates; F1's 12.5 runs per stash needs re-checking once Milestone B runs are played. | economy-designer | First Milestone B playtest |
-| 5 | The systems index's Depends On for Stash omits Input and Session & Authority (and now Asteroid World for F1 and Home HUD & Panels for the frame). | `/map-systems` (producer) | Next systems-index update |
+| 5 | **Closed (2026-11-29): the index row now lists all four.** The systems index's Depends On for Stash omits Input and Session & Authority (and now Asteroid World for F1 and Home HUD & Panels for the frame). | `/map-systems` (producer) | Next systems-index update |
 | 6 | Shelves (art bible, Section 7) as a second storage piece with the same panel; out of the MVP piece list (Building, Open Questions 12). | Designer | Tier 1a planning |
 | 7 | **Answered by Home HUD & Panels (2026-11-28): no.** No home-wide wealth total on the HUD; worth shows only on the stash being used (Pillar 5). | Home HUD & Panels (15) | Done |
 | 8 | **Soft-lock before the first stash** (Edge Cases): a full pack at home cannot be emptied and a stash cannot be built. Recommended (creative-director, 2026-11-29): a **home discard** of rock and stick (Pack's Open Question 1, a new sink row in Economy R10), which also fixes "pack full, every stash full"; a starter stash optional for onboarding. *Scope change: not applied.* | Designer, Pack, Ore & Item Economy | Before the first playable |

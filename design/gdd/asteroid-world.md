@@ -206,11 +206,11 @@ far it roams and when it wakes (with Perception). Placement rules:
 
 **R6. Bounds and edges.** The player cannot leave the asteroid or fall off it.
 Every edge of walkable ground meets a wall or slope steeper than Player
-Controller's `slope_limit_rad` (45°), rising at least `edge_wall_min_m` (4 m),
+Controller's `slope_limit_deg` (45°), rising at least `edge_wall_min_m` (4 m),
 with an invisible wall following its crest as a backstop. A kill height below
 the lowest walkable point catches falling through the ground. There is no void
 to fall into. No walkable area holds a V of two slopes steeper than
-`slope_limit_rad` or a pit deeper than Player Controller's `step_offset`
+`slope_limit_deg` or a pit deeper than Player Controller's `step_offset`
 without a way out (Player Controller, Open Questions 11; validated, R9). The
 asteroid's gravity is the same as the valley's (9.81, Player Controller).
 
@@ -220,7 +220,11 @@ apart by walking distance, none on safe ground except the landing point
 itself. A player outside the bounds, below the kill height or caught by
 Player Controller's stuck rule is placed at the point chosen by F4: the
 nearest one by straight distance that is not within `recovery_clear_m` of an
-awake creature. Because points are close together, a recovery never carries
+awake creature. **While any creature is chasing the player**, the rule is
+different: the nearest point that is not closer to the ship by walking
+distance than the player's last position, ignoring the clearance, so neither
+the fallback nor leaving the bounds can be a free trip home or shake a
+pursuer (Player Controller, Open Questions 11). Because points are close together, a recovery never carries
 the player meaningfully closer to the ship (Player Controller: "never a free
 trip to the ship while a creature hunts the player"). Whether the pause menu
 offers a return on a run, and whether it is refused while hunted, belongs to
@@ -300,7 +304,7 @@ this system answers changes only with the player's position:
 | Hunter Escalation (23) | Out | `IsSafe`, walkable test, zone depth, route distance | Hunter Escalation owns where and when hunters rise |
 | Run HUD (24) | Out | Current zone name on entering a zone | Run HUD owns the look |
 | Visual Feedback & Lighting (25), Audio (26) | Out | Zone light state; zone ambience id | Presentation |
-| Oxygen (19), Pack (8) | In (for F1 only) | Tank time, `full_pack_slow` | Their owners |
+| Oxygen (19), Pack (8) | In (for F1 only) | Tank time, `full_pack_walk_slow` | Their owners |
 
 ## Formulas
 
@@ -315,28 +319,29 @@ exists here; the asteroid never changes during a run.
 
 The walk_back formula is defined as:
 
-`t_back = d_route_max / (walk_speed × (1 − full_pack_slow))`, and validation requires `t_back ≤ return_share_max × oxygen_tank_s`
+`t_back = d_route_max / (walk_speed × (1 − full_pack_walk_slow))`, and validation requires `t_back ≤ return_share_max × oxygen_tank_s`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | d_route_max | float, `m` | 50 to 400 | calculated (layout route graph: the longest walking distance from any seam to the exit volume) | The furthest walk home |
 | walk_speed | float, `m_per_s` | 2 to 8 | data file (Player Controller: 3.8) | Walking speed |
-| full_pack_slow | float, `share` | 0 to 0.6 | data file (Pack: 0.5) | Speed lost with a full pack |
+| full_pack_walk_slow | float, `share` | 0 to 0.6 | data file (Pack: 0.3, the walk slow) | Walking speed lost with a full pack |
 | oxygen_tank_s | float, `s` | 120 to 1,200 | data file (Oxygen; provisional 420 from the prototype until Oxygen is designed) | A full tank at a walk |
 | return_share_max | float, `share` | 0.2 to 0.5 | data file (`tuning.asteroid_world`: 1/3) | Most of a tank the walk home may take |
 | t_back | float, `s` | calculated | calculated | Time to walk home with a full pack from the furthest seam |
 
-**Output Range:** with these values, the walk home at full-pack speed (1.9
-m/s) may be at most 140 s, so `d_route_max` may be at most **266 m**. The
+**Output Range:** with these values, the walk home at full-pack walking speed
+(2.66 m/s) may be at most 140 s, so `d_route_max` may be at most **372 m**. The
 design target is 250 m (the prototype's furthest seam was 238 m from the ship
 in a straight line). Rule for the player: **with a third of a tank left, you
 can walk home from anywhere with a full pack** (sprinting costs more oxygen,
-Oxygen's rule). At `full_pack_slow` 0.6 (its maximum) the limit falls to 213 m
-and a 250 m layout fails, so raising Pack's slow re-runs this check. `walk_speed`
-and `1 − full_pack_slow` are never 0 (their ranges), so no division by zero.
-**Example:** a layout with `d_route_max` 248 m: 248 / 1.9 = 130.5 s ≤ 140 s:
-passes. At 280 m: 147 s: fails, naming the seam.
+Oxygen's rule). At `full_pack_walk_slow` 0.6 (its maximum) the limit falls to
+213 m and a 250 m layout fails, so raising Pack's walk slow re-runs this check.
+`walk_speed` and `1 − full_pack_walk_slow` are never 0 (their ranges), so no
+division by zero.
+**Example:** a layout with `d_route_max` 248 m: 248 / 2.66 = 93.2 s ≤ 140 s:
+passes. At 380 m: 142.9 s: fails, naming the seam.
 
 ### F2. Value rises with depth, and enough stock
 
@@ -403,7 +408,7 @@ tier 2: an observation the pacing report prints, not a failure.
 
 The recovery_point formula is defined as:
 
-`chosen = argmin over p in P_clear of distance(p, x)`, where `P_clear = { p in P : distance(p, c) ≥ recovery_clear_m for every awake creature c }`; if `P_clear` is empty, `chosen = argmax over p in P of min over c distance(p, c)`
+`chosen = argmin over p in P_clear of distance(p, x)`, where `P_clear = { p in P : distance(p, c) ≥ recovery_clear_m for every awake creature c }`; if `P_clear` is empty, `chosen = argmax over p in P of min over c distance(p, c)`. **While any creature is chasing the player:** `chosen = argmin over p in P_far of distance(p, x)`, where `P_far = { p in P : walk(p, ship) ≥ walk(x, ship) }` (the clearance is ignored); if `P_far` is empty, the point with the largest `walk(p, ship)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -451,7 +456,9 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   placed at F4's point (Player Controller, R9). It is never a death and never
   the ship unless the landing point is the nearest clear point.
 - **If every recovery point is within `recovery_clear_m` of an awake
-  creature**: the point furthest from the nearest creature is used (F4).
+  creature**: the point furthest from the nearest creature is used (F4),
+  unless a creature is chasing the player: then the chased rule applies (R7,
+  F4), so the fallback can never pick the landing point for a hunted player.
 - **If a recovery would place the player on safe ground** (the landing point
   is nearest): allowed only when it is also the nearest point by distance;
   recovery points are never added on safe ground, so this happens only near
@@ -464,7 +471,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If Run Flow changes `safe_radius`**: validation re-checks the den rule and
   that no recovery point but the landing point is inside it; a larger radius
   can fail the layout.
-- **If Pack raises `full_pack_slow` or Oxygen shortens the tank**: F1 is
+- **If Pack raises `full_pack_walk_slow` or Oxygen shortens the tank**: F1 is
   re-run; the layout fails rather than letting the walk home quietly exceed a
   third of a tank (Pillar 2).
 - **If two zone outlines overlap**: the deeper zone wins (R2); if equal depth,
@@ -499,8 +506,8 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 |---|---|---|---|
 | Game Data & Tuning (1) | Hard | `zone` kind, `tuning.asteroid_world`, the layout record's loading | In Review |
 | Ore & Item Economy (4) | Hard | Ore ids, worth, tier, family (R3, F2, F3) | In Review |
-| Player Controller (6) | Soft | `walk_speed` (F1), `slope_limit_rad`, `step_offset` (R6) | Needs Revision |
-| Pack (8) | Soft | `pack_slots`, `full_pack_slow` (F1, F2, F3) | Designed |
+| Player Controller (6) | Soft | `walk_speed` (F1), `slope_limit_deg`, `step_offset` (R6) | Needs Revision |
+| Pack (8) | Soft | `pack_slots`, `full_pack_walk_slow` (F1), `full_pack_slow` | Designed |
 | Oxygen (19) | Soft | `oxygen_tank_s` (F1) | Designed (420) |
 | Perception (18) | Soft | `hear_radius` (F5) | Designed (26) |
 | Run Flow (22) | Soft | `safe_radius` (R4, R5) | Designed (34) |
@@ -557,9 +564,9 @@ content, changed in the scene and re-baked, not tuning.
 
 - `safe_radius` (Run Flow, provisional 34 m).
 - `hear_radius` (Perception, provisional 26 m).
-- `walk_speed`, `slope_limit_rad`, `step_offset`, `gravity` (Player
+- `walk_speed`, `slope_limit_deg`, `step_offset`, `gravity` (Player
   Controller).
-- `pack_slots`, `full_pack_slow` (Pack).
+- `pack_slots`, `full_pack_slow` and `full_pack_walk_slow` (Pack).
 - `oxygen_tank_s` (Oxygen, provisional 420 s).
 - `pacing_haul_worth`, `pacing_success_rate`, ore worth (Economy).
 
@@ -608,7 +615,7 @@ the environment. The Deep's lighting and the per-zone light states need a
 - **Ground you can trust.** No surprise falls, no V-crevice traps, no edge
   that looks walkable and is not (R6). A stuck player is placed within about
   15 m (F4), with Player Controller's "Unstuck" notice.
-- **Scale suits the run.** The furthest seam is about two minutes' full-pack
+- **Scale suits the run.** The furthest seam is about a minute and a half's full-pack
   walk from the ship (F1), so a 10 to 15 minute run (the MVP's hypothesis)
   holds several trips' worth of decisions, not a hike.
 - **Performance budget.** The asteroid scene holds at 60 fps on the
@@ -639,8 +646,8 @@ the environment. The Deep's lighting and the per-zone light states need a
 |---|---|---|---|
 | Ore ids, worth, tier, family; the pacing report's `expected_yield` and `share_f`; `pacing_haul_worth`, `pacing_success_rate` | [ore-and-item-economy.md](ore-and-item-economy.md) | R2, F (ore pacing report) | R3, F2, F3 |
 | `zone` kind; owners of shared values (`safe_radius` is Run Flow's, noise values Perception's) | [game-data-and-tuning.md](game-data-and-tuning.md) | R2, R4 | R2, R5, F5 |
-| Placement, bounds, kill height, stuck rule, `slope_limit_rad`, `step_offset`, `walk_speed`, gravity, Open Questions 4 and 11 | [player-controller.md](player-controller.md) | R9, Edge Cases, Open Questions | R6, R7, F1, F4 |
-| `pack_slots`, `full_pack_slow` | [pack.md](pack.md) | F5, R1 | F1, F2, F3 |
+| Placement, bounds, kill height, stuck rule, `slope_limit_deg`, `step_offset`, `walk_speed`, gravity, Open Questions 4 and 11 | [player-controller.md](player-controller.md) | R9, Edge Cases, Open Questions | R6, R7, F1, F4 |
+| `pack_slots`, `full_pack_slow`, `full_pack_walk_slow` | [pack.md](pack.md) | F5, R1 | F1, F2, F3 |
 | The layout-record pattern | [home-valley.md](home-valley.md) | R7 | R9 |
 | Drill tiers (tier 3 needs the better drill) | [tools-and-gear.md](tools-and-gear.md) | R1 | F3 |
 | Prototype layout and the tension retest values | [REPORT.md](../../prototypes/star-haul/REPORT.md) | Tension Retest | Overview, R2, R3 |
@@ -690,9 +697,10 @@ some need a capture (*Visual*) or playtest (*Integration*).
     every seam is full, every creature is asleep in its den and no loose ore
     lies anywhere; no asteroid data appears in the save. *(Integration with
     Save & Load)*
-11. **F1. GIVEN** `d_route_max` 248 m, walk 3.8, slow 0.5, tank 420, share
-    1/3, **THEN** `t_back` = 130.5 s and validation passes; at 280 m it fails
-    naming the furthest seam; with `full_pack_slow` 0.6 a 250 m layout fails.
+11. **F1. GIVEN** `d_route_max` 248 m, walk 3.8, walk slow 0.3, tank 420,
+    share 1/3, **THEN** `t_back` = 93.2 s and validation passes; at 380 m it
+    fails naming the furthest seam; with `full_pack_walk_slow` 0.6 a 250 m
+    layout fails.
     *(Logic)*
 12. **F2. GIVEN** R3's seams, **THEN** the zone averages are 10, 10, 20.7,
     27.2, 27.3, 35 and 70.2 in depth order, the total is 111 pieces worth

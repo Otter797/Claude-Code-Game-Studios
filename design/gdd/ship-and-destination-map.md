@@ -126,7 +126,7 @@ the ship cannot be damaged (Run Flow, R1), storms never touch it, and nothing
 is lost from it on death. In the MVP the ship is fixed at tier 1 with one
 destination; this system adds the rest.
 
-**R2. Destinations.** A destination is a `destination` definition (Game Data &
+**R2. Destinations.** A destination is a `dest` definition (id `dest.*`; Game Data &
 Tuning, R2; owned here) with:
 
 | Field | Type | Meaning |
@@ -187,7 +187,7 @@ chosen destination's layout in step 2 instead of the one asteroid; every other
 step is unchanged. The run marker records the destination id (Save & Load's
 format version 2, R11), so an abandoned run's statistics name it.
 
-**R7. Upgrades.** An upgrade is a `ship_upgrade` definition (owned here):
+**R7. Upgrades.** An upgrade is an `upgrade` definition (id `upgrade.ship.*`; owned here):
 `id`, `name`, `from_tier`, `cost` (id and count pairs, Economy's cost format
 with `recurrence: one_off`), and `parts` (the model pieces it adds, R8). Alpha
 has two:
@@ -507,7 +507,7 @@ message shows.
 | Crafting (13) | Soft | The source rule and `craft_stash_range_m` | Designed |
 | Save & Load (7) | Hard | The `ship` part, marker field and best haul by destination (R11) | Designed (format version 2 added 2026-11-29) |
 | Session & Authority (2) | Hard | Requests, Malformed, save points, load states | In Review |
-| Game Data & Tuning (1) | Hard | `destination` and `ship_upgrade` kinds; `tuning.ship`; catalog checks | In Review |
+| Game Data & Tuning (1) | Hard | `dest` and `upgrade` kinds; `tuning.ship`; catalog checks | In Review |
 
 ### Downstream (systems that depend on this one)
 
@@ -538,8 +538,8 @@ Questions 7).
 ### Knobs on definitions
 
 `range_tier`, `layout`, `map_angle`, `pacing_haul_worth`,
-`pacing_success_rate` on each `destination`; `cost` and `parts` on each
-`ship_upgrade` (Game Data & Tuning, R1: one thing's numbers live on it).
+`pacing_success_rate` on each `dest`; `cost` and `parts` on each
+`upgrade` (Game Data & Tuning, R1: one thing's numbers live on it).
 
 ### Knobs owned elsewhere (pointed to)
 

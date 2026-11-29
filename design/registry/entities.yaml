@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-11-28"
+last_updated: "2026-11-29"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -257,11 +257,11 @@ items:
       - design/gdd/gathering.md
     category: gatherable
     gives: material.stick
-    yield: 3
+    yield: 5  # was 3; raised by design/gdd/home-valley.md (2026-11-29 review, F6 reserve check)
     regrow_s: 600
     spots_in_layout: 24
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: tool.hammer
     status: active
     source: design/gdd/tools-and-gear.md
@@ -378,11 +378,12 @@ formulas:
       - pacing_haul_worth
       - pacing_success_rate
       - expected_yield
+      - refine_rate
     output_range: [0, 999999]
-    expression: "max(sum(count * worth(id)) / (pacing_haul_worth * pacing_success_rate), max(count / expected_yield(id)))"
-    notes: "F4. Validation-time report only. Bands (tuning): canister <= 0.15 runs, lost drill 0.5 to 1.0, repair <= 0.25, one-off 0.5 to 3, ceiling 15 to 30 runs. Yield price computed once Asteroid World publishes yields. Building and Crafting price against it."
+    expression: "price = max(worth_price, yield_price); worth_price = sum(count * worth) / (H * success_rate); yield_price = max over families and tiers t of N_f,t / S_f,t, need and supply counted in tier-t units through refine-down (S_f,t = sum over s >= t of m(s,t) * expected_yield)"
+    notes: "F4. Validation-time report only. H 622 (Asteroid World H_ref), success_rate 0.7, H_attempt 435.4. Bands (tuning): canister <= 0.15 runs, lost drill 0.5 to 1.0, repair <= 0.25, one-off structure (a named set of pieces Building publishes) or workbench 0.5 to 3, priced per structure, not per piece; ceiling 15 to 30 runs over the first-build set (Building's reference home plus one first craft of each non-ore recipe)."
     added: 2026-11-28
-    revised: 2026-11-28
+    revised: "2026-11-29"
   - name: rebuild_stock_ok
     status: active
     source: design/gdd/home-valley.md
@@ -393,12 +394,12 @@ formulas:
     variables:
       - stock
       - need
-      - rebuild_margin
+      - rebuild_margin_pct
     output_range: [false, true]
-    expression: "stock(m) >= ceil(need(m) * rebuild_margin); stock(m) = sum of yield over spots giving m"
-    notes: "F3. Validation refuses the catalog when false. need comes from Crafting and Building's rebuild set (workbench, hammer, basic drill, one shelter repair); provisional 40 rock and 40 stick until they define it. MVP stock 72 each, margin 1.25."
+    expression: "stock(m) >= ceil(need(m) * rebuild_margin_pct / 100), in integers; stock(m) = sum of yield over spots giving m"
+    notes: "F3. Validation refuses the catalog when false. need = a flattened home rebuilt from catalog costs: reference shelter, stick workbench, hammer, basic drill (Building F6, Crafting F2): 24 rock, 47 stick. MVP stock 72 rock, 120 stick; margin 125% (was rebuild_margin 1.25; the provisional 40/40 need is retired)."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: rebuild_gather_time
     status: active
     source: design/gdd/home-valley.md
@@ -414,10 +415,27 @@ formulas:
       - d_hop
       - d_home
       - walk_speed
-    output_range: [0, 7000]
+    output_range: [0, 3850]
     expression: "sum over m of ceil(need(m)/yield(m)) * (t_pick + d_hop/walk_speed) + 2*d_home/walk_speed"
-    notes: "F4. Validation warning above valley_gather_time_max_s (300 s, half the concept's 10-minute rebuild). t_pick is Gathering's, walk_speed Player Controller's. About 103 s with MVP values."
+    notes: "F4. Validation warning above valley_gather_time_max_s (300 s, half the concept's 10-minute rebuild). t_pick 0.1 to 3.5 s (Gathering F2), walk_speed 2 to 8 m/s (Player Controller), d_home 5 to 150 m to the primary arrival point's spawn. About 115 s with MVP values (need 24 rock, 47 stick; 18 pickups). An optimistic lower bound."
     added: 2026-11-28
+    revised: "2026-11-29"
+  - name: valley_reserve_ok
+    status: active
+    source: design/gdd/home-valley.md
+    referenced_by:
+      - design/gdd/home-valley.md
+      - design/gdd/building.md
+      - design/gdd/crafting.md
+    variables:
+      - stock
+      - need
+      - onboard
+      - onboarding_share_max_pct
+    output_range: [false, true]
+    expression: "stock(m) >= need(m) + onboard(m) and onboard(m) * 100 <= onboarding_share_max_pct * stock(m)"
+    notes: "F6. Validation refuses the catalog when false for rock or stick. onboard = reference shelter, workbench, hammer, basic drill and piece.stash.stick: 28 rock, 55 stick. MVP: 52 <= 72 and 102 <= 120; share 39% and 46% under a 60% cap."
+    added: 2026-11-29
     revised: ""
   - name: move_target_speed
     status: active
@@ -457,10 +475,28 @@ formulas:
       - burrower_speed
       - sprint_speed
       - full_pack_slow
-    output_range: [0, 1]
+    output_range: [null, null]
     expression: "(1 - burrower_speed / sprint_speed) / full_pack_slow"
-    notes: "F4. Validation warning outside 0.5 to 0.95; 0.581 with MVP values (9.3 of 16 slots). Ties Pack, Player Controller and Creature AI. Pack F5 adds escape times (7.7 s caught, 5.6 s gain)."
+    notes: "F4a. Can be negative (burrower at least as fast as a sprint) or above 1 (a full pack escapes), so the range is open. Validation warning outside 0.5 to 0.95; 0.581 with MVP values (9.3 of 16 slots). Ties Pack, Player Controller and Creature AI. The catch fill (escape_catch_fill) is the threshold players meet. Pack F5 adds escape times (7.7 s caught, 5.6 s gain)."
     added: 2026-11-28
+    revised: "2026-11-29"
+  - name: escape_catch_fill
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+      - design/gdd/player-controller.md
+      - design/gdd/creature-ai.md
+    variables:
+      - burrower_speed
+      - sprint_speed
+      - full_pack_slow
+      - chase_time
+      - d
+    output_range: [null, null]
+    expression: "f_catch(d) = (1 - (burrower_speed - d / chase_time) / sprint_speed) / full_pack_slow"
+    notes: "F4b. Fill above which a burrower starting d m behind catches a sprinting player before its chase times out. MVP: f_catch(10) 0.782 (12.5 slots), f_catch(6) 0.702 (11.2 slots). Warns when f_catch(aggro_m) > 0.75. Can be negative or above 1."
+    added: 2026-11-29
     revised: ""
   - name: drill_gate
     status: active
@@ -532,10 +568,42 @@ formulas:
       - yield
       - d_hop
       - v_walk
-    output_range: [0.03, 10]
+    output_range: [0.05, 57]
     expression: "t_pick = gather_lock_s + aim_s; rate = yield / (t_pick + d_hop / v_walk)"
-    notes: "F2. MVP t_pick 1.0 s (read by Home Valley F4), rate 0.97 units/s. Warns when Home Valley F4 exceeds valley_gather_time_max_s."
+    notes: "F2. MVP t_pick 1.0 s (read by Home Valley F4); with d_hop 15 m, rock 0.61 units/s, stick 1.01 units/s. Warns when Home Valley F4 exceeds valley_gather_time_max_s."
     added: 2026-11-28
+    revised: "2026-11-29"
+  - name: gather_busy_ticks
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/session-and-authority.md
+    variables:
+      - gather_lock_s
+      - busy_tolerance_s
+      - tick_rate_hz
+    output_range: [1, 45]
+    expression: "busy_ticks = max(1, floor((gather_lock_s - busy_tolerance_s) * tick_rate_hz))"
+    notes: "F4. Fewest ticks between two accepted gathers of one player on the host; 12 with MVP values (floor(0.4 * 30))."
+    added: 2026-11-29
+    revised: ""
+  - name: gather_ray_reach_ok
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/game-data-and-tuning.md
+    variables:
+      - target_ray_m
+      - gather_range_m
+      - eye_height
+      - gather_height_m
+      - spot_target_radius_m
+    output_range: [false, true]
+    expression: "target_ray_m >= sqrt(gather_range_m^2 + (eye_height + gather_height_m)^2) - spot_target_radius_m"
+    notes: "F5. Validation refuses the catalog when false. MVP: 3.38 m needed, ray 4.0 m."
+    added: 2026-11-29
     revised: ""
   - name: storm_damage
     status: active
@@ -576,15 +644,15 @@ formulas:
     referenced_by:
       - design/gdd/building.md
     variables:
-      - cost
+      - basis
       - repair_share
       - condition
       - storm_hp
     output_range: [0, 999999]
-    expression: "repair(m) = ceil(sum over damaged pieces of cost(p,m) * repair_share * condition / storm_hp)"
-    notes: "F3. Reference shelter after one storm: 2 rock, 8 stick. recurrence per_storm."
+    expression: "repair(m, S) = ceil(sum over pieces p in S of basis(p, m) * repair_share * condition(p) / storm_hp(p)); basis is the piece's repair_basis field"
+    notes: "F3. repair_basis: a stick piece's cost; an amber piece's stick twin's cost (valley materials only, so repair is worth 0). Reference shelter after one storm: 2 rock, 8 stick; amber shelter after a strong storm: 2 rock, 5 stick. recurrence per_storm."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: removal_refund
     status: active
     source: design/gdd/building.md
@@ -607,15 +675,16 @@ formulas:
       - design/gdd/home-valley.md
       - design/gdd/player-controller.md
     variables:
+      - H_ref
       - ground
       - foundation_nominal_m
       - foundation_min_drop_m
       - foundation_max_drop_m
     output_range: [0, 1]
-    expression: "top = ground(anchor) + foundation_nominal_m; fits if min_drop <= top - ground(corner) <= max_drop for 4 corners"
-    notes: "F5. Boolean. Ground under a structure must be within +-0.20 m of its anchor; needs building ground at about 0.5 deg (Home Valley OQ)."
+    expression: "top = H_ref + foundation_nominal_m; fits if min_drop <= top - ground(k) <= max_drop for every k among the footprint's corners, edge midpoints and interior height samples"
+    notes: "F5. Boolean. H_ref is Home Valley's building-ground reference height; its ground is level to +-0.10 m, so with MVP values (0.25, 0.05, 0.40) every foundation on the building ground fits."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: rebuild_building_need
     status: active
     source: design/gdd/building.md
@@ -623,13 +692,13 @@ formulas:
       - design/gdd/building.md
       - design/gdd/home-valley.md
     variables:
-      - workbench_cost
-      - repair
+      - cost
+      - reference_shelter
     output_range: [0, 1000]
-    expression: "need(m) = cost(piece.workbench.stick, m) + repair(m) of the reference shelter after one storm"
-    notes: "F6. MVP rock 6, stick 14; feeds Home Valley F3 with Crafting hammer and basic drill."
+    expression: "need(m) = sum over the reference shelter's pieces of cost(q, m) + cost(piece.workbench.stick, m)"
+    notes: "F6. MVP rock 18, stick 39 (shelter 14/33, workbench 4/6); no repair term (was workbench + one repair, rock 6, stick 14, before the 2026-11-29 review). Home Valley F3 adds Crafting's hammer and basic drill: need 24 rock, 47 stick."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: stash_runs_to_fill
     status: active
     source: design/gdd/stash.md
@@ -637,15 +706,16 @@ formulas:
       - design/gdd/stash.md
     variables:
       - slots
+      - reserved_slots
       - stack_scale
       - pack_slots
-      - H
-      - w_haul
+      - expected_yield
+      - success_rate
     output_range: [0.03, 25000]
-    expression: "ore_per_run = min(pack_slots, H / w_haul); runs_to_fill = slots * stack_scale / ore_per_run"
-    notes: "F1. MVP 16 hauls per stash; warns outside 5 to 40."
+    expression: "ore_per_run = min(pack_slots, sum(expected_yield) / success_rate); runs_to_fill = max(0, slots - reserved_slots) * stack_scale / ore_per_run; attempts = runs_to_fill / success_rate"
+    notes: "F1. MVP 12.5 successful runs (17.9 attempts) per stash (4 of 24 slots reserved); warns outside 5 to 40."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: unpack_time
     status: active
     source: design/gdd/stash.md
@@ -702,9 +772,9 @@ formulas:
       - cost_basic_drill
     output_range: [0, 1000]
     expression: "need(m) = cost(recipe.hammer, m) + cost(recipe.drill.basic, m)"
-    notes: "F2. MVP rock 6, stick 8; with Building F6 the rebuild set is rock 12, stick 22 (Home Valley F3 and F4: about 53 s gathering)."
+    notes: "F2. MVP rock 6, stick 8 (hammer 2/4, basic drill 4/4). Home Valley F3 sums it with Building F6: need 24 rock, 47 stick; its F4 gives about 115 s of gathering (the old 12/22 sum and 53 s are retired)."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: recipe_amber_share
     status: active
     source: design/gdd/crafting.md
@@ -717,9 +787,9 @@ formulas:
       - min_amber_share
     output_range: [0, 1]
     expression: "share = W_amber / (W_amber + W_teal); pass if W_teal > W_amber and share >= min_amber_share"
-    notes: "F3. Crafting CI test for per_run and per_death recipes with ore. Better drill 0.215, canister 0.20."
+    notes: "F3. Crafting CI test for per_run and per_death recipes with ore. Better drill 0.298, canister 0.333."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: storm_interval
     status: active
     source: design/gdd/storms.md
@@ -727,27 +797,30 @@ formulas:
       - design/gdd/storms.md
       - docs/architecture/adr-0003-home-and-storm-persistence.md
     variables:
-      - u
+      - r
       - interval_min_s
       - interval_max_s
+      - warning_lead_s
       - previousStormAtMs
+      - resolveAtMs
     output_range: [600000, 10800000]
-    expression: "interval_ms = round(1000 * (interval_min_s + u * (interval_max_s - interval_min_s))); next = previous due time + interval_ms"
-    notes: "F1. 50 to 70 min of play, mean 60; counts from when the last storm was due."
+    expression: "span_ms = 1000 * (interval_max_s - interval_min_s); interval_ms = 1000 * interval_min_s + floor(r * (span_ms + 1) / 2^32); nextStormAtMs = max(previousStormAtMs + interval_ms, resolveAtMs + 1000 * warning_lead_s); 64-bit unsigned integers"
+    notes: "F1. 50 to 70 min of play inclusive, mean 60; counts from when the last storm was due, unless that leaves less than warning_lead_s of warning after a late resolve."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: storm_strength_draw
     status: active
     source: design/gdd/storms.md
     referenced_by:
       - design/gdd/storms.md
     variables:
+      - r
       - weight
     output_range: [0, 1]
-    expression: "P(s) = weight(s) / sum of weights; first storm of a new game is storm.normal"
+    expression: "k = floor(r * W / 2^32), W = sum of weights; the storm is the first storm.* in ascending id order whose running weight total exceeds k; the first storm of a new game is storm.normal (its draw discarded)"
     notes: "F2. Normal 0.75, strong 0.25."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: storms_in_window
     status: active
     source: design/gdd/storms.md
@@ -758,10 +831,10 @@ formulas:
       - interval_min_s
       - max_run_s
     output_range: [1, 100]
-    expression: "n_max = floor(L / interval_min_s) + 1; guarantee needs max_run_s < interval_min_s"
-    notes: "F3. Validation warning if a run could see two storms. max_run_s is Run Flow (provisional 900 s)."
+    expression: "n_max = floor(L / interval_min_s) + 1; a run meets at most one storm (F1 max rule); pacing warning when max_run_s >= interval_min_s"
+    notes: "F3. Pacing warning only, no longer the ready-home guarantee (F1 schedules the next storm only when the last resolves). max_run_s is Run Flow's (900 s)."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: storm_rate
     status: active
     source: design/gdd/storms.md
@@ -772,11 +845,11 @@ formulas:
       - pacing_cycle_s
       - interval_min_s
       - interval_max_s
-    output_range: [0.08, 6]
+    output_range: [0.03, 6]
     expression: "storm_rate = pacing_cycle_s / ((interval_min_s + interval_max_s) / 2)"
     notes: "F5. 0.33 storms per attempted run; Economy F4 storm_rate. Report only."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: hud_text_size
     status: active
     source: design/gdd/home-hud-and-panels.md
@@ -1232,11 +1305,11 @@ formulas:
       - toughness
       - drill_power
       - tick_dt_s
-    output_range: [0.08, 20]
+    output_range: [0.08, 67]
     expression: "t_piece = toughness / drill_power; progress += drill_power * dt; excess carries"
-    notes: "F1. Basic: 2.0/3.5 s; better: 1.0/1.75/3.0 s; tier 3 refused with basic."
+    notes: "F1. Upper bound about 67 s: toughness 20 at the drill power floor 0.3 (66.7 s). Basic: 2.0/3.5 s; better: 1.0/1.75/3.0 s; tier 3 refused with basic."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: drill_rate
     status: active
     source: design/gdd/mining.md
@@ -2261,9 +2334,32 @@ constants:
       - design/gdd/asteroid-world.md
     value: 0.5  # was 0.35 (prototype); raised by design/gdd/pack.md F5 to meet Player Controller's escape targets
     unit: share
-    notes: "tuning.pack; range 0 to 0.6; applied on a run only by Player Controller, with fill = filled slots / pack_slots (Pack F1, F2)"
+    notes: "tuning.pack; range 0 to 0.6; the sprint slow (walking uses full_pack_walk_slow); applied on a run only by Player Controller, with fill = filled slots / pack_slots (Pack F1, F2)"
     added: 2026-11-28
-    revised: "2026-11-28"
+    revised: "2026-11-29"
+  - name: full_pack_walk_slow
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+      - design/gdd/player-controller.md
+      - design/gdd/creature-ai.md
+      - design/gdd/asteroid-world.md
+    value: 0.3
+    unit: share
+    notes: "tuning.pack; range 0 to 0.6; walk slow at full fill on a run (full walk 2.66 m/s); full_pack_slow is the sprint slow. Pack F6 needs a full walk slower than a full sprint."
+    added: 2026-11-29
+    revised: ""
+  - name: drop_regrab_s
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+    value: 3.0
+    unit: s
+    notes: "tuning.pack; range 0 to 10; after a drop the unit just dropped keeps the prompt this long, so one E press takes it back"
+    added: 2026-11-29
+    revised: ""
   - name: note_interval_s
     status: active
     source: design/gdd/save-and-load.md
@@ -2310,18 +2406,18 @@ constants:
     notes: "tuning.player_controller; Building must keep walkable piece edges at or below it or provide stairs"
     added: 2026-11-28
     revised: ""
-  - name: slope_limit_rad
+  - name: slope_limit_deg  # was slope_limit_rad 0.785; renamed by design/gdd/player-controller.md (Game Data & Tuning R5: degrees)
     status: active
     source: design/gdd/player-controller.md
     referenced_by:
       - design/gdd/player-controller.md
       - design/gdd/home-valley.md
       - design/gdd/asteroid-world.md
-    value: 0.785
-    unit: rad
-    notes: "tuning.player_controller; 45 degrees, stored in rad (Game Data & Tuning R5 has no degrees; was slope_limit_deg 45); Home Valley's rim and Asteroid World's walls must be steeper"
+    value: 45
+    unit: deg
+    notes: "tuning.player_controller; range 20 to 60; Home Valley's rim and Asteroid World's walls must be steeper"
     added: 2026-11-28
-    revised: 2026-11-28
+    revised: "2026-11-29"
   - name: tool_slots
     status: active
     source: design/gdd/tools-and-gear.md
@@ -2363,6 +2459,37 @@ constants:
     unit: s
     notes: "tuning.gathering; range 0.1 to 1.5; with aim_s 0.5 gives t_pick 1.0 s (Gathering F2, Home Valley F4)"
     added: 2026-11-28
+    revised: ""
+  - name: gather_height_m
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/pack.md
+    value: 1.5
+    unit: m
+    notes: "tuning.gathering; range 0.5 to 2.5; largest height difference between spot and feet that still counts (F3); Pack's pick-up reach uses the same limit"
+    added: 2026-11-29
+    revised: ""
+  - name: host_range_slack_m
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+    value: 0.25
+    unit: m
+    notes: "tuning.gathering; range 0 to 0.5; host-only allowance on gather_range_m for a slightly stale position (F3)"
+    added: 2026-11-29
+    revised: ""
+  - name: busy_tolerance_s
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+    value: 0.1
+    unit: s
+    notes: "tuning.gathering; range 0 to 0.2 and at most half of gather_lock_s; how much shorter the host's gather window is than the client's lock (F4)"
+    added: 2026-11-29
     revised: ""
   - name: cell_size_m
     status: active
@@ -2411,11 +2538,11 @@ constants:
     referenced_by:
       - design/gdd/building.md
       - design/gdd/player-controller.md
-    value: 0.45
+    value: 0.40  # was 0.45; lowered by design/gdd/building.md (2026-11-29 review)
     unit: m
-    notes: "tuning.building; must be <= Player Controller step_offset (0.45)"
+    notes: "tuning.building; at most Player Controller step_offset (0.45) minus skin_width_m, so a foundation edge is steppable"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: stash_slots
     status: active
     source: design/gdd/stash.md

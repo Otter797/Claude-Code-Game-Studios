@@ -124,7 +124,7 @@ heist loot: **new goods inside the amber and teal families that refine into
 ore** (chosen; Pillar 4).
 
 **R1. Heist destinations and outposts.** A heist destination is a Ship &
-Destination Map `destination` with `trade: heist` (its R2) whose `layout` is
+Destination Map `dest` definition with `trade: heist` (its R2) whose `layout` is
 an **outpost** layout record (baked from the authored scene like Asteroid
 World's, its R9). The outpost names: the landing pad, the ship and its exit
 (Run Flow, R6; safe ground around the pad, `safe_radius`); **interior
@@ -135,8 +135,10 @@ owns outpost layouts and their validation as a whole is Open Questions 1;
 this document owns the guard, light, crate and vault content and the checks
 in F6.
 
-**R2. Wardens.** A warden is a `guard` definition (Game Data & Tuning, R2;
-owned here) with Perception's `senses` block (its R5) and these fields:
+**R2. Wardens.** A warden is a `creature` definition with the id
+`creature.guard.warden` (Game Data & Tuning, R2: there is no `guard` kind;
+the guard fields are owned here) with Perception's `senses` block (its R5) and
+these fields:
 
 | Field | Warden | Meaning |
 |---|---|---|

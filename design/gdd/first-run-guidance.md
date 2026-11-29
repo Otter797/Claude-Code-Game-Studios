@@ -625,7 +625,7 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 | 2 | `k_new` (4) and the step times in F6 are guesses; the first playtest measures them. | game-designer | First Vertical Slice playtest |
 | 3 | The systems index row 28 should add Home HUD & Panels, Building's peers (Crafting, Tools & Gear, Stash), Input and Menus & Settings. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 | 4 | Menus & Settings' Comfort page table should list Show guidance and Show tips again, and its pause menu the Tips page. **Resolved 2026-11-29: Menus & Settings lists Show guidance, Show tips again and the Tips page.** | Menus & Settings | Done |
-| 5 | Should the MVP (before this system ships) show the Session & Authority unbanked-run tip some other way? | Session & Authority | Milestone B |
+| 5 | **Closed (2026-11-29):** in the MVP the unbanked-run disclosure is one line on the first launch prompt ("Quitting or crashing during a run loses everything you carry."), owned by Session & Authority (Run Flow R2). | Session & Authority | Done |
 | 6 | Tip words need writer review and localisation keys (Game Data & Tuning OQ7). | writer, localization | Vertical Slice |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)

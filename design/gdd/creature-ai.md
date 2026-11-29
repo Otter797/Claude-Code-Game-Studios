@@ -119,7 +119,10 @@ the prototype's (`prototypes/star-haul/config.js`), provisional:
 | `senses`: `hears`, `see_m`, `sight_cone_cos`, `aggro_m` | true, 10, 0.3, 6 | true, 0, —, 11 |
 
 Creature names are provisional (writer). A third kind is a new definition,
-not new code, as long as it uses these behaviours.
+not new code, as long as it uses these behaviours. Every creature's collider
+is taller than Player Controller's `step_offset` (0.45 m), so the player can
+never step up onto a creature; a validation check refuses a definition whose
+collider height is 0.45 m or less.
 
 **R2. Asleep: idle near the den.** A sleeping creature is never a statue (art
 bible, Section 5). A burrower roams: it picks a point within `roam_m` of its
@@ -215,8 +218,9 @@ this changes an MVP rule above; each item applies from the tier named.
   3; chase 12 s, leash 40 m; sees 8 m, cone 0.0, aggro 4 m). Both use R2 to R5
   and R7 unchanged, and both pass F1 (brute 8.2 s) and F2 (3.8 < 4.0 and 5.0 <
   6.2). Wind-ups also glow on the attacking limb.
-- **Wardens are not creatures (Tier 2b).** Stealth & Guard AI owns the `guard`
-  kind; it reuses this system's navigation, the telegraphed ranged attack and
+- **Wardens are not this system's creatures (Tier 2b).** They are `creature.guard.*`
+  definitions (Game Data & Tuning, R2), but Stealth & Guard AI owns them and
+  the guard fields it adds; it reuses this system's navigation, the telegraphed ranged attack and
   its dodge check (F4), the speed bracket (F2: warden chase 4.4 m/s) and F1.
 
 ### States and Transitions
@@ -346,23 +350,24 @@ first term is 0 or negative (treated as 0) and the window is the wind-up alone
 
 The glob_dodge formula is defined as:
 
-`splash_m / flight_s ≤ walk_speed × (1 − full_pack_slow)`
+`splash_m / flight_s ≤ walk_speed × (1 − full_pack_walk_slow)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | splash_m | float, `m` | 1 to 8 | data file (spitter: 3.0) | Splash radius |
 | flight_s | float, `s` | 0.6 to 4 | data file (spitter: 1.7) | Time in the air |
-| full_pack_slow | float, `share` | 0 to 0.6 | data file (Pack: 0.5) | Speed lost with a full pack |
+| full_pack_walk_slow | float, `share` | 0 to 0.6 | data file (Pack: 0.3, the walk slow) | Walking speed lost with a full pack |
 | walk_speed | float, `m_per_s` | 2 to 8 | data file (Player Controller: 3.8) | Walking speed |
 
-**Output Range:** 3.0 / 1.7 = 1.76 m/s needed, 1.9 m/s available walking with
-a full pack: passes, barely. A player standing in the centre of the ring who
+**Output Range:** 3.0 / 1.7 = 1.76 m/s needed, 2.66 m/s available walking
+with a full pack: passes. A player standing in the centre of the ring who
 walks away at once escapes even fully laden; sprinting escapes easily. If Pack
-raised `full_pack_slow` to 0.6 (1.52 m/s) this fails; the check names both
-values (Asteroid World's F1 is re-run on the same change).
-**Example:** a spitter with a 4 m splash: 2.35 m/s needed: fails for a full
-pack walking; it would need a longer flight (2.2 s) or a smaller splash.
+raised `full_pack_walk_slow` to 0.6 (1.52 m/s) this fails; the check names
+both values (Asteroid World's F1 is re-run on the same change).
+**Example:** a spitter with a 5 m splash: 2.94 m/s needed: fails for a full
+pack walking; it would need a longer flight (1.9 s) or a smaller splash (4.5
+m at most).
 
 ## Edge Cases
 
@@ -418,7 +423,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Session & Authority (2) | Hard | Tick, host authority, navigation queries | In Review |
 | Game Data & Tuning (1) | Hard | `creature` kind, `tuning.creature_ai` | In Review |
 | Mining (21) | Hard | Drill contact on creatures | Not Started: provisional |
-| Pack (8) | Soft | `full_pack_slow` (F4) | Designed |
+| Pack (8) | Soft | `full_pack_slow` (escape checks), `full_pack_walk_slow` (F4) | In Review |
 | Run Flow (22) | Soft | Run start, seed, run end | Not Started |
 
 ### Downstream (systems that depend on this one)
@@ -466,7 +471,7 @@ Every field of R1's table, per kind: `move_speed_mps`, `roam_speed_mps`,
 - Hunter tiers, speed and bite steps, rise time, flee limit (Hunter
   Escalation).
 - `max_health`, the one-hit cap (Health & Damage).
-- `walk_speed`, `sprint_speed` (Player Controller); `full_pack_slow` (Pack);
+- `walk_speed`, `sprint_speed` (Player Controller); `full_pack_slow` and `full_pack_walk_slow` (Pack);
   mining range (Mining).
 
 ## Visual/Audio Requirements
@@ -572,7 +577,7 @@ world with a fake navigation and a fake Health & Damage.
     its den after the second stun. *(Logic)*
 12. **GIVEN** the CI run, **THEN** F1 to F4 print from live data and pass with
     the MVP values; test sets with a 50 hp bite and 1.5 s cooldown (F1), a
-    3.5 m/s burrower (F2), Mining range 2.0 m (F3) and `full_pack_slow` 0.6
+    3.5 m/s burrower (F2), Mining range 2.0 m (F3) and `full_pack_walk_slow` 0.6
     (F4) each fail naming the values. *(Logic)*
 13. **GIVEN** the prototype's hunter steps, **WHEN** Hunter Escalation allows
     tier 5, **THEN** F2 fails naming tier 5 (6.60 > 6.2). *(Logic)*

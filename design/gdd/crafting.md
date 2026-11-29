@@ -263,8 +263,8 @@ this changes an MVP rule above; each item applies from the tier named.
 
   | Id | Cost | Output | Recurrence | Station | Tier |
   |---|---|---|---|---|---|
-  | `recipe.meal.stew` | 4 rootbulb | 1 `meal.stew` | `per_run` | Cookfire | Alpha |
-  | `recipe.meal.broth` | 3 glowcap, 2 rootbulb | 1 `meal.broth` | `per_run` | Cookfire | Alpha |
+  | `recipe.meal.stew` | 4 rootbulb | 1 `item.meal.stew` | `per_run` | Cookfire | Alpha |
+  | `recipe.meal.broth` | 3 glowcap, 2 rootbulb | 1 `item.meal.broth` | `per_run` | Cookfire | Alpha |
   | `recipe.club` | 3 rock, 6 stick | 1 `tool.club` | `per_death` | Workbench | Tier 3 |
   | `recipe.blade.amber` | 4 verdite, 4 seaglass, 2 gild | 1 `tool.blade.amber` | `per_death` | Workbench | Tier 3 |
   | `recipe.refine.alloy` / `.circuit` | 1 good | 3 ochre / 3 seaglass | `one_off` | Workbench | Tier 2b |
@@ -622,7 +622,8 @@ craft effects.
 
 - **Workbench panel:** known recipes on the left (icon, name, "New" once);
   the chosen recipe on the right: each input with icon, tier mark, "have /
-  need" (have counts the pack and stashes in range), the output, and where it
+  need" (have counts the pack and stashes in range; when an input would draw
+  on a stash, its line adds "N from stash", Stash's request), the output, and where it
   will go ("To your tool slots", "To your pack", "To the stash"). An input
   never held reads "0 / n" with its name. Buttons: Craft (Click / Confirm)
   and Craft several (Quick Move, F), the second shown only for recipes whose

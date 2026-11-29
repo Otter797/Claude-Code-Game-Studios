@@ -161,7 +161,7 @@ fall is visible before the press ("Sell 6 for 63 chits").
 |---|---|
 | Tier 1 ore (ochre, seaglass) | 20 each (F3) |
 | Tier 2 ore (gild, verdite) | 70 each (F3) |
-| `seed.rootbulb` / `seed.glowcap` | 4 / 10 each |
+| `item.seed.rootbulb` / `item.seed.glowcap` | 4 / 10 each |
 | Decor (R7) | Fixed |
 
 Never for sale: tier 3 ore, heist goods, crops, meals, tools, weapons,
@@ -370,6 +370,7 @@ ochre selling 15 < 70. Round trip: 1 − 0.5 / 2.0 = **0.75** ≥ 0.5. Pass.
 | Storms (14) | Hard | Play-time clock | Designed |
 | Save & Load (7) | Hard | `market` part (R9) | Designed (format version 3 added 2026-11-29) |
 | Session & Authority (2) | Hard | Requests, save points | In Review |
+| Game Data & Tuning (1) | Hard | `demand_per_h` on holdables, `tuning.market`, validation | In Review |
 
 ### Downstream (systems that depend on this one)
 

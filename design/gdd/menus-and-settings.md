@@ -121,8 +121,16 @@ play it pauses everything (Session & Authority R9):
 | Return to arrival point | ✓ (Home Valley R3) | — |
 | Return to a recovery point | — | ✓ (Run Flow R11; refused "Not now: something is close") |
 | Options (MVP) / Settings (Vertical Slice) | ✓ | ✓ |
-| Quit to title | ✓ (no confirmation; home is saved at every save point) | ✓ after Session & Authority's confirmation ("Quitting now ends the run. Everything you carry will be lost.") |
-| Quit game | ✓ | ✓ (same confirmation) |
+| Quit to title | ✓ (no confirmation; home is saved at every save point), except while a waited write is pending: Session & Authority's confirmation first ("Quitting now may lose the items you packed. Quit anyway?") | ✓ after Session & Authority's confirmation ("Quitting now ends the run. Everything you carry will be lost."); see the run-sequence rows below |
+| Quit game | ✓ (same rule) | ✓ (same confirmation) |
+
+Quits follow Session & Authority R13's table in every state. Where pause is
+allowed during the run sequences: **Launching Run**, its confirmation while
+the marker write is unconfirmed ("Quitting now may lose the items you
+packed. Quit anyway?"), and the quit cancels the launch; **Ending Run after an
+extraction**, while the run-end write is unconfirmed, the one confirmation
+"Quitting now loses this haul"; **Ending Run after a death**, no
+confirmation.
 
 There is no "restart run", "reload" or "abandon and keep your gear" (Run Flow,
 Pillar 3). Escape on the top screen resumes.
@@ -141,8 +149,9 @@ the video ones in R5:
 Every setting has a **Reset to default** and each page a **Reset page**.
 
 **R4. Options in the MVP.** Until the Vertical Slice, the pause menu's Options
-page has: field of view (60° to 90° vertical, default 70°), Reduce motion,
-master volume, auto-pause, and mouse sensitivity. Everything else keeps its
+page has: field of view (60° to 90° vertical, default 70°, stored in degrees),
+Reduce motion, master volume, auto-pause, mouse sensitivity, invert vertical
+look, and the Sprint and Use Tool hold-or-toggle modes (Input R8). Everything else keeps its
 default (Input R8: development builds can set the rest). This meets Player
 Controller's comfort floor (R11 there) in the first playable.
 
@@ -177,7 +186,7 @@ text:
 | New game | Save & Load | Confirm / Cancel |
 | Newer save version | Session & Authority, Save & Load | Quit |
 | Already running (locked) | Session & Authority | Quit |
-| Unreadable save, no backup | Save & Load | Quit; Start a new game (archives the unreadable save, Save & Load R8) |
+| Unreadable save, no backup | Save & Load | Quit; Open save folder; Start a new game (archives the unreadable save, Save & Load R8) |
 | Data error (bad game data) | Game Data & Tuning | Quit |
 | Failed save at home (blocking) | Session & Authority | Retry / Quit (drawn by Home HUD & Panels in the Menu context) |
 
@@ -276,14 +285,15 @@ The fov_display formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| v | float, `deg` | 60 to 90 | player setting (default 70: Player Controller's `fov_vertical_rad` 1.222) | Vertical field of view |
+| v | float, `deg` | 60 to 90 | player setting, stored in degrees (default 70: Player Controller's `fov_vertical_deg`) | Vertical field of view |
 | aspect | float | 1.25 to 3.6 | calculated (window width / height) | Aspect ratio |
 | h | float, `deg` | calculated | calculated | Horizontal field of view, for the player's reference |
 
 **Output Range:** at 16:9: 60° → 91.5°, 70° → 102.4°, 90° → 121.3°
 horizontal. The setting stored and passed to Player Controller is the vertical
-value (its unit is `rad` in data; the screen shows degrees, Game Data & Tuning
-R5's degrees-in-data rule applies to authored data, not player settings).
+value, stored in degrees in the settings file and passed in degrees (Player
+Controller's `fov_vertical_deg`; Game Data & Tuning R5: degrees are the only
+angle unit).
 **Example:** 21:9 (2.33) at 70°: 117.1° horizontal.
 
 ### F3. Volume slider to level
@@ -458,7 +468,8 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
    paused; on a run it shows Return to a recovery point instead and the quit
    items ask Session & Authority's confirmation. *(UI + Integration)*
 4. **GIVEN** the MVP build, **THEN** the Options page sets field of view (60° to
-   90°), Reduce motion, master volume, auto-pause and mouse sensitivity, each
+   90°, stored in degrees), Reduce motion, master volume, auto-pause, mouse
+   sensitivity, invert vertical look and the Sprint and Use Tool modes, each
    applied at once. *(Integration with Player Controller, Audio, Input)*
 5. **GIVEN** a settings file with sensitivity 9 and "fast" for keyboard look,
    **THEN** they load as 5 and 1.0. *(Logic)*

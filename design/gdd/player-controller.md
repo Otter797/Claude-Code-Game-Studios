@@ -263,7 +263,7 @@ light push is at walk speed, Sprint or not. Sprint is live in On Foot, Build
 and Run Pack (Input's action table).
 
 *The toggle belongs to Input.* In toggle mode Input holds the toggle (its
-settings; its context table resets it on Panel, Menu and Frozen). Player
+settings; its context table resets it on Panel and Menu, not Frozen). Player
 Controller keeps no toggle of its own. A sprint that stops being eligible is
 **suspended**, not cleared: it resumes if the player pushes forward again.
 Player Controller calls Input's `ClearToggle(Sprint)` only when a sprint that
@@ -289,9 +289,9 @@ slot of ore) and the full-pack slow come
 from Pack through a read-only pack-load interface handed to Player Controller
 when it is built. *Revision 2:* the slow is **split by gait**: a walking slow
 (0.3) and a sprinting slow (0.5), so a full walk is 2.66 m/s (a pace someone
-chooses, and still caught) and a full sprint 3.1 m/s. Pack owns both values;
-until Pack splits its `full_pack_slow` into the two keys, the interface
-returns `full_pack_slow` (0.5) for both gaits (Open Questions, 18). Pack owns both (Game Data & Tuning: "Pack owns
+chooses, and still caught) and a full sprint 3.1 m/s. Pack owns both values,
+`full_pack_walk_slow` and `full_pack_slow` (its R6; Open Questions 18,
+answered). Pack owns both (Game Data & Tuning: "Pack owns
 `full_pack_slow`, passed to Player Controller"). **The slow applies only on a
 run** (Session & Authority's Launching Run, In Run and Ending Run states): at
 home F1 and F2 use fill 0, so carrying a haul from the landing spot to the
@@ -319,7 +319,8 @@ weight matters before it is full. Pack and Creature AI own those values; AC 9
 checks the shipped data (Open Questions, 10 and 18). The targets are
 provisional until playtest.
 
-**R6. Looking.** Look turns the view by Input's look value times `look_sens`;
+**R6. Looking.** Look turns the view by Input's look value (raw mouse counts,
+Input F4) times `look_sens` (degrees per raw count);
 Turn and Look Up/Down turn it at `key_turn` per second (F3). Turning left and
 right (yaw) is unlimited; looking up and down (pitch) is limited to
 `pitch_max` 77° either way. Look is never smoothed,
@@ -335,7 +336,9 @@ Gathering, Building, Stash, Crafting, Pack pick-up, Run Flow's exit) cast it
 themselves with their own reach and layers. Player Controller does not decide
 what is targeted and has no crosshair logic beyond the ray.
 
-**R8. Reporting to the host.** The owning client reports position, yaw, pitch
+**R8. Reporting to the host.** The owning client reports position (the feet
+point: the bottom of the capsule, on the ground; Gathering's and Pack's reach
+checks measure from it), yaw, pitch
 and the sprinting and moving flags to the host every tick (Session &
 Authority's tick rate), as owner-authoritative state (ADR-0001: Netcode's
 owner authority mode). The host uses the latest report for range checks; it
@@ -361,8 +364,11 @@ Player Controller asks the place where to put them and places them there. The
 place owns the choice; this document copies none of its rules: at home, Home
 Valley's arrival point (its R3 and R6); **on a run, Asteroid World's recovery
 point (its R7 and F4), never the landing area unless that rule picks it**.
-The player's position is never saved: loading always places them (Home
-Valley, R8).
+At home the choice is one call, Home Valley's `PlacementFor(position,
+reason)` (its R3), with reason Out of bounds, Stuck or Return to arrival
+point; Player Controller never picks the nearest arrival point itself, and the
+bounds box is the one Home Valley defines (its R6). The player's position is
+never saved: loading always places them (Home Valley, R8).
 
 *Stuck rule.* With no jump, a player can be trapped. The stuck timer counts
 while the player is Sliding and their actual net movement over the last 1 s
@@ -392,8 +398,10 @@ raise none.
 Authority's session check for movement (its R5). Not in a session (Off,
 Starting, Loading, Resolving, Stopping, Refused) the body is Inactive.
 Otherwise the player is **Frozen** exactly while Session & Authority's one
-published **frozen flag** is set (its R3: pause, a waited save at home,
-Launching Run, Ending Run, and the session's own transitions). Player
+published **frozen flag** is set (its R3: pause, Launching Run, Ending Run,
+and the session's own transitions). At home a waited save that is pending or
+retrying does **not** freeze the player (Session & Authority decision 26): they
+walk and look while its requests are refused "Saving…". Player
 Controller reads only that flag, never the session state or the paused flag,
 and keeps no reasons of its own: Session & Authority decides when the flag
 clears, so unpausing during Launching Run leaves the player frozen because the
@@ -473,8 +481,9 @@ this changes an MVP rule above; each item applies from the tier named.
   `sneak_speed_share` (0.5) of `walk_speed` through F1's gait share `g`, the
   pack's walking slow still applying, and Player Controller publishes a
   **sneaking** flag; Perception treats a player who is moving and sneaking
-  as making no footstep noise. No sprinting while sneaking (R4). Height, eye
-  and capsule are unchanged: R12's "no crouch" holds.
+  as making no footstep noise. No sprinting while sneaking (R4). Sneak's speed
+  and its silence hold in Build and Run Pack too, where Input keeps Sneak live
+  (its R4). Height, eye and capsule are unchanged: R12's "no crouch" holds.
 - **Block (Tier 3; Melee Combat & Bosses R4).** While Block is held with a
   weapon equipped, speed is `block_move_share` (0.5) of `walk_speed` through
   `g`, no sprinting (R4).
@@ -572,7 +581,7 @@ The `move_target_speed` formula is defined as:
 
 **Output Range:** 0 (no input) to 12 m/s (maximum sprint, empty pack). With
 MVP values on a run: empty walk 3.8, empty sprint 6.2, full sprint 3.1; full
-walk 2.66 with the split slow (1.9 until Pack splits its key, below
+walk 2.66 with the split slow (a single 0.5 slow would give 1.9, below
 `walk_speed`'s own minimum of 2, which is why the slow is split); at home
 always the empty values. At the same push a sprint is always faster than a
 walk. With a full pack and the split slow, a sprint at the lowest forward
@@ -670,7 +679,7 @@ The `look_angles` formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | lx, ly | float, pixels | any | calculated (Input, F4: mouse movement after sensitivity and invert) | Look this frame; ly positive is down the screen |
-| look_sens | float, `deg_per_px` | 0.029 to 0.344 | data file | Degrees per pixel |
+| look_sens | float, `deg_per_px` | 0.029 to 0.344 | data file | Degrees per raw mouse count (Input F4 passes device counts; the unit token's "px" is one count) |
 | turn, updown | float | −4 to 4 | calculated (Input's Turn and Look Up/Down, after its keyboard look speed setting, 0.25 to 4, and invert) | Keyboard look axes; updown positive is up |
 | key_turn | float, `deg_per_s` | 29 to 229 | data file | Keyboard turn rate |
 | pitch_max | float, `deg` | 57 to 88 | data file | Up and down limit |
@@ -937,9 +946,10 @@ found is included. Revised after the 2026-11-28 design review.
   place chooses where and the player is placed there (R9), with the "Unstuck"
   notice. At home that is Home Valley's R3; on a run it is Asteroid World's
   recovery point (its R7 and F4), never a free trip to the ship while a
-  creature hunts the player. Whether F4's fallback can still pick the landing
-  point, or whether leaving the bounds while chased can shake a pursuer, is
-  Asteroid World's to settle (Open Questions, 11).
+  creature hunts the player. While chased, Asteroid World's R7 and F4 pick a
+  point no closer to the ship, so neither the fallback nor leaving the bounds
+  is a free trip home or a way to shake a pursuer (Open Questions 11,
+  answered).
 - **If the player is placed where the capsule overlaps something**: the place
   is responsible for clear arrival points (Home Valley keeps its clearance
   free); if it overlaps anyway, the deep-overlap rule above applies.
@@ -955,13 +965,15 @@ found is included. Revised after the 2026-11-28 design review.
   falling resumes from the same speed on unpause.
 - **If the player is sprinting when the game freezes**: the sprinting and
   moving flags go false in the first frozen frame (R3, step 2), so no oxygen
-  or noise is charged while frozen. Input's Frozen context resets a toggled
-  sprint (Input's context table; Open Questions, 22).
-- **If the player unpauses during Launching Run or a save**: they stay Frozen
-  while Session & Authority keeps the frozen flag set (R10).
+  or noise is charged while frozen. Input keeps a toggled sprint through
+  Frozen (Input R5; Open Questions 22, answered), so a toggle user does not
+  re-press Sprint after an autosave.
+- **If the player unpauses during Launching Run**: they stay Frozen while
+  Session & Authority keeps the frozen flag set (R10). A waited save at home
+  does not freeze them, so its retries leave them free to walk.
 - **If the window loses focus**: Input releases held buttons (Input, R5). The
-  game pauses only if the player pauses or Session & Authority's auto-pause
-  fires (its R9: on by default in player builds, off by default in the editor
+  player is not paused, and not frozen, unless the player pauses or Session &
+  Authority's auto-pause fires (its R9: on by default in player builds, off by default in the editor
   and development builds); paused, the player freezes. Otherwise Move follows
   the keys as they are and a released key ramps the player to a stop.
 - **If the player dies mid-sprint**: input stops that frame (R10); the
@@ -1041,7 +1053,7 @@ found is included. Revised after the 2026-11-28 design review.
 | Stash (12), Crafting (13), Run Flow (22) | Soft | View ray and position for interaction range | Designed |
 | Run HUD (24), Home HUD & Panels (15) | Soft | The "Unstuck: moved to a safe spot" notice (R9); current speed, if a walk-back estimate is shown | Designed |
 | Audio (26) | Soft | Footstep timing and ground type, heavier steps with fill on a run, the landing thud (Visual/Audio) | Designed |
-| Home Valley (5) | Soft | `walk_speed` in its F4 rebuild time (unslowed at home, matching R5); `slope_limit_deg` for its rim | Designed: it names Player Controller in its Interactions and Tuning Knobs, matching (its `slope_limit_rad` name follows the registry rename, Open Questions 13) |
+| Home Valley (5) | Soft | `walk_speed` in its F4 rebuild time (unslowed at home, matching R5); `slope_limit_deg` for its rim | Designed: it names Player Controller in its Interactions and Tuning Knobs, matching |
 | Stealth & Guard AI (33), Melee Combat & Bosses (34) | Soft (Tier 2b, Tier 3) | Sneak, Block and Dodge movement (Later-tier additions) | Designed |
 
 Bidirectional check: Input lists Player Controller for Move, Look, Turn, Look
@@ -1610,18 +1622,18 @@ exact; no criterion sits exactly on a threshold.
 | 8 | **Resolved in revision 1 (2026-11-28):** the full-pack slow applies on a run only (R5). At home there is no threat and no oxygen cost, so the slow would be a tax with no choice, and unpacking the haul (Pillar 5) stays brisk. Taken on the designer's behalf on the creative director's recommendation. | Designer (to confirm) | First playable that has runs |
 | 9 | **Answered by Input:** `ClearToggle(action)` exists (its settings section). Player Controller calls it as R4 says. | Input (3) | Done |
 | 10 | **Escape targets (R5).** A full pack is caught from 10 m in at most 8 s; an empty pack gains 10 m in at most 6 s. With `sprint_speed` 6.2 and `burrower_speed` 4.4, Pack's `full_pack_slow` must be at least 0.492. The prototype's 0.35 failed (caught after 27 s); Pack now sets 0.5, provisional (caught after 7.7 s; a full-pack walk becomes 1.9 m/s, 2.66 once the slow is split by gait, Open Questions 18), and its F5 warns outside the targets. Remaining: Creature AI must keep `burrower_speed` within the targets, and Game Data & Tuning's starting-values table still says 0.35 (Pack's Open Question 7). The targets themselves are the designer's, provisional until playtest. | Creature AI (20), Game Data & Tuning (1), designer | Creature AI design doc; playtest |
-| 11 | **Getting unstuck on a run, and not making traps.** Asteroid World and Run Flow decide the run's "return to an arrival point" (it must not be a free trip to the ship: never the landing area while a creature hunts the player). Mining must not leave a pit deeper than `step_offset` without a way out, and Asteroid World keeps V-crevices of slopes over `slope_limit_rad` out of walkable areas. **Revision 2:** the place half is answered by Asteroid World R6 (no V-crevices or deep pits in walkable ground, validated) and R7/F4 (recovery points every 30 m or less, the nearest clear of awake creatures); R9 uses it by reference. Still open, for Asteroid World: F4's fallback (the point furthest from the nearest creature) can pick the landing point, a free trip home while hunted, against its own edge case; and leaving the bounds while chased places the player at least `recovery_clear_m` from the pursuer, which can shake it. Recommended: while any creature is chasing, take the nearest point that is not closer to the ship by walking distance, ignoring the clearance. Whether the pause menu offers a return on a run stays with Run Flow. | Asteroid World (16), Run Flow (22), Mining (21) | Asteroid World revision |
+| 11 | **Getting unstuck on a run, and not making traps.** Asteroid World and Run Flow decide the run's "return to an arrival point" (it must not be a free trip to the ship: never the landing area while a creature hunts the player). Mining must not leave a pit deeper than `step_offset` without a way out, and Asteroid World keeps V-crevices of slopes over `slope_limit_rad` out of walkable areas. **Revision 2:** the place half is answered by Asteroid World R6 (no V-crevices or deep pits in walkable ground, validated) and R7/F4 (recovery points every 30 m or less, the nearest clear of awake creatures); R9 uses it by reference. **Answered by Asteroid World (2026-11-29): while a creature chases the player, its R7 and F4 pick the nearest point not closer to the ship by walking distance, ignoring the clearance.** Was open, for Asteroid World: F4's fallback (the point furthest from the nearest creature) can pick the landing point, a free trip home while hunted, against its own edge case; and leaving the bounds while chased places the player at least `recovery_clear_m` from the pursuer, which can shake it. Recommended: while any creature is chasing, take the nearest point that is not closer to the ship by walking distance, ignoring the clearance. Whether the pause menu offers a return on a run stays with Run Flow. | Asteroid World (16), Run Flow (22), Mining (21) | Asteroid World revision |
 | 12 | **Comfort floor in the MVP build.** Field of view (60° to 90°) and Reduce motion (R11) must ship in the MVP, but Menus & Settings is Vertical Slice in the systems index. Put them in the pause menu's options for the MVP, or move Menus & Settings into the MVP. Every system with camera shake must read Reduce motion. Until they exist, head bob ships at 0. **Answered 2026-11-29 by Menus & Settings R4: field of view and Reduce motion ship in the MVP pause menu's Options page.** | producer, Menus & Settings (27), Accessibility & Options (29) | Done |
-| 13 | **Answered by Game Data & Tuning R5:** `m_per_s2` exists, and degrees are the only angle unit. Revision 2 converts `look_sens` (`deg_per_px`), `key_turn` (`deg_per_s`), `pitch_max`, `slope_limit_deg` and `fov_vertical_deg` (`deg`). Remaining for the producer: rename the registry entry `slope_limit_rad` (0.785 rad) to `slope_limit_deg` (45 deg) and update Home Valley and Asteroid World, which name `slope_limit_rad`. | producer | Registry update |
+| 13 | **Answered by Game Data & Tuning R5:** `m_per_s2` exists, and degrees are the only angle unit. Revision 2 converts `look_sens` (`deg_per_px`), `key_turn` (`deg_per_s`), `pitch_max`, `slope_limit_deg` and `fov_vertical_deg` (`deg`). The registry entry is now `slope_limit_deg` (45 deg), and Home Valley and Asteroid World name it (2026-11-29). Closed. | producer | Registry update |
 | 14 | How the slow grows with fill: linear (chosen for now) or weight bands (Light, Laden, Overloaded) with a cue at each band edge. What fill counts is settled: slots used ÷ `pack_slots` (Pack F1). | Pack (8), designer | Playtest |
 | 15 | Forward-only sprint means running home without looking back, which is only fair if the pursuer can be heard: a burrower chasing from behind needs a directional sound audible from at least 10 m. | Creature AI (20), audio-director | Creature AI design doc |
 | 16 | The crosshair and reach: a shared in-reach highlight for every targeting system (shape or thickness, not hue) in `design/ux/interaction-patterns.md`, and a one-time hint the first time Sprint is held without pushing forward ("Sprint works forward only"). **Answered 2026-11-29 in part by First-Run Guidance T12 (the sprint hint); the shared in-reach highlight stays with the interaction-patterns spec.** | ux-designer | Done |
 | 17 | Below 10 fps the long-frame clamp (F6) slows the player while the Simulation keeps real time. Accepted for the MVP; sub-step movement if playtests on minimum hardware show it matters. | performance-analyst | First performance pass |
-| 18 | **Slow by gait and the mid-fill target (revision 2).** Pack is asked to split `full_pack_slow` into a walking slow (0.3) and a sprinting slow (0.5), so a full walk is 2.66 m/s instead of 1.9 (below `walk_speed`'s minimum), and to add R5's mid-fill target (fill 0.75 caught from `aggro_m` within `chase_time_s`) to its F5 escape check. Until it does, the interface returns `full_pack_slow` for both gaits. The registry's `full_pack_slow` entry changes with it. | Pack (8), Creature AI (20), producer | Pack revision |
-| 19 | **Head bob setting.** The bob is off by default here (R11); Accessibility & Options lists Head bob defaulting on, and separate Head bob and Hit shake toggles beside Reduce motion. Asked of it: default Head bob off, and make Reduce motion force Head bob and Hit shake off (greyed out). | Accessibility & Options (29) | Its revision |
+| 18 | **Answered (Pack revision, 2026-11-29).** Pack now owns a walking slow `full_pack_walk_slow` (0.3) and a sprinting slow `full_pack_slow` (0.5): a full walk is 2.66 m/s, a full sprint 3.1 m/s. R5's mid-fill target (fill 0.75 caught from `aggro_m` within `chase_time_s`) is checked in Pack F5 (11.4 s). | Pack (8), Creature AI (20), producer | Pack revision |
+| 19 | **Answered (2026-11-29):** Accessibility & Options R1 now defaults Head bob off, and Reduce motion forces Head bob and Hit shake off (greyed out). | Accessibility & Options (29) | Its revision |
 | 20 | Creature colliders must be taller than `step_offset` (0.45 m), or the controller's step-up lets the player stand on a small creature, against R12. | Creature AI (20) | Its revision |
 | 21 | **Dodge versus the escape targets (Tier 3).** With `dodge_m` 3, `dodge_s` 0.3 and `dodge_cooldown_s` 0.6, a dodge chained with sprinting averages 5.53 m/s at 15 of 16 slots and 7.47 m/s empty, faster than a burrower and than a sprint. Asked of Melee Combat & Bosses: dodge distance scaled by the pack slow, a cooldown that keeps the cycle's sustained speed under R5's targets at the crossover fill, and no sprint during the dash or the cooldown. Dodge is not implementable until AC 9's escape check includes the cycle. | Melee Combat & Bosses (34) | Before Tier 3 |
-| 22 | Input's Frozen context resets a toggled sprint on every save or launch freeze, so a toggle user re-presses Sprint after each autosave. Asked of Input: keep the toggle across Frozen (Panel and Menu may still reset it). | Input (3) | Input revision |
+| 22 | **Answered (2026-11-29):** Input now keeps a toggled sprint (and sneak) through Frozen; only Panel and Menu reset it (Input R5). Was: Input's Frozen context reset a toggled sprint on every save or launch freeze. | Input (3) | Input revision |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

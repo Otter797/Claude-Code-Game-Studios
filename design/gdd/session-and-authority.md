@@ -252,9 +252,15 @@ change and a join follow their own row.
 | Home action (place, remove, repair, gather, stash move, craft) | Refused: Not now | Accepted for checking, unless paused (Refused: Paused) | Refused: Saving | Refused: Wrong place |
 | Launch run | Refused: Not now | Accepted for checking, unless paused (Refused: Paused) | Refused: Saving | Refused: Wrong place |
 | Run action (mine, pick up, drop, use, extract) | Refused: Not now | Refused: Wrong place | Refused: Saving | Accepted for checking, unless paused (Refused: Paused) |
+| Select (choosing a tool slot, Tools & Gear R5) | Refused: Not now | Accepted for checking, unless paused (Refused: Paused) | Refused: Saving | Accepted for checking, unless paused (Refused: Paused) |
 | Live tuning change (development builds, solo only) | Refused: Not now | Queued; applied at the next tick in At Home or In Run (Game Data & Tuning R12) | Queued; applied at the next tick in At Home or In Run | Queued; applied at the next tick in At Home or In Run |
 | Join (Tier 2a) | Refused: Not now | Accepted for checking by the co-op rules; refused if the catalog fingerprint differs from revision 1's (Game Data & Tuning R12) | Refused: Saving | Per the co-op ADR |
 | Movement, look (not a request) | Frozen | Allowed unless paused (Frozen) | Frozen in Launching Run and Ending Run; at home with a waited write pending, allowed unless paused (decision 26) | Allowed unless paused (Frozen) |
+
+**End intents** (the end of a held action, such as releasing Use Tool:
+Tools & Gear R6) are always accepted, in every state with a session,
+including while Paused or Saving; where nothing is running they are no-ops.
+So a release is never lost and no use is left running.
 
 A live tuning change in a release build, or in a session with more than one
 player, is refused in every state with **Not now** and logged; it never
@@ -265,7 +271,10 @@ Session refusal reasons are a closed list owned here: **Not now**, **Paused**,
 **Saving**, **Wrong place**, **Unknown player**, **Malformed** (arguments that
 fail basic checks, such as an id the catalog does not know), **Duplicate** (a
 sequence number already handled, R3) and **Internal error** (the owning rule
-threw). Only the owning systems' reasons, "Saving…" and Wrong place ("Can't
+threw). An owning system may return its own refusal reasons once a request
+passes the session check (for example Gathering's Busy, Too far and Malformed
+for an unknown spot); those are owned and worded by that system, not added to
+this list. Only the owning systems' reasons, "Saving…" and Wrong place ("Can't
 do that here") are shown to the player (UI Requirements 1); the others mean a bug or an impossible input and go to the
 log. Requests refused while saving are not queued for later: the player sees
 "Saving…" and acts again when it clears. Queuing them would let an action land
@@ -1014,13 +1023,13 @@ dependents by their own docs, and run-flow.md's Open Questions 4 asks for row
 **Open conflicts flagged to owners.** This document does not edit other
 documents; these are for their owners to apply:
 
-1. `player-controller.md` R10 reads the published frozen flag with its reason
+1. **Closed (2026-11-29):** `player-controller.md` R10 reads the published frozen flag with its reason
    (now matched here, R3). Two changes remain: At Home with a waited write
    pending is no longer frozen (decision 26), so its *Saving* reason does not
    freeze there; and its focus-loss edge case should read "not paused unless
    the player pauses or auto-pause fires" (auto-pause is off by default in the
    editor and development builds, R9).
-2. `save-and-load.md` should narrow `replace_retry_count` to at most 4 and
+2. **Closed (2026-11-29):** `save-and-load.md` should narrow `replace_retry_count` to at most 4 and
    `replace_retry_delay_s` to at most **0.5 s** (2.0 s in all, a real margin
    inside half of `waited_write_timeout_s`'s minimum of 5 s), correct its
    stale `waited_write_timeout_s` range ("3 to 30" → "5 to 30") and its AC23
@@ -1028,25 +1037,25 @@ documents; these are for their owners to apply:
    Data & Tuning forbids), and drop its cross-set constraint line or make it a
    CI test. Its Dependencies row for Run Flow names Run Flow as the
    abandoned-run notice's owner; the owner is Save & Load (UI Requirements 4).
-3. `game-data-and-tuning.md` R12's batching wording should match R3 here:
+3. **Closed (2026-11-29):** `game-data-and-tuning.md` R12's batching wording should match R3 here:
    requests in arrival order; live tuning changes queued and applied at the
    first tick in At Home or In Run, each checked against the changes accepted
    before it. Its line about a change made "during … a loading state" being
    queued should read "during a scene load (Launching Run or Ending Run)": in
    Starting, Loading, Resolving and Stopping a live tuning change is refused
    with Not now (R5).
-4. `menus-and-settings.md` R2's pause-menu quit rules should follow R13's
+4. **Closed (2026-11-29):** `menus-and-settings.md` R2's pause-menu quit rules should follow R13's
    table: Quit to title at home needs a confirmation when a waited write is
    pending; Launching Run and Ending Run (where pause is allowed) need their
    rows; Ending Run after a death has none. Its "focus lost during a dialog:
    nothing else happens" case stays true, since a system modal already pauses
    the game (R9).
-5. `run-flow.md` R2: for the MVP, the first launch prompt's "At risk" line
+5. **Closed (2026-11-29):** `run-flow.md` R2: for the MVP, the first launch prompt's "At risk" line
    should add one sentence that quitting or a crash during a run loses what is
    carried (Later-tier additions; UI Requirements 8).
-6. `first-run-guidance.md` Open Questions 5 can close: Session & Authority
+6. **Closed (2026-11-29):** `first-run-guidance.md` Open Questions 5 can close: Session & Authority
    owns the disclosure and the MVP carries it on the launch prompt.
-7. `systems-index.md` row 2 should list Game Data & Tuning under Depends On
+7. **Closed (2026-11-29):** `systems-index.md` row 2 should list Game Data & Tuning under Depends On
    (Open Questions 2).
 
 ## Tuning Knobs

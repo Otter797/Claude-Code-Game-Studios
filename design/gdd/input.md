@@ -110,7 +110,7 @@ document, requested by its owner.
 | Sprint | Button (hold, or toggle by setting) | On Foot, Build, Run Pack (Locomotion group, R4) | Left Shift | Player Controller, Oxygen |
 | Use Tool | Button (hold, or toggle by setting) | On Foot | Left mouse button; F | The equipped tool: Mining (drill), Building (hammer, repair); from Tier 3 Melee Combat & Bosses (strike, a charge action, R9) |
 | Interact | Button | On Foot, Build; Panel (close only, R4) | E | Gathering, Stash, Crafting, Pack (pick up), Run Flow (exits). In Build it only leaves build mode; a second press acts on the target (no panel opens from Build) |
-| Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in the last filled slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses |
+| Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in Pack's drop target, the cheapest slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses |
 | Select Tool 1 / 2 / 3 | Button | On Foot | 1 / 2 / 3 | Tools & Gear |
 | Cycle Tool | Axis 1D | On Foot | Scroll wheel | Tools & Gear |
 | Use Canister | Button | On Foot, Run Pack (run only) | Q | Oxygen |
@@ -190,7 +190,7 @@ match in this order:
 | 1 | **Menu** | Main menu, pause menu, refused screen, any confirmation dialog | Free |
 | 2 | **Frozen** | Session & Authority's published frozen flag is set (its R3, "The frozen flag"; Input adds no conditions of its own) and no menu is open | Hidden; only Pause / Back is live (fresh presses raise the busy cue, R5) |
 | 3 | **Run Pack** | The pack panel is open during a run | Free |
-| 4 | **Panel** | A stash, workbench or pack panel is open at home | Free |
+| 4 | **Panel** | A stash, workbench, Repair or pack panel is open at home | Free |
 | 5 | **Build** | Build mode is on (home only) | Locked to the view |
 | 6 | **On Foot** | Otherwise, at home or on a run | Locked to the view |
 
@@ -232,8 +232,9 @@ re-press.
 **Axes are not latched** (except the press that captures the cursor, R11):
 Move and Look resume from the keys and mouse as they are, so a player holding W
 when a wait ends or a panel closes keeps walking. A toggled Sprint (or Sneak)
-resets to off only on a change to Panel, Menu or Frozen; between On Foot, Build
-and Run Pack it stays on. From Alpha, Accessibility & Options' "Restore toggles
+resets to off only on a change to Panel or Menu; between On Foot, Build, Run
+Pack and Frozen it stays on, so a save or a launch freeze does not reset it
+(asked by Player Controller, its Open Question 22). From Alpha, Accessibility & Options' "Restore toggles
 after a menu" (its R1) turns a reset Sprint or Sneak toggle back on on
 returning to On Foot, unless ClearToggle ended it; **a toggled Use Tool is
 never restored**: drilling always needs a fresh press, so R5's rule that an
@@ -242,6 +243,11 @@ Questions 14). There is no buffering of presses across a context change: a
 press during Frozen is dropped, not replayed. Buffering presses inside one
 context (for example a dodge pressed just before a strike's recovery ends) is
 the owner's rule, not Input's.
+
+**The unpacking sequence** (Stash R5, Home HUD & Panels) follows the same
+latch: a press during the sequence is consumed by it (it speeds the sequence
+up, Home HUD & Panels) and acts on nothing else, and a control already held
+when the sequence starts counts only after it is released and pressed again.
 
 **The busy cue.** Input owns its trigger: a fresh button press while the
 context is Frozen (a control that was not held when Frozen began; axes do not
@@ -306,7 +312,7 @@ Vertical Slice (Open Questions 6):
 | Mouse sensitivity | multiplier 0.1 to 5 | 1.0 | Multiplies Look (F4). Player Controller's tuning turns the result into an angle. From Alpha it can be split into horizontal and vertical multipliers, linked by default (Accessibility & Options R1; F4's `m_x`, `m_y`) |
 | Keyboard look speed | multiplier 0.25 to 4 | 1.0 | Multiplies Turn and Look Up/Down before Player Controller's `key_turn` |
 | Invert vertical look | on / off | off | Flips Look's vertical part (F4) and Look Up/Down |
-| Sprint mode | hold / toggle | hold | Toggle: one press starts sprinting, the next stops; R5 resets it on a change to Panel, Menu or Frozen |
+| Sprint mode | hold / toggle | hold | Toggle: one press starts sprinting, the next stops; R5 resets it on a change to Panel or Menu (not Frozen) |
 | Use Tool mode | hold / toggle | hold | Toggle: one press starts drilling, the next stops; R5 turns it off on context change. Does not apply to charge actions (R9): with a weapon equipped, Use Tool is always held |
 | Sneak mode (Tier 2b) | hold / toggle | hold | Toggle: one press starts sneaking, the next stops; resets like Sprint (R5) |
 
@@ -392,8 +398,8 @@ this changes an MVP rule above; each item applies from the tier named.
   other is still held hands over to the other; with neither held nor toggled,
   movement is normal. A Sprint press clears a toggled Sneak, and a Sneak press
   clears a toggled Sprint. Both survive On Foot, Build and Run Pack, so opening
-  the pack near a warden never ends a sneak; both reset on Panel, Menu or
-  Frozen (R5), and ClearToggle covers both (R8).
+  the pack near a warden never ends a sneak; both reset on Panel or Menu,
+  not on Frozen (R5), and ClearToggle covers both (R8).
 - **Space** is unbound in the MVP and becomes Dodge from Tier 3 (no jump is
   planned, Player Controller's jump decision); a later Jump would need its own
   key. At home, where there is no fight, Melee refuses Dodge like any
@@ -417,7 +423,7 @@ home), by R4's order. Any change between two frames triggers R5.
 | On Foot | Panel | A panel opens at home (Interact on a stash or workbench, Open Pack) | Cursor freed; modal; a toggled sprint resets |
 | On Foot | Run Pack | Open Pack on a run | Cursor freed; Move, Sprint (held or toggled) and Use Canister stay live |
 | Panel, Run Pack | On Foot | Pause / Back, or the action that opened it (close only, R4) | |
-| Any but Menu | Frozen | Session & Authority's frozen flag is set (its R3) | Held buttons released and latched; open panels closed; a toggled sprint resets |
+| Any but Menu | Frozen | Session & Authority's frozen flag is set (its R3) | Held buttons released and latched; open panels closed; a toggled sprint or sneak is kept |
 | Frozen | On Foot (or Build if build mode is still on) | The flag clears | Fresh presses needed for buttons (latch, R5); Move resumes |
 | Any | Menu | Pause / Back with nothing else to close (from Frozen, only where Session & Authority allows Paused, its R9); the window loses focus with auto-pause on in a pausable state, solo; a dialog opens | In Starting, Loading, Resolving and Stopping, focus loss does nothing |
 | Menu | Previous context | Unpause, dialog closed | Held buttons released again and latched |
@@ -1012,8 +1018,9 @@ at the end maps every rule, formula, state and edge case to its criteria.
 34. **GIVEN** Sprint mode toggle with sprint on in On Foot, **WHEN** build
     mode is entered and left, **THEN** sprint stays on; **GIVEN** hold mode
     with Left Shift held, **WHEN** the pack is opened on a run, **THEN** the
-    player keeps sprinting; **WHEN** a home panel, a menu or Frozen begins,
-    **THEN** a toggled sprint is off. *(Logic; R4, R5)*
+    player keeps sprinting; **WHEN** Frozen begins and ends, **THEN** a toggled
+    sprint is still on; **WHEN** a home panel or a menu begins, **THEN** a
+    toggled sprint is off. *(Logic; R4, R5)*
 35. **GIVEN** a fake Session & Authority publishing its frozen flag, **THEN**
     the context is Frozen exactly while the flag is set and no menu is open.
     **GIVEN** Frozen in Starting, Loading, Resolving or Stopping, **WHEN**
@@ -1117,7 +1124,7 @@ at the end maps every rule, formula, state and edge case to its criteria.
 |---|---|---|---|
 | 1 | **Closed (revision 2; updated revision 3).** Jump and Crouch: Player Controller decided no jump; Space is unbound in the MVP and is Dodge from Tier 3 (R2, Later-tier additions) | Player Controller design doc | Closed |
 | 2 | Gamepad default layout and stick feel; Steam Input support **Answered 2026-11-29 by Accessibility & Options R9 (gamepad layout); Steam Input support stays a platform decision.** | Accessibility & Options, with Player Controller | Done |
-| 3 | The systems index lists no upstream system for row 3; this document reads `tuning.input` (Game Data & Tuning) and the session state (Session & Authority, soft). Add Game Data & Tuning to row 3's "Depends On" | producer, at the next `/consistency-check` or `/map-systems` update | Before stories |
+| 3 | **Answered (2026-11-29):** the systems index row 3 now lists Game Data & Tuning. The systems index lists no upstream system for row 3; this document reads `tuning.input` (Game Data & Tuning) and the session state (Session & Authority, soft). Add Game Data & Tuning to row 3's "Depends On" | producer, at the next `/consistency-check` or `/map-systems` update | Before stories |
 | 4 | **Answered by Pack R9 (revision 2)** for the pack panel: Pack owns its panel actions; Alternate Click (and G) drops on a run; the pack panel makes no slot moves. The stash and workbench panels' moves stay with Stash and Crafting | Stash, Crafting design docs | When designed |
 | 5 | **Input spike, before the first input story** (gameplay-programmer): (a) confirm the scroll delta behaviour set in the InputSettings asset and record the chosen `notch_size` in the engine reference (F5); (b) F4's delta units: whether "raw counts" holds outside Windows players; (c) whether the cursor lock state reports a real loss on Windows without a focus change. If it does not, Input keeps relying on focus only (R11) | gameplay-programmer | **Before** the first input story |
 | 6 | **Answered by Menus & Settings R4 (its tensions a and b).** The MVP pause menu has an Options page with Mouse sensitivity (and field of view, Reduce motion, master volume, auto-pause); the rebinding screen and the other four R8 settings arrive at Vertical Slice. Until then players get Keyboard look speed 1.0, Invert vertical look off, Sprint mode hold, Use Tool mode hold and the default bindings (R2); development builds can set all of them. Remaining gap, accepted and recorded: no rebinding and no invert or toggles for MVP players. **Advisory request to Menus & Settings:** add Invert vertical look and the Sprint and Use Tool toggles to the MVP Options page (its Open Questions 2) | Menus & Settings, accessibility | Rebinding and the rest at Vertical Slice |
@@ -1127,9 +1134,10 @@ at the end maps every rule, formula, state and edge case to its criteria.
 | 10 | **Rebinding mechanics** (deferred to the rebinding story): Escape cancels listening; Enter, mouse position, delta and scroll cannot be bound; listening starts after the opening click is released; after loading saved overrides, each binding's resolved controls are checked to find unresolvable paths (Edge Cases) | ui-programmer, gameplay-programmer | Rebinding story |
 | 11 | **Implementation details of R6 and R10** (deferred to the story): the binding mask and the two default action sources (the UI input module's actions asset and the project-wide actions); positional binding paths and display strings | gameplay-programmer | First input story |
 | 12 | A "press again" cue for a held button the latch ignores (R5) | ux-designer, HUD design docs | HUD UX specs |
-| 13 | **Sibling drift, reported to owners** (not edited here): Pack's "Close Panel" name (its R9, line "Closing: Open Pack again, Escape, or Close Panel (Input)") and its R5 drop wording need a note matching R2 (G in Run Pack drops the selected slot); Player Controller's pixel units (`rad_per_px`) versus F4's raw counts; Session & Authority's Dependencies row for Player Controller still says "Not written". Still open on 2026-11-29 for Pack and Player Controller | Pack, Player Controller, Session & Authority owners | Their next revisions |
-| 14 | **Requests from the third review** (not edited here): **Melee Combat & Bosses**: restate R3 so the strike's wind-up starts on press and is heavy if still held at `heavy_hold_s` (a charge action, R9); confirm a toggled Use Tool does not apply to weapons; own any press buffering during recovery. **Accessibility & Options**: its R9 gamepad layout collides with the later-tier actions (Dodge vs B as Back in On Foot; Sneak vs left stick click as Sprint); narrow "Restore toggles" (R1) to Sprint and Sneak, never Use Tool (R5); add Sneak, Block and Dodge to the one-handed sets (R8) and give Block a keyboard alternate there; correct F1's tremor example (the release grace, not a longer hold, protects against slips) and consider exposing `hold_release_grace_s` as a player setting. **Player Controller**: Sneak's speed and noise states persist across Build and Run Pack (Later-tier additions); `look_sens` unit. **Pack**: line 227's "Close Panel" | Melee, Accessibility & Options, Player Controller, Pack owners | Their next revisions |
+| 13 | **Resolved (2026-11-29): Pack's panel now closes with Open Pack or Back, and G drops the cheapest slot.** **Sibling drift, reported to owners**: Pack's "Close Panel" name (its R9, line "Closing: Open Pack again, Escape, or Close Panel (Input)") and its R5 drop wording need a note matching R2 (G in Run Pack drops the selected slot); Player Controller's pixel units (`rad_per_px`) versus F4's raw counts; Session & Authority's Dependencies row for Player Controller still says "Not written". Still open on 2026-11-29 for Pack and Player Controller | Pack, Player Controller, Session & Authority owners | Their next revisions |
+| 14 | **Applied in the owners' docs (2026-11-29); kept for the record.** **Requests from the third review**: **Melee Combat & Bosses**: restate R3 so the strike's wind-up starts on press and is heavy if still held at `heavy_hold_s` (a charge action, R9); confirm a toggled Use Tool does not apply to weapons; own any press buffering during recovery. **Accessibility & Options**: its R9 gamepad layout collides with the later-tier actions (Dodge vs B as Back in On Foot; Sneak vs left stick click as Sprint); narrow "Restore toggles" (R1) to Sprint and Sneak, never Use Tool (R5); add Sneak, Block and Dodge to the one-handed sets (R8) and give Block a keyboard alternate there; correct F1's tremor example (the release grace, not a longer hold, protects against slips) and consider exposing `hold_release_grace_s` as a player setting. **Player Controller**: Sneak's speed and noise states persist across Build and Run Pack (Later-tier additions); `look_sens` unit. **Pack**: line 227's "Close Panel" | Melee, Accessibility & Options, Player Controller, Pack owners | Their next revisions |
 | 15 | **Implementation notes for the input ADR or first input story** (from the third review's engine check; behaviour is fixed above, mechanism is not): action maps grouped so the Locomotion group stays enabled across On Foot, Build and Run Pack and hold-mode Sprint and Sneak read the key as it is after a map change (R5); the UI input module given this project's UI map with Navigate repeat off and no cancel action (R2, R7, R10); restricting the actions asset to keyboard and mouse (R10); background behaviour, Editor play-mode input behaviour, dynamic update and Input running before its listeners (R3, R5); scroll read once per frame (F5); stable binding IDs for saved overrides and Escape/Enter excluded from rebinding (R7); the package version installed with 6.3 | gameplay-programmer, technical-director | Input ADR / first input story |
+| 16 | **Interact arbiter.** One owner must decide what a single Interact (E) press means when a gather spot, a stash, a workbench and a loose unit are all in reach (today Gathering, Stash, Crafting and Pack each claim E for their own target). Input delivers one press; which system receives it is not decided. Owner to be named by the technical director (raised by the Gathering review, 2026-11-29). | technical-director | Before epics |
 
 ### Decisions taken on the designer's behalf (2026-11-27, autonomous mode)
 

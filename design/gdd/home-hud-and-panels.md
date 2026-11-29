@@ -64,8 +64,8 @@ moment the panels exist for.
 *Pillar 2*: "Danger is always readable and can be scouted before it is lethal
 … Storms at home follow the same rule: they are always forecast, with their
 strength shown and time to prepare." The forecast and its preview are never
-hidden in any mode, except for the few seconds of the unpacking sequence
-(R11), at most 4 s, 1 s held.
+hidden in any mode; during the few seconds of the unpacking sequence (R11, at
+most 4 s, 1 s held) they stay visible, dimmed.
 *Pillar 5*: "Wealth is something you see and walk through, not a number." The
 HUD shows no home-wide wealth total; worth appears only on the stash the player
 is standing at, and the stash's contents are on the piece in the world.
@@ -140,7 +140,7 @@ UI scale setting (F1):
 
 | Place | Element | Shown in |
 |---|---|---|
-| Top centre | Forecast block: storm icon, countdown, pips and strength word; preview line under it (R3) | Every mode except the unpacking sequence (R10) |
+| Top centre | Forecast block: storm icon, countdown, pips and strength word; preview line under it (R3) | Every mode; dimmed, never hidden, during the unpacking sequence (R11; Accessibility & Options R10) |
 | Top centre, below the preview line | Notice cards (R7) | When a notice is up |
 | Centre | Crosshair; interaction prompt (R4); feedback line under it (R6) | On foot and Build |
 | Centre, lower third | Statement (R8) | When a statement is up |
@@ -161,10 +161,11 @@ system's Presentation code; the HUD changes nothing until the change list
 comes back, and shows the owner's refusal reason if it is refused (R6).
 
 **R3. The forecast block** (Storms, R4 and R5). Always visible at home, in
-every mode but the unpacking sequence:
+every mode; during the unpacking sequence it stays, dimmed (R11):
 
-- **Icon**: the storm glyph, cream while *Clear*; the warning triangle with
-  the glyph, magenta, while *On the way*. Shape changes as well as colour.
+- **Icon**: Storms' icon (its R4): the storm glyph, cream while *Clear*; while
+  *On the way* the glyph turns magenta with the warning triangle added. Shape
+  changes as well as colour.
 - **Countdown**: F5's mm:ss of play time to the storm.
 - **Strength**: filled cream pips (1 or 2) and the word "Normal" or "Strong".
 - **Preview line**: Storms' one-line preview text ("2 walls will fall · 1
@@ -270,7 +271,10 @@ Build:
   keep the chosen slot in view, with an arrow at each cut-off end.
 - A piece the player cannot afford now shows a small cross after the cost
   count of every material it lacks (the cost, not the shortfall); it can
-  still be chosen (the ghost then shows "Not enough [item]").
+  still be chosen. Its ghost is in the **can't afford** state (Building): the
+  cream ghost with its cost line greyed, and the feedback line shows "Not
+  enough [item]". When a cost would draw on a stash, its line says "N from
+  stash" (Building, Stash).
 - At the bar's right end: the player's counts of the materials the chosen
   piece costs, from the pack plus stashes within Building's
   `cost_stash_range_m` (Building's cost sources), updated with every change
@@ -331,8 +335,9 @@ lists them in full):
   digits, 24 slot rows (icon, tier mark, count, worth) then overflow rows; the
   pack's 16 slots and the 3 tool slots beside; Unpack. **Unpacking sequence**
   (Stash, R5; art bible, Section 7): when Unpack is accepted, everything but
-  the stash total and the flying ore hides, including the forecast, for
-  Stash's F2 time; each ore pops in and the total counts up from old to new in
+  the stash total, the flying ore and the forecast block hides for Stash's F2
+  time, and the forecast stays dimmed (never hidden: Accessibility & Options
+  R10); each ore pops in and the total counts up from old to new in
   the same fixed-width digits. Holding any Panel button action other than
   Back and the close-only actions runs it `unpack_fast_mult` times faster;
   releasing returns to normal speed. A control already held when Unpack was
@@ -376,8 +381,8 @@ succeeds. The blocking failed-save notice (Retry, Quit) is a dialog in the Menu
 context, drawn by this system at home with Session & Authority's wording.
 
 **R14. What the HUD never does.** It never shows a number its owner did not
-publish, never hides the forecast outside the few seconds of the unpacking
-sequence, never uses magenta except on the storm warning or red at all, never
+publish, never hides the forecast (it only dims during the unpacking
+sequence), never uses magenta except on the storm warning or red at all, never
 flashes faster than twice a second, never opens a panel the player did not ask
 for, never shows a worth figure except on the stash in use and in the panels
 the player opens, and never blocks play with a statement.
@@ -434,7 +439,7 @@ Presentation state and never saved.
 | **Walking** | Input context On Foot, at home | Forecast block, crosshair, prompt, feedback line, hotbar, pack box (fading), hint strip (fading), save status, notices, statements |
 | **Building** | Context Build | Forecast block, crosshair, feedback line (ghost reason), build bar with material counts, pack box, hint strip (always), save status, notices, statements |
 | **Panel** | Context Panel (stash, workbench, home pack, Repair) | Forecast block, the panel frame, world dimmed, save status, notices (statements wait) |
-| **Unpacking** (overlay on Panel) | Stash's unpacking sequence is playing | The stash total and the flying ore only (notices hold, statements wait) |
+| **Unpacking** (overlay on Panel) | Stash's unpacking sequence is playing | The stash total, the flying ore and the forecast block, dimmed (notices hold, statements wait) |
 | **Frozen** | Context Frozen at home | Forecast block, save status, busy cue on fresh presses (statements wait) |
 | **Menu** | Context Menu (pause menu, a dialog) | The HUD stays drawn under the menu's slate panel, dimmed |
 
@@ -602,7 +607,10 @@ still pending; the tick that reaches 0 resolves it (Storms, R6) and the next
 storm is shown at once. **Due:** when the storm's time has come but it has not
 resolved yet (Storms holds a storm due during a run launch until the run
 ends; after a crash restore, before Storms' first tick), `s ≤ 0` and the
-readout is "Due", never "0:00" or a negative time. Minutes are not padded
+readout is "Due", never "0:00" or a negative time. **Passed** (run only,
+Storms R4): once the storm comes due during a run, the run HUD drops the
+countdown and shows "Storm hit home, Strong: see on return" (the strength
+word as drawn) with the pips until the run ends. Minutes are not padded
 ("9:05"); hours are never shown, so the readout keeps one shape. The clock is play time, so the countdown stops in menus and
 while paused (Storms, R1).
 **Example:** 612,400 ms left: s = ceil(612.4) = 613 → "10:13", Clear. 600,000
@@ -672,8 +680,8 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If the preview line is longer than the space under the forecast**: it is
   cut at the last whole item with "· +n more" ("2 walls will fall · +2
   more"); the full detail is in the home pack panel and the Repair panel. The
-  HUD cuts in the order Storms gives; it does not reorder (asking Storms to
-  sort by severity is Open Questions, 9).
+  HUD cuts in the order Storms gives in its HUD form, sorted by severity
+  (Storms R5), so the cut never hides the worst.
 - **If a material count or worth exceeds the field**: the capped fields (pack
   worth, stash worth, slot counts, each side of have / need, build bar counts)
   are sized for the widest locale form of "999,999+" in fixed-width digits;
@@ -841,7 +849,7 @@ magenta only for warnings, teal never as UI chrome, flat with no gloss
 | Event | Visual | Audio | Owner of the content |
 |---|---|---|---|
 | Forecast Clear | Cream glyph, countdown, cream pips, word | None | Storms |
-| Forecast enters On the way | Glyph becomes the magenta warning triangle; "Storm on the way" card slides in, slow pulse (≤ 2 per s, first 3 s only) | Storms' cue, once (Audio) | Storms |
+| Forecast enters On the way | Glyph turns magenta with the warning triangle added (Storms R4); "Storm on the way" card slides in, slow pulse (≤ 2 per s, first 3 s only) | Storms' cue, once (Audio) | Storms |
 | Preview line changes | The line cross-fades over 0.15 s; no bounce | None | Storms |
 | Prompt appears | Cream rim at the crosshair; key and verb | None (the target's own highlight belongs to its owner) | This doc |
 | Feedback line | Cream text on a slim slate strip; fades out over `fade_s` | Owner's sound only (pick, refusal tick) | Owners |
@@ -851,7 +859,7 @@ magenta only for warnings, teal never as UI chrome, flat with no gloss
 | Ghost refused | Grey dashed ghost with a cross (Building) and the reason on the line | Building's | Building |
 | Panel opens / closes | Frame scales from 96% to 100% and fades in over 0.12 s; the slate dim element fades to opacity `world_dim` over the same 0.12 s | Soft open / close sounds (Audio) | This doc |
 | Focus moves | Cream rim and a shape change (a corner notch) move at once | A quiet tick | This doc |
-| Unpacking | Everything else hides; each ore flies from the pack column to the total with a small pop; the total counts up in fixed-width digits | One pop per ore, pitch rising slightly with the count (Audio) | Stash (timing), this doc (look) |
+| Unpacking | Everything else hides except the forecast, which dims; each ore flies from the pack column to the total with a small pop; the total counts up in fixed-width digits | One pop per ore, pitch rising slightly with the count (Audio) | Stash (timing), this doc (look) |
 | Craft accepted | The output icon pops once in the right column; the item also appears on the bench in the world (Crafting) | Crafting's | Crafting |
 | Repair accepted | The panel closes; pieces snap straight in the world (Building) | Building's | Building |
 | Busy | Hourglass outline icon and "One moment…" on slate | None | Input (trigger) |
@@ -920,6 +928,14 @@ to get a UX spec before epics:
    (`design/ux/home-pack-and-repair.md`).
 7. **Failed-save dialog at home** (Session & Authority's wording), in the
    Menu context.
+8. **Building's strings and states** (from Building's 2026-11-29 review), for
+   specs 2 and 6: the ghost states fits, can't afford (cream, cost line
+   greyed) and refused; the refusal detail lines under "Nothing holds it up"
+   ("Needs a wall below", "Needs a floor", "Needs a wall"); "Fixes N of M" on
+   the Repair panel when the sources cannot pay for every damaged piece;
+   "Home ready" / "Home not ready" in those words where Run Flow's launch
+   prompt shows readiness (no HUD badge, decision 6); a hover outline (a
+   pattern, not colour alone) on the piece Remove Piece targets.
 
 **Accessibility floor** (feeds `design/accessibility-requirements.md`, not yet
 written): 16 px at 1080p and the UI scale setting (F1); never colour alone
@@ -1021,8 +1037,8 @@ documented playtest).
     that changes the stash's contents, **THEN** the rows redraw within the
     same frame. *(Logic)*
 14. **GIVEN** a pack with 16 ore and the stash panel open, **WHEN** Unpack is
-    accepted with Enter, **THEN** everything but the total and the flying ore
-    hides, including the forecast, and the total counts from old to new over
+    accepted with Enter, **THEN** everything but the total, the flying ore and
+    the forecast hides, the forecast stays visible but dimmed, and the total counts from old to new over
     Stash's F2 time (1.92 s, one pop every 0.12 s) while Enter stays held;
     **WHEN** Enter is released and Confirm pressed and held again, **THEN** the
     rest runs 4 times faster (a full held run is 0.48 s, as 8 pops 0.06 s
@@ -1141,19 +1157,19 @@ like a reward?
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | Input's Panel context names "a stash, workbench or pack panel"; the Repair panel must be added so it is modal with the same close-only actions. | Input owner (ux-designer) | Next Input revision |
-| 2 | Stash R5 said "any key or click skips" the count-up; revised here (2026-11-28) to "held to run fast, never skipped" per the art bible's designer decision. Stash's own text is updated in the same commit; its review should confirm. | Stash, art-director | `/design-review stash.md` |
+| 2 | **Closed (2026-11-29):** Stash R5 now says the sequence is held to run fast, never skipped. Stash R5 said "any key or click skips" the count-up; revised here (2026-11-28) to "held to run fast, never skipped" per the art bible's designer decision. Stash's own text is updated in the same commit; its review should confirm. | Stash, art-director | `/design-review stash.md` |
 | 3 | The systems index lists six dependencies; Session & Authority, Input, Game Data & Tuning, Economy, Pack and Tools & Gear also feed this system and name it. Add them to row 15's Depends On. | producer (`/map-systems`) | Next systems-index update |
 | 4 | Stash's Open Question 7 (a home-wide wealth total on the HUD) is answered **no** here (R1, Pillar 5); Stash should mark it answered. | Stash | `/design-review stash.md` |
 | 5 | The typeface is not chosen (art bible, Section 7); F1's sizes assume a typical x-height and may move by one step. | art-director | Before the HUD UX spec |
 | 6 | Whether the Run HUD shares exactly this feedback line and notice card system (likely), or needs a run-specific priority (oxygen warnings over refusals). | Run HUD (24) | Run HUD design doc |
 | 7 | The launch prompt (Run Flow) uses the forecast block large; its layout and "home ready" wording belong to Run Flow. | Run Flow (22) | Run Flow design doc |
 | 8 | 0.5 ms of UI time per frame is a design target with no measurement yet and no named reference machine; it is advisory until technical-director names one (in `project.yaml`). UI Toolkit's cost with a 24-row panel must be measured in the first HUD story. | technical-director, ui-programmer | First HUD story |
-| 9 | Storms' `Preview()` text: the HUD line needs a form with **no worth figure** (R3), naming the stash instead ("1 stash will be emptied (by the workshop)"), and items **sorted by severity** (fall, emptied, damaged) so the "+n more" cut never hides the worst. Raised by the 2026-11-29 review; Storms' text is not edited from here. | Storms | Storms revision |
-| 10 | Input: confirm the unpacking hold rule (any Panel button action except Back and close-only ones; controls held at the start count after release; presses consumed during the show), since Input's latch covers context changes only (R11). | Input owner (ux-designer) | Next Input revision |
+| 9 | **Closed (2026-11-29):** Storms R5 now returns a HUD form with no worth, naming the stash, sorted by severity. Storms' `Preview()` text: the HUD line needs a form with **no worth figure** (R3), naming the stash instead ("1 stash will be emptied (by the workshop)"), and items **sorted by severity** (fall, emptied, damaged) so the "+n more" cut never hides the worst. Raised by the 2026-11-29 review; Storms' text is not edited from here. | Storms | Storms revision |
+| 10 | **Closed (2026-11-29):** Input R5 now states the unpacking hold rule. Input: confirm the unpacking hold rule (any Panel button action except Back and close-only ones; controls held at the start count after release; presses consumed during the show), since Input's latch covers context changes only (R11). | Input owner (ux-designer) | Next Input revision |
 | 11 | World markers on pieces that `Preview()` says would fall or be emptied (shown in Build and with the hammer) would deliver "the home tells you" fully; this is a new feature for Visual Feedback & Lighting / Storms, not this doc. | creative-director, Visual Feedback & Lighting | Designer decision |
 | 12 | A notice log (dropped cards readable later), and an Accessibility & Options timing multiplier for F2 and F6 with a "hints always on" option. | ux-designer, Accessibility & Options | `design/accessibility-requirements.md` |
 | 13 | UI Toolkit specifics this doc relies on (explicit focus graph and navigation events, text overflow, safe area, PanelSettings scale mode for F1, allocation-free text updates) are not in `docs/engine-reference/unity/modules/ui.md`; unity-ui-specialist should verify them for 6.3 before HUD stories. | unity-ui-specialist | Before HUD stories |
-| 14 | Farming's UI section asks for a fed icon on the home HUD; this doc now shows fed status on the launch prompt only (Later-tier additions). Farming should match. | Farming | Farming revision |
+| 14 | **Closed (2026-11-29):** Farming's UI now shows fed on the launch prompt only. Farming's UI section asks for a fed icon on the home HUD; this doc now shows fed status on the launch prompt only (Later-tier additions). Farming should match. | Farming | Farming revision |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

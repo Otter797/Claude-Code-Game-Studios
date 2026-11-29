@@ -213,6 +213,13 @@ named by their kind ("walls", "roofs", "floors"; mixed kinds as "pieces"),
 singular for 1. Examples: "2 walls will fall · 1 stash will be emptied (worth
 610) · 3 pieces chipped"; with no loss but some damage, **"Nothing will be
 lost · 4 pieces chipped"**; with nothing at all, **"Nothing will be lost"**.
+**The HUD form.** `Preview()` also returns a second form of the line for
+the home HUD: no worth figure (Pillar 5: worth appears only on the stash in
+use), each emptied or lost stash named by where it stands instead (for
+example "1 stash will be emptied (by the workshop)"; the wording is Home HUD
+& Panels'), and items sorted by severity: falls first (stashes lost, then
+pieces that fall), then stashes emptied, then pieces damaged, so a cut never
+hides the worst. The launch prompt and the Next storm detail keep the worth.
 Home HUD & Panels owns the shortening ("· +n more") and where the detail lives
 (its R3 and R11: the panels, no new key); the order above decides what
 survives a cut. Because preview and storm come from one function on the same

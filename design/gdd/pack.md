@@ -135,7 +135,7 @@ container (its R4) with:
 | `owner` | that player | Only their own requests touch it (Economy, R4) |
 | `slots` | `pack_slots`, 16 | Prototype `pack_slots`, retested |
 | `stack_scale` | 1 | One ore piece per slot; 20 rocks or sticks; 2 canisters (Economy, R11) |
-| `accepts` | ore, material, item | Tools live in the carried tool slots (Tools & Gear) |
+| `accepts` | ore, material, item; from Tier 2b also good (heist goods, Stealth & Guard AI R11) | Tools live in the carried tool slots (Tools & Gear). `item` covers Farming's seeds (`item.seed.*`) from Alpha, so the pack takes seeds with no change |
 
 It is created with the profile, never removed, and saved in `carried` at home
 (Save & Load, R2). During a run it is not saved; the run marker lists what was
@@ -180,9 +180,12 @@ dropped is targeted first when it is in range, so taking it back is one press.
 Same-item drops at one spot stay separate units (never merged), each
 targetable. The request `PickUp(worldUnitId)` is checked by Pack:
 
-1. **Too far** (reason code `too_far`, owned here) if the player's reported
-   position (Player Controller, R8) is more than `pickup_range_m` from the
-   unit; exactly `pickup_range_m` is in range.
+1. **Too far** (reason code `too_far`, owned here) if the unit is out of
+   reach of the player's reported position (the feet point, Player
+   Controller R8), by Gathering's reach rule (its F3): horizontal distance
+   more than `pickup_range_m` (2.5 m), or a height difference more than
+   Gathering's `gather_height_m` (1.5 m). Exactly `pickup_range_m` is in
+   range.
 2. Otherwise `Add(pack, id, count, world)` (Economy, R6). If it places 0:
    refused `no_room` (Economy's code), shown as "Pack full". If some fit, the
    rest stays in the world as a smaller loose unit.
@@ -252,7 +255,9 @@ of carried tools and canisters), fill as filled slots out of 16, and the drop
 target (R5). Showing at risk all run is **provisional**: Ore & Item Economy's
 Open Question 16 recommends showing it only at the launch prompt and on the
 death screen; the designer decides, and Pack and Run HUD change together (Open
-Questions, 8). At home the box shows worth and fill only (Home HUD & Panels,
+Questions, 8). A carried tool made only from rock and stick has a
+replacement worth of 0; the box labels it "re-make at home" instead of a
+number (Economy, R9). At home the box shows worth and fill only (Home HUD & Panels,
 R1): nothing is at risk and nothing can be dropped there.
 
 **R9. The pack panel.** Open Pack (Tab) opens the panel:
@@ -681,7 +686,7 @@ Status as checked by the 2026-11-29 design review (all these docs exist).
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Player Controller (6) | Hard | Fill and the slow per gait (R6) | Designed; lists Pack. It asked for the gait split and mid-fill target (its Open Question 18), answered here (R6, F2, F5); it still describes them as pending |
+| Player Controller (6) | Hard | Fill and the slow per gait (R6) | Designed; lists Pack. Its Open Question 18 (gait split and mid-fill target) is closed as answered here (R6, F2, F5) |
 | Gathering (10) | Hard | The pack as the target of `Add` | Designed; lists Pack |
 | Mining (21) | Hard | The pack as the target of `Add(ore, 1)`; overflow to the world | Designed; lists Pack |
 | Stash (12) | Hard | The pack beside the stash; `Move`, Quick Move, Unpack; the haul stays in the pack (its R6) | Designed; lists Pack |
@@ -1021,7 +1026,7 @@ Numbers: ± 0.001 for shares, ± 0.05 for m/s, s and m unless stated.
 | 1 | **Full pack at home with no stash** (Edge Cases). No drop at home means a player who comes home with 15 or 16 slots full and owns no stash cannot gather the rock and sticks a stash costs (Building: 4 rock, 8 stick, 2 slots); today the way out is a run spent dropping things. Options: **A, a starter stash on a new profile (recommended by the 2026-11-29 review's creative director)**; B, Building may draw a stash's cost straight from a valley spot; C, a home discard of worth-0 items only (a new sink row in Ore & Item Economy R10; does not help a pack of ore). Each changes Building, Home Valley or Economy, so it is the designer's call; R5's "no drop at home" stands meanwhile. | Designer; Building, Home Valley, Ore & Item Economy | Before the first playable |
 | 2 | ~~Does the haul at extraction go into the pack or straight to a stash?~~ **Resolved:** it stays in the pack until the player unpacks (Stash R6, Run Flow R6). | — | — |
 | 3 | Pack size upgrades (more slots) are a natural Tier 1a gear item. Out of the MVP; `pack_slots` stays a tuning value until then. | Designer, Tools & Gear | Tier 1a planning |
-| 4 | The systems index's Depends On for Pack lists Session & Authority and Ore & Item Economy but not Input (Open Pack, Drop Item). Add it, or record why not. Player Controller and Creature AI are soft and need not be listed. | `/map-systems` (producer) | Next systems-index update |
+| 4 | **Answered (2026-11-29):** the systems index's Depends On for Pack now lists Input. | `/map-systems` (producer) | Done |
 | 5 | Glow counts ore slots (F3). In co-op, teammates read a player's stake from the glow on their back, where worth would say more (four tier-3 ore, 480, glow at 25% while sixteen tier-1, 160, glow at full). Revisit a worth-based glow (`min(1, worth / glow_full_worth)`) for the co-op tier. | art-director, designer | Co-op tier planning |
 | 6 | The fullness layer under the pickup cue (Visual/Audio) needs its worth bands. | audio-director | Audio design doc |
 | 7 | `full_pack_slow` 0.5 is unplayed. The review showed the threshold players will meet is the catch fill (F4b: about 11 to 12.5 of 16 slots), not the long-race crossover (about 9). The first Milestone B playtest checks both slows against the escape targets. | Designer | First run playtest |

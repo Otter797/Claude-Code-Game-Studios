@@ -114,7 +114,7 @@ F1 text size:
 | Bottom left | **Oxygen ring** (Oxygen): share of tank, Haze Sky → magenta and segmented when Low, warning triangle; **health** as its inner arc (Health & Damage); canister icon × count and the key beside it, with a faint preview mark on the ring (F1) | Always |
 | Bottom right | **Pack box** (Pack, R8): worth (largest text), at risk (smaller), fill "13 / 16" in 16 segments, amber brightness, the next-drop item with its key | Fades when idle (Home HUD & Panels' F3); returns on any change, when the pack panel opens, and while oxygen is Low |
 | Centre | Crosshair; **interaction prompt** (the shared pattern): seam prompt and drilling arc (Mining), "E  Pick up [item] × [n]" (Pack), "E  Leave with [worth]" (Run Flow); feedback line under it | When something is targeted |
-| Top centre | **Forecast** (Storms): glyph, countdown, pips; magenta triangle when On the way; no preview line on a run (Storms, R4) | Always |
+| Top centre | **Forecast** (Storms): glyph, countdown, pips; the glyph turns magenta with the warning triangle added when On the way (Storms' icon, its R4); **Passed** (the storm came due during the run): no countdown, "Storm hit home, Strong: see on return" with the pips until the run ends; no preview line on a run (Storms, R4) | Always |
 | Top centre, under the forecast | **Notice line** (R4) | When a notice is up |
 | Bottom centre | Hotbar (Tools & Gear) | Fades like the pack box; returns on a tool change or a use |
 | Screen edges | Hit chevron (F2), low-health edges (F3), low-oxygen edge darkening at Empty | On the event |
@@ -138,7 +138,7 @@ the forecast (Home HUD & Panels' notice cards, R7), with a priority rank (F4):
 
 | Rank | Notices |
 |---|---|
-| 1 (danger) | "Something bigger is coming" (Hunter Escalation); "Storm at home in 10:00, Strong" (Storms, on entering On the way during a run) |
+| 1 (danger) | "Something bigger is coming" (Hunter Escalation); "Storm at home in m:ss, Strong" (Storms, on entering On the way during a run; the time built from `warning_lead_s`, "10:00" with MVP values) |
 | 2 (state) | "Unstuck" (Player Controller); "Not now: something is close" (Run Flow's recovery refusal) |
 | 3 (place) | Zone name on first entry this run (Asteroid World) |
 
@@ -416,7 +416,7 @@ second.
 | Oxygen ring | Haze Sky outer ring, cream inner health arc, canister icon | (Oxygen's) |
 | Pack box | Slate box, amber worth, cream at-risk and fill segments; pops per piece | (Pack's pop) |
 | Pack full | Outline pulses once | A short full-pack thud |
-| Forecast | Small cream glyph, countdown, pips; magenta triangle when On the way | (Storms' cue) |
+| Forecast | Small cream glyph, countdown, pips; glyph magenta with the warning triangle added when On the way; Passed line, no countdown | (Storms' cue) |
 | Notice line | Slides down, stays, slides up (no slide with Reduce motion) | Rank-1 notices carry their owners' sounds |
 | Hit chevron | Magenta chevron at the edge | (Health & Damage's hit sound) |
 | Low-health edges | Grey, slightly blurred edges; helmet crack line | (heartbeat) |
@@ -499,8 +499,11 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
    replaces it at once; two rises queue; a zone name waiting more than 6 s is
    dropped. *(Logic)*
 8. **GIVEN** the storm turning On the way during a run, **THEN** the forecast's
-   glyph becomes the magenta triangle and the rank-1 notice "Storm at home in
-   10:00, Strong" shows. *(Integration with Storms)*
+   glyph turns magenta with the warning triangle and the rank-1 notice "Storm
+   at home in 10:00, Strong" shows (10:00 from `warning_lead_s` 600; with a
+   fixture of 300, "5:00"); **WHEN** the storm comes due before the run ends,
+   **THEN** the countdown is replaced by "Storm hit home, Strong: see on
+   return" with the pips. *(Integration with Storms)*
 9. **GIVEN** the pack panel open, **THEN** the ring and the forecast remain
    visible above it, and Move and Sprint stay live. *(UI + Integration with
    Input)*

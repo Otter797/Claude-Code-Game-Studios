@@ -119,7 +119,12 @@ An empty seam shows nothing (it is a cracked socket). This is how the player
 "reads what it is worth" before deciding (concept).
 
 **R3. Drilling.** Tools & Gear's begin intent starts a **use**; its end intent
-stops it. While the use is on, every tick:
+stops it. The begin intent carries no tool data and no ray: Mining reads the
+equipped drill's `drill_tier` and `drill_power` from the host's tool slots
+(Tools & Gear, its Interactions) and casts the look each tick (R1). When
+Mining ends a use itself (the seam is spent, a canister starts, the run
+ends), it tells Tools & Gear "use ended" so its `useActive` clears and a fresh
+press is needed (Tools & Gear, R8.4). While the use is on, every tick:
 
 1. If the target is a seam in range with pieces left and the drill's tier is
    enough (Tools & Gear's F1), the seam's current piece gains `drill_power ×
@@ -204,7 +209,7 @@ Gear R8), or decide noise falloff and waking (Perception).
 
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
-| Tools & Gear (9) | In | Begin and end intents with `drill_tier`, `drill_power`, the view ray; F1's gate | Tools & Gear owns tools; Mining owns the use |
+| Tools & Gear (9) | Both | In: begin and end intents (no tool data, no ray: Mining reads the host's slots and casts the look); F1's gate. Out: "use ended" when Mining ends a use itself | Tools & Gear owns tools; Mining owns the use |
 | Player Controller (6) | In | View ray, reported position, sprinting flag | Player Controller |
 | Asteroid World (16) | In | Seams (id, ore, pieces, position, drilling point, facing) at run start | Asteroid World |
 | Ore & Item Economy (4) | Both | In: `toughness`, `drill_tier`, worth, tier. Out: `Add(ore, 1)` (faucet); loose units to the world (ledger) | Economy owns operations and the ledger |
@@ -236,9 +241,9 @@ The piece_time formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | toughness | float, `s` | 0.5 to 20 | data file (Economy: 2.0 / 3.5 / 6.0 by tier) | Seconds per piece at drill power 1 |
-| drill_power | float, `level` | 0 to 6 | data file (Tools & Gear: basic 1.0, better 2.0) | Toughness removed per second |
+| drill_power | float, `level` | 0.3 to 6 for a drill (Tools & Gear R2's CI rule; 0 for other tools, which never reach this formula) | data file (Tools & Gear: basic 1.0, better 2.0) | Toughness removed per second |
 | tick_dt_s | float, `s` | 1/60 to 1/20 | calculated (Session & Authority) | One tick |
-| t_piece | float, `s` | 0.08 to 20 | calculated | Seconds to drill one piece |
+| t_piece | float, `s` | 0.08 to 67 | calculated | Seconds to drill one piece (20 / 0.3 = 66.7 s at the extremes) |
 
 **Output Range:**
 
@@ -336,7 +341,8 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 |---|---|---|---|
 | Player Controller (6) | Hard | View ray, reported position, sprinting flag | Needs Revision |
 | Pack (8) | Hard | The pack as `Add`'s target; pick-up of loose units | Designed |
-| Tools & Gear (9) | Hard | Begin and end intents, `drill_tier`, `drill_power` | Designed |
+| Tools & Gear (9) | Hard | Begin and end intents, `drill_tier`, `drill_power` (read from the host's slots); "use ended" sent back | In Review |
+| Game Data & Tuning (1) | Hard | Ore and tool definitions, `tuning.mining`, validation | In Review |
 | Asteroid World (16) | Hard | Seams | Designed |
 | Ore & Item Economy (4) | Hard | `toughness`, `drill_tier`, worth; `Add`; the ledger | In Review |
 | Perception (18) | Hard | `Emit` | Designed |
