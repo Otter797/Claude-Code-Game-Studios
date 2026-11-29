@@ -1081,6 +1081,70 @@ formulas:
     notes: "F5. Tier 2 basic drill at 15 m: 3.1 pieces; CI requires >= pieces_min at half hear_radius."
     added: 2026-11-28
     revised: ""
+  - name: oxygen_drain
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+    variables:
+      - o
+      - oxygen_tank_s
+      - sprint_oxygen_mult
+      - tick_dt_s
+    output_range: [0, 1200]
+    expression: "o' = max(0, o - tick_dt_s * m), m = sprint_oxygen_mult while sprinting else 1"
+    notes: "F1. 420 s walking, 175 s sprinting; drains on safe ground too."
+    added: 2026-11-28
+    revised: ""
+  - name: longest_run
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/storms.md
+    variables:
+      - oxygen_tank_s
+      - canister_carry
+      - canister_refill
+      - max_health
+      - suffocate_hp_per_s
+      - interval_min_s
+    output_range: [120, 3000]
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) + max_health / suffocate_hp_per_s; CI requires t_max < interval_min_s"
+    notes: "F2. 806 s (13.4 min); Run Flow can use it for max_run_s."
+    added: 2026-11-28
+    revised: ""
+  - name: canister_refill_tick
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+    variables:
+      - canister_refill
+      - oxygen_tank_s
+      - canister_use_s
+      - tick_dt_s
+    output_range: [0, 1200]
+    expression: "o' = min(tank, o + canister_refill * tank * dt / canister_use_s) during use"
+    notes: "F3. One canister: +189 s over 0.8 s."
+    added: 2026-11-28
+    revised: ""
+  - name: oxygen_low_line
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/asteroid-world.md
+    variables:
+      - o
+      - oxygen_tank_s
+      - oxygen_low
+      - return_share_max
+    output_range: [0, 1]
+    expression: "low = o / tank <= oxygen_low; CI requires oxygen_low >= return_share_max"
+    notes: "F4. Warning at 147 s left; walk home from the furthest seam at most 140 s."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -1571,6 +1635,78 @@ constants:
     value: 1.2
     unit: per_s
     notes: "tuning.perception; within sprint_noise_radius_m 12"
+    added: 2026-11-28
+    revised: ""
+  - name: oxygen_tank_s
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/game-data-and-tuning.md
+    value: 420
+    unit: s
+    notes: "tuning.oxygen; retest round 2 (was 540)"
+    added: 2026-11-28
+    revised: ""
+  - name: sprint_oxygen_mult
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/player-controller.md
+      - design/gdd/game-data-and-tuning.md
+    value: 2.4
+    unit: multiplier
+    notes: "tuning.oxygen; prototype"
+    added: 2026-11-28
+    revised: ""
+  - name: oxygen_low
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/asteroid-world.md
+    value: 0.35
+    unit: share
+    notes: "tuning.oxygen; raised from prototype 0.3 to sit above return_share_max"
+    added: 2026-11-28
+    revised: ""
+  - name: suffocate_hp_per_s
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/health-and-damage.md
+      - design/gdd/game-data-and-tuning.md
+    value: 12
+    unit: hp_per_s
+    notes: "tuning.oxygen; 8.33 s from full health"
+    added: 2026-11-28
+    revised: ""
+  - name: canister_refill
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/crafting.md
+      - design/gdd/game-data-and-tuning.md
+    value: 0.45
+    unit: share
+    notes: "tuning.oxygen; share of a tank per canister"
+    added: 2026-11-28
+    revised: ""
+  - name: canister_carry
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/crafting.md
+      - design/gdd/pack.md
+    value: 2
+    unit: count
+    notes: "tuning.oxygen; enforced by Run Flow at launch"
     added: 2026-11-28
     revised: ""
 
