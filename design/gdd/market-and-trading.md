@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29
+> **Last Updated**: 2026-11-29 (save change approved by the designer and made in Save & Load, format version 3)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 1 is protected by a checked cap: everything a stay-home player can sell in an hour buys at most a quarter of what an average hour of runs brings home (F4), and tier 3 ore, tools, weapons and ship upgrades are never sold (R6). Pillar 5: money is a physical item (chits) that piles up visibly in stashes, and the market's lasting sink is decor the player places and walks past (R7). Pillar 4: every trade's goods sell into the same chits. Anti-pillars held: no real money, no gear sold outside play, no timers (demand recovers with play time but never blocks a sale that has a price; R4).
@@ -101,7 +101,8 @@ upgrades); (c) how income is capped: **per-good demand restored by play time**
 (chosen; no daily limits, no waiting to sell at all: a sale is always possible
 while the price is above 0); (d) prices: **from worth with fixed shares**
 (chosen; one rule, no hand-priced table except seeds and decor); (e) market
-state in the save: **proposed, not made** (Open Questions 2); (f) trading
+state in the save: **approved by the designer on 2026-11-29** and made in
+Save & Load's format version 3 (R9); (f) trading
 between players: **the co-op ADR** (Open Questions 6).
 
 **R1. Chits.** `item.chit` is a holdable (Economy, R1): `kind: item`, family
@@ -190,12 +191,12 @@ exposure with `storm_resist` 1, so a storm rarely touches it.
 runs too, never while the game is closed). Nothing is simulated: saturation
 is computed from the saved value and when it was last changed.
 
-**R9. What is saved (proposed, not made).** A `market` part holding, per id
-with saturation above 0, the saturation and its `updatedAtMs`, is needed, or
-quitting and reloading would reset demand. That is a save change (Save &
-Load, R2); **not made by this document**: it needs the designer's approval
-(Open Questions 2). Chits, the trade post and decor are new ids and need no
-format change.
+**R9. What is saved.** Save & Load's format version 3 (its R2 and R6;
+approved by the designer on 2026-11-29) holds this system's `market` part:
+per id with saturation above 0, the saturation and its `updatedAtMs`, so
+quitting and reloading never resets demand. The `2 → 3` migration writes it
+empty. Chits, the trade post and decor are new ids and need no format
+change.
 
 **R10. What the market does not do.** No real money, ever (anti-pillar). No
 selling to or buying from other players (the co-op ADR). No price swings,
@@ -220,7 +221,7 @@ panel: Closed → (Interact on the trade post) → **Sell** tab ↔ **Buy** tab 
 | Farming (31) | In | Crop and meal worth (requested); seeds | Farming |
 | Stealth & Guard AI (33), Melee Combat & Bosses (34) | In | Heist goods and cores that sell; the trophy (does not sell) | Their docs |
 | Storms (14) | In | `playTimeMs` for demand recovery | Storms |
-| Save & Load (7) | Out (proposed) | `market` part (R9) | Save & Load (not made) |
+| Save & Load (7) | Out | `market` part (R9) | Save & Load (format version 3) |
 | Session & Authority (2) | Both | `Sell`, `Buy` requests; save points | Session & Authority |
 | Home HUD & Panels (15) | Out | The market panel | Home HUD & Panels |
 
@@ -244,7 +245,7 @@ The market_sell_price formula is defined as:
 | `sell_share` | float | 0.1 to 1 | `tuning.market` (0.5) | Share of worth a sale pays at full demand |
 | `demand_per_h` | float, units per h | 1 to 1,000 | data file (holdable) | Units the market takes per hour of play at a good price |
 | `sat_full_h` | float, h | 0.25 to 10 | `tuning.market` (2) | Hours of demand that drive the price to 0 |
-| `s` | float, units | 0 to `s_full` | save (proposed) after F2 | Current saturation |
+| `s` | float, units | 0 to `s_full` | save (`market` part, R9) after F2 | Current saturation |
 
 **Output Range:** 0 to `base_sell` chits per unit.
 **Example:** root stew: base 12, demand 12, `s_full` 24. Selling 6 from 0:
@@ -261,7 +262,7 @@ The market_demand_recovery formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| `s_saved`, `updatedAtMs` | float, int 64-bit | — | save (`market` part, proposed) | Saturation at the last sale and when |
+| `s_saved`, `updatedAtMs` | float, int 64-bit | — | save (`market` part, R9) | Saturation at the last sale and when |
 | `playTimeMs` | int 64-bit, ms | — | Storms (R1) | Play-time clock |
 
 **Output Range:** 0 to `s_full`.
@@ -367,7 +368,7 @@ ochre selling 15 < 70. Round trip: 1 − 0.5 / 2.0 = **0.75** ≥ 0.5. Pass.
 | Crafting (13) | Soft | Source rule | Designed |
 | Farming (31) | Soft | Crop and meal worth (requested) | Designed (revision requested) |
 | Storms (14) | Hard | Play-time clock | Designed |
-| Save & Load (7) | Hard | `market` part (R9; not made) | Designed (needs designer approval) |
+| Save & Load (7) | Hard | `market` part (R9) | Designed (format version 3 added 2026-11-29) |
 | Session & Authority (2) | Hard | Requests, save points | In Review |
 
 ### Downstream (systems that depend on this one)
@@ -485,7 +486,7 @@ worth (Economy); piece costs (Building).
 | # | Question | Owner | Due |
 |---|---|---|---|
 | 1 | **What the market sells** (a *major* decision on the designer's behalf): tier 1 and 2 ore, seeds and decor only; never tier 3, goods, tools or upgrades. Confirm. | Designer | Designer's review |
-| 2 | **Save change**: the `market` part (R9). Not made: needs the designer's approval, then Save & Load's revision. | Designer, Save & Load | Before implementation |
+| 2 | ~~**Save change**~~ **Resolved 2026-11-29:** the designer approved it; Save & Load's format version 3 adds the `market` part with a `2 → 3` migration (R9). | Designer, Save & Load | Done |
 | 3 | **Requested revisions**: Economy (chit, R9 wording, three rows, `demand_per_h` field), Building (trade post, decor, placing from the pack), Farming (crop and meal worth). | Owners | Their next revisions |
 | 4 | **Does Economy's MVP ceiling still need its trophy sink?** Decor answers its Open Questions 1 for Full Vision; the MVP has no market, so the ceiling stays accepted there. | economy-designer | `/balance-check` |
 | 5 | **Values** (demand, decor prices, the 25% cap) are first guesses; tune after the first stay-home playtest. | economy-designer | First Full Vision playtest |
@@ -500,4 +501,4 @@ worth (Economy); piece costs (Building).
 4. Per-good demand restored by play time caps income; no limits or waits.
 5. Home income is checked to stay under a quarter of a runner's hour.
 6. Decor is the lasting sink.
-7. Market state needs a save change, proposed and left to the designer (not made).
+7. Market state needs a save change; proposed and left to the designer, who approved it on 2026-11-29 (made in Save & Load's format version 3).

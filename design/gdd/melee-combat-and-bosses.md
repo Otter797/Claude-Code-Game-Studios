@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29
+> **Last Updated**: 2026-11-29 (save change approved by the designer and made in Save & Load, format version 3)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every enemy and boss attack has a wind-up of at least 0.6 s with a visible tell, no single hit exceeds Health & Damage's cap (F3), and a boss never leaves its arena, so retreat is always a choice (R9). Pillar 1: kills drop nothing; fighting is the price of reaching a planet's haul and the boss cache (R11), and dodging spends oxygen, the run's clock (R5, F4). Pillar 3: weapons are carried tools lost on death, and the boss cache is the game's biggest stake. Pillar 4: the cache and planet seams pay in the shared families. No anti-pillar crossed: no timers end a run, no gear is granted.
@@ -114,8 +114,8 @@ heals when the player leaves: **no; damage holds for the run** (chosen); (d)
 weapons against asteroid creatures and wardens: **no effect** (chosen; the
 drill stays the asteroid's tool, wardens stay unharmable); (e) planet run
 length: **thin air, drain ×0.3, and per-trade `max_run_s`** (chosen; F4); (f)
-"bosses beaten" in the save: **proposed, not made** (a save change needs the
-designer: Open Questions 2).
+"bosses beaten" in the save: **approved by the designer on 2026-11-29**
+and made in Save & Load's format version 3 (R14).
 
 **R1. Planet destinations.** A planet is a `destination` with `trade:
 planet` (Ship & Destination Map, R2), its layout a large hand-made map
@@ -243,11 +243,11 @@ canisters are unchanged. F4 keeps the run bounded.
 revision); its scaled bite must stay within the cap (its own check). The
 security level is a heist's only.
 
-**R14. Statistics (proposed, not made).** "The hardest bosses beaten" is the
-concept's long-term goal: a `stats.bossesBeaten` entry (boss id → count and
-first play time) is needed, raised at the run's end if the boss reached 0
-whatever the outcome. That is a save change (Save & Load, R2); **not made by
-this document**: it needs the designer's approval (Open Questions 2).
+**R14. Statistics.** "The hardest bosses beaten" is the concept's long-term
+goal: `stats.bossesBeaten` (boss id → count and first play time), in Save &
+Load's format version 3 (its R2 and R6; approved by the designer on
+2026-11-29), is raised at the run's end if the boss reached 0, whatever the
+outcome.
 
 **R15. Determinism and authority.** Host only (ADR-0001), in Session &
 Authority's tick: player strikes, blocks and dodges are requests resolved on
@@ -286,7 +286,7 @@ arena) → Asleep. Planet creatures use Creature AI's states plus **Dead**.
 | Player Controller (6), Input (3) | Out | Block and Dodge actions, block move share, dash | Player Controller, Input |
 | Crafting (13), Ore & Item Economy (4) | Out | Weapon recipes; trophy item; cache goods | Crafting, Economy |
 | Building (11) | Out | The trophy piece | Building |
-| Save & Load (7) | Out (proposed) | `stats.bossesBeaten` (R14) | Save & Load (not made) |
+| Save & Load (7) | Out | `stats.bossesBeaten` (R14) | Save & Load (format version 3) |
 | Visual Feedback & Lighting (25), Audio (26), Run HUD (24) | Out | Tells, hit-stop, boss health bar, rings and lines | Their docs |
 | Accessibility & Options (29) | Out | Captions for tells; hold-time settings for heavy strikes | Accessibility & Options |
 
@@ -595,7 +595,7 @@ costs (Economy, Crafting).
 | # | Question | Owner | Due |
 |---|---|---|---|
 | 1 | **Who owns planet layouts** (as for moons: Stealth & Guard AI's Open Questions 1). A shared "run layouts" owner for asteroids, moons and planets may be simplest. | producer, level-designer | Before Tier 3 planning |
-| 2 | **Save change**: `stats.bossesBeaten` (R14). Not made: needs the designer's approval, then Save & Load's revision. | Designer, Save & Load | Before Tier 3 implementation |
+| 2 | ~~**Save change**~~ **Resolved 2026-11-29:** the designer approved it; Save & Load's format version 3 adds `stats.bossesBeaten` with a `2 → 3` migration (R14). | Designer, Save & Load | Done |
 | 3 | **Per-trade `max_run_s`** (mining 900, heist 1,800, planet 2,700), with First-Run Guidance's F5 reading mining's and Storms' guarantee the largest. Answers Stealth & Guard AI's Open Questions 3. | Run Flow, First-Run Guidance, Storms | Tier 2b planning |
 | 4 | **No loot from kills** (a *major* decision on the designer's behalf). Revisit if planets feel unrewarding between seams. | Designer | Designer's review |
 | 5 | **Requested revisions**: Tools & Gear (`strike` verb, weapon fields), Creature AI (`health`, Dead, two kinds), Oxygen (dodge cost, `air_drain_mult`), Player Controller and Input (Block, Dodge and their keys), Hunter Escalation (planet hunter), Building (trophy piece), Crafting (two recipes), Run HUD (boss bar). | Owners | Tier 3 planning |
@@ -613,4 +613,4 @@ costs (Economy, Crafting).
 5. Planet air drains oxygen at 0.3; Run Flow is asked for a per-trade `max_run_s`.
 6. Two weapons (a valley club and an amber blade), two creatures, one boss with three attacks and three phases.
 7. The cache pays six tier 3 cores and a placeable trophy.
-8. "Bosses beaten" needs a save change, proposed and left to the designer (not made).
+8. "Bosses beaten" needs a save change; proposed and left to the designer, who approved it on 2026-11-29 (made in Save & Load's format version 3).
