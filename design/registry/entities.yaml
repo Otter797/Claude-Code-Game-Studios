@@ -353,6 +353,7 @@ formulas:
     referenced_by:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/stash.md
+      - design/gdd/home-hud-and-panels.md
     variables:
       - count
       - worth
@@ -644,6 +645,7 @@ formulas:
     source: design/gdd/stash.md
     referenced_by:
       - design/gdd/stash.md
+      - design/gdd/home-hud-and-panels.md
     variables:
       - ore_moved
       - unpack_step_s
@@ -767,6 +769,94 @@ formulas:
     output_range: [0.08, 6]
     expression: "storm_rate = pacing_cycle_s / ((interval_min_s + interval_max_s) / 2)"
     notes: "F5. 0.33 storms per attempted run; Economy F4 storm_rate. Report only."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_text_size
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - design_px
+      - ui_scale
+      - screen_h
+    output_range: [11, 192]
+    expression: "text_px = round(design_px * ui_scale * screen_h / 1080)"
+    notes: "F1. Labels 16, values 22, worth 32 at 1080p scale 1; CI refuses design_px below text_floor_px."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_message_time
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - words
+      - msg_base_s
+      - msg_per_word_s
+      - msg_min_s
+      - msg_max_s
+    output_range: [1.5, 5]
+    expression: "t_msg = clamp(msg_base_s + words * msg_per_word_s, msg_min_s, msg_max_s)"
+    notes: "F2. Feedback line and notice cards (cards at least notice_min_s 3)."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_pack_idle_fade
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - t_idle
+      - pack_idle_s
+      - fade_s
+    output_range: [0, 1]
+    expression: "alpha = 1 if t_idle <= pack_idle_s else max(0, 1 - (t_idle - pack_idle_s) / fade_s)"
+    notes: "F3. Pack box at home; held at 1 in Build."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_hint_fade
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - t_ctx
+      - hint_fade_s
+      - fade_s
+    output_range: [0, 1]
+    expression: "alpha = 1 if t_ctx <= hint_fade_s or mode != Walking else max(0, 1 - (t_ctx - hint_fade_s) / fade_s)"
+    notes: "F4. Control-hint strip fades on foot only."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_countdown
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/storms.md
+    variables:
+      - nextStormAtMs
+      - playTimeMs
+    output_range: [1, 4200]
+    expression: "s = ceil((nextStormAtMs - playTimeMs) / 1000); shown m:ss"
+    notes: "F5. Never shows 0:00 while pending; up to 70:00."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_statement_time
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - lines
+      - statement_base_s
+      - statement_per_line_s
+      - statement_min_s
+      - statement_max_s
+    output_range: [10, 30]
+    expression: "t_stmt = clamp(statement_base_s + lines * statement_per_line_s, statement_min_s, statement_max_s)"
+    notes: "F6. Dismissable after statement_min_read_s 2."
     added: 2026-11-28
     revised: ""
 
@@ -1034,6 +1124,7 @@ constants:
     referenced_by:
       - design/gdd/storms.md
       - design/gdd/game-data-and-tuning.md
+      - design/gdd/home-hud-and-panels.md
     value: 4200
     unit: s
     notes: "tuning.storms; concept 70 min"
@@ -1044,6 +1135,7 @@ constants:
     source: design/gdd/storms.md
     referenced_by:
       - design/gdd/storms.md
+      - design/gdd/home-hud-and-panels.md
     value: 600
     unit: s
     notes: "tuning.storms; forecast turns On the way; must be < interval_min_s"
@@ -1058,6 +1150,49 @@ constants:
     value: 1
     unit: count
     notes: "tuning.building; keeps the one-storm guarantee (Building F2) for both storm strengths"
+    added: 2026-11-28
+    revised: ""
+  - name: text_floor_px
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    value: 16
+    unit: px
+    notes: "Art bible Section 7: never smaller than 16 px at 1080p; CI constant"
+    added: 2026-11-28
+    revised: ""
+  - name: msg_min_s
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/input.md
+    value: 1.5
+    unit: s
+    notes: "tuning.home_hud; Input R5 busy cue floor"
+    added: 2026-11-28
+    revised: ""
+  - name: statement_min_s
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/storms.md
+    value: 10
+    unit: s
+    notes: "tuning.home_hud; Storms aftermath dismissed or 10 s"
+    added: 2026-11-28
+    revised: ""
+  - name: unpack_fast_mult
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/stash.md
+    value: 4
+    unit: multiplier
+    notes: "tuning.home_hud; count-up runs this many times faster while a key is held, never skipped (art bible S7)"
     added: 2026-11-28
     revised: ""
 

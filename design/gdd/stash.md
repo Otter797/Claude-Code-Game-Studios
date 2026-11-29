@@ -2,10 +2,10 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-28 (revised with Home HUD & Panels: count-up held, not skipped)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the haul stays in the pack until the player unpacks it at a stash in one press, with a count-up that is the run's payoff (R5, R6, F2). Pillar 5 by contents shown on the piece in the world, ore glossy and bright (R8, F3), not only in a panel. Pillar 3 by an unsheltered stash losing everything to a storm through the one clearing call (R7), with the shelter line shown every time the panel opens. Pillar 2 by that line and by shelter being visible from outside. No anti-pillar crossed: nothing decays, no timer. Keeping the haul in the pack to dodge storms is allowed and has a cost (Edge Cases).
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the haul stays in the pack until the player unpacks it at a stash in one press, with a count-up that is the run's payoff (R5, R6, F2). Pillar 5 by contents shown on the piece in the world, ore glossy and bright (R8, F3), not only in a panel. Pillar 3 by an unsheltered stash losing everything to a storm through the one clearing call (R7), with the shelter line shown every time the panel opens. Pillar 2 by that line and by shelter being visible from outside. No anti-pillar crossed: nothing decays, no timer. Keeping the haul in the pack to dodge storms is allowed and has a cost (Edge Cases). Re-checked after the 2026-11-28 revision with Home HUD & Panels (count-up runs fast while held, never skipped): the payoff is kept and never becomes a wait; APPROVED stands.
 
 ## Summary
 
@@ -161,8 +161,10 @@ left in the pack"**. Tool slots are never unpacked (tools are not haul).
 Presentation then plays the **unpacking sequence** (art bible, Section 7): each
 moved ore unit flies into the stash one after another with a small pop, and the
 stash's worth counts up from its old to its new value, over F2's time. Rocks,
-sticks and items move with the first beat, uncounted (worth 0). Any key or
-click skips to the end. The sequence is presentation only: the model changed
+sticks and items move with the first beat, uncounted (worth 0). Holding any key
+runs it faster (Home HUD & Panels' `unpack_fast_mult`); it is never skipped
+outright (art bible, Section 7, designer's decision 2026-11-26; revised
+2026-11-28 with Home HUD & Panels). Closing the panel ends it. The sequence is presentation only: the model changed
 at once.
 
 **R6. The haul at extraction stays in the pack.** At the end of a run, Run
@@ -219,7 +221,7 @@ such link itself.
 |---|---|---|
 | Closed | Open | Interact on a stash in reach, At Home |
 | Open | Unpacking (presentation) | Unpack accepted with at least one ore moved |
-| Unpacking | Open | Sequence ends or is skipped |
+| Unpacking | Open | Sequence ends, or the panel closes |
 | Open, Unpacking | Closed | Interact, Back, Open Pack; session Frozen; the stash's piece is removed by a storm (notice: "The stash was lost in the storm") |
 
 A storm resolving while the panel is open (at home, `AdvanceTo` on a tick)
@@ -296,7 +298,8 @@ The `unpack_time` formula is defined as:
 **Output Range:** 0 (no ore: rocks and sticks move silently in one beat) to
 4.0 s. A full pack of 16 ore: 16 × 0.12 = **1.92 s**.
 **Boundaries:** with a later bigger pack the cap holds the sequence at 4 s and
-the beats speed up. Skipping ends it at once.
+the beats speed up. Held, it runs `unpack_fast_mult` (4) times faster: a
+full pack in 0.48 s.
 **Example:** 9 ore → 1.08 s, one pop every 0.12 s.
 
 ### F3. Models shown per slot
@@ -486,7 +489,7 @@ layout and the small per-item display models.
 ## Game Feel
 
 - **The unpack is the payoff.** Under 2 s for a full pack, one pop per ore,
-  the worth counting up, skippable. It must feel like a reward every time.
+  the worth counting up, faster while a key is held. It must feel like a reward every time.
 - **Panel speed.** Opens in under 0.15 s; every move updates on the next tick.
 - **Fullness at a glance.** A stash's contents read from 10 m without opening
   it (F3).
@@ -505,7 +508,7 @@ layout and the small per-item display models.
 - **Interaction prompt** on the piece: "E  Open stash", shared pattern with
   Gathering and Crafting.
 - **Accessibility:** shelter shown by words, not colour; tier marks by shape;
-  the count-up skippable.
+  the count-up runs fast while a key is held (never a wait).
 
 📌 **UX Flag, Stash**: this system has UI requirements. In Pre-Production,
 run `/ux-design` for the stash panel and the unpacking sequence **before**
@@ -559,8 +562,8 @@ criteria 5, 9, 10, 13, 14, 15 and 16 cross into dependencies.
     **WHEN** Unpack is pressed, **THEN** the first 2 move, 3 stay, and "Stash
     full: some left in the pack" shows. *(Integration with Ore & Item Economy)*
 11. **GIVEN** 16 ore unpacked, **THEN** the sequence lasts 1.92 s ± 0.05 with
-    one pop per ore; 40 ore (a future pack) lasts 4.0 s; any key skips to the
-    end. *(Logic for the timing, Visual for the look)*
+    one pop per ore; 40 ore (a future pack) lasts 4.0 s; holding a key runs it
+    4 times faster, never straight to the end. *(Logic for the timing, Visual for the look)*
 12. **GIVEN** a pack holding only a canister, **THEN** Unpack is greyed with
     "Nothing to unpack". *(UI)*
 13. **GIVEN** an unsheltered stash holding ore, **WHEN** Storms calls
@@ -600,7 +603,7 @@ criteria 5, 9, 10, 13, 14, 15 and 16 cross into dependencies.
 | 4 | `w_haul` (40) and Economy's `pacing_haul_worth` (600) are placeholders; F1's 16 hauls per stash needs re-checking once Milestone B runs are played. | economy-designer | First Milestone B playtest |
 | 5 | The systems index's Depends On for Stash omits Input and Session & Authority. | `/map-systems` (producer) | Next systems-index update |
 | 6 | Shelves (art bible, Section 7) as a second storage piece with the same panel; out of the MVP piece list (Building, Open Questions 12). | Designer | Tier 1a planning |
-| 7 | Is a home-wide wealth total (all stashes) wanted on the Home HUD, or is that a counter where the art bible wants objects (Pillar 5)? | art-director, ux-designer | `/ux-design` for the Home HUD |
+| 7 | **Answered by Home HUD & Panels (2026-11-28): no.** No home-wide wealth total on the HUD; worth shows only on the stash being used (Pillar 5). | Home HUD & Panels (15) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -617,3 +620,6 @@ logged. The designer reviews them at the first playable.
 6. Removing a non-empty stash stays refused.
 7. Contents shown in the world, up to 5 models per slot.
 8. No sort button in the MVP.
+9. **The count-up runs fast while held, never skipped** (revised 2026-11-28
+   with Home HUD & Panels, to match the art bible's designer decision).
+   *Major: changes R5.*
