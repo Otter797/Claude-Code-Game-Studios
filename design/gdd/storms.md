@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-28 (consistency fix: aftermath timing defers to Home HUD & Panels)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls earning their cost against strong storms (R3). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any normal run (R9, F3). Looked hardest for a surprise loss: none; the preview equals the result.
@@ -238,7 +238,7 @@ closed. Nothing else at home decays (anti-pillar).
 | On the way | Storm | `AdvanceTo` resolves the storm at home |
 | On the way | Clear (next storm) | The storm resolves at a run's end; the player arrives home into Aftermath |
 | Storm | Aftermath | `storm_show_s` passes |
-| Aftermath | Clear | Dismissed (any key) or 10 s |
+| Aftermath | Clear | Dismissed by a press after 2 s, or leaves on its own after 10 to 30 s by length (Home HUD & Panels owns the timing: R8, F6) |
 
 A storm resolving schedules the next at once, so the forecast never shows
 "none".
@@ -474,7 +474,7 @@ Simulation system).
 | `interval_max_s` | float | 4,200 | 600 | 10,800 | 60 | s | next storm | The schedule feels mechanical | Long quiet spells | Concept |
 | `warning_lead_s` | float | 600 | 60 | 1,800 | 30 | s | live | No time to repair or move a stash | The warning loses urgency | Ten minutes: a repair, a stash move and a run decision |
 | `storm_show_s` | float | 60 | 15 | 180 | 5 | s | live | The storm is a blink | It drags on | One minute of weather |
-| `aftermath_s` | float | 10 | 3 | 30 | 1 | s | live | The statement is missed | Lingers | Or dismissed by a key |
+| ~~`aftermath_s`~~ | — | — | — | — | — | — | — | — | — | Moved (consistency fix 2026-11-28): the statement's timing is Home HUD & Panels' (`statement_min_s` 10, F6); not a Storms knob |
 | `pacing_cycle_s` | float | 1,200 | 300 | 3,600 | 60 | s | live (report only) | F5 understates storms | F5 overstates | Estimate: a 15-minute run plus 5 at home |
 
 **Constraints:** `interval_min_s ≤ interval_max_s`; `warning_lead_s <

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-28 (consistency fix: the run hotbar fades when idle, per Run HUD R1)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the better drill alone opens tier 3 ore (R1, F1) and is twice as fast, with a warning if a later tier stops feeling better (F2). Pillar 3 by every carried tool being lost on death and on an abandoned run, the hammer included, with no durability or insurance softening it (R10). Pillar 2 by the launch prompt naming every carried tool and "No drill" (R11), since a hammer adds 0 to at risk. Pillar 5 by tools coming only from recipes and being moved only through stashes, which show their contents in the world (R4; Stash's rule); the "Made, not given" framing is held as a constraint, not left to fantasy text. No anti-pillar crossed: no upkeep (no durability, R2, States), no timer, nothing granted. Pillar 4 is not served directly and need not be.
@@ -605,7 +605,9 @@ drills and their hotbar icons.
 
 ## UI Requirements
 
-- **Hotbar.** Three slots, bottom centre, on the Run HUD and the Home HUD:
+- **Hotbar.** Three slots, bottom centre, on the Run HUD and the Home HUD
+  (on a run it fades when idle and returns on a tool change or use: Run HUD
+  R1, consistency fix 2026-11-28):
   each shows the tool's icon and its key number (1 to 3); an empty slot shows
   the number only. The equipped slot is marked by a thicker cream outline and
   a slight raise, never by colour alone (accessibility floor). While Equipping,

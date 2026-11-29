@@ -482,9 +482,9 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Ore & Item Economy (4) | Hard | Ore ids, worth, tier, family (R3, F2, F3) | In Review |
 | Player Controller (6) | Soft | `walk_speed` (F1), `slope_limit_rad`, `step_offset` (R6) | Needs Revision |
 | Pack (8) | Soft | `pack_slots`, `full_pack_slow` (F1, F2, F3) | Designed |
-| Oxygen (19) | Soft | `oxygen_tank_s` (F1) | Not Started: provisional 420 |
-| Perception (18) | Soft | `hear_radius` (F5) | Not Started: provisional 26 |
-| Run Flow (22) | Soft | `safe_radius` (R4, R5) | Not Started: provisional 34 (Game Data & Tuning names the owner) |
+| Oxygen (19) | Soft | `oxygen_tank_s` (F1) | Designed (420) |
+| Perception (18) | Soft | `hear_radius` (F5) | Designed (26) |
+| Run Flow (22) | Soft | `safe_radius` (R4, R5) | Designed (34) |
 
 The systems index lists Game Data & Tuning only; the soft rows are values
 passed in for layout checks (Game Data & Tuning, R4: the Authority layer

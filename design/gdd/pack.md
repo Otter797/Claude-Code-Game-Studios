@@ -717,7 +717,7 @@ check across a drop and pick-up.
 | 4 | The systems index's Depends On for Pack lists Session & Authority and Ore & Item Economy but not Input (Open Pack, Drop Item) or Player Controller (position for range). Add them, or record why not. | `/map-systems` (producer) | Next systems-index update |
 | 5 | Should glow use worth instead of ore-slot count, so a pack of tier-3 ore glows brighter than tier-1? Kept by slot count for readability; the worth number carries tier. | art-director, designer | First playable with runs |
 | 6 | The pop's pitch rising with worth band needs a band definition (Audio). | audio-director | Audio design doc |
-| 7 | `full_pack_slow` is now 0.5 here (F5), but Game Data & Tuning's starting-values table still lists the prototype's 0.35; it should point to this doc's value. 0.5 is unplayed: a crossover at about 9 of 16 slots may feel harsh, so the first Milestone B playtest checks it against the escape targets. | Game Data & Tuning owner; designer | Next Game Data & Tuning revision; first run playtest |
+| 7 | `full_pack_slow` is now 0.5 here (F5), and Game Data & Tuning's starting-values table now points to this doc's value (consistency fix 2026-11-28). 0.5 is unplayed: a crossover at about 9 of 16 slots may feel harsh, so the first Milestone B playtest checks it against the escape targets. | Game Data & Tuning owner; designer | Next Game Data & Tuning revision; first run playtest |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

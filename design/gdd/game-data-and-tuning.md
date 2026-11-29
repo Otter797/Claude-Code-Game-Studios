@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 3, 2026-11-28, after the third `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27 and again 2026-11-28, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-28 (revision 3)
+> **Last Updated**: 2026-11-28 (revision 3) (consistency fixes 2026-11-28: starting-values rows for Pack, Oxygen, Creature AI and Hunter Escalation point to their design docs; example key renamed to `oxygen_tank_s`)
 > **Last Verified**: 2026-11-27
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes); serves every pillar indirectly
 
@@ -732,9 +732,9 @@ so it fails with `range too narrow; write a step`. `value = 0` is valid whenever
 inside the range; whether 0 is sensible (a pack of 0 slots) is the owner's
 range to forbid. NaN and infinities fail `finite`. A value need not lie on
 the step grid; the first panel click snaps it to the grid (D2).
-**Example:** `oxygen_seconds`: value 420, min 120, max 1200, step 10, float,
+**Example:** `oxygen_tank_s`: value 420, min 120, max 1200, step 10, float,
 unit `s` → all clauses hold → valid. The same value with min 500 → `value <
-min` → invalid; the data error screen reads `tuning.oxygen.oxygen_seconds:
+min` → invalid; the data error screen reads `tuning.oxygen.oxygen_tank_s:
 420 is below min 500`.
 
 ### D2. Live tuning step (development panel)
@@ -894,7 +894,7 @@ sorts them). Live tuning (R12) changes it; the panel marks it `modified`
 only while it differs from revision 1's. The
 fingerprint detects mismatched data; it is not a security measure, and 64
 bits are ample for that.
-**Example:** changing `tuning.oxygen.oxygen_seconds` from 420 to 430 changes
+**Example:** changing `tuning.oxygen.oxygen_tank_s` from 420 to 430 changes
 the 8 value bytes of one record and so the whole fingerprint; changing the
 oxygen canister's icon does not. A golden test fixes the expected canonical
 bytes (committed as hex, written by hand from this layout) and the expected
@@ -1229,8 +1229,8 @@ Where R1 says a number belongs on a definition, the "Lands as" column says so.
 | Owning system | Prototype values (key: value) | Lands as |
 |---|---|---|
 | Player Controller | walk_speed 3.8 m_per_s, sprint_speed 6.2 m_per_s, look_sens about 0.126 deg_per_px (converted from the prototype's 0.0022 rad/px), key_turn about 108.9 deg_per_s (converted from 1.9 rad/s) | `tuning.player_controller`, with constraint `walk_speed ≤ sprint_speed`; converted numbers are rounded by the owner when set |
-| Pack | pack_slots 16, full_pack_slow 0.35 share (Pack owns it, R4; passed to Player Controller) | `tuning.pack` |
-| Oxygen | oxygen_seconds 420 s, sprint_oxygen_mult 2.4, oxygen_low 0.3 share, suffocate_dps 12 hp_per_s, canister_refill 0.45 share, canister_carry 2 | `tuning.oxygen` (canister_refill may move to the canister's `item` definition; Oxygen decides) |
+| Pack | **Set by its design doc** (2026-11-28): pack_slots 16, `full_pack_slow` **0.5** share (raised from the prototype's 0.35 by Pack F5; Pack owns it, R4; passed to Player Controller). Source of truth: `design/gdd/pack.md` | `tuning.pack` |
+| Oxygen | **Set by its design doc** (2026-11-28): `oxygen_tank_s` 420 s (was `oxygen_tank_s`), `sprint_oxygen_mult` 2.4, `oxygen_low` **0.35** share (raised from the prototype's 0.3, Oxygen F4), `suffocate_hp_per_s` 12 (was `suffocate_dps`), `canister_refill` 0.45 share, `canister_carry` 2, `canister_use_s` 0.8 s. Source of truth: `design/gdd/oxygen.md` | `tuning.oxygen` |
 | Health & Damage | max_health 100 hp | `tuning.health_and_damage` |
 | Mining | mine_range 3.6 m | `tuning.mining` |
 | Tools & Gear | drill_power 1, drill2_power 2 | fields of the `tool.drill.*` definitions |
@@ -1238,8 +1238,8 @@ Where R1 says a number belongs on a definition, the "Lands as" column says so.
 | Crafting | drill2_* (8, 5, 2 pieces), canister_* (4, 1 pieces) | inputs of `recipe.*` definitions |
 | Perception | hear_radius 26 m, drill_noise 1.0, break_noise 1.6, sprint_noise 1.2, noise_decay 0.4, wake_noise 6 | `tuning.perception` (Perception owns them, R4; passed to Creature AI) |
 | Creature AI | burrower_* (speed 4.4 m_per_s, bite 22 hp, windup 0.55 s, cooldown 1.5 s, reach 2.3 m, chase_time 16 s, leash 55 m, aggro 6 m, see 10 m, roam 9 m, roam_speed 1.3 m_per_s), spitter_* (see 11 m, range 30 m, interval 2.8 s, flight 1.7 s, splash 3.0 m, damage 18 hp) | fields of the `creature.burrower` and `creature.spitter` definitions, ranges in `limits.creature` (the definition schema may carry constraints such as `see_m ≤ leash_m`, checked at 9b) |
-| Creature AI | sight_alert 3, stun_drill_time 0.45 s, stun_time 2.6 s, stuns_to_flee 2 | `tuning.creature_ai` |
-| Hunter Escalation | hunter_first 90 s, hunter_interval 45 s, hunter_speed_step 0.1, hunter_bite_step 0.3, hunter_spawn_dist 24 m, hunter_rise 1.6 s | `tuning.hunter_escalation` |
+| Creature AI, Perception | **Set by their design docs** (2026-11-28): `sight_alert` 3 is Perception's (`tuning.perception`); `stun_drill_s` 0.45 s, `stun_s` 2.6 s and `stuns_to_flee` 2 are fields of the `creature.*` definitions (Creature AI R1), not `tuning.creature_ai` | `tuning.perception`; `creature.*` fields |
+| Hunter Escalation | **Set by its design doc** (2026-11-28): `hunter_first_s` 90 s, `hunter_interval_s` 45 s, `speed_step` 0.1, `bite_step` 0.3 (capped at `scale_cap_level` 3), `rise_dist_m` 24 m, `rise_s` 1.6 s, `hunter_pool` 8. Source of truth: `design/gdd/hunter-escalation.md` | `tuning.hunter_escalation` |
 | Run Flow | safe_radius 34 m (Run Flow owns it, R4; passed to Asteroid World) | `tuning.run_flow` |
 | Storms | interval 3,000 to 4,200 s (concept and ADR-0003, not from the prototype); strength rules open | `tuning.storms` (interval_min_s, interval_max_s, constraint `interval_min_s ≤ interval_max_s`); strength levels as `storm.*` definitions |
 | Save & Load | play-time note interval about 30 s (ADR-0003) | `tuning.save_and_load` |
@@ -1554,7 +1554,7 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 31. **GIVEN** a definition with display data, **WHEN** the catalog is built,
     **THEN** its rules-view entry carries no display field, and the display
     view returns the display data under the same id. *(Logic; R7, R8)*
-32. **GIVEN** the editor in Play Mode with `oxygen_seconds` 420 in its data
+32. **GIVEN** the editor in Play Mode with `oxygen_tank_s` 420 in its data
     asset, **WHEN** it is changed live to 600 and Play Mode ends without
     "keep", **THEN** the data asset's file is byte-identical to before **and**
     the in-memory data asset object (the loaded ScriptableObject or text
@@ -1573,12 +1573,12 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 **Live tuning (R12) and builds (R11)**
 
 34. **GIVEN** the Authority layer's tuning-apply step with a fake Oxygen
-    system and a tick stub, and `oxygen_seconds` 420, **WHEN** a change to
+    system and a tick stub, and `oxygen_tank_s` 420, **WHEN** a change to
     600 is queued during tick 100, **THEN** the system still has 420 during
     tick 100 and has 600 from tick 101; the oxygen already used is unchanged;
-    a structured event records `tuning.oxygen`, `oxygen_seconds`, 420, 600,
+    a structured event records `tuning.oxygen`, `oxygen_tank_s`, 420, 600,
     revision 2; and the fingerprint differs from revision 1's. *(Logic; R12)*
-35. **GIVEN** the same, **WHEN** 5000 is typed for `oxygen_seconds` (max
+35. **GIVEN** the same, **WHEN** 5000 is typed for `oxygen_tank_s` (max
     1200), **THEN** it is refused with the message `5000 is above max 1200`
     and the revision is unchanged; **AND WHEN** a change would break a
     constraint of the set, **THEN** it is refused the same way. *(Logic; R12,

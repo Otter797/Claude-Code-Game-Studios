@@ -2,7 +2,7 @@
 
 > **Status**: In Review (revision 1 applied 2026-11-28 after the design review's NEEDS REVISION; awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-28 (consistency fix 2026-11-28: full-pack slow in the Core Rules lens text updated to 0.5)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-11-28 — run in-session as a checklist (no agent spawned). Pillars 1, 2 and 3 are served by rules, not only the fantasy text: F1 (the pack slows the body; full-pack sprint below burrower speed), R4 (sprint forward only), R6 (unsmoothed look), R12 (no rescue mobility). One concern: R5 applies the pack's slow at home too, so walking a full haul to the stash could make the home payoff (Pillar 5, the concept's "unpacking the haul at home is satisfying") feel sluggish. Accepted for now as one consistent body; recorded as Open Question 8 for the first playable. Pillar 4 does not apply. No anti-pillar is crossed. **Revision 1:** the concern is resolved: the slow now applies on a run only (R5, Open Question 8).
@@ -100,8 +100,8 @@ constraints).
 - **game-designer.** Movement speeds are the run's real clock alongside oxygen:
   walk 3.8 m/s and sprint 6.2 m/s bracket the burrower's 4.4 m/s (prototype,
   retest round 2), so an empty-pack sprint escapes and a walk does not; a full
-  pack (35% slower) cannot escape even sprinting (6.2 × 0.65 = 4.0). That is
-  intended. *Warning:* anything that adds mobility (jump, dodge, backwards
+  pack (50% slower, Pack's `full_pack_slow` 0.5) cannot escape even sprinting
+  (6.2 × 0.5 = 3.1). That is intended. *Warning:* anything that adds mobility (jump, dodge, backwards
   sprint while watching the threat) undoes it.
 - **ux-designer.** First-person comfort: a steady horizon, no forced camera
   motion, head bob off-able, a field of view wide enough not to feel cramped

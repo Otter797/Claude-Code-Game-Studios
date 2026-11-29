@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-28 (consistency fix: the ship on the primary arrival point, per Run Flow R1)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: R5 let a Partial spot never regrow, so a player whose pack was always nearly full could leave the valley holding less than a rebuild needs, weakening the concept's "never ends a save" that Pillar 3's sting relies on (R5, States, F5, Edge Cases, AC 11). Revised: the regrow timer now starts at the first take from a Full spot. Pillars 2 and 5 are served by rules (R3 and R7 storm horizon and arrival framing, AC 22; R1 and R10 a plain valley, AC 30); Pillar 1 is kept with the haul by the valley holding only worth-0 materials (R4); Pillar 4 does not apply to the valley; no anti-pillar is crossed (regrowth comes due for nobody). Not re-run after revision.
@@ -128,9 +128,9 @@ do not fit a place, so the **Level/world systems** row is used:
   can always reach.
 - **world-builder.** Natural only: hills, trees, grass, loose rock; no ruins,
   no pre-made architecture, no lost civilisation (art bible, Section 6). The
-  ship's place in the valley is an open designer question (art bible,
-  Section 6: "The ship is left out of the valley until this is decided"); this
-  doc must not settle it by accident. No creatures in the valley (art bible,
+  ship's place in the valley was an open designer question when this was
+  written (art bible, Section 6); Run Flow has since put it on the primary
+  arrival point (R3). No creatures in the valley (art bible,
   Section 5).
 - **art-director.** The valley is the quiet backdrop: matte, low saturation,
   grass at or below 25% saturation, rounded forms only, no spikes (art bible,
@@ -206,9 +206,11 @@ is used and the case is logged. The clearance is a vertical cylinder around the
 point, radius `arrival_clearance_radius_m`, from the ground to the top of the
 valley's bounds.
 
-The primary arrival point is also the space reserved for where runs might
-launch (a ship, a pad, or a built launcher). Which, if any, is open (Open
-Questions, 1). Until it is decided, nothing stands there.
+The primary arrival point is also the space reserved for where runs launch.
+**Decided by Run Flow (its R1, 2026-11-28): the ship stands there**, not a
+building piece, never damaged by storms; using its ramp opens the launch
+prompt, and the player returns standing at it. Pieces stay out of its
+clearance (R2).
 
 **R4. Gather spots.** A *gather spot* is a fixed place in the wild margin where
 rocks or sticks lie. Each spot has:
@@ -717,8 +719,8 @@ system.
 - **Shape language (Section 3): round is world, straight is ours.** Rounded
   hills, rounded canopies on simple trunks, grass as soft clumps, round loose
   rocks, sticks as plain natural lines. No spikes anywhere in nature. Nothing
-  straight-edged in the valley except what the player builds (and, if the
-  designer decides on it, the ship).
+  straight-edged in the valley except what the player builds and the ship
+  (Run Flow, R1).
 - **Principle 2, One hue means danger.** No Threat Magenta in the valley: it has
   no threats except storms, which are a lighting state.
 
@@ -971,7 +973,7 @@ after the test-valley measurement, not here.
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Where do runs launch from: a ship sitting in the valley, something the player builds, or a menu? The primary arrival clearance is kept free for it (R3). | Designer (art bible Section 6 open question); Run Flow | Before the Run Flow design doc |
+| 1 | **Answered by Run Flow (2026-11-28):** the ship stands on the primary arrival clearance and opens the launch prompt (Run Flow R1). Flagged for the designer's review at the first playable. | Run Flow | Done |
 | 2 | Gather spot state is now part of save format version 1 (R8). ADR-0003's out-of-scope note ("whether gathered rocks and sticks come back, and so whether the valley's gather points are saved") is answered: yes, keyed by stable spot id. ADR-0003 or the Save & Load doc should record it. | Save & Load (7); technical-director | Before format version 1 is frozen at the first save story |
 | 3 | The systems index's Depends On for Player Controller (6), Save & Load (7) and Run Flow (22) do not list Home Valley, though each reads it (arrival points and bounds; spot entries; placing the player on return). Add them, or record why not. | `/map-systems` (producer) | Next systems-index update |
 | 4 | How is the layout record (R7) baked from the scene and stored: building ground outline, height grid, spots, arrival points, bounds? Its format must let the host decide placement with no scene loaded. → ADR (could fold into ADR-0004, the data ADR due before the first data story). | technical-director, lead-programmer | Before the first Home Valley story |
@@ -998,7 +1000,7 @@ reviews them at the first playable.
 5. A partly taken spot regrows on the same timer, started by the first take
    from Full (revised after CD-GDD-ALIGN; the first draft said it did not
    regrow).
-6. Where runs launch is left open; the primary arrival clearance is kept free.
+6. Where runs launch was left open here; Run Flow (2026-11-28) put the ship on the primary arrival clearance.
 7. Trees cannot be cut; sticks are fallen sticks.
 8. 24 rock and 24 stick spots, yield 3, regrowth 600 s of play.
 9. Spot state goes into save format version 1 (avoids ADR-0003's accepted

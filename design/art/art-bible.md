@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Owned By**: art-director
-> **Last Updated**: 2026-11-27
+> **Last Updated**: 2026-11-28 (Section 6: the ship in the valley, per Run Flow R1)
 > **Art Director Sign-Off (AD-ART-BIBLE)**: REVISED 2026-11-27 — after the valley and storm rework the verdict was CONCERNS (Sections 2–8). All six findings were revised: indoor light during storms (2), a storm sound cue (4, 7), the stash sitting under a building's roof (3, 6), damage looks for run-material pieces (3, 8), a standard for haul on display (8), and minor fixes. The Section 8 budgets stay open until the first test asteroid and a test valley are measured.
 
 `/art-bible` writes these nine sections in this order and replaces each
@@ -384,11 +384,11 @@ built from the haul (Section 1, principle 3; Section 3). Shape tells the player
 which they are looking at (Section 3: round is world, straight is ours), so the
 exit and home never need a sign. Serves **Pillar 2** and **Pillar 5**.
 
-**Open (designer):** where a run starts from in the valley is not designed. If
-the ship sits in the valley, it is the one pre-made straight thing there and
-carries its cream beacon. If runs launch from something the player builds, or
-from a menu, the ship is not in the valley. The ship is left out of the valley
-until this is decided.
+**Where a run starts (decided 2026-11-28 by the Run Flow design doc, R1, on
+the designer's standing approval; for review at the first playable):** the
+ship sits in the valley on the primary arrival point. It is the one pre-made
+straight thing there and carries its cream beacon; using its ramp opens the
+launch prompt.
 
 ### Texture philosophy: real light on simplified surfaces
 
