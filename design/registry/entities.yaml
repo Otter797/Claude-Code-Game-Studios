@@ -1212,6 +1212,54 @@ formulas:
     notes: "F4. 1.76 needed vs 1.9 available; fails at full_pack_slow 0.6."
     added: 2026-11-28
     revised: ""
+  - name: piece_time
+    status: active
+    source: design/gdd/mining.md
+    referenced_by:
+      - design/gdd/mining.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/tools-and-gear.md
+      - design/gdd/perception.md
+    variables:
+      - toughness
+      - drill_power
+      - tick_dt_s
+    output_range: [0.08, 20]
+    expression: "t_piece = toughness / drill_power; progress += drill_power * dt; excess carries"
+    notes: "F1. Basic: 2.0/3.5 s; better: 1.0/1.75/3.0 s; tier 3 refused with basic."
+    added: 2026-11-28
+    revised: ""
+  - name: drill_rate
+    status: active
+    source: design/gdd/mining.md
+    referenced_by:
+      - design/gdd/mining.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - worth
+      - drill_power
+      - toughness
+    output_range: [0, 1000]
+    expression: "rate = worth * drill_power / toughness; CI requires rising with tier"
+    notes: "F2. Basic 5/10 per s; better 10/20/40 per s."
+    added: 2026-11-28
+    revised: ""
+  - name: pack_fill_time
+    status: active
+    source: design/gdd/mining.md
+    referenced_by:
+      - design/gdd/mining.md
+      - design/gdd/asteroid-world.md
+    variables:
+      - pack_slots
+      - visit_share_z
+      - pieces_s
+      - t_piece
+    output_range: [0, 400]
+    expression: "t_fill = pack_slots * sum_z(visit_share_z * sum_s(pieces_s * t_piece) / pieces_z)"
+    notes: "F3. Observation: 27 s better drill (6.5% of tank)."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -1818,6 +1866,19 @@ constants:
     value: 6
     unit: s
     notes: "tuning.creature_ai; F1 floor"
+    added: 2026-11-28
+    revised: ""
+  - name: mine_range_m
+    status: active
+    source: design/gdd/mining.md
+    referenced_by:
+      - design/gdd/mining.md
+      - design/gdd/creature-ai.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/pack.md
+    value: 3.6
+    unit: m
+    notes: "tuning.mining; prototype; Creature AI F3 needs it above bite reach 2.3"
     added: 2026-11-28
     revised: ""
 
