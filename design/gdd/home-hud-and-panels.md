@@ -1,8 +1,8 @@
 # Home HUD & Panels
 
-> **Status**: In Design
+> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; revisions applied, awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
+> **Last Updated**: 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: no home-wide wealth total, no minimap, worth shown only on the stash in use, panels opened only by using a piece (R1, R10, R14). Pillar 2 by a forecast with its exact preview line visible in every mode (R3) and the next storm's detail in two panels (R11). The one exception is the unpacking sequence, at most 4 s (1 s held) inside a modal panel where nothing at home can change; accepted as the art bible's own rule. Pillar 3 by grey statements with no softening, never auto-hidden before 10 s and kept for re-reading (R8, F6). Pillar 1 by the count-up being the only screen that clears everything (R11). Anti-pillars hold: the countdown sets a deadline for preparing, and no HUD element prompts a run. Looked hardest for a counter replacing the home: none.
@@ -55,15 +55,17 @@ from this system's forecast block) and the "while you were away" report.
 **The home tells you what you need to know; the screen just labels it.** The
 player looks up at the top of the screen, sees "41:12 · Normal · Nothing will
 be lost", and goes back to building without opening anything. When the icon
-turns magenta and reads "2 walls will fall", they know exactly what to fix and
-roughly how long they have. When they step up to a stash after a run, the
+turns magenta and reads "2 walls will fall", they know what is at risk and
+roughly how long they have; the Repair panel and the home pack panel's Next
+storm detail say which pieces. When they step up to a stash after a run, the
 screen clears and one number counts up: the haul landing at home. That is the
 moment the panels exist for.
 
 *Pillar 2*: "Danger is always readable and can be scouted before it is lethal
 … Storms at home follow the same rule: they are always forecast, with their
 strength shown and time to prepare." The forecast and its preview are never
-hidden, in any mode.
+hidden in any mode, except for the few seconds of the unpacking sequence
+(R11), at most 4 s, 1 s held.
 *Pillar 5*: "Wealth is something you see and walk through, not a number." The
 HUD shows no home-wide wealth total; worth appears only on the stash the player
 is standing at, and the stash's contents are on the piece in the world.
@@ -117,8 +119,9 @@ ux-designer and ui-programmer.
   icons; magenta only on the forecast warning; amber only for worth. Wants the
   hint strip gone when nothing is happening.
 - **technical-artist.** Screen-space UI only in the MVP (no world-space
-  panels); the world dim behind panels is a post-process step, not a second
-  camera; the count-up's fly-in is a few dozen sprites, inside the UI budget.
+  panels); the world dim behind panels is one full-screen slate element in the
+  UI, not a second camera (revised 2026-11-29: a post-process step could not
+  dim the HUD under a menu); the count-up's fly-in is a few dozen sprites, inside the UI budget.
 
 **Tensions put to the decision** (autonomous: recommended option taken,
 logged): (a) control hints always shown (ux) or hidden when idle (art): shown
@@ -138,7 +141,7 @@ UI scale setting (F1):
 | Place | Element | Shown in |
 |---|---|---|
 | Top centre | Forecast block: storm icon, countdown, pips and strength word; preview line under it (R3) | Every mode except the unpacking sequence (R10) |
-| Top centre, below the forecast | Notice cards (R7) | When a notice is up |
+| Top centre, below the preview line | Notice cards (R7) | When a notice is up |
 | Centre | Crosshair; interaction prompt (R4); feedback line under it (R6) | On foot and Build |
 | Centre, lower third | Statement (R8) | When a statement is up |
 | Bottom centre | Hotbar (Tools & Gear) on foot; build bar (R9) in Build | On foot / Build |
@@ -165,11 +168,14 @@ every mode but the unpacking sequence:
 - **Countdown**: F5's mm:ss of play time to the storm.
 - **Strength**: filled cream pips (1 or 2) and the word "Normal" or "Strong".
 - **Preview line**: Storms' one-line preview text ("2 walls will fall · 1
-  stash will be emptied (worth 610)" or "Nothing will be lost"), updated with
-  every change list that changes it.
-- **On entering *On the way***: the words "Storm on the way" slide in beside
-  the icon as a notice card (R7) for `notice_min_s`, pulsing no faster than
-  twice a second for their first 3 s; Storms' sound cue plays once (Audio).
+  stash will be emptied" or "Nothing will be lost"), updated with every change
+  list that changes it. **The HUD line carries no worth figure** (Pillar 5:
+  worth appears only on the stash in use); the worth of a stash that would be
+  emptied is shown in the Next storm detail (R11), which the player opens. The
+  line's position never moves: notice cards appear below it.
+- **On entering *On the way***: a "Storm on the way" notice card (R7) slides
+  down below the preview line for `notice_min_s`, pulsing no faster than twice
+  a second for its first 3 s; Storms' sound cue plays once (Audio).
 - **During the storm show** (Storms, R7): the block already shows the next
   storm (Storms: the forecast never shows "none").
 
@@ -192,8 +198,10 @@ R11 here).
 **R6. The feedback line.** One line under the crosshair carries every short,
 action-bound message at home: gather results ("+3 Rock", "+1 Stick (pack
 full)": Gathering, R5, for `result_text_s`), refusals the owner marks as
-shown (Session & Authority's UI Requirements 1: the owner's reason, "Saving…",
-"Can't do that here") and Pack's hints. Rules:
+shown (Session & Authority's UI Requirements 1: the owner's reason, "Saving…"
+as the reason a press was refused, "Can't do that here") and Pack's hints. The
+save *state* ("Saving…", "Unsaved changes") is never on this line; it is the
+save status (R13). Rules:
 
 1. The newest message replaces the one showing: feedback always describes the
    last press.
@@ -203,15 +211,21 @@ shown (Session & Authority's UI Requirements 1: the owner's reason, "Saving…",
    again; its timer restarts (Session & Authority: repeats within a second show
    once).
 4. In Build the line shows the ghost's reason while the ghost is refused
-   (Building, R4's words), with no timer, and clears when the ghost fits.
+   (Building, R4's words), with no timer, and clears when the ghost fits. A
+   timed message (a refused Place, a gather result) replaces it while it
+   shows; when that message's time ends and the ghost is still refused, the
+   ghost's reason returns.
 5. Plain words; a material name carries the meaning, never a colour.
 
 **R7. Notice cards.** Messages not tied to the last press: "Storm on the way"
 (R3), "Unstuck" (Player Controller, R9), the bindings-reset notice (Input),
 "The stash was lost in the storm" when a storm closes an open panel (R12). A
-card slides down under the forecast, stays for F2's time (at least
+card slides down below the preview line, stays for F2's time (at least
 `notice_min_s`), and slides away. At most `notice_queue_max` (3) wait in
 order; a fourth drops the oldest waiting card, never the one showing.
+"Storm on the way" goes to the front of the waiting cards. While the
+unpacking sequence plays, no card shows: a showing card's timer holds and new
+cards wait, and they continue when the sequence ends.
 
 **R8. Statements.** Grey plain text on the slate panel, centre lower third,
 with no softening and no consolation (Pillar 3; art bible, Section 7):
@@ -225,11 +239,23 @@ with no softening and no consolation (Pillar 3; art bible, Section 7):
   UI Requirements 4).
 
 A statement is **not modal**: the player can keep moving and acting. It
-stays at least `statement_min_read_s`; after that, any fresh press dismisses
-it (and still does its own action), or it leaves on its own after F6's time.
-When more than one is due (an abandoned run whose end resolved a storm), they
-show one after another: the abandoned-run notice first, then the storm. The
-last storm's statement is kept for re-reading in the home pack panel (R13).
+stays at least `statement_min_read_s`; after that, a fresh press of Confirm,
+Interact or Back dismisses it (and still does its own action), or it leaves
+on its own after F6's time. Movement, Look, and every other action (Use Tool,
+hotbar keys, Place, Jump) never dismiss a statement.
+
+- **Length on the HUD**: at most `statement_hud_lines` (4) lines show; a
+  longer statement ends with "+n more · in your pack" and the full text is in
+  the home pack panel.
+- **Order**: when more than one is due (an abandoned run whose end resolved a
+  storm), they show one after another by kind (abandoned-run notice, then
+  "While you were away", then the storm's aftermath), and within a kind in
+  the order raised.
+- **Waiting**: a statement due while a panel is open, during Frozen, or during
+  the unpacking sequence waits and shows when that ends; its F6 timer starts
+  when it shows and holds while a panel later hides it.
+- **Kept for re-reading**: the last statement of each kind (storm aftermath,
+  "While you were away", abandoned run) is kept in the home pack panel (R11).
 
 **R9. The build bar** (Building, R4 and R11). Replaces the hotbar while in
 Build:
@@ -242,12 +268,14 @@ Build:
   never by colour alone; Cycle Piece and Next/Previous Piece move the choice,
   wrapping at the ends. If the row is wider than the safe area, it scrolls to
   keep the chosen slot in view, with an arrow at each cut-off end.
-- A piece the player cannot afford now shows its missing material's count
-  with a small cross after it; it can still be chosen (the ghost then shows
-  "Not enough [item]").
+- A piece the player cannot afford now shows a small cross after the cost
+  count of every material it lacks (the cost, not the shortfall); it can
+  still be chosen (the ghost then shows "Not enough [item]").
 - At the bar's right end: the player's counts of the materials the chosen
-  piece costs, from the pack plus stashes in range (Building's cost sources),
-  updated with every change list.
+  piece costs, from the pack plus stashes within Building's
+  `cost_stash_range_m` (Building's cost sources), updated with every change
+  list. Walking toward or away from a stash can change these counts and the
+  crosses; that is the rule, not a fault.
 - The ghost's look, the build ground outline (Home Valley) and the Remove hold
   ring (Input, F2) are drawn in the world and centre; the ghost's reason is on
   the feedback line (R6.4).
@@ -256,7 +284,10 @@ Build:
 panels:
 
 1. **Open**: in the frame the owner accepts (Input moves to Panel: modal, the
-   cursor is freed). The world behind dims; the forecast block stays; the
+   cursor is freed). The world behind dims (one full-screen slate element at
+   opacity `world_dim`, drawn over the world and under the panel and the
+   forecast block; in Menu the same element is raised over the whole HUD); the forecast
+   block stays; the
    hotbar, pack box and crosshair hide (the panel shows the pack and tools
    itself). One panel at a time.
 2. **Frame**: title at the top (the piece's name or "Pack"), the owner's
@@ -269,7 +300,23 @@ panels:
    element; Quick Move (F) and Alternate Click (G, right mouse) do what the
    owner defines (Stash, R4; Crafting, R4). Focus opens where the owner says
    (Stash: on Unpack when the pack holds ore or materials) or on the first
-   element. The mouse is never required.
+   enabled element. The mouse is never required. Further focus rules:
+   - A disabled button (Repair with nothing damaged) is skipped by Navigate
+     and never takes focus.
+   - When the focused slot empties (its stack moved or was crafted away),
+     focus stays on that slot position; when a row list shrinks below it,
+     focus moves to the last row.
+   - Point moves focus only when the pointer moves or clicks; a resting
+     pointer never takes focus back from the keyboard.
+   - **Stacked layout** (columns do not fit side by side: UI scale 2.0 on a
+     1280 × 720 window): the columns become tabs in the same order with their
+     titles at the top; Navigate past the left or right edge of the shown tab
+     switches tab, exactly as it crosses columns side by side. Quick Move
+     still moves to the other column, and the message line names where the
+     item went.
+   - The column-and-row focus graph for each panel is drawn in its UX spec;
+     only one handler answers Navigate (Input's action, not a second
+     built-in navigation).
 4. **Close**: Back, or Input's close-only actions in Panel (Interact, Open
    Pack: Input, R4), or the session freezing. Use Tool is not live in Panel, so
    the Repair panel closes the same way. Closing never sends a request.
@@ -286,10 +333,16 @@ lists them in full):
   (Stash, R5; art bible, Section 7): when Unpack is accepted, everything but
   the stash total and the flying ore hides, including the forecast, for
   Stash's F2 time; each ore pops in and the total counts up from old to new in
-  the same fixed-width digits. Holding any key runs it `unpack_fast_mult`
-  times faster; releasing returns to normal speed. It is never skipped
-  outright (designer's decision). The model already changed; closing the panel
-  ends the show at once.
+  the same fixed-width digits. Holding any Panel button action other than
+  Back and the close-only actions runs it `unpack_fast_mult` times faster;
+  releasing returns to normal speed. A control already held when Unpack was
+  accepted (the Confirm or Click that started it) counts only after it is
+  released and pressed again: the HUD records the controls held at the start,
+  since the sequence is an overlay, not an Input context change. Presses
+  during the sequence are consumed by it and never act on the hidden panel.
+  It is never skipped outright (designer's decision). The model already
+  changed; Back or a close-only action closes the panel and ends the show at
+  once.
 - **Workbench panel** (Crafting, R3 to R5): known recipes on the left, the
   makeable ones first, "New" once on a newly known recipe; on the right the
   chosen recipe's inputs with icon, tier mark and "have / need" plus a tick
@@ -298,7 +351,8 @@ lists them in full):
 - **Home pack panel** (Pack, R9, at home): the 16 slots and worth, the tool
   slots, no drop; and a **Next storm** column: countdown, strength and the
   preview detail (which pieces would be damaged or fall, which stashes would
-  be emptied and their worth), plus the last storm's statement (R8).
+  be emptied and their worth), plus the last statement of each kind (R8)
+  under "Last storm", "While you were away" and "Abandoned run".
 - **Repair panel** (Building, R10): damaged count, each material's cost with
   have / need and a tick when met, one Repair button (Confirm); "Nothing needs
   repair" with the button disabled when none; and the same Next storm detail
@@ -309,12 +363,14 @@ the change list (R10.5). If its stash was removed (its piece fell) or its
 workbench fell, the panel closes and a notice card says "The stash was lost in
 the storm" or "The workbench was destroyed in the storm" (Stash's and
 Crafting's messages). An emptied stash's panel stays open, shows the empty
-rows and its "Not sheltered" line.
+rows and its "Not sheltered" line. A panel that stays open stays open through
+Storms' storm show (the player can act during it, Storms R7); the show plays
+behind the dim, and the aftermath statement waits until the panel closes (R8).
 
 **R13. Busy and save status.** During Frozen (Input, R4) at home, the
 crosshair and prompts hide, the forecast stays, and Input's busy event shows
 an hourglass icon and "One moment…" in the centre for at least
-`busy_show_s` (1.5 s; Input, R5's floor). "Saving…" appears in the save status
+`busy_show_s` (1.5 s; the floor in Input's busy-cue paragraph). "Saving…" appears in the save status
 by Session & Authority's F5; "Unsaved changes" stays there until a save
 succeeds. The blocking failed-save notice (Retry, Quit) is a dialog in the Menu
 context, drawn by this system at home with Session & Authority's wording.
@@ -323,20 +379,47 @@ context, drawn by this system at home with Session & Authority's wording.
 publish, never hides the forecast outside the few seconds of the unpacking
 sequence, never uses magenta except on the storm warning or red at all, never
 flashes faster than twice a second, never opens a panel the player did not ask
-for, and never blocks play with a statement.
+for, never shows a worth figure except on the stash in use and in the panels
+the player opens, and never blocks play with a statement.
+
+**R15. The HUD clock and what redraws when** (added at the 2026-11-29 review).
+
+1. **One HUD clock.** Every HUD timer (F2's messages and cards, F3, F4, F6,
+   `statement_min_read_s`, `busy_show_s`, the unpacking show, open and close
+   animations) runs on unscaled real time, and the clock is **suspended**
+   while the context is Menu or Session & Authority's frozen reason is
+   *Paused*: nothing expires under the pause menu. R6.3's `repeat_merge_s`
+   uses the same clock. The countdown alone runs on play time (F5).
+2. **Per-frame elements**: the interaction prompt (it follows the view ray
+   every frame), the F3 and F4 fades, card slides, the panel open and close
+   animations, and the unpacking show. Everything else redraws only when a
+   change list or a catalog change touches it. The countdown redraws only when
+   F5's `s` changes, from a string table built once, so a second's tick
+   allocates nothing.
+3. **Revisions** (Session & Authority's two streams). A view that sees a gap
+   in model revisions asks for the full state and buffers change lists
+   meanwhile, as Session & Authority specifies; a catalog revision change
+   redraws names, icons and tier marks, and re-applies `tuning.home_hud`
+   (every knob is live), re-running F1.
+4. **Panels are built once** and hidden, then refilled on open, so a panel's
+   first frame stays inside Game Feel's budget.
 
 
 ### Later-tier additions (2026-11-29)
 
-Applied at the designer's request from the later-tier design docs. None of
-this changes an MVP rule above; each item applies from the tier named.
+Applied at the designer's request from the later-tier design docs. Each item
+applies from the tier named and leaves the MVP rules above unchanged, with
+one stated exception: from Alpha the ship panel and the destination map are
+panels beyond R10's four, built on the same frame and focus rules.
 
 - **Ship panels (Alpha; Ship & Destination Map UI 1 to 4).** The launch
   prompt's destination row, drill line and Ship button; the destination map
   sub-panel; the ship panel with have / need and the fit confirmation.
-- **Farm (Alpha; Farming UI).** The fed line on the launch prompt and a fed
-  icon on the home HUD; the storm preview names plots that would fall and their
-  crops.
+- **Farm (Alpha; Farming UI).** The fed line on the launch prompt only, where
+  the decision to launch is made; **no fed icon on the home HUD** (revised at
+  the 2026-11-29 review: R1's "nothing else is on screen" guards the
+  anti-pillar "nothing comes due", and a permanent hunger icon drifts toward
+  upkeep). The storm preview names plots that would fall and their crops.
 - **Market panel (Full Vision; Market & Trading UI).** Sell, Buy and Decor
   tabs in the slate frame, chits at the top, the next unit's price and the
   stack total ("Sell 6 for 63").
@@ -350,9 +433,9 @@ Presentation state and never saved.
 |---|---|---|
 | **Walking** | Input context On Foot, at home | Forecast block, crosshair, prompt, feedback line, hotbar, pack box (fading), hint strip (fading), save status, notices, statements |
 | **Building** | Context Build | Forecast block, crosshair, feedback line (ghost reason), build bar with material counts, pack box, hint strip (always), save status, notices, statements |
-| **Panel** | Context Panel (stash, workbench, home pack, Repair) | Forecast block, the panel frame, world dimmed, save status, notices |
-| **Unpacking** (overlay on Panel) | Stash's unpacking sequence is playing | The stash total and the flying ore only |
-| **Frozen** | Context Frozen at home | Forecast block, save status, busy cue on fresh presses |
+| **Panel** | Context Panel (stash, workbench, home pack, Repair) | Forecast block, the panel frame, world dimmed, save status, notices (statements wait) |
+| **Unpacking** (overlay on Panel) | Stash's unpacking sequence is playing | The stash total and the flying ore only (notices hold, statements wait) |
+| **Frozen** | Context Frozen at home | Forecast block, save status, busy cue on fresh presses (statements wait) |
 | **Menu** | Context Menu (pause menu, a dialog) | The HUD stays drawn under the menu's slate panel, dimmed |
 
 | From | To | Trigger |
@@ -362,7 +445,7 @@ Presentation state and never saved.
 | Walking | Panel | An owner accepts Interact (stash, workbench), Open Pack, or Use Tool with the hammer |
 | Panel | Unpacking | Stash accepts Unpack and the move changed something |
 | Unpacking | Panel | The sequence ends, or the panel closes (then Walking) |
-| Panel | Walking | Back, the opening action, or a storm removed the panel's piece (R12) |
+| Panel | Walking | Back, a close-only action (Interact, Open Pack; R10.4), or a storm removed the panel's piece (R12) |
 | Any but Menu | Frozen | Session & Authority's frozen flag (open panels close, Input) |
 | Frozen | Walking or Building | The flag clears |
 | Any | Menu | Pause menu or a dialog opens |
@@ -373,7 +456,7 @@ Notices and statements have their own small life, independent of mode:
 | Item | States |
 |---|---|
 | Notice card | Waiting → Showing (F2's time) → Leaving; a fourth waiting card drops the oldest waiting |
-| Statement | Showing (locked for `statement_min_read_s`) → Dismissable → Gone (fresh press or F6's time) |
+| Statement | Waiting (panel, Frozen or unpacking) → Showing (locked for `statement_min_read_s`) → Dismissable → Gone (Confirm, Interact or Back, or F6's time); kept in the home pack panel by kind |
 
 ### Interactions with Other Systems
 
@@ -439,17 +522,19 @@ The message_time formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| words | int, `count` | 0 to 30 | calculated (words in the shown text, after localisation) | Length of the message |
+| words | int, `count` | 0 and up (held by the clamp; 17 or more words all give `msg_max_s` at defaults) | calculated (words in the shown text, after localisation; for a language written without spaces, the localisation table supplies the string's reading-length count) | Length of the message |
 | msg_base_s | float, `s` | 0.5 to 1.5 | data file | Time to notice the line (0.8) |
 | msg_per_word_s | float, `s` | 0.15 to 0.4 | data file | Reading time per word (0.25, about 240 words a minute) |
-| msg_min_s | float, `s` | 1.5 to 3 | data file | Shortest time on screen (1.5; Input R5's floor; Pack's "about 1.5 s") |
+| msg_min_s | float, `s` | 1.5 to 3 | data file | Shortest time on screen (1.5; the floor in Input's busy-cue paragraph; Pack's "about 1.5 s") |
 | msg_max_s | float, `s` | 3 to 8 | data file | Longest time on screen (5) |
-| t_msg | float, `s` | `msg_min_s` to `msg_max_s` | calculated | Time the message stays (feedback line, notice cards) |
+| t_msg | float, `s` | `msg_min_s` to `msg_max_s` | calculated | Time a feedback-line message stays |
+| t_card | float, `s` | `max(msg_min_s, notice_min_s)` to `max(msg_max_s, notice_min_s)` | calculated | Time a notice card stays |
 
-Notice cards use `max(t_msg, notice_min_s)` with `notice_min_s` 3, since they
-come without a press the player is watching for.
+Notice cards use `t_card = max(t_msg, notice_min_s)` with `notice_min_s` 3,
+since they come without a press the player is watching for.
 
-**Output Range:** 1.5 s to 5 s. 0 words gives `msg_min_s`; 30 words would give
+**Output Range:** feedback line 1.5 s to 5 s; cards 3 s to 5 s at defaults (1.5
+s to 8 s at the knob extremes, `notice_min_s` up to 6 and `msg_max_s` up to 8). 0 words gives `msg_min_s`; 30 words would give
 8.3 s and is held at 5 (such text belongs in a statement, not a line).
 **Example:** "Not enough sticks" (3 words): 0.8 + 0.75 = 1.55 s. "Stash full:
 some left in the pack" (7 words): 2.55 s. "Storm on the way" as a card:
@@ -501,20 +586,24 @@ at 6.5 s; aiming at a gather spot at 10 s brings it back.
 
 The countdown formula is defined as:
 
-`s = ceil((nextStormAtMs − playTimeMs) / 1000)`; shown as `floor(s / 60)` ":" `two digits of (s mod 60)`
+`s = ceil((nextStormAtMs − playTimeMs) / 1000)`; when `s ≥ 1`, shown as `floor(s / 60)` ":" `two digits of (s mod 60)`; when `s ≤ 0`, shown as the word "Due"
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | nextStormAtMs | int, `ms` | play time | calculated (Storms, R2) | When the next storm is due |
 | playTimeMs | int, `ms` | play time | calculated (Storms, R1) | The storm clock |
-| s | int, `s` | 1 to 4,200 | calculated | Whole seconds left, rounded up |
+| s | int, `s` | ≤ 0 to `interval_max_s` (4,200 at default; the knob's maximum is 10,800) | calculated | Whole seconds left, rounded up |
 
-**Output Range:** "70:00" (Storms' longest interval, `interval_max_s` 4,200 s)
-down to "0:01". Rounding up means the countdown never shows "0:00" while the
-storm is still pending; the tick that reaches 0 resolves it (Storms, R6) and
-the next storm is shown at once. Minutes are not padded ("9:05") and run up to
-70; hours are never shown, so the readout keeps one shape. The clock is play time, so the countdown stops in menus and
+**Output Range:** "70:00" at the default `interval_max_s` (4,200 s; up to
+"180:00" at the knob's maximum, so the field fits three-digit minutes) down to
+"0:01". Rounding up means the countdown never shows "0:00" while the storm is
+still pending; the tick that reaches 0 resolves it (Storms, R6) and the next
+storm is shown at once. **Due:** when the storm's time has come but it has not
+resolved yet (Storms holds a storm due during a run launch until the run
+ends; after a crash restore, before Storms' first tick), `s ≤ 0` and the
+readout is "Due", never "0:00" or a negative time. Minutes are not padded
+("9:05"); hours are never shown, so the readout keeps one shape. The clock is play time, so the countdown stops in menus and
 while paused (Storms, R1).
 **Example:** 612,400 ms left: s = ceil(612.4) = 613 → "10:13", Clear. 600,000
 ms left: s = 600 → "10:00", On the way (Storms, F4: within `warning_lead_s`).
@@ -528,15 +617,16 @@ The statement_time formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| lines | int, `count` | 1 to 20 | calculated (lines in the statement after wrapping) | Length of the statement |
+| lines | int, `count` | 1 and up (held by the clamp) | calculated (lines in the whole statement after wrapping, including lines past the HUD's `statement_hud_lines` cap, so a long report stays long enough to open the pack panel for) | Length of the statement |
 | statement_base_s | float, `s` | 2 to 8 | data file | Time to notice it (4) |
 | statement_per_line_s | float, `s` | 1 to 4 | data file | Reading time per line (2) |
 | statement_min_s | float, `s` | 6 to 20 | data file | Shortest time on screen (10; Storms' "or 10 s") |
-| statement_max_s | float, `s` | 15 to 60 | data file | Longest (30) |
+| statement_max_s | float, `s` | 20 to 60 | data file | Longest (30) |
 | t_stmt | float, `s` | `statement_min_s` to `statement_max_s` | calculated | Time before it leaves on its own |
 
-A fresh press dismisses it only after `statement_min_read_s` (2 s), so a
-player who is mid-stride does not lose it unread; the last storm's statement
+Confirm, Interact or Back dismisses it only after `statement_min_read_s` (2
+s), and movement never does, so a player who is mid-stride does not lose it
+unread; the last storm's statement
 is kept in the home pack panel either way (R8).
 
 **Output Range:** 10 s to 30 s. "The home held" (1 line): max(6, 10) = 10 s. A
@@ -561,16 +651,35 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   panels). Its F6 timer starts when it shows.
 - **If two statements are due at once** (an abandoned run whose end resolved a
   storm): the abandoned-run notice first, then the storm statement (R8). More
-  than two queue in the order they were raised.
+  than two queue by kind first, then in the order they were raised.
+- **If a statement is due during Frozen** (Ending Run or Resolving, Session &
+  Authority): it waits and shows when Frozen ends; its F6 timer starts then.
+- **If the player walks, looks or uses a tool while a statement shows**: it
+  stays; only Confirm, Interact or Back (after `statement_min_read_s`) or F6's
+  time removes it (R8).
+- **If a statement is longer than `statement_hud_lines`**: the HUD shows the
+  first lines and "+n more · in your pack"; the home pack panel holds it all.
+- **If the pause menu opens while a statement, card or message shows**: the
+  HUD clock is suspended (R15.1); each resumes with the time it had left.
+- **If the storm is due but has not resolved** (held during a run launch, or
+  just after a crash restore): the countdown reads "Due" (F5).
+- **If "Storm on the way" begins during the unpacking sequence**: the card
+  waits at the front of the queue and shows, with its cue, when the sequence
+  ends (R7); the forecast block shows the warning as soon as it reappears.
 - **If more than `notice_queue_max` notice cards are waiting**: the oldest
   waiting card is dropped, never the one showing (R7). The forecast warning
   is never lost this way: the forecast block itself carries "On the way".
 - **If the preview line is longer than the space under the forecast**: it is
   cut at the last whole item with "· +n more" ("2 walls will fall · +2
-  more"); the full detail is in the home pack panel and the Repair panel.
-- **If a material count or worth exceeds the field**: fields are sized for 6
-  fixed-width digits (999,999); beyond that they show "999,999+". No MVP
-  value comes near it (a full stash is about 16 hauls, Stash F1).
+  more"); the full detail is in the home pack panel and the Repair panel. The
+  HUD cuts in the order Storms gives; it does not reorder (asking Storms to
+  sort by severity is Open Questions, 9).
+- **If a material count or worth exceeds the field**: the capped fields (pack
+  worth, stash worth, slot counts, each side of have / need, build bar counts)
+  are sized for the widest locale form of "999,999+" in fixed-width digits;
+  beyond 999,999 they show "999,999+" in the locale's grouping. No MVP value
+  comes near it (a full stash is about 16 hauls, Stash F1). The HUD preview
+  line carries no worth (R3).
 - **If the UI scale is 2.0 on a 1280 × 720 window**: the build bar scrolls
   (R9); a panel's columns stack vertically and scroll inside the frame; the
   forecast and the preview line keep their place and cut by the rule above.
@@ -588,8 +697,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   restarted (R6.3).
 - **If the player holds a key through the unpacking sequence and it is Back
   or a close-only action**: those close the panel (ending the show); every
-  other key runs it fast. Holding a key that was already down when Unpack was
-  confirmed (Enter itself) counts only after release, per Input's latch.
+  other Panel button action runs it fast. A control that was already down when
+  Unpack was accepted (Enter itself) counts only after release, by the HUD's
+  own record of held controls (R11; Input's latch covers context changes
+  only).
 - **If the pack holds only canisters when a stash opens**: focus does not
   start on Unpack (Stash, R5: nothing would move); it starts on the first
   stash slot.
@@ -600,7 +711,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If Building's damaged count changes while the Repair panel is open** (a
   storm): the panel redraws; if the cost is now unaffordable the Repair button
   stays enabled and a press gets "Not enough [item]" on the message line (the
-  owner decides, R2).
+  owner decides, R2). When nothing is damaged any more, the button disables
+  and focus moves off it (R10.3).
+- **If focus is on a slot whose stack moves away**: focus stays on that slot
+  position (R10.3).
 - **If the session freezes with a panel open**: Input closes the panel; the
   HUD enters Frozen (R13). An unpacking show ends at once.
 - **If a statement is showing when Build is entered or a panel opens**: a
@@ -609,7 +723,9 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If localised text is longer than its field** (30% room exceeded): panel
   text wraps to two lines; HUD lines (prompt, feedback line, preview line) cut
   with "…" and the full text is in the panel or detail view. A CI check lists
-  every string over its field at 1080p and scale 1 for each shipped language.
+  every string over its field at 1080p and scale 1 for each shipped language;
+  it needs each field's width from the UX specs and the chosen typeface
+  (Open Questions, 5), and runs once both exist.
 - **If storms are reduced in Accessibility & Options' reduced weather option**:
   the forecast block, its preview and the statement are never hidden or made
   smaller (Storms, UI Requirements).
@@ -666,7 +782,7 @@ Tools & Gear, Input, Session & Authority, Economy, Game Data & Tuning).
 | `design_px.worth` | int | 32 | 22 | 48 | 1 | px | live | Worth stops being the largest text (Pillar 1) | The number crowds the box | Art bible: worth is the largest text |
 | `msg_base_s` | float | 0.8 | 0.5 | 1.5 | 0.1 | s | live | Lines missed | Lines linger after the next press | F2 |
 | `msg_per_word_s` | float | 0.25 | 0.15 | 0.4 | 0.05 | s | live | Slow readers miss longer lines | Lines pile up | About 240 words a minute |
-| `msg_min_s` | float | 1.5 | 1.5 | 3 | 0.1 | s | live | (1.5 is Input's floor) | Short lines hang around | Input R5; Pack's hints |
+| `msg_min_s` | float | 1.5 | 1.5 | 3 | 0.1 | s | live | (1.5 is Input's floor) | Short lines hang around | Input's busy-cue floor; Pack's hints |
 | `msg_max_s` | float | 5 | 3 | 8 | 0.5 | s | live | Long lines cut before read | The line blocks the next | Longer text is a statement |
 | `notice_min_s` | float | 3 | 2 | 6 | 0.5 | s | live | "Storm on the way" missed | Cards back up | Unprompted messages need longer |
 | `notice_queue_max` | int | 3 | 1 | 6 | 1 | count | live | Notices lost in a burst | Stale notices play long after | A storm plus two others |
@@ -676,17 +792,24 @@ Tools & Gear, Input, Session & Authority, Economy, Game Data & Tuning).
 | `statement_base_s` | float | 4 | 2 | 8 | 0.5 | s | live | — | — | F6 (the min usually wins) |
 | `statement_per_line_s` | float | 2 | 1 | 4 | 0.5 | s | live | Long reports leave unread | Short ones linger | F6 |
 | `statement_min_s` | float | 10 | 6 | 20 | 1 | s | live | Losses missed (Pillar 3 needs them read) | — | Storms' "or 10 s" |
-| `statement_max_s` | float | 30 | 15 | 60 | 5 | s | live | Long reports cut | A report sits for a minute | The panel copy holds the rest |
-| `statement_min_read_s` | float | 2 | 1 | 5 | 0.5 | s | live | A stride dismisses it unread | Players feel stuck with it | F6 |
-| `busy_show_s` | float | 1.5 | 1.5 | 3 | 0.1 | s | live | (1.5 is Input's floor) | The cue outlasts the wait | Input R5 |
+| `statement_max_s` | float | 30 | 20 | 60 | 5 | s | live | Long reports cut | A report sits for a minute | The panel copy holds the rest |
+| `statement_min_read_s` | float | 2 | 1 | 5 | 0.5 | s | live | A quick Confirm dismisses it unread | Players feel stuck with it | F6 |
+| `statement_hud_lines` | int | 4 | 2 | 8 | 1 | lines | live | Reports are mostly "+n more" | A report covers the crosshair at scale 2.0 on 720p | Four lines fit the lower third at scale 2.0 on 720p (R8) |
+| `busy_show_s` | float | 1.5 | 1.5 | 3 | 0.1 | s | live | (1.5 is Input's floor) | The cue outlasts the wait | Input's busy-cue paragraph |
 | `unpack_fast_mult` | float | 4 | 2 | 8 | 0.5 | multiplier | live | Holding hardly helps (a wait) | It is a skip in all but name | Art bible: held runs fast, never skipped |
 | `world_dim` | float | 0.3 | 0 | 0.6 | 0.05 | share | live | Panel text competes with the bright valley | The home disappears behind a panel | Slate panel already gives contrast |
 | `text_floor_px` | int | 16 | 16 | 16 | — | px | build | — | — | Fixed by the art bible; a CI constant, not a knob |
 
 **Interacting knobs:** `msg_min_s` and `notice_min_s` both bound F2 (the
-larger wins for cards); `statement_min_s` usually decides F6 for short
-statements, making `statement_base_s` inert below 3 lines; `fade_s` is shared
-by F3 and F4.
+larger wins for cards); at defaults `statement_min_s` decides F6 for
+statements of 3 lines or fewer, making `statement_base_s` inert there;
+`fade_s` is shared by F3 and F4.
+
+**Constraints** (Game Data & Tuning refuses a load that breaks one):
+`msg_min_s ≤ msg_max_s`; `statement_min_s ≤ statement_max_s` (the ranges now
+guarantee it: 20 ≤ 20); `statement_min_read_s < statement_min_s`;
+`design_px.label ≤ design_px.value < design_px.worth` (worth stays the largest
+text).
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
@@ -698,6 +821,9 @@ by F3 and F4.
 - UI scale and reduced motion (Accessibility & Options): player settings.
 - Repeats within a second show once (Session & Authority, UI Requirements 1):
   `repeat_merge_s` is that rule's 1 s, not a knob here.
+- `cost_stash_range_m` (Building): the range of stashes counted in the build
+  bar's have counts.
+- `interval_max_s` (Storms): sets the widest countdown (F5).
 
 ## Visual/Audio Requirements
 
@@ -720,10 +846,10 @@ magenta only for warnings, teal never as UI chrome, flat with no gloss
 | Prompt appears | Cream rim at the crosshair; key and verb | None (the target's own highlight belongs to its owner) | This doc |
 | Feedback line | Cream text on a slim slate strip; fades out over `fade_s` | Owner's sound only (pick, refusal tick) | Owners |
 | Notice card | Slides down 0.2 s, stays (F2), slides up | A soft tick (Audio) | Owners |
-| Statement | Grey text on slate, no icon, no colour | None (the storm or death already sounded) | Storms, Save & Load |
+| Statement | Grey text on slate, no icon, no colour; the grey holds at least 4.5:1 contrast against `#1E2029` | None (the storm or death already sounded) | Storms, Save & Load |
 | Build bar choice moves | Outline and raise move in one frame | A soft click per step | This doc |
 | Ghost refused | Grey dashed ghost with a cross (Building) and the reason on the line | Building's | Building |
-| Panel opens / closes | Frame scales from 96% to 100% and fades in over 0.12 s; world dims to `world_dim` | Soft open / close sounds (Audio) | This doc |
+| Panel opens / closes | Frame scales from 96% to 100% and fades in over 0.12 s; the slate dim element fades to opacity `world_dim` over the same 0.12 s | Soft open / close sounds (Audio) | This doc |
 | Focus moves | Cream rim and a shape change (a corner notch) move at once | A quiet tick | This doc |
 | Unpacking | Everything else hides; each ore flies from the pack column to the total with a small pop; the total counts up in fixed-width digits | One pop per ore, pitch rising slightly with the count (Audio) | Stash (timing), this doc (look) |
 | Craft accepted | The output icon pops once in the right column; the item also appears on the bench in the world (Crafting) | Crafting's | Crafting |
@@ -736,7 +862,8 @@ appears only in the pack box's worth and the stash worth; magenta only on the
 forecast warning; red never; no animation longer than 0.25 s except the
 unpacking sequence and the storm card's pulse; reduced motion
 (Accessibility & Options) removes the slide, scale and pulse and keeps every
-change of state.
+change of state; in the unpacking sequence it removes the ore fly-in and the
+total ticks up in place, keeping its length and pops.
 
 > 📌 **Asset Spec** — Visual/Audio requirements are defined. After the art
 > bible is approved, run `/asset-spec system:home-hud-and-panels` to produce
@@ -763,11 +890,12 @@ change of state.
 - **Weight of the count-up.** One pop per ore, the total ticking in step:
   the same feel as the run's pack box (art bible: "the same small pop per
   ore"), so home and run share one reward language.
-- **Performance budget.** All home UI together: at most 0.5 ms of main-thread
-  time per frame on the development PC with a panel open, and no per-frame
-  allocation while nothing changes (views redraw on change lists only). A
-  panel open costs at most 2 ms in its first frame. Measured with the profiler
-  in a development build.
+- **Performance budget.** No per-frame GC allocation from home UI, including
+  countdown ticks (R15.2): this is binding and tested. Main-thread time, at
+  most 0.5 ms per frame with a panel open and at most 2 ms in a panel's first
+  frame (panels are built once, R15.4), is an advisory target until a
+  reference machine is named (Open Questions, 8). Measured with the profiler in
+  a development build.
 - **Feel targets to playtest** (not automated): a player can tell whether the
   home is safe from one glance at the forecast; a player can craft a basic
   drill from opening the bench in under 5 s; the unpacking moment feels like a
@@ -832,8 +960,8 @@ room in every field; numbers grouped by locale; the countdown is digits only.
 
 ## Acceptance Criteria
 
-Specialist lens applied (qa-lead, `lens-qa-lead.md`): every rule and formula
-has a criterion; story type in italics (*Logic*: automated test; *UI*:
+Specialist lens applied (qa-lead, `lens-qa-lead.md`): every formula has a
+criterion, and every rule except those listed after AC38; story type in italics (*Logic*: automated test; *UI*:
 retained screenshot in `production/qa/evidence/`; *Integration*: test or
 documented playtest).
 
@@ -848,7 +976,9 @@ documented playtest).
    lost", **WHEN** the HUD draws, **THEN** the forecast shows a cream glyph,
    "10:13", one filled pip, "Normal" and the preview line; **WHEN** it is
    600.0 s away, **THEN** the glyph is the magenta warning triangle and a
-   "Storm on the way" card appears once with the cue. *(Logic + UI)*
+   "Storm on the way" card appears once, below the preview line, with the cue;
+   the preview line has not moved. *(Logic: state and timing in PlayMode; UI:
+   screenshot of both states)*
 4. **GIVEN** a gather spot in range and the view ray on it, **WHEN** the frame
    draws, **THEN** "E  Gather" shows with the cream rim; **WHEN** the ray leaves
    it, **THEN** the prompt is gone in that frame; **GIVEN** Interact rebound to
@@ -865,52 +995,66 @@ documented playtest).
    dropped when the fifth arrives, and the third, fourth and fifth follow in
    order; none shows less than `notice_min_s`. *(Logic)*
 8. **GIVEN** an aftermath statement of 3 lines, **WHEN** it shows, **THEN** a
-   press at 1 s does not dismiss it, a press at 2.5 s dismisses it and still
-   performs its action, and untouched it leaves at 10 s; the home pack panel
-   then shows it under "Last storm". *(Logic)*
+   Confirm at 1 s does not dismiss it, an Interact at exactly 2.0 s or later
+   dismisses it and still performs its action, holding Move forward and
+   turning with Look for its whole life never dismiss it, and untouched it
+   leaves at 10 s; the home pack panel then shows it under "Last storm".
+   *(Logic)*
 9. **GIVEN** an abandoned run whose end resolved a storm, **WHEN** the player
    arrives home, **THEN** the abandoned-run notice shows first and the storm
    statement after it. *(Integration)*
-10. **GIVEN** Build mode with 15 piece types and the player unable to afford
-    `piece.wall.amber`, **WHEN** the bar is captured, **THEN** the chosen slot
-    has the thick outline and raise, the amber wall shows its missing count
-    with a cross, and the material counts at the right match pack plus stashes
-    within 12 m. *(UI + Logic)*
+10. **GIVEN** Build mode with the MVP piece catalog fixture and the player
+    unable to afford `piece.wall.amber`, **WHEN** the bar is captured, **THEN**
+    the chosen slot has the thick outline and raise, the amber wall shows a
+    cross after each cost count it lacks, and the material counts at the right
+    equal pack plus stashes within Building's `cost_stash_range_m`. *(Logic:
+    counts and crosses; UI: screenshot)*
 11. **GIVEN** Cycle Piece on the last slot, **WHEN** scrolled forward, **THEN**
-    the choice wraps to the first slot; at UI scale 2.0 on 1280 × 720 the bar
+    the choice wraps to the first slot, and Previous Piece on the first slot
+    wraps to the last; at UI scale 2.0 on 1280 × 720 the bar
     scrolls to keep the chosen slot visible with cut-off arrows. *(UI)*
 12. **GIVEN** a stash panel open, **WHEN** Navigate, Confirm, Quick Move and
     Back are used with no mouse, **THEN** every slot and button is reachable,
     focus is marked by rim and notch, and Back closes with no request sent.
     *(Logic + UI)*
-13. **GIVEN** a stash panel open, **WHEN** another change list changes the
-    stash's contents, **THEN** the rows redraw within the same frame. *(Logic)*
-14. **GIVEN** a pack with 20 ore and the stash panel open, **WHEN** Unpack is
-    accepted, **THEN** everything but the total and the flying ore hides,
-    including the forecast, the total counts from old to new over Stash's F2
-    time (2.4 s); **WHEN** a key is held, **THEN** it runs 4 times faster
-    (0.6 s) and is never cut to the end at once. *(Logic + UI)*
+13. **GIVEN** a stash panel open, **WHEN** a test double raises a change list
+    that changes the stash's contents, **THEN** the rows redraw within the
+    same frame. *(Logic)*
+14. **GIVEN** a pack with 16 ore and the stash panel open, **WHEN** Unpack is
+    accepted with Enter, **THEN** everything but the total and the flying ore
+    hides, including the forecast, and the total counts from old to new over
+    Stash's F2 time (1.92 s, one pop every 0.12 s) while Enter stays held;
+    **WHEN** Enter is released and Confirm pressed and held again, **THEN** the
+    rest runs 4 times faster (a full held run is 0.48 s, as 8 pops 0.06 s
+    apart under Stash's pop floor), it is never cut to the end at once, no
+    press acts on the hidden panel, Back ends the show at once, and the
+    forecast is visible again afterwards. *(Logic: PlayMode timing; UI:
+    screenshot mid-sequence)*
 15. **GIVEN** the workbench panel, **WHEN** opened with enough for the hammer
     but not the better drill, **THEN** the hammer is listed before the better
     drill, its inputs show "have / need" with ticks, and its destination reads
     "To your tool slots". *(UI)*
 16. **GIVEN** the home pack panel, **WHEN** opened, **THEN** it shows the 16
     slots, worth, the tool slots, no drop control, and the Next storm column
-    with the same detail as Storms' `Preview()` report. *(Logic + UI)*
-17. **GIVEN** the Repair panel with 2 rock / 8 stick needed and 1 rock held,
-    **WHEN** drawn, **THEN** rock shows "1 / 2" without a tick and stick with a
-    tick; with nothing damaged it shows "Nothing needs repair" and the button
-    is disabled. *(UI)*
+    with the same detail as Storms' `Preview()` report, including the worth
+    of each stash that would be emptied. *(Logic: contents; UI: screenshot)*
+17. **GIVEN** the Repair panel with 2 rock / 8 stick needed and 1 rock and 8
+    sticks held, **WHEN** drawn, **THEN** rock shows "1 / 2" without a tick and
+    stick "8 / 8" with a tick; with nothing damaged it shows "Nothing needs
+    repair", the button is disabled and Navigate skips it. *(UI)*
 18. **GIVEN** a stash panel open on a stash whose piece falls in a storm,
     **WHEN** the change list arrives, **THEN** the panel closes and "The stash
     was lost in the storm" shows as a notice card; for an emptied, standing
     stash the panel stays open with empty rows. *(Integration with Storms)*
-19. **GIVEN** the session freezes at home, **WHEN** the player presses E,
-    **THEN** the hourglass and "One moment…" show for at least 1.5 s and any
-    open panel has closed. *(Logic + UI)*
-20. **GIVEN** a code search, **WHEN** the UI colours are listed, **THEN** magenta
-    is used only by the forecast warning and red nowhere; a visual capture of
-    every panel shows no gloss or gradient. *(UI)*
+19. **GIVEN** a panel open, **WHEN** the session freezes for 0.3 s and the
+    player presses E during it, **THEN** the panel closed in the frame the
+    freeze began, the hourglass and "One moment…" show for 1.5 s (± 1 frame),
+    the crosshair and prompts are hidden and the forecast stays. *(Logic +
+    UI screenshot)*
+20. **GIVEN** the UI palette asset, **WHEN** a test lists every colour token
+    and its users, **THEN** no token has a red hue and the magenta token is
+    used only by the forecast warning; a visual capture of every panel shows
+    no gloss or gradient. *(Logic + UI)*
 21. **F1. GIVEN** a label (16) at 1440p and scale 1.5, **THEN** it renders at
     32 px; at 1080p scale 1, 16 px; at 2160p scale 2.0, 64 px; a `design_px`
     of 15 fails the CI check. *(Logic)*
@@ -923,22 +1067,70 @@ documented playtest).
 24. **F4. GIVEN** the player leaves a panel at t = 0, **THEN** the hint strip is
     gone at 6.5 s on foot, returns in the frame a prompt appears, and never
     fades in Build or panels. *(Logic)*
-25. **F5. GIVEN** 612,400 ms left, **THEN** "10:13"; 4,200,000 ms, "70:00"; 400
-    ms, "0:01"; it never shows "0:00" while the storm is pending. *(Logic)*
+25. **F5. GIVEN** 612,400 ms left, **THEN** "10:13"; 600,000 ms, "10:00";
+    545,000 ms, "9:05"; 4,200,000 ms, "70:00"; 10,800,000 ms, "180:00"; 400
+    ms, "0:01"; 0 ms and −5,000 ms (storm held, not yet resolved), "Due"; it
+    never shows "0:00" or a negative time. *(Logic)*
 26. **F6. GIVEN** 1, 8 and 20 lines, **THEN** a statement stays 10 s, 20 s and
     30 s. *(Logic)*
-27. **GIVEN** the preview text "3 walls will fall · 1 stash will be emptied
-    (worth 610) · 2 roofs damaged" wider than its space at scale 2.0, **THEN**
-    it is cut at the last whole item with "· +n more". *(Logic)*
-28. **GIVEN** a panel open, **WHEN** a frame is profiled on the development PC,
-    **THEN** home UI takes at most 0.5 ms of main-thread time and allocates
-    nothing while nothing changes. *(Performance, profiler capture)*
-29. **GIVEN** a German or French string 30% longer than English in every field,
-    **WHEN** the CI string check runs, **THEN** none overflows at 1080p scale 1.
-    *(Logic)*
+27. **GIVEN** the preview items "3 walls will fall", "1 stash will be
+    emptied", "2 roofs damaged" and a fake text measurer giving each item 200
+    px and the separator and "· +n more" 60 px, **WHEN** the cut function runs
+    with 500 px available, **THEN** it returns "3 walls will fall · +2 more";
+    with 1,000 px, all three items uncut. *(Logic, EditMode)*
+28. **GIVEN** a panel open and no change lists for 300 frames, including
+    countdown ticks, **WHEN** a ProfilerRecorder reads GC allocation, **THEN**
+    home UI allocates 0 bytes in every frame. *(Logic, PlayMode)* The 0.5 ms
+    main-thread target is checked by profiler capture and is advisory until a
+    reference machine is named (Open Questions, 8).
+29. **GIVEN** pseudo-localisation at +30% length in every field, **WHEN** the CI
+    string check runs at 1080p scale 1, **THEN** no field overflows; at +40%,
+    panel text wraps to two lines and HUD lines end in "…". *(Logic; runs once
+    field widths and the typeface exist, Open Questions 5)*
 30. **GIVEN** reduced motion on, **WHEN** a panel opens and a storm card
     appears, **THEN** no slide, scale or pulse plays and both still show.
     *(UI)*
+31. **R13. GIVEN** a save in progress, **THEN** the save status reads
+    "Saving…" and the feedback line does not; **WHEN** a save fails, **THEN**
+    "Unsaved changes" stays until a later save succeeds and the failed-save
+    dialog shows Retry and Quit in the Menu context. *(Logic + UI)*
+32. **R8. GIVEN** a storm statement due while the stash panel is open,
+    **WHEN** the panel closes 20 s later, **THEN** the statement shows then
+    with its full F6 time; **GIVEN** a statement showing for 4 s, **WHEN** a
+    panel opens for 10 s and closes, **THEN** it returns with its remaining
+    time. *(Logic)*
+33. **R8. GIVEN** an aftermath statement of 8 lines with `statement_hud_lines`
+    4, **WHEN** it shows, **THEN** the HUD shows 4 lines and "+4 more · in your
+    pack", it stays 20 s, and the home pack panel shows all 8; **GIVEN** an
+    abandoned-run notice and a storm aftermath, **THEN** the pack panel keeps
+    both, each under its own heading. *(Logic + UI)*
+34. **R11. GIVEN** the unpacking sequence playing, **WHEN** the storm resolves
+    and empties that stash, **THEN** the show ends at once and the panel
+    redraws to the stash's real contents; **WHEN** "Storm on the way" begins
+    during a sequence, **THEN** its card shows only after the sequence ends,
+    for its full time. *(Integration with Storms)*
+35. **R6. GIVEN** a gather result and a refusal in the same frame, **THEN**
+    the later one in change order is on the line; **GIVEN** Build with a
+    refused ghost, **WHEN** a refused Place's message ends, **THEN** the
+    ghost's reason returns with no timer, and clears in the frame the ghost
+    fits. *(Logic)*
+36. **R15. GIVEN** a notice card with 2 s left and a statement with 6 s left,
+    **WHEN** the pause menu is open for 30 s, **THEN** both resume with 2 s and
+    6 s left; the countdown has not moved. *(Logic)*
+37. **R10. GIVEN** UI scale 2.0 on 1280 × 720, **WHEN** the stash panel opens,
+    **THEN** its columns are tabs and Navigate past the edge switches tab;
+    **WHEN** the mouse rests over a slot while Navigate moves focus, **THEN**
+    the keyboard's focus is kept. *(Logic + UI)*
+38. **Formulas. GIVEN** a `tuning.home_hud` file with `statement_min_read_s`
+    12 and `statement_min_s` 10, or `design_px.value` 32 and
+    `design_px.worth` 30, **WHEN** Game Data & Tuning loads it, **THEN** the
+    load is refused naming the broken constraint. *(Logic)*
+
+Rules with no criterion yet, to add when their UX specs are written
+(recommended at the 2026-11-29 review, not blocking): R12's workbench
+message, window resize, "Unbound" key text, reduced weather, R14's flash and
+unrequested-panel rules, "999,999+", R6.2's gather-result timing, the
+canisters-only focus start, closing a panel with Interact or Open Pack.
 
 **Playtest questions** (not pass / fail): can a new player say whether the home
 is safe after one glance at the forecast? Does the tenth unpacking still feel
@@ -955,7 +1147,13 @@ like a reward?
 | 5 | The typeface is not chosen (art bible, Section 7); F1's sizes assume a typical x-height and may move by one step. | art-director | Before the HUD UX spec |
 | 6 | Whether the Run HUD shares exactly this feedback line and notice card system (likely), or needs a run-specific priority (oxygen warnings over refusals). | Run HUD (24) | Run HUD design doc |
 | 7 | The launch prompt (Run Flow) uses the forecast block large; its layout and "home ready" wording belong to Run Flow. | Run Flow (22) | Run Flow design doc |
-| 8 | 0.5 ms of UI time per frame is a design target with no measurement yet; UI Toolkit's cost with a 24-row panel must be measured in the first HUD story. | ui-programmer | First HUD story |
+| 8 | 0.5 ms of UI time per frame is a design target with no measurement yet and no named reference machine; it is advisory until technical-director names one (in `project.yaml`). UI Toolkit's cost with a 24-row panel must be measured in the first HUD story. | technical-director, ui-programmer | First HUD story |
+| 9 | Storms' `Preview()` text: the HUD line needs a form with **no worth figure** (R3), naming the stash instead ("1 stash will be emptied (by the workshop)"), and items **sorted by severity** (fall, emptied, damaged) so the "+n more" cut never hides the worst. Raised by the 2026-11-29 review; Storms' text is not edited from here. | Storms | Storms revision |
+| 10 | Input: confirm the unpacking hold rule (any Panel button action except Back and close-only ones; controls held at the start count after release; presses consumed during the show), since Input's latch covers context changes only (R11). | Input owner (ux-designer) | Next Input revision |
+| 11 | World markers on pieces that `Preview()` says would fall or be emptied (shown in Build and with the hammer) would deliver "the home tells you" fully; this is a new feature for Visual Feedback & Lighting / Storms, not this doc. | creative-director, Visual Feedback & Lighting | Designer decision |
+| 12 | A notice log (dropped cards readable later), and an Accessibility & Options timing multiplier for F2 and F6 with a "hints always on" option. | ux-designer, Accessibility & Options | `design/accessibility-requirements.md` |
+| 13 | UI Toolkit specifics this doc relies on (explicit focus graph and navigation events, text overflow, safe area, PanelSettings scale mode for F1, allocation-free text updates) are not in `docs/engine-reference/unity/modules/ui.md`; unity-ui-specialist should verify them for 6.3 before HUD stories. | unity-ui-specialist | Before HUD stories |
+| 14 | Farming's UI section asks for a fed icon on the home HUD; this doc now shows fed status on the launch prompt only (Later-tier additions). Farming should match. | Farming | Farming revision |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -972,3 +1170,19 @@ like a reward?
 9. One feedback line, newest message wins.
 10. The pack box fades at home as on runs (art bible's decision applied to
     home).
+
+### Decisions taken at the design review (2026-11-29, autonomous mode, recommended options)
+
+1. Statements are dismissed only by Confirm, Interact or Back (after 2 s);
+   movement, look and other actions never dismiss. HUD shows at most 4 lines;
+   the last statement of each kind is kept in the home pack panel.
+2. No worth figure on the HUD preview line; worth stays in the Next storm
+   detail (Pillar 5). Storms' text change is Open Questions, 9.
+3. One HUD clock on unscaled real time, suspended in Menu and Paused (R15).
+4. The countdown reads "Due" when the storm's time has passed but it has not
+   resolved; its field fits three-digit minutes.
+5. Fed status on the launch prompt only, no HUD icon.
+6. Stacked panel columns become tabs; disabled buttons never take focus.
+7. The world dim is a UI slate element, not a post-process step.
+8. Zero per-frame allocation is binding; the 0.5 ms budget is advisory until a
+   reference machine exists.

@@ -1,11 +1,11 @@
 # Storms
 
-> **Status**: In Design
+> **Status**: In Review (design review 2026-11-29: NEEDS REVISION, revisions applied in the same pass; re-review decides Approved)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls earning their cost against strong storms (R3). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any normal run (R9, F3). Looked hardest for a surprise loss: none; the preview equals the result.
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls that normal storms (three in four) never touch and that only a third strong storm could fell (R3); amber repair spends no ore (Building F3), so the payoff is less upkeep, not a saving at repair (design review note: strength matters only once the home has amber, Open Questions 8). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any run (R9, F1). Looked hardest for a surprise loss: none; the preview equals the result.
 
 ## Summary
 
@@ -35,8 +35,8 @@ The player always knows what is coming. The **forecast** is on screen at home
 launch prompt; ten minutes out it turns to "on the way" and the sky over the
 valley rim begins to darken. The forecast also shows a **preview**: what this
 storm would do to the home as it stands now, pieces damaged, pieces falling,
-stashes emptied. That preview is the same pure function that resolves the
-storm, so the storm does exactly what was forecast.
+stashes emptied. That preview is the same function that resolves the
+storm (Building's `SimulateStorm`, which `ApplyStorm` commits), so the storm does exactly what was forecast.
 
 When the clock reaches the storm, Storms' `AdvanceTo` resolves it in one step
 (ADR-0003, Decision 6): Building applies the damage through
@@ -95,7 +95,7 @@ systems-designer.
   Strength must change that decision, not just a number: a strong storm should
   reach the amber walls a normal one cannot. Warns: a storm that can flatten a
   ready home makes runs feel like gambling (concept: it must not).
-- **systems-designer.** One pure function, `AdvanceTo`, with a fixed order;
+- **systems-designer.** One deterministic function, `AdvanceTo`, with a fixed order;
   the preview must call the same code on a copy, so forecast and result can
   never differ. The generator is saved; no wall clock. Warns: with Building's
   damage as `strength − resist` uncapped, a strength 2 storm fells a sound
@@ -116,7 +116,9 @@ is always normal (chosen); (d) a ten-minute "on the way" warning (chosen).
 advanced only by the Simulation's tick (Session & Authority, R7), at home and
 on runs; it does not advance in menus, while paused or while the game is closed,
 and never reads the wall clock or depends on the engine's time scale
-(ADR-0003, Decision 4). It accumulates tick time without rounding each tick.
+(ADR-0003, Decision 4). Each tick adds whole milliseconds with the remainder
+carried (Session & Authority, F2: 64-bit integer arithmetic, under 1 ms lost on
+a load), so the clock never drifts and never uses floating point.
 Save & Load keeps it in the `clock` part; the play-time note limits what a
 crash can lose (ADR-0003, Decision 8).
 
@@ -128,6 +130,22 @@ when a new game starts, from the save's `profileSeed` (Save & Load R2). When a s
 its interval by F1 and its strength by F2. Loading the same save always gives
 the same storms. A new game's first storm is drawn the same way, except that
 it is always normal (R3).
+
+The generator's contract (design review, 2026-11-29):
+
+- It is a named, versioned algorithm owned by Storms (the first Storms story
+  picks it, for example PCG32), never `System.Random` or `UnityEngine.Random`,
+  whose state is not ours to save. Changing the algorithm is a save format
+  change (Save & Load).
+- Every draw is a 32-bit unsigned integer `r`, and all schedule arithmetic is
+  integer (F1, F2): no floating point touches the schedule, so Mono, IL2CPP and
+  every platform give the same storms.
+- Each storm takes exactly two draws, in this order: interval (F1), then
+  strength (F2). The first storm of a new game takes both draws too and then
+  discards the strength draw (it is forced to `storm.normal`), so every later
+  storm is the same whether or not the first rule is ever retuned.
+- F2 walks the `storm.*` definitions in ascending id order, never catalog load
+  order, so a data patch that only reorders files changes nothing.
 
 **R3. Strengths.** Storm strengths are `storm` definitions (Game Data &
 Tuning, R2), owned here:
@@ -143,12 +161,17 @@ stick piece in one hit; what strength changes is **which tiers** it reaches.
 `max_storm_strength` (2) is the largest `strength` among the definitions; it
 feeds Building's F2 catalog check (a ready home survives any one storm). The
 first storm after a new game is always `storm.normal`, so the player's first
-shelter meets the gentlest storm.
+shelter meets the gentlest storm. Catalog validation (a Storms check run by
+Game Data & Tuning) fails if `storm.normal` is missing or is not the
+definition with the lowest `strength`, or if any `strength` is below 1 (a
+storm that damages nothing would still empty stashes, which reads as a
+surprise).
 
 **R4. The forecast.** Always available at home, on runs and on the launch
-prompt (art bible, Section 7):
+prompt (art bible, Section 7), never hidden (Accessibility & Options, R10).
 
-- **Countdown:** `nextStormAtMs − playTimeMs` as minutes and seconds of play.
+- **Countdown:** `nextStormAtMs − playTimeMs` in play time, shown by Home HUD &
+  Panels' F5 (whole seconds rounded up, "m:ss", never "0:00" while pending).
 - **Strength:** pips (1 or 2) and the word "Normal" or "Strong".
 - **State:** *Clear* while more than `warning_lead_s` (600 s) away, *On the
   way* within it (F4): the icon turns magenta with the warning triangle (the
@@ -156,66 +179,123 @@ prompt (art bible, Section 7):
   begins its "storm on the way" lighting (Visual/Audio).
 - **Preview** (at home and on the launch prompt): R5.
 
+- **Entering *On the way*:** the cue plays and the warning shows once per
+  storm, whenever the player first sees the forecast inside the window: when
+  the clock crosses into it, on loading a save already inside it, or on
+  arriving home inside it (after the "While you were away" statement, never
+  over it). The sky starts at the darkness F4's progress gives (Visual Feedback
+  & Lighting, F6), never calm and then jumping. A storm whose cue already
+  played on a run plays it again, at home volume, on arrival.
+
 On a run, the run HUD shows countdown and strength; when the storm crosses
 into *On the way* during the run, a one-line notice says "Storm at home in
-10:00, Strong". No preview is shown on a run (nothing at home can change
-until the player returns).
+m:ss, Strong", the time built from `warning_lead_s` ("10:00" with MVP values).
+No preview is shown on a run (nothing at home can change until the player
+returns). **Passed:** once `playTimeMs ≥ nextStormAtMs` on a run, the storm has
+come due but is not resolved until the run ends (R8); the run HUD drops the
+countdown and shows "Storm hit home, Strong: see on return" with the pips,
+until the run ends. A second storm cannot come due on a run (F3).
 
-**R5. The preview.** `Preview()` runs the same resolution as R6 for the next
-storm on a copy of the home model, at its strength, and returns the same
-report shape without changing anything: pieces that would be damaged, pieces
-that would fall (including the cascade), stashes that would be emptied (with
-their worth) or lost. It is recomputed after every home change (place, remove,
-repair, stash move, craft) and shown as one line, for example "2 walls will
-fall · 1 stash will be emptied (worth 610)", or **"Nothing will be lost"**,
-with the detail on request. Because it is the same pure function on the same
+**R5. The preview.** `Preview()` calls Building's `SimulateStorm(strength)`
+for the next storm's strength (Building R7: the same steps `ApplyStorm`
+commits, run on a scratch overlay) and derives R6's steps 2, 3 and 6 from its
+`StormResult` and the stash contents as they stand: pieces that would be
+damaged, pieces that would fall (including the cascade), stashes that would be
+emptied (with their worth) or lost. It never runs steps 4 and 5: it draws
+nothing from the generator, changes no stat and no schedule, and changes
+nothing at all. It is recomputed after every home change (place, remove,
+repair, stash move, deposit, withdrawal, craft) and shown as one line.
+
+**The preview line.** Items in this order, each with its count: stashes lost
+(their piece falls), stashes emptied (with worth), pieces that fall (cascade
+falls included in the same count), pieces damaged but standing. Pieces are
+named by their kind ("walls", "roofs", "floors"; mixed kinds as "pieces"),
+singular for 1. Examples: "2 walls will fall · 1 stash will be emptied (worth
+610) · 3 pieces chipped"; with no loss but some damage, **"Nothing will be
+lost · 4 pieces chipped"**; with nothing at all, **"Nothing will be lost"**.
+Home HUD & Panels owns the shortening ("· +n more") and where the detail lives
+(its R3 and R11: the panels, no new key); the order above decides what
+survives a cut. Because preview and storm come from one function on the same
 inputs, the storm does exactly what the last preview said, if the home does not
 change in between (ADR-0003 verification 6: "the storms applied are the same
-ones the forecast showed").
+ones the forecast showed"). The promise is for the home as it stands after the
+last request handled: requests are handled before ticks (Session & Authority,
+R4), so a repair in the frame a storm comes due counts, and the preview has
+already been recomputed for it.
 
 **R6. Resolving storms: `AdvanceTo(playTimeMs)`.** Owned here and called only
-by the Authority layer (ADR-0003, Decision 6): on every home tick, once at the
-end of a run (before the haul is placed), and once after loading an abandoned
-run. For each storm whose `nextStormAtMs ≤ playTimeMs`, in time order:
+by the Authority layer (ADR-0003, Decision 6; Session & Authority, R7): on
+every home tick, once on entering At Home (from Loading, Resolving or Ending
+Run, before any request), once at the end of a run (before the haul is
+placed), and once after loading an abandoned run. If `nextStormAtMs ≤
+playTimeMs`:
 
-1. Building `ApplyStorm(strength)`: exposed pieces take damage, pieces at
-   `storm_hp` fall, unsupported pieces cascade (Building, R7); returns damaged
-   and fallen ids, fallen already out of the model.
+1. Building `ApplyStorm(strength)`: the start-of-storm snapshot, damage, falls
+   and cascade (Building, R7); returns a `StormResult` with the damaged ids,
+   the fallen ids (already out of the model) and `shelteredAtStart` for every
+   standing container piece.
 2. For each fallen piece that held a container: `ClearStash(pieceId,
    remove: true)` (Stash, R7).
-3. The shelter check on every standing container piece (Building's
-   `IsSheltered`); each unsheltered one: `ClearStash(pieceId, remove: false)`.
+3. For each standing container piece whose `shelteredAtStart` is false:
+   `ClearStash(pieceId, remove: false)`. A stash whose roof falls in this storm
+   keeps its contents this storm and is unsheltered from then on (Building R7,
+   Stash R7: the player who saw a roof when the forecast came made the readable
+   choice). The salvage crate is not a piece, never appears in a
+   `StormResult` and is never cleared (Stash, R11).
 4. `stats.stormsWeathered` += 1 (Save & Load, R2).
-5. Draw the next storm (R2).
+5. Draw the next storm (R2, F1, with `resolveAtMs` = the `playTimeMs` passed
+   in).
 6. Add a `StormReport` (storm id, strength, damaged, fallen, containers
    emptied or removed with what they held) to the list returned.
 
-It changes nothing else and reads only the model, the clock and tuning data;
-it is a pure function (ADR-0003). At home a resolution is a save point. During
-a run it is never called; the clock still advances.
+Because F1 schedules the next storm at least `warning_lead_s` after the
+resolution, one call resolves at most one storm; the list holds zero or one
+report (kept a list for the co-op ADR). It changes nothing else and reads only
+the model, the clock and tuning data; it is deterministic given the saved
+state (ADR-0003), not a pure function: it commits its result. At home a
+resolution is a save point. During a run it is never called; the clock still
+advances.
 
 **R7. The storm at home, in the world.** The model resolves at one instant.
 Presentation then plays the storm over the valley for `storm_show_s` (60 s):
 the grey wall arrives over the rim (Home Valley's storm horizon), rain and
-wind, and the reported damage appears during the show (pieces lean, fall to
-rubble, an emptied stash's display empties). When it ends, a plain grey
-statement lists what was damaged, destroyed or lost, or "The home held". The
-player can move, build, repair and use stashes throughout: the storm is
-already resolved, and nothing at home hurts the player.
+wind, and all the reported damage appears within the show's first 10 s
+(pieces lean, fall to rubble, an emptied stash's display empties), so what the
+Repair panel lists matches what the player sees for nearly all of the show.
+When it ends, a plain grey statement lists what was damaged, destroyed or lost,
+or "The home held"; a piece repaired during the show is listed with
+"(repaired)". The player can move, build, repair and use stashes throughout:
+the storm is already resolved, and nothing at home hurts the player. The
+forecast already shows the next storm (Clear, cream icon) during the show.
 
 **R8. A storm during a run.** Not resolved until the run ends (ADR-0003). At
 the end of the run (extraction or death) the Authority layer calls
 `AdvanceTo` first; the home the player returns to shows the result, and the
 statement appears on arrival ("While you were away: …"), with no replay of the
-weather. The haul is never touched (it is placed after).
+weather. The haul is never touched (it is placed after). After a death the
+death screen (Run Flow) lists only what the run lost; the storm's statement
+shows at home on arrival, as after an extraction. If the next storm is already
+inside `warning_lead_s` on arrival, its warning follows the statement (R4).
 
-**R9. A run of normal length cannot flatten a ready home.** With at most one
-damage per piece per storm (R3), every MVP piece needs at least two storms to
-fall from sound (Building, F2), and with a minimum interval of 50 minutes a
-run shorter than that sees at most one storm (F3). A home with every piece
-sound (Building's `IsHomeReady`) and every non-empty stash sheltered therefore
-loses nothing to a storm during an ordinary run. The launch prompt shows the
-preview so the player can see this before they go.
+**R9. A run cannot flatten a ready home.** With at most one damage per piece
+per storm (R3), no ready piece falls to one storm (Building, F2 and R12), and a
+run meets at most one storm: only one storm is ever scheduled, it resolves at
+the run's end, and the next is then drawn from that moment (F1, F3). A home
+that is ready (Building's `IsHomeReady`, R12) with every non-empty stash
+sheltered therefore loses nothing to a storm during a run of any length. The
+launch prompt shows the preview, and Run Flow's "Home ready / Home needs
+repair" line from `IsHomeReady` (Run Flow R2), so the player can see this
+before they go.
+
+**Where loss is meant to come from** (design review, 2026-11-29). A player who
+prepares at home before each storm loses nothing, by design: the home is
+"survivable by a home built for them" (anti-pillar). Loss comes from choices
+made under pressure, chiefly a run taken with the preview not reading "Nothing
+will be lost", and from neglect (unrepaired pieces taking a second storm).
+Strength matters only once the home has amber: against stick, normal and
+strong storms do the same (resist 0, damage capped at 1); this is the upgrade
+path, not a bug. Both are logged for the first playable (Open Questions 8
+and 9).
 
 **R10. What storms never do.** They never hurt the player, never touch the
 valley's ground or gather spots (Home Valley, R5), never touch what the player
@@ -231,39 +311,56 @@ this changes an MVP rule above; each item applies from the tier named.
 - **Plots (Alpha; Farming R10).** Plots are pieces, so R5's preview already
   counts those that would fall; the line adds the crop lost ("1 plot will fall
   (glowcap)").
-- **Longest run (Tier 2b and 3).** R9 and F3 read the largest per-trade
-  `max_run_s` (planet 2,700 < 3,000), so a run of any trade sees at most one
-  storm.
+- **Longest run (Tier 2b and 3).** Since the design review (2026-11-29) a run
+  of any length meets at most one storm (F1's `max` rule, R9), so the per-trade
+  `max_run_s` (planet 2,700 s) no longer carries the guarantee; F3 reads the
+  largest for its pacing warning.
 
 ### States and Transitions
 
-**The forecast state** (derived from the clock, not saved):
+Two independent machines (split at design review, 2026-11-29): the forecast
+for the next storm, and the presentation of the last one.
+
+**The forecast** (derived from the clock and schedule, not saved):
 
 | State | Condition | Shown |
 |---|---|---|
 | **Clear** | Time to the storm > `warning_lead_s` | Cream icon, countdown, pips |
-| **On the way** | Time to the storm ≤ `warning_lead_s` | Magenta icon with triangle, countdown, pips; sky darkening; cue played on entry |
-| **Storm** (home only, presentation) | Within `storm_show_s` after a resolution at home | The weather plays; forecast already shows the next storm |
-| **Aftermath** (presentation) | After the show, or on return home after a storm on a run | The grey statement until dismissed |
+| **On the way** | 0 < time to the storm ≤ `warning_lead_s` | Magenta icon with triangle, countdown, pips; sky darkening; cue on entry (R4) |
+| **Passed** (run only) | `playTimeMs ≥ nextStormAtMs` during a run | "Storm hit home, Strong: see on return", pips, no countdown (R4) |
 
 | From | To | Trigger |
 |---|---|---|
-| Clear | On the way | Clock crosses `nextStormAtMs − warning_lead_s` |
-| On the way | Storm | `AdvanceTo` resolves the storm at home |
-| On the way | Clear (next storm) | The storm resolves at a run's end; the player arrives home into Aftermath |
-| Storm | Aftermath | `storm_show_s` passes |
-| Aftermath | Clear | Dismissed by a press after 2 s, or leaves on its own after 10 to 30 s by length (Home HUD & Panels owns the timing: R8, F6) |
+| Clear | On the way | The clock crosses `nextStormAtMs − warning_lead_s`, or a load or arrival home lands inside the window (cue once per storm: R4) |
+| On the way | Clear (next storm) | `AdvanceTo` resolves the storm (at home on time, or at a run's end); F1 puts the next storm at least `warning_lead_s` away |
+| On the way | Passed | The storm comes due during a run |
+| Passed | Clear or On the way (next storm) | The run ends and `AdvanceTo` resolves it; the next storm's state is set by F4 |
 
 A storm resolving schedules the next at once, so the forecast never shows
-"none".
+"none" at home.
+
+**The presentation** (home only):
+
+| State | Condition | Shown |
+|---|---|---|
+| **Calm** | No storm show or statement | Valley light by the forecast state |
+| **Show** | Within `storm_show_s` after a resolution at home | The weather plays (R7); the forecast already shows the next storm, cream |
+| **Aftermath** | After the show, or on arrival home after a storm on a run | The grey statement (R7, R8) |
+
+| From | To | Trigger |
+|---|---|---|
+| Calm | Show | `AdvanceTo` resolves a storm at home |
+| Calm | Aftermath | Arrival home after a storm resolved at a run's end |
+| Show | Aftermath | `storm_show_s` passes |
+| Aftermath | Calm | Dismissed by a press after 2 s, or leaves on its own after 10 to 30 s by length (Home HUD & Panels owns the timing: R8, F6) |
 
 ### Interactions with Other Systems
 
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
-| Building (11) | Out (calls) | `ApplyStorm(strength)`, `IsSheltered`, `IsHomeReady`; the copy of the home model for `Preview` | Building; Storms calls, never the reverse |
+| Building (11) | Out (calls) | `ApplyStorm(strength)` and its `StormResult` (`shelteredAtStart`); `SimulateStorm(strength)` for `Preview`; `IsHomeReady` (R9) | Building; Storms calls, never the reverse |
 | Stash (12) | Out (calls) | `ClearStash(pieceId, remove)` | Stash |
-| Session & Authority (2) | In | The tick advancing the clock; calls to `AdvanceTo` (home ticks, run end, abandoned run); pause | Session & Authority owns when; Storms owns what |
+| Session & Authority (2) | In | The tick advancing the clock (its F2); calls to `AdvanceTo` (home ticks, entering At Home, run end, abandoned run); pause | Session & Authority owns when; Storms owns what |
 | Save & Load (7) | Both | The `clock` part (clock, next storm, strength, generator); `stats.stormsWeathered` | Storms owns the contents |
 | Run Flow (22) | Out | Forecast and preview on the launch prompt; the run-end order (Storms first) | Run Flow raises the run's end; never calls Storms |
 | Home HUD & Panels (15), Run HUD (24) | Out | Forecast, preview line, notices, the aftermath statement | The HUDs own the look |
@@ -282,68 +379,95 @@ are not restated.
 
 ### F1. Storm interval
 
-The `storm_interval` formula is defined as:
+The `storm_interval` formula is defined as (64-bit unsigned integer arithmetic,
+no floating point: R2):
 
-`interval_ms = round(1000 × (interval_min_s + u × (interval_max_s − interval_min_s)))`; `nextStormAtMs = previousStormAtMs + interval_ms`
+`span_ms = 1000 × (interval_max_s − interval_min_s)`; `interval_ms = 1000 × interval_min_s + floor(r × (span_ms + 1) / 2^32)`; `nextStormAtMs = max(previousStormAtMs + interval_ms, resolveAtMs + 1000 × warning_lead_s)`
+
+After the draw, `previousStormAtMs` becomes the due time of the storm just
+resolved (the old `nextStormAtMs`).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| u | float | 0 to just under 1 | calculated (the saved generator) | A uniform draw |
-| interval_min_s | float, `s` | 600 to 7,200 | data file (`tuning.storms`) | Shortest interval (3,000 s, 50 min) |
-| interval_max_s | float, `s` | `interval_min_s` to 10,800 | data file (`tuning.storms`) | Longest interval (4,200 s, 70 min) |
+| r | int, 32-bit unsigned | 0 to 2^32 − 1 | calculated (the saved generator, first draw of the storm: R2) | A uniform draw |
+| interval_min_s | int, `s` | 600 to 7,200 | data file (`tuning.storms`) | Shortest interval (3,000 s, 50 min) |
+| interval_max_s | int, `s` | `interval_min_s` to 10,800 | data file (`tuning.storms`) | Longest interval (4,200 s, 70 min) |
+| warning_lead_s | int, `s` | 60 to 1,800, below `interval_min_s` | data file (`tuning.storms`) | Warning time (600 s) |
 | previousStormAtMs | int, `ms` | 0 and up | calculated (saved) | When the last storm was due (a new game uses 0) |
-| interval_ms | int, `ms` | 600,000 to 10,800,000 | calculated | Time to the next storm |
+| resolveAtMs | int, `ms` | 0 and up | calculated | The `playTimeMs` passed to the `AdvanceTo` that resolved it (a new game uses 0) |
+| interval_ms | int, `ms` | 600,000 to 10,800,000 | calculated | The drawn interval |
 
-**Output Range:** 50 to 70 minutes of play, mean 60, with MVP values. The next
-storm counts from when the last was *due*, not when it resolved, so a storm
-resolved late at a run's end does not push the schedule back.
-**Boundaries:** `interval_min_s = interval_max_s` gives a fixed interval.
-The 600 s floor keeps an interval longer than the warning lead.
-**Example:** u = 0.25 → 3,000 + 0.25 × 1,200 = 3,300 s; a storm due at
-3,600,000 ms schedules the next at 6,900,000 ms.
+**Output Range:** intervals of 50 to 70 minutes of play inclusive, mean 60,
+with MVP values. The next storm counts from when the last was *due*, so a storm
+resolved at home (on its tick) keeps the drawn rhythm exactly. A storm resolved
+late at a run's end also keeps it unless that would leave less than
+`warning_lead_s` of warning: the `max` then puts the next storm a full warning
+lead after the resolution (design review, 2026-11-29). So the player always
+gets the full warning at home, and a run of any length meets at most one storm
+(R9). No new save field: the inputs are the saved schedule and the clock.
+**Boundaries:** `interval_min_s = interval_max_s` gives a fixed interval
+(`span_ms` 0, the draw ignored). The `warning_lead_s < interval_min_s`
+constraint (Tuning Knobs), not the 600 s floor, keeps every interval longer
+than the warning. `r × (span_ms + 1)` is below 2^56, so 64-bit arithmetic
+cannot overflow.
+**Example:** r = 1,073,741,824 (a quarter of 2^32): floor(2^30 × 1,200,001 /
+2^32) = 300,000, so `interval_ms` = 3,300,000. A storm due at 3,600,000 ms and
+resolved at home at 3,600,000 schedules the next at max(6,900,000, 4,200,000)
+= 6,900,000. The same storm resolved at a run's end at 6,500,000 schedules it
+at max(6,900,000, 7,100,000) = 7,100,000.
 
 ### F2. Storm strength
 
 The `storm_strength_draw` formula is defined as:
 
-`P(storm s) = weight(s) / Σ weight` over the `storm.*` definitions; the first storm of a new game is `storm.normal`
+`k = floor(r × W / 2^32)` with `W = Σ weight`; the storm is the first `storm.*` definition, in ascending id order, whose running total of weights exceeds `k`; the first storm of a new game is `storm.normal` (its draw is taken and discarded: R2)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
+| r | int, 32-bit unsigned | 0 to 2^32 − 1 | calculated (the saved generator, second draw of the storm: R2) | A uniform draw |
 | weight(s) | int, `count` | 0 to 100 | data file (`storm` definition) | Relative chance (normal 3, strong 1) |
-| P(storm s) | float, share | 0 to 1 | calculated | Chance a drawn storm is s |
+| W | int, `count` | 1 to 100 × definitions | calculated | Sum of weights |
+| k | int | 0 to W − 1 | calculated | The bucket drawn |
+| P(storm s) | share | 0 to 1 | calculated | `weight(s) / W`, the chance a drawn storm is s |
 
-**Output Range:** normal 0.75, strong 0.25. In a 4-hour session (about four
-storms) the chance of at least one strong storm is 1 − 0.75³ ≈ 0.58 (the
-first is always normal).
+**Output Range:** normal 0.75, strong 0.25. In a new game's first four hours
+(about four storms) the chance of at least one strong storm is 1 − 0.75³ ≈
+0.58 (the first is always normal); in any later four hours, 1 − 0.75⁴ ≈ 0.68.
 **Boundaries:** a weight of 0 removes a strength from the draw; all weights 0
 fails Game Data & Tuning's validation (a Storms check: at least one positive
-weight).
-**Example:** u = 0.80 against cumulative 0.75 → strong.
+weight), so W ≥ 1 and k is always defined.
+**Example:** W = 4, running totals normal 3, strong 4. r = 3,435,973,837 (0.8
+of 2^32): k = floor(3.2) = 3, not below 3, so strong.
 
-### F3. Storms in a window (the run guarantee)
+### F3. Storms in a window (pacing check)
 
 The `storms_in_window` formula is defined as:
 
-`n_max(L) = floor(L / interval_min_s) + 1`; the guarantee holds when `max_run_s < interval_min_s`, so `n_max(max_run_s) = 1`
+`n_max(L) = floor(L / interval_min_s) + 1` for a window L of play at home; a run meets at most one storm whatever its length (F1's `max` rule, R9); the pacing check warns when `max_run_s ≥ interval_min_s`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| L | float, `s` | 0 and up | calculated | Length of a window of play (a run) |
-| interval_min_s | float, `s` | 600 to 7,200 | data file | Shortest interval |
-| max_run_s | float, `s` | 60 and up | data file (Run Flow's longest possible run; provisional 900) | The longest a run can last |
+| L | int, `s` | 0 and up | calculated | Length of a window of play |
+| interval_min_s | int, `s` | 600 to 7,200 | data file | Shortest interval |
+| max_run_s | int, `s` | 60 and up | data file (Run Flow's `tuning.run_flow`: 900; per trade from Tier 2b, largest planet 2,700) | The longest run the game designs for |
 | n_max | int, `count` | 1 and up | calculated | Most storms that can fall in the window |
 
-**Output Range:** with a 15-minute run and a 50-minute minimum interval, 1. A
-catalog-load validation warning names both values if `max_run_s ≥
-interval_min_s` (two storms could fall in one run, and a ready stick home could
-fall while the player is away).
-**Boundaries:** Run Flow owns `max_run_s`; oxygen bounds it in practice (420 s
-of oxygen plus canisters: Oxygen).
-**Example:** `max_run_s` 900: floor(900 / 3,000) + 1 = 1.
+**Output Range:** with a 15-minute window and a 50-minute minimum interval, 1.
+Since the design review (2026-11-29) this is no longer what keeps a ready home
+standing on a run: F1 schedules the next storm only when the last resolves, so
+a run of any length meets one storm at most, and Run Flow's `max_run_s` (which
+"does not end a run") need not be enforced for the guarantee. The catalog-load
+check is a **pacing warning**, naming both values, when `max_run_s ≥
+interval_min_s`: a run could then span a whole interval, most storms would land
+while the player is away and unable to act, and F1's `max` would stretch the
+schedule. Run Flow's own `run_window` check (its F2) stays as it is.
+**Boundaries:** Run Flow owns `max_run_s`; oxygen bounds a run in practice
+(Oxygen's F2 longest run, 806 s with MVP values).
+**Example:** `max_run_s` 900: floor(900 / 3,000) + 1 = 1, no warning; 3,000:
+warning.
 
 ### F4. On the way
 
@@ -355,7 +479,7 @@ The `storm_on_the_way` formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | nextStormAtMs, playTimeMs | int, `ms` | 0 and up | calculated (saved) | The schedule and the clock |
-| warning_lead_s | float, `s` | 60 to 1,800 | data file (`tuning.storms`) | Warning time (600 s) |
+| warning_lead_s | int, `s` | 60 to 1,800 | data file (`tuning.storms`) | Warning time (600 s) |
 | on_the_way | bool | true / false | calculated | The forecast's state |
 
 **Output Range:** true for the last 10 minutes before each storm.
@@ -374,14 +498,16 @@ The `storm_rate` formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | pacing_cycle_s | float, `s` | 300 to 3,600 | data file (`tuning.storms`, report only; estimate 1,200) | Play time per attempted run, home time included |
-| interval_min_s, interval_max_s | float, `s` | as F1 | data file | Interval range |
-| storm_rate | float | 0.08 to 6 | calculated | Storms per attempted run; Ore & Item Economy's F4 `storm_rate` |
+| interval_min_s, interval_max_s | int, `s` | as F1 | data file | Interval range |
+| storm_rate | float | 0.03 to 6 | calculated | Storms per attempted run; Ore & Item Economy's F4 `storm_rate` |
 
-**Output Range:** 1,200 / 3,600 = **0.33** storms per run with MVP values.
-With a quarter of storms strong, the expected amber repair per run is small
-(Building's F3 for an amber hall after a strong storm is about 3 ochre and 1
-gild, 65 worth, 0.15 runs; × 0.25 × 0.33 ≈ 0.01 runs), well inside
-Economy's `per_storm` band.
+**Output Range:** 1,200 / 3,600 = **0.33** storms per run with MVP values; the
+extremes are 300 / 9,000 ≈ 0.03 and 3,600 / 600 = 6. F1's `max` rule can only
+lengthen an interval after a run, so this is a slight overestimate (on the safe
+side for Economy). Storm repair spends only valley materials (Building F3: an
+amber piece repairs from its stick twin's rock and stick basis), so storms cost
+run ore only through emptied stashes (Economy's storm sink), which a prepared
+player avoids; the `per_storm` repair cost in runs is 0 with MVP values.
 **Boundaries:** report only; no rule reads it.
 **Example:** see Output Range.
 
@@ -395,16 +521,27 @@ found is included.
 - **If a storm falls due on the tick the player launches a run**: Session &
   Authority's rule applies (its Edge Cases): the launch request holds the
   clock; the storm resolves at the run's end with the forecast result.
-- **If two storms fall due before an `AdvanceTo` call** (a run longer than
-  `interval_min_s`, against F3's warning): both resolve in time order in one
-  call, each drawing the next; the report lists both.
+- **If a run lasts longer than an interval** (against F3's pacing warning):
+  only one storm is ever scheduled, so one storm comes due (the run HUD shows
+  Passed), it resolves at the run's end, and F1's `max` puts the next a full
+  `warning_lead_s` after that. Two storms can never resolve in one call.
+- **If the player comes home with the next storm close**: F1 guarantees at
+  least `warning_lead_s`; if the next storm is inside the window on arrival,
+  its warning and cue follow the "While you were away" statement (R4).
+- **If a roof falls in a storm over a sheltered stash**: the stash keeps its
+  contents that storm (`shelteredAtStart`, R6 step 3) and is unsheltered from
+  then on; the next preview says so.
 - **If the game is paused**: the clock stops; nothing comes due (R1).
 - **If the game is closed**: the clock stops; on load the saved clock (or the
   later play-time note) continues it (ADR-0003, Decision 8).
 - **If the game crashes at home after a storm resolved but before the save
-  finished**: on restart the restored clock replays the same storm with the
-  same result on the first tick (ADR-0003, Decision 6: a pure function of the
-  saved state).
+  finished**: on restart the `AdvanceTo` on entering At Home (Session &
+  Authority, R7) replays the same storm with the same result before any request
+  (ADR-0003, Decision 6: deterministic given the saved state), and
+  `stormsWeathered` rises once, not twice.
+- **If a save is loaded already inside the warning window**: the forecast
+  enters On the way, the cue plays once and the sky starts at its interpolated
+  darkness (R4).
 
 **Preview**
 
@@ -452,31 +589,39 @@ found is included.
 
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
-| Building (11) | Hard | `ApplyStorm`, `IsSheltered`, `IsHomeReady`, a model copy for `Preview` | Designed (revised with this doc: damage cap) |
-| Stash (12) | Hard | `ClearStash` | Designed |
-| Session & Authority (2) | Hard | Tick, pause, calls to `AdvanceTo` | Designed (Needs Revision) |
-| Save & Load (7) | Hard | `clock` part, `stats` | Designed |
-| Game Data & Tuning (1) | Hard | `storm` definitions, `tuning.storms` | Designed (Needs Revision) |
-| Home Valley (5) | Soft | Storm horizon bearing | Designed |
+| Building (11) | Hard | `ApplyStorm` and its `StormResult` (`shelteredAtStart`), `SimulateStorm` for `Preview`, `IsHomeReady` | In Review (its R7 asks for R5 and R6 step 3 as now written) |
+| Stash (12) | Hard | `ClearStash` | In Review (its R7 shelter timing now met) |
+| Session & Authority (2) | Hard | Tick and clock (its F2), pause, calls to `AdvanceTo` (its R7) | In Review |
+| Save & Load (7) | Hard | `clock` part (`playTimeMs`, `previousStormAtMs`, `nextStormAtMs`, strength, generator), `profileSeed`, `stats` | In Review |
+| Game Data & Tuning (1) | Hard | `storm` definitions, `tuning.storms`, the Storms catalog checks (R3, F2, F3) | In Review |
+| Home Valley (5) | Soft | Storm horizon bearing | In Review |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Run Flow (22) | Hard | Forecast and preview at launch; storms resolved first at run end | Not written: provisional |
-| Home HUD & Panels (15), Run HUD (24) | Hard | Forecast, preview, notices, statements | Not written: provisional |
-| Visual Feedback & Lighting (25), Audio (26) | Hard | Forecast state and storm show | Not written: provisional |
-| Ore & Item Economy (4) | Soft | `storm_rate` (F5) | Designed: its F4 names Storms as owner, matching |
+| Run Flow (22) | Hard | Forecast and preview at launch; storms resolved first at run end | Designed |
+| Home HUD & Panels (15), Run HUD (24) | Hard | Forecast, preview line and its order, Passed state, notices, statements | Designed |
+| Visual Feedback & Lighting (25), Audio (26) | Hard | Forecast state, approach progress, storm show | Designed |
+| First-Run Guidance (28) | Hard | Forecast anchor; the first storm; `interval_min_s` for its F5 | Designed |
+| Oxygen (19) | Soft | `interval_min_s` for its F2 longest-run check | Designed |
+| Accessibility & Options (29) | Soft | Reduced weather that never hides the forecast | Designed |
+| Farming (31) | Hard (Alpha) | `playTimeMs` for growth; preview naming plots | Designed |
+| Ore & Item Economy (4) | Soft | `storm_rate` (F5) | In Review: its F4 names Storms as owner, matching |
 
-Bidirectional check: Building names Storms as the caller of `ApplyStorm`,
-`IsSheltered` and `IsHomeReady`, and asked (its Open Questions 4) for the
-strength rule: answered by R3, with Building's F1 revised to cap damage at one
-per storm. Stash names Storms as the only caller of `ClearStash`, matching.
-Save & Load names Storms as owner of `clock` and of storms weathered, matching.
-Session & Authority calls `AdvanceTo` at home ticks, at run end and when
-resolving, matching R6. The systems index lists Building, Stash, Home Valley,
-Save & Load and Run Flow; Session & Authority is missing (implicit for every
-Simulation system).
+Bidirectional check (re-run at design review, 2026-11-29): Building names
+Storms as the caller of `ApplyStorm`, `SimulateStorm`, `IsSheltered` and
+`IsHomeReady`; its R7 asked Storms to use `shelteredAtStart` and
+`SimulateStorm`, now done (R5, R6). Stash names Storms as the only caller of
+`ClearStash`, and its step 3 conflict is resolved. Save & Load names Storms as
+owner of `clock` (with `previousStormAtMs`) and of storms weathered, and seeds
+the generator from `profileSeed`, matching R2. Session & Authority calls
+`AdvanceTo` at home ticks, on entering At Home, at run end and when resolving,
+matching R6. Run Flow, both HUDs, Visual Feedback & Lighting, Audio, First-Run
+Guidance, Oxygen, Accessibility & Options and Farming each list Storms. The
+systems index lists Building, Stash, Home Valley, Save & Load and Run Flow;
+Session & Authority and Game Data & Tuning are missing (reported, not edited
+here).
 
 ## Tuning Knobs
 
@@ -484,23 +629,23 @@ Simulation system).
 
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `interval_min_s` | float | 3,000 | 600 | 7,200 | 60 | s | next storm | Storms become upkeep; F3 warns | Storms rare; the home rarely tested | Concept: 50 to 70 minutes |
-| `interval_max_s` | float | 4,200 | 600 | 10,800 | 60 | s | next storm | The schedule feels mechanical | Long quiet spells | Concept |
-| `warning_lead_s` | float | 600 | 60 | 1,800 | 30 | s | live | No time to repair or move a stash | The warning loses urgency | Ten minutes: a repair, a stash move and a run decision |
+| `interval_min_s` | int | 3,000 | 600 | 7,200 | 60 | s | next storm | Storms become upkeep; F3 warns | Storms rare; the home rarely tested | Concept: 50 to 70 minutes |
+| `interval_max_s` | int | 4,200 | `interval_min_s` | 10,800 | 60 | s | next storm | The schedule feels mechanical | Long quiet spells | Concept |
+| `warning_lead_s` | int | 600 | 60 | 1,800 | 30 | s | live | No time to repair or move a stash | The warning loses urgency | Ten minutes: a repair, a stash move and a run decision |
 | `storm_show_s` | float | 60 | 15 | 180 | 5 | s | live | The storm is a blink | It drags on | One minute of weather |
 | ~~`aftermath_s`~~ | — | — | — | — | — | — | — | — | — | Moved (consistency fix 2026-11-28): the statement's timing is Home HUD & Panels' (`statement_min_s` 10, F6); not a Storms knob |
 | `pacing_cycle_s` | float | 1,200 | 300 | 3,600 | 60 | s | live (report only) | F5 understates storms | F5 overstates | Estimate: a 15-minute run plus 5 at home |
 
 **Constraints:** `interval_min_s ≤ interval_max_s`; `warning_lead_s <
 interval_min_s`. **Interacts:** `interval_min_s` with Run Flow's `max_run_s`
-(F3); storm strengths with Building's `storm_resist`, `storm_hp` and
+(F3, a pacing warning only); `warning_lead_s` with F1's `max` rule; storm strengths with Building's `storm_resist`, `storm_hp` and
 `max_damage_per_storm` (Building, F1 and F2).
 
 ### Knobs on definitions (`storm.*`)
 
 | Field | Values | Range | Rationale |
 |---|---|---|---|
-| `strength` | normal 1, strong 2 | 0 to 5 | Strong reaches amber (resist 1) |
+| `strength` | normal 1, strong 2 | 1 to 5 | Strong reaches amber (resist 1); `storm.normal` must be the lowest (R3) |
 | `weight` | normal 3, strong 1 | 0 to 100 | A quarter of storms strong |
 | `pips` | 1, 2 | 1 to 5 | Shown on the forecast |
 
@@ -540,7 +685,8 @@ bible Sections 1, 2, 4, 6, 7). Required for a Gameplay system.
 | On the way (entry) | Icon turns magenta with triangle; cloud bank begins to rise on the storm horizon; light dims over the 10 minutes | One storm cue (low distant thunder roll) on entry; wind rises gradually |
 | Storm (60 s) | Grey wall crosses the rim; rain; strong wind sway; reported damage appears (lean, fall, rubble; an emptied stash's display empties) | Rain, gusts, thunder; impacts as pieces fall; muffled indoors |
 | Aftermath | Light returns; damage stays; grey statement | Dripping, birds return |
-| On a run: on the way | Run HUD line "Storm at home in 10:00, Strong" | The same cue, quieter |
+| On a run: on the way | Run HUD line "Storm at home in 10:00, Strong" (time from `warning_lead_s`) | The same cue, quieter |
+| On a run: passed | Run HUD "Storm hit home, Strong: see on return" | None |
 
 📌 **Asset Spec**: Visual/Audio requirements are defined. After the art bible
 is approved, run `/asset-spec system:storms` for the cloud wall, rain and the
@@ -563,7 +709,7 @@ forecast icon set.
 - **Forecast** (Home HUD, top centre, always): icon, countdown (mm:ss of
   play), pips and "Normal"/"Strong"; the preview line under it; detail on
   request (which pieces, which stashes, their worth).
-- **Run HUD:** countdown and pips; the on-the-way notice.
+- **Run HUD:** countdown and pips; the on-the-way notice; the Passed line once the storm has come due (R4).
 - **Launch prompt** (Run Flow): the forecast large with the preview line
   (art bible, Section 7: "the forecast large, on the slate panel, before the
   player commits").
@@ -594,32 +740,43 @@ and the aftermath statement **before** writing epics.
 
 **QA lens applied** (`lens-qa-lead.md`, in-session) against Sections C, D and
 E as written: every rule and formula has a criterion, F1 to F4 at a boundary;
-criteria 8 to 13, 16 and 17 cross into dependencies.
+criteria 8 to 13, 16 and 17 cross into dependencies. **Revised at design
+review (2026-11-29, qa-lead):** fixtures named, real-time waits replaced by
+injected clocks, the performance criteria given a statistic, and criteria 25
+to 37 added. Fixtures live in the Storms test folder and are built from the
+MVP catalog: **`shelter_ref`** is Building's reference shelter (its F3 example: one
+cell, 1 stick foundation, 3 stick walls, 1 stick doorway, 1 stick roof) with
+every piece sound and one chest inside; **`preview_a`** is two exposed stick walls at condition 1 and one
+unroofed chest holding 610 worth, next storm normal; **`home_2000`** is 2,000
+pieces with 40 chests.
 
-1. **GIVEN** a new game, **THEN** the next storm is `storm.normal`, due 50 to
-   70 minutes of play from 0. *(Logic)*
+1. **GIVEN** a new game, **THEN** the next storm is `storm.normal`, due between
+   3,000,000 and 4,200,000 ms inclusive. *(Logic)*
 2. **GIVEN** a saved schedule and generator, **WHEN** the save is loaded twice
    and played to the next three storms, **THEN** both runs give identical
-   times and strengths. *(Logic)*
-3. **GIVEN** u = 0.25 and a storm due at 3,600,000 ms, **THEN** the next is due
-   at 6,900,000 ms; with `interval_min_s` = `interval_max_s` = 3,000, every
-   interval is 3,000,000 ms. *(Logic)*
-4. **GIVEN** 10,000 draws after the first, **THEN** the share of strong storms
-   is 0.25 ± 0.01 and every interval lies in [3,000, 4,200] s. *(Logic)*
-5. **GIVEN** the game paused for 10 real minutes, **THEN** `playTimeMs` has not
-   changed and no storm resolved. *(Integration with Session & Authority)*
-6. **GIVEN** the next storm 601 s away, **THEN** the forecast is Clear; at
-   600 s, On the way, and the cue plays once. *(Logic)*
-7. **GIVEN** a home where a storm would fell 2 walls and empty one stash,
-   **THEN** the preview reads "2 walls will fall · 1 stash will be emptied
-   (worth …)"; after repairing and roofing the stash, "Nothing will be lost".
-   *(Integration with Building and Stash)*
+   times and strengths, in Mono and IL2CPP x64 builds alike. *(Logic)*
+3. **GIVEN** r = 1,073,741,824 and a storm due at 3,600,000 ms resolved at
+   3,600,000, **THEN** the next is due at 6,900,000 ms; with `interval_min_s` =
+   `interval_max_s` = 3,000, every interval is 3,000,000 ms. *(Logic)*
+4. **GIVEN** `profileSeed` 12345 and 10,000 storms after the first, **THEN** the
+   share of strong storms is 0.25 ± 0.015 and every interval lies in
+   [3,000,000, 4,200,000] ms. *(Logic)*
+5. **GIVEN** the session paused and a fake frame clock advanced 600,000 ms over
+   36,000 frames, **THEN** `playTimeMs` is unchanged and `AdvanceTo` is not
+   called. *(Logic, injected clock; Integration with Session & Authority)*
+6. **GIVEN** the next storm 600,001 ms away, **THEN** the forecast is Clear; at
+   600,000 ms, On the way, and the cue plays once. *(Logic)*
+7. **GIVEN** `preview_a`, **THEN** the preview reads exactly "2 walls will fall
+   · 1 stash will be emptied (worth 610)"; **WHEN** both walls are repaired and
+   a roof is placed over the chest, **THEN** it reads "Nothing will be lost"
+   plus the chipped count for any exposed piece. *(Integration with Building
+   and Stash)*
 8. **GIVEN** a preview, **WHEN** the storm resolves with no home change in
    between, **THEN** the report lists exactly the pieces and stashes the
    preview listed. *(Integration with Building and Stash)*
-9. **GIVEN** the reference shelter sound and a strong storm, **WHEN**
-   `AdvanceTo` resolves it, **THEN** each shell piece is at condition 1 and none
-   fell (damage cap). *(Integration with Building)*
+9. **GIVEN** `shelter_ref` and a strong storm, **WHEN** `AdvanceTo` resolves it,
+   **THEN** each shell piece is at condition 1, none fell (damage cap), and the
+   chest is untouched. *(Integration with Building)*
 10. **GIVEN** an amber wall and a normal storm, **THEN** its condition stays 0;
     with a strong storm, 1. *(Integration with Building)*
 11. **GIVEN** an unsheltered stash holding 600 worth, **WHEN** a storm resolves,
@@ -630,46 +787,109 @@ criteria 8 to 13, 16 and 17 cross into dependencies.
     and Building)*
 13. **GIVEN** a storm due during a run, **WHEN** the run ends by extraction,
     **THEN** `AdvanceTo` runs before the haul is placed, the haul is untouched,
-    and "While you were away: …" shows on arrival. *(Integration with Run Flow
-    and Session & Authority)*
+    and "While you were away: …" shows on arrival; **WHEN** the run ends by
+    death instead, **THEN** the storm is applied before the death's losses, the
+    death screen lists only the run's losses, and the statement shows at home.
+    *(Integration with Run Flow and Session & Authority)*
 14. **GIVEN** each storm resolved, **THEN** `stats.stormsWeathered` rises by 1.
     *(Logic)*
-15. **GIVEN** `max_run_s` 900 and `interval_min_s` 3,000, **THEN** F3 reports 1
-    and no warning; with `max_run_s` 3,200, a warning. *(Logic)*
-16. **GIVEN** a home ready (every piece sound, every non-empty stash
-    sheltered), **WHEN** a run is launched and a storm passes during it,
-    **THEN** on return nothing has fallen and no stash was emptied.
+15. **GIVEN** `interval_min_s` 3,000, **THEN** `max_run_s` 900 gives F3 = 1 and
+    no warning; `max_run_s` 3,000 and 3,200 each give the pacing warning naming
+    both values. *(Logic)*
+16. **GIVEN** a home ready by `IsHomeReady` with every non-empty stash
+    sheltered, **WHEN** a run of 2,700 s is launched and a storm comes due
+    during it, **THEN** on return nothing has fallen and no stash was emptied.
     *(Integration with Building, Stash and Run Flow)*
-17. **GIVEN** the game killed during a run in which a storm fell due, **WHEN**
-    restarted, **THEN** the storm applied matches the one forecast at launch.
-    *(Integration with Save & Load)*
-18. **GIVEN** two storms due before one `AdvanceTo`, **THEN** both resolve in
-    time order and the report lists two entries. *(Logic)*
-19. **GIVEN** a test catalog with every storm weight 0, **THEN** validation
-    fails. *(Logic)*
-20. **GIVEN** `warning_lead_s` ≥ `interval_min_s` in a test catalog, **THEN**
-    validation fails the constraint. *(Logic)*
-21. **GIVEN** a storm at home, **THEN** the weather plays for 60 s, the player
-    can move and repair throughout, and the statement shows after. *(Visual)*
-22. **GIVEN** the forecast On the way, **THEN** the icon is magenta with the
-    triangle and pips, and no other home element uses magenta. *(UI)*
-23. **GIVEN** a 2,000-piece home, **WHEN** the preview is recomputed after a
-    home change, **THEN** it takes under 5 ms on the main thread in a built
-    player. *(Logic, performance)*
-24. **GIVEN** the storm weather at home on the target PC, **THEN** the frame
-    rate stays at 60 fps or the reduced effect is used. *(Performance, playtest)*
+17. **GIVEN** the save written at launch and no run-end save, with a storm
+    falling due during the run, **WHEN** the game is restarted, **THEN** the
+    storm applied matches the preview shown at launch. *(Integration with Save
+    & Load)*
+18. **GIVEN** a run 7,000 s long with a storm due at its 100th second, **THEN**
+    exactly one storm resolves at the run's end and the next is due at least
+    600,000 ms after that `playTimeMs`. *(Logic)*
+19. **GIVEN** a test catalog with every storm weight 0, or without
+    `storm.normal`, or with a `strength` of 0, **THEN** validation fails.
+    *(Logic)*
+20. **GIVEN** `warning_lead_s` equal to `interval_min_s` (3,000) in a test
+    catalog, **THEN** validation fails the constraint. *(Logic)*
+21. **GIVEN** a storm at home, **THEN** retained screenshots at about 0, 30 and
+    60 s of the show, signed off by the art-director, are in
+    `production/qa/evidence/`. *(Visual)*
+22. **GIVEN** the forecast On the way at home, **THEN** a retained screenshot
+    shows magenta (the art bible's magenta range) only inside the forecast
+    icon's bounds, with the triangle and pips. *(UI)*
+23. **GIVEN** `home_2000` in a Release build on the minimum-spec PC (Technical
+    Preferences), **WHEN** 100 recomputes are triggered by single placements,
+    **THEN** the 95th-percentile main-thread time of `Preview()` (Profiler
+    marker `Storms.Preview`) is under 5.0 ms. *(Performance)*
+24. **GIVEN** the full storm effect at home on the target PC at its default
+    quality preset over the 60 s show, **THEN** the 1% low frame time is at
+    most 16.7 ms; a separate run with reduced weather (Accessibility &
+    Options) meets the same bar. *(Performance, playtest)*
+25. **GIVEN** a storm due at 3,600,000 ms with r = 1,073,741,824, **WHEN** it is
+    resolved by `AdvanceTo(4,500,000)`, **THEN** `nextStormAtMs` is 6,900,000
+    (counted from due); **WHEN** resolved by `AdvanceTo(6,500,000)`, **THEN**
+    7,100,000 (the `max` rule). *(Logic)*
+26. **GIVEN** a stick roof at condition 1 over a chest, **WHEN** a storm fells
+    the roof, **THEN** the chest is not emptied by that storm, the preview
+    beforehand said so, and the next preview lists the chest. *(Integration
+    with Building and Stash)*
+27. **GIVEN** `generatorState` S, **WHEN** `Preview()` runs 50 times, **THEN**
+    `generatorState`, `playTimeMs`, `stats` and the home model are
+    byte-identical to before. *(Logic)*
+28. **GIVEN** a wall at condition 1 supporting a sound roof, **THEN** preview
+    and report both list the roof as fallen (cascade). *(Integration with
+    Building)*
+29. **GIVEN** a save captured before a home storm resolved, **WHEN** loaded and
+    ticked once, **THEN** the `StormReport` equals the original and
+    `stormsWeathered` rises by exactly 1. *(Integration with Save & Load and
+    Session & Authority)*
+30. **WHEN** a strong storm resolves, **THEN** player health, the carried
+    inventory, the valley ground and gather spots are unchanged (R10).
+    *(Logic)*
+31. **GIVEN** a run during which the forecast crosses into On the way, **THEN**
+    the run HUD shows "Storm at home in 10:00, Strong" once and no preview;
+    with `warning_lead_s` 300, "5:00". **WHEN** the storm comes due, **THEN** it
+    shows Passed with no countdown until the run ends. *(Integration with Run
+    HUD)*
+32. **GIVEN** each of place, remove, repair, stash move, deposit, withdrawal
+    and craft, **THEN** the preview line is recomputed before the next frame.
+    *(Logic, parameterised)*
+33. **GIVEN** a save loaded 300 s before the next storm, or an arrival home
+    300 s before it, **THEN** the forecast is On the way and the cue plays
+    once, after any "While you were away" statement. *(Integration with Home
+    HUD & Panels)*
+34. **GIVEN** a storm at home, **WHEN** the player repairs, places and uses a
+    stash during the show, **THEN** each succeeds, all reported damage was
+    visible within 10 s, and the statement marks the repaired piece
+    "(repaired)". *(Integration with Building and Home HUD & Panels)*
+35. **GIVEN** MVP values, **THEN** F5 gives `storm_rate` 0.333 ± 0.001.
+    *(Logic)*
+36. **GIVEN** a storm falling due in the same frame a launch request is
+    accepted, **THEN** Session & Authority's same-frame criterion holds and the
+    storm resolves at the run's end with the launch preview's result.
+    *(Integration with Session & Authority)*
+37. **GIVEN** a plot with a glowcap crop that would fall (Alpha), **THEN** the
+    preview line includes "1 plot will fall (glowcap)". *(Integration with
+    Farming, Alpha)*
 
 ## Open Questions
 
 | # | Question | Owner | Target |
 |---|---|---|---|
-| 1 | Run Flow must keep the longest possible run below `interval_min_s` (F3) and show the forecast and preview on the launch prompt (R4, R5). | Run Flow (22) | Run Flow design doc |
-| 2 | The generator algorithm and how it is seeded at a new game (any source is fine; only its saved state matters) belong in the first Storms story or an ADR-0003 note. **Partly answered 2026-11-29: the seed source is `profileSeed` (Save & Load R2); the algorithm stays with the first Storms story.** | lead-programmer | Done |
+| 1 | Run Flow must keep the longest possible run below `interval_min_s` (F3) and show the forecast and preview on the launch prompt (R4, R5). **Answered 2026-11-29: Run Flow R2 shows forecast, preview and readiness; since F1's `max` rule a run meets one storm whatever its length, so `max_run_s` is only a pacing check (F3).** | Run Flow (22) | Done |
+| 2 | The generator algorithm and how it is seeded at a new game (any source is fine; only its saved state matters) belong in the first Storms story or an ADR-0003 note. **Partly answered 2026-11-29: the seed source is `profileSeed` (Save & Load R2); the algorithm stays with the first Storms story.** Its contract (integer draws, two per storm in a fixed order, sorted ids) is R2 since the design review. | lead-programmer | First Storms story |
 | 3 | Should strong storms be rarer in the first hours (a weight that grows with storms weathered)? Out of the MVP; check at the first playtest. | Designer | First playable |
 | 4 | Does the storm horizon (Home Valley) vary per storm or stay fixed? Presentation only. | art-director, Home Valley | `/asset-spec` |
 | 5 | `pacing_cycle_s` (1,200 s) is an estimate; Economy's `storm_rate` should be re-measured at the first Milestone B playtest. | economy-designer | First Milestone B playtest |
 | 6 | An option to reduce weather effects for comfort or performance, which never hides the forecast. **Answered 2026-11-29 by Accessibility & Options R1 (Seeing: reduced weather) and Visual Feedback & Lighting; it never hides the forecast (A&O R10).** | Accessibility & Options | Done |
 | 7 | Co-op: whether a host can pause (ADR-0003, Decision 4: for the co-op ADR). | network-programmer | Before Tier 2a |
+| 8 | Strength only matters once the home has amber (stick resist 0, damage capped at 1): does the second pip mean anything to a player with an all-stick home? If not, the fix belongs to Building (for example strong storms reaching more exposure), a scope change. (Design review, game-designer.) | Designer | First playable |
+| 9 | A player who repairs before every storm loses nothing (intended: R9, "Where loss is meant to come from"). If repair feels like an hourly chore, make it faster, not costlier. (Design review, game-designer and creative-director.) | Designer | First playable |
+| 10 | Should the run HUD keep the launch-time preview line, frozen ("stash outside (610)"), so "one more seam" weighs what is actually at stake? Run HUD owns the look. (Design review, game-designer.) | Run HUD (24), ux-designer | `/ux-design` for the forecast |
+| 11 | Cross-doc: the warning icon's shape differs across Storms R4 ("magenta with the warning triangle"), Home HUD & Panels (R3 "triangle with the glyph", its Visual/Audio "glyph becomes the triangle") and Run HUD ("magenta triangle"). One shape must be chosen for the colourblind backup. | Home HUD & Panels (15), Run HUD (24), art-director | `/ux-design` for the forecast |
+| 12 | Cross-doc: Home HUD & Panels hides the forecast during its unpacking sequence (at most 4 s), against R4 and Accessibility & Options R10 ("never hidden"). Storms keeps "never hidden"; the HUD or A&O must change. | Home HUD & Panels (15), Accessibility & Options (29) | Their next review |
+| 13 | Accessibility: captions for falling pieces and thunder during the show (A&O lists only "storm on the way"); what reduced weather reduces (sky dimming, rain motion); no lightning flashes, or the flash guideline. | Accessibility & Options (29), Visual Feedback & Lighting (25) | Their next review |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -690,3 +910,16 @@ logged. The designer reviews them at the first playable.
    throughout.
 7. The next storm counts from when the last was due.
 8. Storms never hurt the player.
+9. **Design review (2026-11-29), each the recommended option:** the generator
+   contract (integer draws, two per storm, interval first, the first storm's
+   strength draw discarded, sorted ids: R2); the next storm at least a full
+   warning lead after the resolution (F1's `max`), so a run of any length meets
+   one storm and F3 becomes a pacing check; a stash keeps its contents in the
+   storm that fells its roof (`shelteredAtStart`, matching Building and
+   Stash); the preview calls Building's `SimulateStorm` and never touches the
+   generator; the preview line's order and "· n pieces chipped"; a Passed
+   state on runs; the On the way cue on load and arrival; the forecast and
+   presentation machines split; damage shown within 10 s of the show; storm
+   `strength` at least 1 and `storm.normal` the lowest. *None changes the save
+   format: `previousStormAtMs` keeps its meaning (when the last storm was
+   due).*

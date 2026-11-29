@@ -1,11 +1,11 @@
 # Crafting
 
-> **Status**: In Design
+> **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (design-review revisions: known-recipe rule, re-priced better drill, canister and blade, `made` by simulation, output target and refusal order, batch limits, F2 against Home Valley's summed rebuild set, F3 integer test, hammer `per_death`, acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: run ore becomes the better drill that opens tier 3 and the canisters that stretch a run (R1), with recipes appearing as their ore is first held (R3). Pillar 3 by the better drill priced to sting when lost (0.77 runs, R1) while the hammer and basic drill stay valley-made and always known, so a loss never ends a save (R3, R7, F2). Pillar 5 by crafting only at a placed workbench with the result shown on the bench (R2, Visual/Audio). Pillar 4's link rule is kept by the amber share in teal recipes (F3). No anti-pillar crossed: crafting is instant (no waiting), nothing is sold or granted.
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: run ore becomes the better drill that opens tier 3 and the canisters that stretch a run (R1), with recipes appearing as their ore is first held (R3). Pillar 3 by the better drill priced to sting when lost (0.83 runs after the 2026-11-29 re-price, R1) while the hammer and basic drill stay valley-made and always known, so a loss never ends a save (R3, R7, F2). Pillar 5 by crafting only at a placed workbench with the result shown on the bench (R2, Visual/Audio). Pillar 4's link rule is kept by the amber share in teal recipes (F3). No anti-pillar crossed: crafting is instant (no waiting), nothing is sold or granted.
 
 ## Summary
 
@@ -14,8 +14,8 @@ they build, they make the hammer and the basic drill from rocks and sticks,
 the better drill and oxygen canisters from teal ore with an amber share, and
 refine a higher-tier ore down into three of the tier below. A craft is instant
 and all or nothing, pays from the pack and nearby stashes, and the made thing
-appears on the bench. Recipes become known the first time the player holds
-the ore they need.
+appears on the bench. A recipe becomes known the first time the player holds
+any ore it needs.
 
 > **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Ore & Item Economy, Building, Stash, Tools & Gear, Pack, Save & Load`
 
@@ -51,8 +51,8 @@ costs and the known-recipes list.
 
 **Creative-director lens applied** (`lens-creative-director.md`, in-session):
 
-1. **"Teal into reach."** *Moment:* back from a run with eight seaglass and
-   five verdite, the player stands at the bench, sees the better drill's "have
+1. **"Teal into reach."** *Moment:* back from a run with six seaglass and
+   three verdite, the player stands at the bench, sees the better drill's "have
    / need" turn complete, presses Craft, and the drill appears on the bench,
    teal-trimmed; next run, the sunstone seam gives. *Pillar 1: "Home is part
    of this: farming and crafting feed the haul."* Asks of the design: a clear
@@ -89,40 +89,53 @@ economy-designer supporting, matching the systems index's assignment).
   at the first refusal. Warns: the known-recipes list must not block the
   rebuild path.
 - **economy-designer.** Price the better drill inside Economy's "lost drill"
-  band (0.5 to 1.0 runs) and the canister inside 0.15 runs; keep an amber
+  band (0.5 to 1.0 runs) and the canister inside 0.15 runs, by Economy's F4
+  (the larger of the worth price and the yield price); keep an amber
   share of at least a fifth in both so amber stays spent after the home is
   built (Economy, R10). Refine-down exactly at R2's rate. Warns: replacement
   worth of the better drill shows in at risk (Economy, R9); it should sting.
 
 **Tensions put to the decision** (autonomous: recommended taken, logged):
 (a) crafting is instant (chosen) or takes time; (b) recipes are known when
-their ore is first held (chosen) or all known from the start; (c) when the
+any of their ore is first held (chosen at design review 2026-11-29; first
+written as "when all of it has been held") or all known from the start; (c) when the
 tool slots or pack are full the output goes to the nearest stash in range
 (chosen) or the craft is refused; (d) one workbench type crafts everything in
 the MVP (chosen) or the better drill needs a teal workbench.
 
 **R1. Recipes in the MVP.** Each is a `recipe` definition owned here: `cost`
 (id and count pairs), `out_id`, `out_n`, `station` (the workbench piece type),
-`recurrence` (Economy, R10) and `known_from` (R3).
+`recurrence` (Economy, R10) and `known_from`
+(R3: `start` when the cost names no ore, else `ore`; derived from the cost
+and checked by the Crafting CI test, never set by hand against it).
 
-| Id | Cost | Output | Recurrence | Worth in / replacement worth | Price (runs, Economy F4) |
+| Id | Cost | Output | Recurrence | Worth in / replacement worth | Price (runs, Economy F4: max of worth price and yield price) |
 |---|---|---|---|---|---|
-| `recipe.hammer` | 2 rock, 4 stick | 1 `tool.hammer` | `one_off` | 0 | 0 |
+| `recipe.hammer` | 2 rock, 4 stick | 1 `tool.hammer` | `per_death` | 0 | 0 |
 | `recipe.drill.basic` | 4 rock, 4 stick | 1 `tool.drill.basic` | `per_death` | 0 | 0 |
-| `recipe.drill.better` | 8 seaglass, 5 verdite, 2 gild | 1 `tool.drill.better` | `per_death` | 80 + 175 + 70 = 325 | 325 / 420 = **0.77** (band 0.5 to 1.0) |
-| `recipe.canister.oxygen` | 4 seaglass, 1 ochre | 1 `item.canister.oxygen` | `per_run` | 40 + 10 = 50 | 50 / 420 = **0.12** (band ≤ 0.15) |
+| `recipe.drill.better` | 6 seaglass, 3 verdite, 2 gild | 1 `tool.drill.better` | `per_death` | 60 + 105 + 70 = 235 | max(235 / 435.4 = 0.540, teal `N_1` 15 / 18.03 = 0.832) = **0.83** (band 0.5 to 1.0) |
+| `recipe.canister.oxygen` | 2 seaglass, 1 ochre | 1 `item.canister.oxygen` | `per_run` | 20 + 10 = 30 | max(30 / 435.4 = 0.069, teal `N_1` 2 / 18.03 = 0.111) = **0.11** (band ≤ 0.15) |
 | `recipe.refine.gild` | 1 gild | 3 ochre | `one_off` | 35 → 30 | conversion |
 | `recipe.refine.sunstone` | 1 sunstone | 3 gild | `one_off` | 120 → 105 | conversion |
 | `recipe.refine.verdite` | 1 verdite | 3 seaglass | `one_off` | 35 → 30 | conversion |
 | `recipe.refine.tidestone` | 1 tidestone | 3 verdite | `one_off` | 120 → 105 | conversion |
 
-(Ore ids are `ore.*`, materials `material.*`: Economy, R2 and R11. 420 is
-Economy's `H_attempt`, 600 × 0.7, a placeholder.) The better drill maps the
-prototype's 8, 5 and 2 pieces of its tiers 1, 2 and 3 onto teal tier 1, teal
-tier 2 and amber tier 2. It needs no ore that only the better drill can mine
-(Economy's first-drill rule, CI check 4): seaglass, verdite and gild all have
-`drill_tier` 1. Its amber share is 70 / 325 = 21.5%, the canister's 10 / 50 =
-20% (F3). All costs are provisional until `/balance-check`.
+(Ore ids are `ore.*`, materials `material.*`: Economy, R2 and R11. 435.4 is
+Economy's `H_attempt` (`H` 622 × `success_rate` 0.7) and 18.03 its teal
+tier-1 supply `S_1`, both from Economy F4, which owns the price; the column
+restates F4's output and is re-read from it, not kept here.) **Re-priced at
+design review (2026-11-29):** the first costs (better drill 8 seaglass, 5
+verdite, 2 gild; canister 4 seaglass, 1 ochre) were priced by worth alone
+against 420 and came out at 1.28 and 0.22 runs under F4's yield price, above
+both bands; the better drill now uses Economy F4's own worked example. It
+needs no ore that only the better drill can mine (Economy's first-drill rule,
+CI check 4): seaglass, verdite and gild all have `drill_tier` 1. Its amber
+share is 70 / 235 = 29.8%, the canister's 10 / 30 = 33.3% (F3); both are
+teal-main as Economy R2 asks of tools and canisters. The hammer is
+`per_death` because every carried tool is lost on death (Tools & Gear, R10).
+Refine-down recipes carry `one_off` only because every cost needs a tag;
+Economy excludes them from F4 and from coverage by a rule derived from the
+recipe (Economy, R10). All costs are provisional until `/balance-check`.
 
 **R2. The workbench.** Every MVP recipe's `station` is `piece.workbench.stick`.
 Interact (E) on a workbench within `bench_reach_m` (2.5 m) opens the
@@ -131,66 +144,104 @@ that panel is open, so crafting always happens at a placed piece (Pillar 5).
 No workbench, no crafting: the first workbench is built with rocks and sticks
 (Building, R3).
 
-**R3. Known recipes.** A recipe is *known* when every ore in its cost has at
-some time been in one of the player's containers (pack, tool slots or any
+**R3. Known recipes.** A recipe becomes *known* the first time **any** ore in
+its cost enters one of the player's containers (pack, tool slots or any
 stash). Recipes with no ore in their cost (`known_from: start`: the hammer
-and the basic drill) are known from a new game. When an ore first enters a
-container (Economy's ledger, R7, posts a faucet row for it), Crafting adds
-every recipe that ore completes to the `recipes` part (Save & Load, R2) in the
-same step. Known recipes are never forgotten, not on death and not when the
-ore is gone. The panel lists known recipes only; an unknown recipe is not
-hinted at in the MVP (Open Questions, 4).
+and the basic drill) are known from a new game. Whenever an ore enters a
+player's container (any `Add` or `Move` that the ledger records: Economy,
+R6 and R7), Crafting adds every not-yet-known recipe whose cost names that
+ore to the `recipes` part (Save & Load, R2) in the same step. The check needs
+no history: it looks only at the ore arriving and the saved known list, so
+nothing new is saved. Known recipes are never forgotten, not on death and not
+when the ore is gone. The panel lists known recipes only. A known recipe's
+inputs the player does not have show by name with "0 / n", so the first
+seaglass ever brought home puts the better drill on the bench as a goal,
+with its verdite and gild still to find (Player Fantasy 1). **Changed at
+design review (2026-11-29):** the first rule ("known when every ore in its
+cost has at some time been held") needed a saved history of held ores that
+no part of the save keeps; this rule replaces it and closes Open Questions 4.
 
 **R4. Crafting.** The panel's **Craft** (Click or Confirm on the chosen recipe)
-sends `Craft(recipeId, benchId, count = 1)`. The host checks, in order:
+sends `Craft(recipeId, benchId, count = 1)`. The host checks, once per
+request and in order:
 
 1. **Session.** Home actions only At Home (Session & Authority).
-2. **Known and at its station.** An unknown recipe or a bench of the wrong
-   type: Malformed. The bench farther than `bench_reach_m`: **Too far**.
-3. **Target.** Choose where the output goes (R5).
-4. **Exchange.** `Exchange(cost, sources, out_id, out_n, target)` (Economy,
-   R6), with sources: the player's pack first, then every stash within
-   `craft_stash_range_m` (12 m, the same as Building's) of the bench, nearest
-   first (ties by piece id). Refusals are Economy's: **Not enough [item]**
-   (the first missing input), **No room**, **Can't go there**; nothing is
-   taken on any refusal.
+2. **Known and at its station.** An unknown recipe, a bench of the wrong
+   type, or `count` above 1 on a recipe whose output is a tool (below):
+   **Malformed**. The bench farther than `bench_reach_m` from the player:
+   **Too far**. The panel does not close when the player walks away from the
+   bench (it closes only as States says), so Too far is what a craft from
+   out of reach gets.
+
+Then, for each craft of the request (one, or up to `count`):
+
+3. **Inputs.** Every input of the cost counted over the sources: the
+   player's pack first, then every stash within `craft_stash_range_m` (12 m,
+   the same as Building's) of the bench, nearest first (ties by piece id).
+   The first input short: **Not enough [item]**. Inputs are checked before
+   room, the same order as Economy's `Exchange` (R6: `not_enough` before
+   `no_room`).
+4. **Target.** Choose where the output goes (R5), with the containers as they
+   would be after this craft's cost is taken. None with room: **No room**.
+5. **Exchange.** `Exchange(cost, sources, out_id, out_n, target)` (Economy,
+   R6). Its own refusals (**Can't go there**, or one of the above if the
+   state changed) are passed through; nothing is taken on any refusal.
 
 On success the cost goes to the Crafting sink and the output comes from the
-Crafting faucet (Economy, R10), all in one step; it is a save point (ADR-0003,
-Decision 9). Crafting is **instant**: there is no craft timer (anti-pillar:
-no waiting). A short presentation plays (the item appears on the bench, then
-goes where it was placed: Visual/Audio).
+Crafting faucet (Economy, R10). Crafting is **instant**: there is no craft
+timer (anti-pillar: no waiting). A short presentation plays (the item appears
+on the bench, then goes where it was placed: Visual/Audio). The whole request
+is one step and **one save point** (ADR-0003, Decision 9), taken after its
+last craft: a request that made any craft is saved with every craft it made,
+and a crash before that save restores the state before the request.
 
 **Craft several** (Quick Move, F, on a recipe) sends `count` =
-`craft_batch_max` (10): Crafting runs up to that many exchanges one after
-another in the same request and step, stopping at the first refusal, and
-reports how many were made ("Made 4"). Refine-down recipes are where this
-matters.
+`craft_batch_max` (10). It is offered only for recipes whose output is an ore
+or an item (refine-down, canisters), never for a tool, so one press cannot
+make ten drills. Crafting runs steps 3 to 5 up to `count` times in the same
+request, stopping at the first refusal, and reports how many were made
+("Made 4") followed by the refusal that stopped it, if any. Refine-down
+recipes are where this matters.
 
-**R5. Where the output goes.** Before the exchange Crafting picks the first of
-these that has room for the whole output *after* the cost is taken (Economy,
-F3 applied to the containers as they would be):
+**R5. Where the output goes.** Before each exchange Crafting picks the first
+of these that has room for the **whole** output *after* this craft's cost is
+taken (Economy, F3 applied to the containers as they would be). The output is
+never split between containers (Economy's `Exchange` places it in one
+target).
 
-1. A **tool**: the crafter's tool slots (Tools & Gear, R4). An **item or ore**:
-   the crafter's pack.
-2. Otherwise the nearest stash within `craft_stash_range_m` of the bench that
-   accepts the kind.
-3. Otherwise none: refused **No room** before anything is spent (answers
+1. A **tool**: the crafter's tool slots (Tools & Gear, R4). A
+   **refine-down** output: the container that pays this craft's input (the
+   pack, or the stash it is drawn from: R4's source order). Any other
+   **item or ore**: the crafter's pack.
+2. Otherwise, for a refine-down output whose input came from a stash: the
+   crafter's pack.
+3. Otherwise the stashes within `craft_stash_range_m` of the bench that
+   accept the kind, nearest first (ties by piece id): the first with room
+   for the whole output.
+4. Otherwise none: refused **No room** before anything is spent (answers
    Tools & Gear, Open Questions 1). A crafted thing is never destroyed or
    dropped.
 
 **R6. Refining.** Refine-down recipes are exactly Economy's R2 rule: one ore of
 tier `t` gives `floor(worth(t) / worth(t − 1))` ore of tier `t − 1` of the same
 family (3 with MVP worths); there is no refine-up and no refine across
-families, so worth never rises. Their output goes to the pack (each ore
-needs its own pack slot), else a stash in range (R5): refining a stack of ten
-sunstone in a stash into thirty gild is therefore done straight into a stash.
-Refining counts towards no coverage (Economy, R10).
+families, so worth never rises, and value can never cross from amber to teal
+or back (a refine-across recipe would break this rule and is a CI failure,
+F3's companion check below). Each step loses 35 → 30 (14.3%) at tier 2 and
+120 → 105 (12.5%) at tier 3; two steps lose 120 → 90 (25%). Their output goes
+back to the container that pays the input, else the pack, else a stash in
+range (R5): refining a stack of ten sunstone in a stash into thirty gild is
+therefore done straight into that stash, and the pack stays free for the
+run. Refining counts towards no coverage and is not priced by F4 (Economy,
+R10).
 
 **R7. The rebuild path.** The hammer and basic drill cost only rocks and
 sticks and are known from the start (R3), so from nothing the player can
-always reach them once a workbench stands (Building, F6). Crafting's share of
-Home Valley's rebuild need is F2.
+always reach them once a workbench stands (Building, F6). If a storm has
+also taken the workbench, the floor is gather, build a stick workbench (4
+rock, 6 stick: Building), then craft: still valley materials only, inside
+Home Valley's rebuild set (its F3 and F4). Crafting's share of that rebuild
+set is F2.
 
 **R8. What Crafting cannot do.** It never makes pieces (Building places
 pieces from their own costs), never makes ore from materials, never repairs
@@ -215,14 +266,23 @@ this changes an MVP rule above; each item applies from the tier named.
   | `recipe.meal.stew` | 4 rootbulb | 1 `meal.stew` | `per_run` | Cookfire | Alpha |
   | `recipe.meal.broth` | 3 glowcap, 2 rootbulb | 1 `meal.broth` | `per_run` | Cookfire | Alpha |
   | `recipe.club` | 3 rock, 6 stick | 1 `tool.club` | `per_death` | Workbench | Tier 3 |
-  | `recipe.blade.amber` | 6 gild, 4 ochre, 2 verdite | 1 `tool.blade.amber` | `per_death` | Workbench | Tier 3 |
+  | `recipe.blade.amber` | 4 verdite, 4 seaglass, 2 gild | 1 `tool.blade.amber` | `per_death` | Workbench | Tier 3 |
   | `recipe.refine.alloy` / `.circuit` | 1 good | 3 ochre / 3 seaglass | `one_off` | Workbench | Tier 2b |
   | `recipe.refine.core.sun` / `.tide` | 1 core | 3 gild / 3 verdite | `one_off` | Workbench | Tier 2b |
 
   The meals and the club have no ore in their cost, so R3 makes them known from
-  the start; the blade is known once gild, ochre and verdite have been held. The
-  refine recipes follow R6 (worth never rises). The blade's price is 320 / 420
-  = 0.76 runs (Economy F4's `per_death` band).
+  the start; the blade is known once any of verdite, seaglass or gild has been
+  held. **The blade was re-costed at design review (2026-11-29):** as first
+  written (6 gild, 4 ochre, 2 verdite) it was amber-main (250 of 320), which
+  fails F3's teal-main half and Economy R2 (a tool's main family is teal), and
+  priced at 1.22 runs under F4. Re-costed it is worth 140 + 40 + 70 = 250,
+  teal-main with an amber share of 70 / 250 = 28%, and priced at max(250 /
+  435.4 = 0.574, teal `N_1` 16 / 18.03 = 0.887) = **0.89 runs**, inside the
+  `per_death` band; "amber" in its id stays as a visual accent (Melee Combat &
+  Bosses owns the look). The refine recipes follow R6 (worth never rises);
+  a good or core used as a refine input is valued at its catalog `worth`
+  (Economy, R2), and the CI check that output worth does not exceed input
+  worth applies to them like any refine.
 
 ### States and Transitions
 
@@ -239,12 +299,13 @@ this changes an MVP rule above; each item applies from the tier named.
 |---|---|---|
 | Closed | Open | Interact on a workbench in reach, At Home |
 | Open | Open (crafted) | `Craft` accepted: the have / need numbers refresh; the item shows on the bench |
-| Open | Closed | Interact, Back; session Frozen; the bench's piece falls in a storm ("The workbench was destroyed in the storm") |
+| Open | Closed | Interact, Back; session Frozen; the bench's piece falls in a storm ("The workbench was destroyed in the storm"). Walking out of reach does not close it (R4: Too far) |
 
-Within the panel a recipe is shown as **Ready** (every input covered from the
-sources and room for the output), **Missing** (an input short: its "have"
-number in plain grey with "need" beside it) or **No room** (inputs covered,
-no target with room).
+Within the panel a recipe is shown as **Ready** (one craft would succeed:
+steps 3 and 4 of R4 pass for a single craft against the current containers),
+**Missing** (an input short: its "have" number in plain grey with "need"
+beside it; an input never held reads "0 / n") or **No room** (inputs covered,
+no target with room for the whole output after the cost).
 
 ### Interactions with Other Systems
 
@@ -271,35 +332,52 @@ no target with room).
 (`lens-systems-designer.md`, in-session): every variable at its minimum,
 maximum and 0; prices checked against Economy's bands (R1's table). One loop:
 better drill → tier 3 ore → refine → more teal → canisters and spare drills;
-it is damped by refining's 13% loss per step and by death taking the drill.
-No recipe's output is worth more than its input (refine) and none makes ore
-from materials, so no loop creates worth. Price in runs and replacement worth
-are Economy's F4 and R9 and are not restated.
+it is damped by refining's 12.5 to 14.3% loss per step and by death taking
+the drill. No recipe's output is worth more than its input (refine) and none
+makes ore from materials, so no loop creates worth. Crafting adds no growing
+sink: Economy's surplus example (its F4) shows both families piling up once
+the home is built (about 186 amber and 102 teal worth per attempted run with
+the first canister and drill costs), the accepted MVP ceiling (Economy, R10);
+the re-priced canister drains less teal, and how many canisters a run uses
+(`uses_k`) is Oxygen's to publish. Price in runs and replacement worth are
+Economy's F4 and R9 and are not restated.
 
 ### F1. How many a craft can make
 
+**Revised at design review (2026-11-29).** The first closed form pooled the
+room of every target and had no floor, but an output is never split (R5) and
+room changes after each craft's cost is taken (an ore taken from the pack
+frees a slot; one taken from a stash slot of ten usually does not). `made` is
+therefore defined by simulation, and the closed form is kept only as an upper
+bound.
+
 The `craft_count` formula is defined as:
 
-`n_max = min( min over (id, c) in cost of floor(have(id) / c), room_out / out_n )` and `made = min(count, n_max)`
+`made = the number of times R4 steps 3 to 5 succeed in a row, starting from the current containers and stopping at the first refusal or at count`, with the bound `made ≤ min(count, min over (id, c) in cost of floor(have(id) / c))`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| have(id) | int, `count` | 0 and up | calculated (pack plus stashes in range, overflow counted: Economy) | Units of an input available |
+| have(id) | int, `count` | 0 and up | calculated (pack plus stashes in range, overflow counted: Economy) | Units of an input available when the request arrives |
 | c | int, `count` | 1 to 999 | data file (recipe cost) | Units of that input per craft |
-| room_out | int, `count` | 0 and up | calculated (Economy, F3, over the targets of R5 after the costs) | Units of output the targets can take |
-| out_n | int, `count` | 1 to 999 | data file (recipe) | Output per craft |
-| count | int, `count` | 1 or `craft_batch_max` | calculated (Craft or Craft several) | Crafts asked for |
-| made | int, `count` | 0 to `count` | calculated | Crafts made |
+| out_n | int, `count` | 1 to 999 | data file (recipe) | Output per craft, placed whole in one target (R5) |
+| count | int, `count` | 1, or `craft_batch_max` (1 to 50) for an ore or item output | calculated (Craft or Craft several) | Crafts asked for |
+| made | int, `count` | 0 to `count` | calculated (simulation above) | Crafts made |
 
-**Output Range:** 0 (refused with the first failing reason) to 10. The batch
-runs exchange by exchange and stops at the first refusal, which gives the same
-count as `n_max` capped at `count`.
-**Boundaries:** `c` and `out_n` are never 0 (Crafting CI test, Edge Cases).
-**Example:** 10 gild in a stash in range and a pack with 6 empty slots: Craft
-several on `recipe.refine.gild` makes 2 into the pack (3 ochre each, 6 slots),
-then the third and later go to the stash (R5); with the stash able to take
-them all, made = 10, 30 ochre in all.
+**Output Range:** 0 (refused with the first failing reason) to `count`, at
+most `craft_batch_max`'s maximum of 50 (10 with MVP values). The input bound
+is reached only when room never runs out first.
+**Boundaries:** `c` and `out_n` are never 0 (Crafting CI test, Edge Cases),
+so the bound never divides by 0. `have` 0 for any input gives 0 (Not enough).
+**Example:** a stash in range holds 10 gild in one slot and has 3 empty
+slots; the pack has 6 empty slots. Craft several on `recipe.refine.gild`:
+each craft's input comes from the stash, so its 3 ochre go back to that stash
+(R5, 1); the stash's three empty slots take 10 ochre each, so **made = 10**,
+30 ochre in the stash and the pack untouched. With only **1** empty stash
+slot: crafts 1 to 3 fill it to 9 ochre; craft 4 cannot fit 3 in the stash (1
+room), so it goes to the pack (R5, 2: 3 slots); craft 5 the same (pack full);
+craft 6 has no target: **made = 5**, "Made 5", then No room, with 5 gild
+left in the stash.
 
 ### F2. Crafting's share of the rebuild set (design check)
 
@@ -313,11 +391,16 @@ The `rebuild_crafting_need` formula is defined as:
 | cost(r, m) | int, `count` | 0 to 999 | data file (recipe) | Units of m in recipe r |
 | need(m) | int, `count` | 0 and up | calculated | Crafting's part of Home Valley's F3 rebuild need |
 
-**Output Range:** with MVP values **rock 6, stick 8**. With Building's F6 (rock
-6, stick 14) the rebuild set needs **rock 12, stick 22**, which replaces Home
-Valley's provisional 40 and 40: its F3 passes (stock 72 against 1.25 × 22 =
-27.5), and its F4 gathering time is 12 pickups × 3.1 s + 15.8 s ≈ **53 s**,
-far under 300 s.
+**Output Range:** with MVP values **rock 6, stick 8**. Home Valley's F3 sums
+these with Building's F6 terms (reference shelter 14 rock, 33 stick;
+workbench 4, 6) straight from the catalog, giving the flattened-home rebuild
+set **rock 24, stick 47**; its F3 passes (rock 30 ≤ 72, stick 59 ≤ 120 at a
+125% margin) and its F4 gathering time is about **115 s**, under 300 s.
+Those results are Home Valley's and are re-read from it, not kept here.
+**Revised at design review (2026-11-29):** this section used to claim rock
+12, stick 22 and about 53 s from Building's old F6 (a workbench plus one
+repair); Building and Home Valley have since re-based the rebuild on a
+flattened home.
 **Boundaries:** if either recipe gains an ore, F2 stops being valley-only and
 the Crafting CI test fails the build (Edge Cases: the rebuild recipes must
 cost valley materials only).
@@ -327,7 +410,7 @@ cost valley materials only).
 
 The `recipe_amber_share` formula is defined as:
 
-`share = W_amber / (W_amber + W_teal)`, with `W_f = Σ over ore ids of family f in the cost of count × worth`; the recipe passes if `W_teal > W_amber` and `share ≥ min_amber_share`
+`share = W_amber / W_total`, with `W_f = Σ over ore ids of family f in the cost of count × worth` and `W_total = W_amber + W_teal`; the recipe passes if `W_teal > W_amber` and, in integers as Economy R10 tests it, `100 × W_amber ≥ round(100 × min_amber_share) × W_total`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -336,15 +419,23 @@ The `recipe_amber_share` formula is defined as:
 | min_amber_share | float, share | 0 to 0.5 | data file (`tuning.crafting`) | Least amber share in a tool or canister recipe (0.2, Economy's "a fifth") |
 | share | float, share | 0 to 1 | calculated | Amber's share |
 
-**Output Range:** better drill 70 / 325 = **0.215**, canister 10 / 50 =
-**0.20**; both pass. **The Crafting CI test fails the build** for any
-`per_run` or `per_death` recipe that holds ore and fails this check. Recipes
-with no ore (the hammer, the basic drill) and refine-down recipes are not
-checked.
+**Output Range:** better drill 70 / 235 = **0.298** (7,000 ≥ 4,700), canister
+10 / 30 = **0.333** (1,000 ≥ 600), Tier 3 blade 70 / 250 = **0.28** (7,000 ≥
+5,000); all pass. **The Crafting CI test fails the build** for any `per_run`
+or `per_death` recipe that holds ore (a cost id whose kind is ore) and fails
+this check. Recipes with no ore (the hammer, the basic drill, the club, the
+meals) and refine-down recipes are not checked; a recurring recipe whose ore
+gives `W_total` = 0 cannot occur (every ore has a family and a worth of at
+least 10: Economy, R2) and fails the CI test as malformed if it ever does.
 **Boundaries:** a cost of teal only gives share 0 and fails; a cost where
-amber outweighs teal fails the teal-main half.
-**Example:** a designer cuts the better drill's gild to 1: 35 / 290 = 0.12,
-fails.
+amber outweighs teal, or ties it, fails the teal-main half (Economy R10 fails
+a tie too). The integer form keeps the canister's or any share exactly on
+the threshold from failing by floating-point error.
+**Companion check (refine recipes).** The same CI test fails a refine-down
+recipe whose input is an ore of another family than its output, or whose output worth
+(`out_n` × worth) exceeds its input worth (R6).
+**Example:** a designer cuts the better drill's gild to 1: 35 / 200 = 0.175
+(3,500 < 4,000), fails.
 
 ## Edge Cases
 
@@ -361,7 +452,14 @@ found is included.
 - **If the tool slots are full when a drill is crafted**: the drill goes to the
   nearest stash in range; with none, No room before anything is spent (R5).
 - **If Craft several runs out part-way**: it stops at the first refusal and
-  reports "Made n"; what was made stays made.
+  reports "Made n" and that refusal; what was made stays made, and the one
+  save point after the request holds all n (R4).
+- **If both an input is short and there is no room**: Not enough [item] (R4
+  checks inputs first, as Economy does).
+- **If the player walks out of reach with the panel open**: the panel stays
+  open; a craft is refused Too far until the player steps back (R4).
+- **If a Craft several request arrives for a tool recipe** (a modified
+  client): Malformed; nothing is made (R4).
 - **If two players craft from the same stash in one tick** (co-op later):
   arrival order; the second is checked against the changed stash.
 - **If a waited write is pending**: Saving (Session & Authority); try again.
@@ -374,14 +472,17 @@ found is included.
 **Known recipes**
 
 - **If the first teal ore enters the pack on a run**: the ledger row comes
-  from Mining's faucet; recipes it completes are added in the same step, so
-  the better drill shows at the bench on return (if verdite and gild were also
-  held).
+  from Mining's faucet; every recipe naming it (the better drill, the canister
+  for seaglass) is added in the same step, so it shows at the bench on return,
+  marked "New", with any input not yet held reading "0 / n".
 - **If a death loses the only seaglass ever held**: the recipe stays known (R3).
 - **If a patch adds a recipe whose ores the player already holds or held**:
-  it becomes known at load, checked against the containers' current contents;
-  ore held in the past but not now does not count, because past holdings are
-  not saved. The new recipe shows once that ore is held again.
+  at load it becomes known if any of its ores is in a container now; ore held
+  in the past but not now does not count, because past holdings are not
+  saved, so the recipe shows the next time one of its ores enters a container.
+- **If the player has died and a storm has taken the workbench**: the
+  hammer and basic drill are still known; the player gathers, builds a stick
+  workbench and crafts (R7).
 - **If a save names a recipe id the catalog no longer knows**: Save & Load
   removes it (its R5).
 
@@ -394,14 +495,20 @@ found is included.
   test fails: the rebuild recipes must cost valley materials only (R7, F2).
 - **If a recipe's station is not a workbench piece type**: Game Data &
   Tuning's reference check fails it (GDT, R9).
+- **If a recipe's `known_from` disagrees with its cost** (`start` with an ore
+  in the cost, or `ore` with none): the Crafting CI test fails it (R1).
 
 **Degenerate strategies checked**
 
 - **Refine down, then refine down again to get lots of tier 1**: allowed;
-  each step loses about 13% of worth, so it is only worth doing to pay a cost.
+  each step loses 12.5 to 14.3% of worth (25% over two), so it is only worth
+  doing to pay a cost.
+- **Pre-crafting spare better drills into a stash**: allowed; each is paid in
+  full up front (235 worth, 0.83 runs), so a death still costs a drill's
+  worth of ore, paid earlier. Accepted as a planning choice, not a dodge.
 - **Crafting spare basic drills to dodge loss**: they are free (valley
   materials) and identical; the loss on death is the better drill. Allowed.
-- **Canister farming**: each costs 50 worth of ore; it is a sink, not a
+- **Canister farming**: each costs 30 worth of ore; it is a sink, not a
   faucet.
 
 ## Dependencies
@@ -410,25 +517,27 @@ found is included.
 
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
-| Ore & Item Economy (4) | Hard | `Exchange`, F3, refusals, ledger, refine rule, coverage, CI rules | Designed (Needs Revision) |
-| Building (11) | Hard | Workbench pieces | Designed |
-| Stash (12) | Hard | Stashes as sources and targets | Designed |
-| Tools & Gear (9) | Hard | Tool definitions and tool slots | Designed |
-| Pack (8) | Hard | Source and target | Designed |
-| Save & Load (7) | Hard | The `recipes` part | Designed |
-| Session & Authority (2) | Hard | Requests, home-action gate, save points | Designed (Needs Revision) |
-| Input (3) | Hard | Interact, Click, Confirm, Quick Move, Back | Designed (Needs Revision) |
-| Game Data & Tuning (1) | Hard | `recipe` definitions | Designed (Needs Revision) |
+| Ore & Item Economy (4) | Hard | `Exchange`, F3, refusals, ledger, refine rule, coverage, F4 prices, CI rules | In Review |
+| Building (11) | Hard | Workbench pieces | In Review |
+| Stash (12) | Hard | Stashes as sources and targets | In Review |
+| Tools & Gear (9) | Hard | Tool definitions and tool slots | In Review |
+| Pack (8) | Hard | Source and target | In Review |
+| Save & Load (7) | Hard | The `recipes` part | In Review |
+| Session & Authority (2) | Hard | Requests, home-action gate, save points | In Review |
+| Input (3) | Hard | Interact, Click, Confirm, Quick Move, Back | In Review |
+| Game Data & Tuning (1) | Hard | `recipe` definitions | In Review |
+
+(Statuses as the systems index read on 2026-11-29.)
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Home Valley (5) | Hard | F2 for its F3 and F4 | Designed: its F3 waits for Crafting and Building, matching |
-| Oxygen (19) | Hard | Canisters made here | Not written: provisional |
-| Run Flow (22) | Soft | A basic drill always re-makeable after a death | Not written: provisional |
-| Home HUD & Panels (15) | Hard | Workbench panel | Not written: provisional |
-| Visual Feedback & Lighting (25), Audio (26) | Soft | Craft events | Not written: provisional |
+| Home Valley (5) | Hard | The hammer and basic drill recipe costs for its F3 and F4 (F2) | In Review: its F3 sums them from the catalog, matching |
+| Oxygen (19) | Hard | Canisters made here | Designed: names Crafting as the canister's maker, matching |
+| Run Flow (22) | Soft | A basic drill always re-makeable after a death | Designed |
+| Home HUD & Panels (15) | Hard | Workbench panel | Designed: draws the panel from Crafting R3 to R5, matching |
+| Visual Feedback & Lighting (25), Audio (26) | Soft | Craft events | Designed |
 
 Bidirectional check: Ore & Item Economy lists "Crafting (13) | Out |
 `Exchange` for every recipe …; the refine-down recipes at R2's rate; the amber
@@ -514,10 +623,12 @@ craft effects.
 - **Workbench panel:** known recipes on the left (icon, name, "New" once);
   the chosen recipe on the right: each input with icon, tier mark, "have /
   need" (have counts the pack and stashes in range), the output, and where it
-  will go ("To your tool slots", "To your pack", "To the stash"). Buttons:
-  Craft (Click / Confirm) and Craft several (Quick Move, F).
-- **Messages:** Not enough [item], No room, Too far, Made n, Saving…, The
-  workbench was destroyed in the storm.
+  will go ("To your tool slots", "To your pack", "To the stash"). An input
+  never held reads "0 / n" with its name. Buttons: Craft (Click / Confirm)
+  and Craft several (Quick Move, F), the second shown only for recipes whose
+  output is an ore or an item (R4).
+- **Messages:** Not enough [item], No room, Too far, Made n (with the refusal
+  that stopped a batch), Saving…, The workbench was destroyed in the storm.
 - **Interaction prompt:** "E  Use workbench", shared with Gathering and Stash.
 - **Accessibility:** missing inputs shown by number and words, not colour.
 
@@ -529,10 +640,12 @@ writing epics.
 | Document | Section | What this doc relies on |
 |---|---|---|
 | `design/gdd/ore-and-item-economy.md` | R2, R4, R6, R7, R9, R10, R11, R13, F3, F4 | Family use, refine-down rate, `Exchange`, ledger, replacement worth, recurrence and coverage, canister stack, recipe CI rules, room, price bands |
-| `design/gdd/tools-and-gear.md` | R1, R4, Open Questions 1 and 2 | Tool ids; output into tool slots; band for the better drill |
+| `design/gdd/tools-and-gear.md` | R1, R4, R10, Open Questions 1 and 2 | Tool ids; output into tool slots; every carried tool lost on death; band for the better drill |
+| `design/gdd/oxygen.md` | R5, R6 | What a canister does; `canister_carry` |
+| `design/gdd/melee-combat-and-bosses.md` | Weapon table | The club and blade this doc's later-tier recipes make |
 | `design/gdd/building.md` | R3, F6, Open Questions 10 | The workbench piece; Building's rebuild share |
 | `design/gdd/stash.md` | R2, R10 | Stashes as sources and targets |
-| `design/gdd/home-valley.md` | F3, F4 | The rebuild checks Crafting feeds |
+| `design/gdd/home-valley.md` | F3, F4 | The rebuild checks Crafting feeds (need 24 rock, 47 stick; about 115 s) |
 | `design/gdd/save-and-load.md` | R2, R5 | `recipes` part; removed ids |
 | `design/gdd/game-data-and-tuning.md` | R2, prototype table | `recipe` kind owned here; prototype drill2 and canister counts |
 | `design/gdd/game-concept.md` | Recovery from failure; anti-pillars | Rebuild path; no waiting |
@@ -542,62 +655,117 @@ writing epics.
 
 **QA lens applied** (`lens-qa-lead.md`, in-session) against Sections C, D and
 E as written: every rule and formula has a criterion, F1 and F3 at a
-boundary; criteria 5, 7, 8, 10, 12, 16 and 17 cross into dependencies.
+boundary. **Rewritten at design review (2026-11-29)** with complete setups
+(pack, tool slots and stashes named), tolerances, and criteria for the session
+gate, Malformed, room after cost, a batch stopping on No room, the "New"
+marker, the later-tier recipes and a rebuild with the workbench gone. Unless
+a criterion says otherwise, the pack has 16 slots, ore takes one pack slot
+per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
 
-1. **GIVEN** a new game, **THEN** the known recipes are exactly the hammer and
-   the basic drill. *(Logic)*
+1. **GIVEN** a new game with the MVP catalog, **THEN** the known recipes are
+   exactly the hammer and the basic drill. *(Logic)*
 2. **GIVEN** a workbench 2.4 m away, **WHEN** Interact is pressed, **THEN** the
-   panel opens; at 2.6 m, Too far. *(Logic)*
-3. **GIVEN** 2 rock and 4 stick in the pack, **WHEN** the hammer is crafted,
-   **THEN** the pack holds no rock or stick and a tool slot holds the hammer.
-   *(Logic)*
-4. **GIVEN** 3 stick, **WHEN** the hammer is crafted, **THEN** refused Not
-   enough Stick and nothing changes. *(Logic)*
-5. **GIVEN** 2 stick in the pack and 2 in a stash 8 m from the bench (rock in
-   the pack), **WHEN** the hammer is crafted, **THEN** 2 come from each; with
+   panel opens; at 2.6 m there is no prompt and no panel. *(Logic)*
+3. **GIVEN** the panel open and the hammer's inputs in the pack, **WHEN** the
+   player moves to 2.6 m from the bench and presses Craft, **THEN** it is
+   refused Too far, nothing changes and the panel stays open. *(Logic)*
+4. **GIVEN** 2 rock and 4 stick in the pack, a free tool slot and no stash in
+   range, **WHEN** the hammer is crafted, **THEN** the pack holds no rock or
+   stick and a tool slot holds the hammer. *(Logic)*
+5. **GIVEN** 2 rock and 3 stick in the pack and no stash in range, **WHEN** the
+   hammer is crafted, **THEN** it is refused Not enough Stick and nothing
+   changes. *(Logic)*
+6. **GIVEN** 2 rock and 2 stick in the pack and 2 stick in a stash 8 m from the
+   bench, **WHEN** the hammer is crafted, **THEN** 2 stick come from each; with
    the stash 14 m away, Not enough Stick. *(Integration with Stash)*
-6. **GIVEN** the tool slots full and a stash in range with room, **WHEN** a
-   basic drill is crafted, **THEN** it lands in the stash; with no stash in
-   range, refused No room and the inputs remain. *(Logic)*
-7. **GIVEN** the pack has held seaglass, verdite and gild, **THEN** the better
-   drill is known; with only seaglass and verdite held, it is not. *(Integration
-   with Ore & Item Economy's ledger)*
-8. **GIVEN** a known better drill, **WHEN** the player dies and loses all ore,
-   **THEN** it is still known after the next load. *(Integration with Save &
-   Load)*
-9. **GIVEN** 8 seaglass, 5 verdite, 2 gild, **WHEN** the better drill is
-   crafted, **THEN** they are gone and `tool.drill.better` is in a tool slot.
-   *(Logic)*
-10. **GIVEN** a better drill carried on a run, **THEN** the at-risk readout
-    includes 325 for it. *(Integration with Ore & Item Economy and Pack)*
-11. **GIVEN** 1 sunstone and 3 empty pack slots, **WHEN** it is refined,
-    **THEN** the pack holds 3 gild. *(Logic)*
-12. **GIVEN** 10 gild in a stash in range and 6 empty pack slots, **WHEN**
-    Craft several runs `recipe.refine.gild`, **THEN** "Made 10" shows, 6 ochre
-    are in the pack and 24 in the stash. *(Integration with Stash)*
-13. **GIVEN** 4 gild and room, **WHEN** Craft several runs, **THEN** "Made 4"
-    and the batch stops. *(Logic)*
-14. **GIVEN** F3, **THEN** the better drill reports 0.215 and the canister
-    0.20; a test catalog with the drill at 1 gild fails the Crafting CI test.
-    *(Logic)*
-15. **GIVEN** a test catalog where the basic drill costs 1 ochre, **THEN** the
+7. **GIVEN** the tool slots full, free pack slots, and a stash in range that
+   accepts tools and has room, **WHEN** a basic drill is crafted, **THEN** it
+   lands in the stash, not the pack; with no stash in range, refused No room
+   and the inputs remain. *(Logic)*
+8. **GIVEN** the session is not At Home, **WHEN** a `Craft` request arrives,
+   **THEN** it is refused by the home-action gate and nothing changes.
+   *(Integration with Session & Authority)*
+9. **GIVEN** a `Craft` naming an unknown recipe id, or a bench of the wrong
+   type, or `count` 10 on `recipe.drill.basic`, **THEN** each is refused
+   Malformed and nothing changes. *(Logic)*
+10. **GIVEN** a new game, **WHEN** the first seaglass enters the pack, **THEN**
+    the better drill and the canister become known in the same step, the
+    refine recipes do not, and the better drill's panel rows read seaglass
+    "1 / 6", verdite "0 / 3", gild "0 / 2". *(Integration with Ore & Item
+    Economy's ledger)*
+11. **GIVEN** a known better drill, **WHEN** the player dies and loses all ore
+    and the game is reloaded, **THEN** it is still known. *(Integration with
+    Save & Load)*
+12. **GIVEN** a recipe first known on a run, **WHEN** the panel is opened for
+    the first time after returning home, **THEN** the recipe shows "New"; at
+    the second opening it does not. *(UI)*
+13. **GIVEN** 6 seaglass, 3 verdite and 2 gild in the pack and a free tool
+    slot, **WHEN** the better drill is crafted, **THEN** they are gone and
+    `tool.drill.better` is in a tool slot. *(Logic)*
+14. **GIVEN** a better drill carried on a run, **THEN** the at-risk readout
+    includes 235 for it. *(Integration with Ore & Item Economy and Pack)*
+15. **GIVEN** every pack slot full, three of them holding 2 seaglass and 1
+    ochre, and no stash in range, **WHEN** a canister is crafted, **THEN** it
+    goes to the pack (the cost freed the room). *(Logic)*
+16. **GIVEN** 1 sunstone in the pack, exactly 2 empty pack slots and no stash
+    in range, **WHEN** it is refined, **THEN** the pack holds 3 gild and no
+    sunstone. *(Logic)*
+17. **GIVEN** one stash in range holding 10 gild in one slot with 3 empty
+    slots, and 6 empty pack slots, **WHEN** Craft several runs
+    `recipe.refine.gild`, **THEN** "Made 10" shows, the stash holds 30 ochre
+    and no gild, and the pack is unchanged. *(Integration with Stash)*
+18. **GIVEN** the same with only 1 empty stash slot, **WHEN** Craft several
+    runs, **THEN** "Made 5" and No room show; the stash holds 5 gild and 9
+    ochre and the pack 6 ochre. *(Integration with Stash)*
+19. **GIVEN** 4 gild in the pack, 12 empty pack slots and no stash in range,
+    **WHEN** Craft several runs `recipe.refine.gild`, **THEN** "Made 4" and Not
+    enough Gild show and the pack holds 12 ochre. *(Logic)*
+20. **GIVEN** F3, **THEN** the better drill reports 0.298 and the canister
+    0.333 (each ± 0.001); a test catalog with the better drill at 1 gild
+    fails the Crafting CI test, as do a `per_death` test recipe of 2 gild and
+    1 seaglass (amber-main) and a refine recipe from sunstone to seaglass
+    (across families). *(Logic)*
+21. **GIVEN** a test catalog where the basic drill costs 1 ochre, **THEN** the
     Crafting CI test fails naming it. *(Logic)*
-16. **GIVEN** MVP values, **THEN** F2 reports rock 6, stick 8, and Home Valley's
-    F3 and F4 with Building's F6 report need 12 rock and 22 stick and about
-    53 s. *(Integration with Home Valley and Building)*
-17. **GIVEN** a craft accepted, **WHEN** the process is killed at any moment
-    after, **THEN** the restarted save holds the inputs or the output, never
-    both and never neither. *(Integration with Save & Load)*
-18. **GIVEN** a recipe with `out_n` 0, **THEN** the Crafting CI test fails.
-    *(Logic)*
-19. **GIVEN** the panel open, **WHEN** the workbench falls in a storm, **THEN**
-    the panel closes with "The workbench was destroyed in the storm". *(Logic)*
-20. **GIVEN** a craft, **THEN** the item shows on the bench for 0.8 s and the
-    next craft can be pressed at once. *(Visual)*
-21. **GIVEN** the better drill chosen with 7 of 8 seaglass, **THEN** its row
-    reads "7 / 8" and Craft is disabled. *(UI)*
-22. **GIVEN** an empty profile, **WHEN** a tester gathers, builds a workbench
-    and crafts a hammer and a basic drill, **THEN** it takes 5 minutes or less.
+22. **GIVEN** test recipes with `out_n` 0, with a cost count of 0, with the
+    same id twice in a cost, and with `known_from: start` and an ore in the
+    cost, **THEN** the Crafting CI test fails each, naming it. *(Logic)*
+23. **GIVEN** MVP values, **THEN** F2 reports rock 6 and stick 8, and Home
+    Valley's F3 reports a need of 24 rock and 47 stick. *(Integration with
+    Home Valley and Building)*
+24. **GIVEN** a Craft several request that makes 5 accepted, **WHEN** the
+    process is killed before its save point completes, **THEN** the
+    restarted save holds the state before the request; killed after it,
+    all 5 crafts; never part of the batch, never inputs and output both,
+    never neither. *(Integration with Save & Load)*
+25. **GIVEN** the panel open, **WHEN** the workbench falls in a storm,
+    **THEN** the panel closes with "The workbench was destroyed in the
+    storm". *(Integration with Building and Storms)*
+26. **GIVEN** a craft, **THEN** the item shows on the bench for `craft_show_s`
+    (0.8 s, ± one frame) and a second Craft pressed within that time is
+    accepted on the next tick; a screenshot of the item on the bench is kept
+    in `production/qa/evidence/`. *(Visual)*
+27. **GIVEN** the better drill chosen with 5 of 6 seaglass, **THEN** its row
+    reads "5 / 6" in numbers and words, Craft is disabled, and Craft several
+    is not shown; with the tool slots full and a stash in range, the
+    destination reads "To the stash". Screenshots kept in
+    `production/qa/evidence/`. *(UI)*
+28. **GIVEN** the Alpha catalog, **THEN** a new game knows stew and broth, and
+    a cookfire recipe sent with a workbench's bench id is Malformed.
+    *(Logic, Alpha)*
+29. **GIVEN** the Tier 3 catalog, **THEN** the blade becomes known when the
+    first verdite, seaglass or gild enters a container, and F3 reports 0.28
+    (± 0.001) for it. *(Logic, Tier 3)*
+30. **GIVEN** an empty profile, **WHEN** each of 3 first-time testers,
+    unbriefed, plays from the profile's start until a basic drill is in a
+    tool slot, **THEN** the median time is 300 s or less and no run exceeds
+    450 s (half of the concept's 10-minute rebuild; Home Valley F4 budgets
+    the gathering half); each run is logged in `production/qa/evidence/`.
+    *(Playtest)*
+31. **GIVEN** a save where the player has just died, the workbench has
+    fallen in a storm and every stash is empty, **WHEN** each of 3 testers
+    plays until a basic drill is in a tool slot, **THEN** the median time is
+    300 s or less; each run is logged in `production/qa/evidence/`.
     *(Playtest)*
 
 ## Open Questions
@@ -605,12 +773,13 @@ boundary; criteria 5, 7, 8, 10, 12, 16 and 17 cross into dependencies.
 | # | Question | Owner | Target |
 |---|---|---|---|
 | 1 | What a canister does and how many may be carried (`canister_carry` 2) are Oxygen's; the recipe makes one per craft. | Oxygen (19) | Oxygen design doc |
-| 2 | Prices use Economy's placeholder `H` 600 and success rate 0.7. Re-price at the first Milestone B playtest and run `/balance-check`. | economy-designer | First Milestone B playtest |
+| 2 | Prices read Economy's F4 (`H` 622 from Asteroid World, success rate 0.7, yield prices), both still estimates. Re-price at the first Milestone B playtest and run `/balance-check`. | economy-designer | First Milestone B playtest |
 | 3 | A teal workbench for later recipes (Building, Open Questions 10); every MVP recipe uses the stick workbench. | Designer | Tier 1a planning |
-| 4 | Should unknown recipes be hinted ("Needs teal ore") so the player knows teal is worth bringing home? Not in the MVP. | ux-designer, designer | First playable |
+| 4 | ~~Should unknown recipes be hinted?~~ **Closed at design review (2026-11-29):** R3 now makes a recipe known when any of its ore is first held, with never-held inputs shown as "0 / n", so the goal is on screen without a hint. Whether the "New" marker should survive a reload before the panel is opened (it would need a saved seen flag, a save change) is left for the first playable. | ux-designer, designer | First playable |
 | 5 | The systems index's Depends On for Crafting omits Pack, Save & Load, Input and Session & Authority. | `/map-systems` (producer) | Next systems-index update |
-| 6 | Home Valley's F3 and F4 still use provisional 40 rock and 40 stick; they should read Building's F6 plus Crafting's F2 (12 and 22). | Home Valley owner | Next Home Valley revision |
+| 6 | ~~Home Valley's F3 and F4 use provisional 40 and 40.~~ **Resolved 2026-11-29:** Home Valley's F3 now sums the catalog costs of the flattened-home rebuild set (24 rock, 47 stick), Crafting's recipes included. | — | Closed |
 | 7 | Tier 1a gear recipes (suits, pack upgrades) and Economy's lasting-sink candidate (an ore trophy) will add recipes here. | Designer | Tier 1a planning |
+| 8 | Should the last crafted tool stay on the bench as decoration until the next craft (Pillar 5: "tools on it"), rather than for `craft_show_s` only? Presentation only. | art-director, designer | First playable |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -622,10 +791,10 @@ logged. The designer reviews them at the first playable.
 2. Eight MVP recipes: hammer, basic drill, better drill, canister, four
    refine-downs.
 3. Better drill 8 seaglass, 5 verdite, 2 gild (0.77 runs); canister 4
-   seaglass, 1 ochre (0.12 runs).
+   seaglass, 1 ochre (0.12 runs). *Superseded at design review: decision 13.*
 4. Crafting is instant.
 5. Recipes are known once their ore is first held; valley recipes from the
-   start.
+   start. *Superseded at design review: decision 11.*
 6. Costs from the pack, then stashes within 12 m of the bench.
 7. Output to the tool slots or pack, else the nearest stash in range, else
    refused before spending.
@@ -633,3 +802,33 @@ logged. The designer reviews them at the first playable.
 9. One workbench type for every MVP recipe.
 10. Amber share of at least a fifth in tool and canister recipes, checked by
     the Crafting CI test.
+
+### Decisions taken at design review (2026-11-29, autonomous mode)
+
+Taken under the designer's standing approval from the creative-director's
+ruling on the first `/design-review` (verdict NEEDS REVISION); logged in
+`design/gdd/reviews/crafting-review-log.md`.
+
+11. A recipe is known when **any** ore in its cost is first held, never-held
+    inputs showing "0 / n" (R3). Chosen over saving an `ores_seen` set (a save
+    schema change) and over "all held at once" (hides the goal).
+12. The hammer is `per_death` (Tools & Gear, R10).
+13. Re-priced by Economy F4: better drill 6 seaglass, 3 verdite, 2 gild (0.83
+    runs); canister 2 seaglass, 1 ochre (0.11 runs); Tier 3 blade 4 verdite,
+    4 seaglass, 2 gild (0.89 runs, teal-main), with no weapons exception to
+    Economy R2.
+14. `made` is defined by simulating the crafts one by one (F1); an output is
+    never split between containers.
+15. Inputs are checked before room (Not enough before No room), as Economy's
+    `Exchange` does (R4).
+16. Refine-down output goes back to the container that pays the input, else
+    the pack, else the first stash in range with room (R5, R6).
+17. Craft several is offered only for ore and item outputs, never tools; one
+    request is one save point; session, known and range are checked once
+    (R4).
+18. The panel stays open when the player walks out of reach; a craft from
+    there is refused Too far (R4).
+19. F3 uses Economy R10's integer test; refine recipes get a companion CI
+    check (same family, worth never rises).
+20. F2 defers to Home Valley's summed rebuild set (24 rock, 47 stick, about
+    115 s).
