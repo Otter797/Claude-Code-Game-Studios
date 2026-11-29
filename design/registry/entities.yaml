@@ -354,6 +354,7 @@ formulas:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/stash.md
       - design/gdd/home-hud-and-panels.md
+      - design/gdd/market-and-trading.md
     variables:
       - count
       - worth
@@ -370,6 +371,7 @@ formulas:
       - design/gdd/ship-and-destination-map.md
       - design/gdd/farming.md
       - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/market-and-trading.md
     variables:
       - count
       - worth
@@ -2120,6 +2122,90 @@ formulas:
     notes: "F5. Blade 67.2 s, club 160 s."
     added: 2026-11-29
     revised: ""
+  - name: market_sell_price
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - worth
+      - sell_share
+      - demand_per_h
+      - sat_full_h
+      - s
+    output_range: [0, 50000]
+    expression: "base = ceil(worth * sell_share); s_full = sat_full_h * demand_per_h; p_k = floor(base * max(0, 1 - (s + k) / s_full))"
+    notes: "F1. 6 stews from 0 -> 63 chits."
+    added: 2026-11-29
+    revised: ""
+  - name: market_demand_recovery
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+      - design/gdd/storms.md
+    variables:
+      - s_saved
+      - demand_per_h
+      - playTimeMs
+      - updatedAtMs
+    output_range: [0, 10000]
+    expression: "s = max(0, s_saved - demand_per_h * elapsed_h); t_half = max(0, s - s_full/2) / demand_per_h"
+    notes: "F2. Stew 6 -> 0 in 30 min; broth half price after 1 h."
+    added: 2026-11-29
+    revised: ""
+  - name: market_buy_price
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+    variables:
+      - worth
+      - buy_markup
+      - buy_price
+    output_range: [1, 200000]
+    expression: "buy = ceil(worth * buy_markup) for tier 1-2 ore; fixed buy_price for seeds and decor"
+    notes: "F3. Gild 70, seaglass 20."
+    added: 2026-11-29
+    revised: ""
+  - name: home_income_cap
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+      - design/gdd/farming.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - steady_share
+      - demand_per_h
+      - base_sell
+      - H_attempt
+      - farm_cycle_s
+      - buy_markup
+      - home_income_share
+    output_range: [0, 1]
+    expression: "income_h = steady_share * sum(demand * base_sell) over home-made ids; requires income_h / buy_markup <= home_income_share * H_attempt * 3600 / farm_cycle_s"
+    notes: "F4. 177.75 <= 315 worth/h (14%)."
+    added: 2026-11-29
+    revised: ""
+  - name: market_no_arbitrage
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+      - design/gdd/crafting.md
+    variables:
+      - base_sell
+      - buy
+      - sell_share
+      - buy_markup
+      - round_trip_loss_min
+    output_range: [0, 1]
+    expression: "sell < buy per id; all-buyable recipes sell below cost; 1 - sell_share / buy_markup >= round_trip_loss_min"
+    notes: "F5. Round trip loss 0.75."
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -2360,6 +2446,7 @@ constants:
       - design/gdd/building.md
       - design/gdd/ship-and-destination-map.md
       - design/gdd/farming.md
+      - design/gdd/market-and-trading.md
     value: 12
     unit: m
     notes: "tuning.crafting; equal to Building cost_stash_range_m"
@@ -2910,6 +2997,7 @@ constants:
     source: design/gdd/farming.md
     referenced_by:
       - design/gdd/farming.md
+      - design/gdd/market-and-trading.md
     value: 1200
     unit: s
     notes: "One home visit plus one run in play time (F5)."
@@ -2955,6 +3043,26 @@ constants:
     value: 4
     unit: s
     notes: "Tank cost of one dodge (R5)."
+    added: 2026-11-29
+    revised: ""
+  - name: home_income_share
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+    value: 0.25
+    unit: share
+    notes: "Most a stay-home hour may earn vs a run hour (F4)."
+    added: 2026-11-29
+    revised: ""
+  - name: buy_markup
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+    value: 2.0
+    unit: share
+    notes: "Market buy price over worth (F3)."
     added: 2026-11-29
     revised: ""
 
