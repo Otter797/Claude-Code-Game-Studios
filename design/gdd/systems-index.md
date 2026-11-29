@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-26
-> **Last Updated**: 2026-11-29 (Farming, Ship & Destination Map, Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
+> **Last Updated**: 2026-11-29 (Stealth & Guard AI, Farming, Ship & Destination Map, Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -95,7 +95,7 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 30 | Ship & Destination Map | Progression | Alpha | Designed | [ship-and-destination-map.md](ship-and-destination-map.md) | Run Flow, Tools & Gear |
 | 31 | Farming | Progression | Alpha | Designed | [farming.md](farming.md) | Building, Stash, Save & Load |
 | 32 | Co-op Sessions | Core | Full Vision | Not Started | — | Session & Authority, Save & Load |
-| 33 | Stealth & Guard AI | Gameplay | Full Vision | Not Started | — | Perception, Creature AI, Run Flow |
+| 33 | Stealth & Guard AI | Gameplay | Full Vision | Designed | [stealth-and-guard-ai.md](stealth-and-guard-ai.md) | Perception, Creature AI, Run Flow |
 | 34 | Melee Combat & Bosses | Gameplay | Full Vision | Not Started | — | Health & Damage, Creature AI, Tools & Gear |
 | 35 | Market & Trading | Economy | Full Vision | Not Started | — | Ore & Item Economy, Stash |
 
@@ -415,12 +415,13 @@ None remaining. Two near-cycles were found and removed:
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 35 |
-| Design docs started | 31 |
+| Design docs started | 32 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
 | MVP systems designed | 24/24 |
 | Vertical Slice systems designed | 4/4 |
 | Alpha systems designed | 3/3 |
+| Full Vision systems designed | 1/4 |
 
 ---
 

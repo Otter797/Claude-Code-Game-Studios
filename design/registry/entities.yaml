@@ -1925,6 +1925,110 @@ formulas:
     notes: "F5. Stew 2 plots, broth 2 plots."
     added: 2026-11-29
     revised: ""
+  - name: guard_sight_range
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/perception.md
+    variables:
+      - see_m
+      - light_mult
+      - level_sight_step
+      - L
+      - near_share
+    output_range: [0, 18.2]
+    expression: "see_eff = see_m * light_mult * (1 + level_sight_step * L); near_eff = near_share * see_eff"
+    notes: "F1. Dark L0 4.2 m; lit L3 18.2 m."
+    added: 2026-11-29
+    revised: ""
+  - name: guard_suspicion
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/perception.md
+    variables:
+      - heard
+      - seen
+      - sight_alert
+      - suspicion_decay
+      - search_threshold
+      - suspicious_share
+    output_range: [0, 100]
+    expression: "s = max(0, s + heard + seen * sight_alert * dt - decay_eff * dt); decay halved while Searching; Suspicious at 0.4 * threshold, Searching at threshold"
+    notes: "F2. Seen: 0.96 s suspicious, 2.4 s searching."
+    added: 2026-11-29
+    revised: ""
+  - name: guard_warning_time
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/creature-ai.md
+    variables:
+      - search_threshold
+      - sight_alert
+      - suspicion_decay
+      - confirm_s
+      - shout_s
+      - windup_s
+      - warning_min_s
+    output_range: [0, 60]
+    expression: "t_first_bolt = threshold / (sight_alert - decay) + confirm_s + shout_s + windup_s >= warning_min_s; bolt t_kill >= time_to_kill_min_s"
+    notes: "F3. 4.8 s >= 3; t_kill 14.0 s >= 6."
+    added: 2026-11-29
+    revised: ""
+  - name: security_level
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/run-flow.md
+    variables:
+      - alarms
+      - t_run
+      - shift_interval_s
+      - level_max
+    output_range: [0, 3]
+    expression: "L = min(level_max, alarms + floor(t_run / shift_interval_s))"
+    notes: "F4. 780 s, 1 alarm -> 2."
+    added: 2026-11-29
+    revised: ""
+  - name: heist_longest_run
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/oxygen.md
+      - design/gdd/run-flow.md
+    variables:
+      - oxygen_tank_s
+      - canister_carry
+      - canister_refill
+      - indoor_drain_mult
+      - max_run_s
+      - interval_min_s
+    output_range: [0, 3000]
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) / indoor_drain_mult <= max_run_s < interval_min_s"
+    notes: "F5. 1596 s; needs max_run_s 1800."
+    added: 2026-11-29
+    revised: ""
+  - name: crate_approach
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+    variables:
+      - P
+      - t0
+      - sneak_speed
+      - approach_window_min_s
+    output_range: [0, 1]
+    expression: "exists path and start time with no level-0 warden seeing a sneaking player, window >= approach_window_min_s"
+    notes: "F6. Layout validation per crate."
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -2001,6 +2105,7 @@ constants:
       - design/gdd/player-controller.md
       - design/gdd/home-valley.md
       - design/gdd/asteroid-world.md
+      - design/gdd/stealth-and-guard-ai.md
     value: 3.8
     unit: m_per_s
     notes: "tuning.player_controller; range 2 to 8; must stay at or below sprint_speed and below Creature AI's burrower_speed (4.4) by design intent; unslowed at home (the pack slow applies on a run only)"
@@ -2363,6 +2468,7 @@ constants:
       - design/gdd/asteroid-world.md
       - design/gdd/game-data-and-tuning.md
       - design/gdd/accessibility-and-options.md
+      - design/gdd/stealth-and-guard-ai.md
     value: 26
     unit: m
     notes: "tuning.perception; prototype; earshot of drilling and breaks"
@@ -2431,6 +2537,7 @@ constants:
       - design/gdd/oxygen.md
       - design/gdd/asteroid-world.md
       - design/gdd/game-data-and-tuning.md
+      - design/gdd/stealth-and-guard-ai.md
     value: 420
     unit: s
     notes: "tuning.oxygen; retest round 2 (was 540)"
@@ -2478,6 +2585,7 @@ constants:
       - design/gdd/oxygen.md
       - design/gdd/crafting.md
       - design/gdd/game-data-and-tuning.md
+      - design/gdd/stealth-and-guard-ai.md
     value: 0.45
     unit: share
     notes: "tuning.oxygen; share of a tank per canister"
@@ -2491,6 +2599,7 @@ constants:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/crafting.md
       - design/gdd/pack.md
+      - design/gdd/stealth-and-guard-ai.md
     value: 2
     unit: count
     notes: "tuning.oxygen; enforced by Run Flow at launch"
@@ -2535,6 +2644,7 @@ constants:
     source: design/gdd/creature-ai.md
     referenced_by:
       - design/gdd/creature-ai.md
+      - design/gdd/stealth-and-guard-ai.md
     value: 6
     unit: s
     notes: "tuning.creature_ai; F1 floor"
@@ -2576,6 +2686,7 @@ constants:
       - design/gdd/oxygen.md
       - design/gdd/first-run-guidance.md
       - design/gdd/ship-and-destination-map.md
+      - design/gdd/stealth-and-guard-ai.md
     value: 900
     unit: s
     notes: "tuning.run_flow; at least Oxygen t_max 806, below Storms interval_min_s 3000"
@@ -2706,6 +2817,27 @@ constants:
     value: 1200
     unit: s
     notes: "One home visit plus one run in play time (F5)."
+    added: 2026-11-29
+    revised: ""
+  - name: shift_interval_s
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+    value: 600
+    unit: s
+    notes: "Security level rises every shift (F4)."
+    added: 2026-11-29
+    revised: ""
+  - name: indoor_drain_mult
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/oxygen.md
+    value: 0.5
+    unit: share
+    notes: "Oxygen drain inside outpost interiors (F5)."
     added: 2026-11-29
     revised: ""
 
