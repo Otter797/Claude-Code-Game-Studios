@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (revised after the first `/design-review`, verdict NEEDS REVISION: host-owned selection and equip timer, an orthogonal stow model, the swap guarantee restated, refusals routed through Session & Authority, acceptance criteria rebuilt; see the review log. Earlier the same day: later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the better drill alone opens tier 3 ore (R1, F1) and is twice as fast, with a warning if a later tier stops feeling better (F2). Pillar 3 by every carried tool being lost on death and on an abandoned run, the hammer included, with no durability or insurance softening it (R10). Pillar 2 by the launch prompt naming every carried tool and "No drill" (R11), since a hammer adds 0 to at risk. Pillar 5 by tools coming only from recipes and being moved only through stashes, which show their contents in the world (R4; Stash's rule); the "Made, not given" framing is held as a constraint, not left to fantasy text. No anti-pillar crossed: no upkeep (no durability, R2, States), no timer, nothing granted. Pillar 4 is not served directly and need not be.
@@ -85,9 +85,10 @@ harder rock deeper in" into a felt moment. Framing 2 is what makes that drill
 worth something: taking it out is a stake. Framing 3 holds as a constraint (no
 tool is ever granted) rather than as the fantasy.
 
-The fantasy is *competence and reach*, not power: a tool never fights, never
-levels up, never wears out. It decides which seams the player can open and
-how fast, and its loss is part of the sting.
+The fantasy is *competence and reach*, not power: a tool never kills, never
+levels up, never wears out. The drill's one effect on a creature is Mining's
+stun (Creature AI, R7), a defence, not an attack. A tool decides which seams
+the player can open and how fast, and its loss is part of the sting.
 
 ## Detailed Design
 
@@ -133,6 +134,12 @@ Controller's lowered hands) or may be.
 | `tool.drill.basic` | `drill` | 1 | 1.0 | Valley materials (rock and stick) | Mines tier 1 and 2 ore; always re-makeable from nothing |
 | `tool.drill.better` | `drill` | 2 | 2.0 | Run ore, mainly teal (Economy, R2: teal is technical) | Mines every MVP ore, twice as fast |
 
+**Two tiers, two words.** An ore has a value `tier` (1 to 3: Economy, R2) and
+a `drill_tier` (the lowest drill tier that mines it: Economy, R3). In this
+document "tier 3 ore" means ore of value tier 3 (sunstone, tidestone), whose
+`drill_tier` is 2; every rule and formula compares `drill_tier` only. Ore
+tiers 1 and 2 have `drill_tier` 1.
+
 Drill power values are the prototype's (`drill_power` 1, `drill2_power` 2:
 Game Data & Tuning, prototype table). Every tool has `stack_max` 1 and worth 0
 (Economy, R11), so a tool's at-risk value is its replacement worth (Economy,
@@ -176,65 +183,112 @@ goes through Economy's container operations inside an accepted request
    Load).
 
 On a run, tools cannot be moved, dropped or swapped into the pack: there is no
-place to put one. Taking a tool out of the game other than by death is not
-possible in the MVP.
+place to put one. A tool leaves the game in exactly three ways in the MVP:
+death on a run (R10), an abandoned run (R10), and a stash lost in a storm
+(Storms, Stash; Edge Cases). There is no other way to destroy or sell one.
 
-**R5. One equipped slot.** Exactly one slot index (0 to `tool_slots` − 1) is
-*equipped* at any time. If that slot is empty, the player has **bare hands**:
-Use Tool does nothing and no tool is drawn (Gathering and pick-up use
+**R5. One equipped slot, owned by the host.** Exactly one slot index (0 to
+`tool_slots` − 1) is *equipped* at any time. The host owns the equipped index
+and the equip timer (R6); the client sends a **select** intent and only
+predicts the hotbar outline (Session & Authority, R3, R4: a select is accepted
+At Home and In Run, never refused as Wrong place, refused only by Not now,
+Saving and Paused). If the equipped slot is empty, the player has **bare
+hands**: Use Tool does nothing and no tool is drawn (Gathering and pick-up use
 Interact, not Use Tool, so bare hands lose nothing). Selection:
 
 - **Select Tool 1 / 2 / 3** (Input) equips that slot, empty or not.
 - **Cycle Tool** (scroll wheel, Input) moves to the next or previous
-  *non-empty* slot, wrapping; with no tools, it does nothing; with one tool,
-  it re-selects that slot (no change).
-- Pressing the key of the slot already equipped does nothing.
+  *non-empty* slot after the equipped index, wrapping; with no tools, it does
+  nothing; with one tool, already equipped, it does nothing.
+- Selecting the slot already equipped (including the slot an Equipping is
+  heading to) does nothing: no restart, no intent.
+- Select and Cycle are live wherever Input makes them live (On Foot,
+  including while sprinting; not in a panel or Build). A selection made while
+  Stowed (R9) starts the equip timer at once; the tool is drawn only when the
+  stow ends (States).
 
-**R6. Equipping takes time.** A change of equipped tool starts the
-**Equipping** state for `equip_time_s` (0.3 s, F3): the old tool lowers and
-the new one rises. Use Tool cannot begin while Equipping; a Use Tool held
-through the change begins the moment Equipping ends (it is not dropped). A
-change while a use is in progress ends the use first (an *end* intent to the
-verb's owner), then equips. Selecting bare hands also takes `equip_time_s`
-(the tool lowers).
+**R6. Equipping takes time.** Every change of equipped index sets
+`ready_tick` = the change tick + `equip_ticks` (F3): the old tool lowers and
+the new one rises. This applies to every change, including a reversal to the
+slot just left, a change between two slots holding the same tool id, and a
+change between two empty slots: one rule, no partial credit, no gain from
+switching. Use Tool cannot begin before `ready_tick`. A *fresh* press made
+before `ready_tick` waits and begins at `ready_tick` (it is not dropped). A
+change while a use is in progress ends the use first (the host ends it in the
+same tick, before the index changes) and sets the **re-press flag** (R9): the
+new tool never starts by itself, in hold or toggle mode. Selecting bare hands
+also takes `equip_ticks` (the tool lowers).
 
-**R7. Automatic equips.** The game equips a tool for the player at two
-moments, and only when no use is in progress:
+**R7. Automatic equips.** The host equips a tool for the player at two
+moments, and only when no use is in progress (with a use in progress, the
+automatic equip is skipped, not deferred):
 
 - **Arriving on a run** (Run Flow's arrival): the drill with the highest
-  `drill_tier` in the slots; ties go to the lower slot index. With no drill,
-  the selection is unchanged.
+  `drill_tier` in the slots; ties go to the higher `drill_power`, then to the
+  lower slot index. With no drill, the selection is unchanged.
 - **Arriving home** (after extraction, a load, or a new game): the hammer if
   one is carried, else the lowest non-empty slot, else bare hands.
 
-No other event changes the selection: crafting a tool, moving one at the
-stash, or a tool appearing in an empty equipped slot does not re-select (a
-tool moved into the equipped empty slot is simply drawn, after
-`equip_time_s`). The equipped index is **not saved**; R7's home rule sets it
-at every load, so the save format gains no field.
+An automatic equip on arrival or load is **instant**: `ready_tick` is the
+arrival tick, with no lower-and-raise, because the player has just arrived and
+cannot act yet. No other event changes the selection: crafting a tool, moving
+one at the stash, or a tool appearing in an empty equipped slot does not
+re-select (a tool moved into the equipped empty slot sets `ready_tick` as a
+change would, so it is drawn after `equip_ticks`). The equipped index is **not
+saved**; R7's home rule sets it at every load, so the save format gains no
+field.
 
 **R8. Using a tool.** Use Tool (Input: hold, or toggle by setting) on the
-equipped tool, when the tool is **Ready**:
+equipped tool, when the held tool is **Ready** (States):
 
-1. On press (or toggle on), Tools & Gear sends a *begin* intent to the verb's
-   owner, carrying the tool id, its `drill_tier` and `drill_power`, and the
-   player's view ray (Player Controller). On release (or toggle off, or R5 of
-   Input releasing it), it sends the *end* intent.
-2. The owner decides everything that follows: what is in reach, what the use
-   does, and any refusal and its message. Mining refuses an ore whose
-   `drill_tier` is above the tool's (F1) with **"Needs a better drill"**;
-   Building decides what the hammer repairs (one repair action fixes the
-   whole home: concept; art bible, Section 7, Repair).
-3. A `repair` tool on a run, or a `drill` tool at home, has nothing to act on
-   in the MVP: the owner refuses with no effect, and the hand animation plays
-   a short empty swing so the press is not silent.
+1. **Where the verb has nothing to act on, no request is sent.** A `repair`
+   tool on a run or a `drill` tool at home would be refused by Session &
+   Authority's session check as Wrong place (its R5). Tools & Gear checks this
+   on the client before sending: it sends nothing, shows no message, and the
+   hands play a short empty swing so the press is not silent.
+2. Otherwise, on press (or toggle on), Tools & Gear sends a *begin* intent to
+   the verb's owner (a run action for `drill`, a home action for `repair`:
+   Session & Authority, R5). The intent carries **no tool data and no ray**:
+   the host reads the equipped tool from the player's tool slots and its
+   `drill_tier` and `drill_power` from its own catalog, and the owner reads
+   Player Controller's look every tick itself (Mining, R1). On release (or
+   toggle off, or Input releasing it, its R5) it sends the *end* intent.
+   End intents must always be accepted, as a no-op when no use is running, so
+   a release during Paused or Saving never leaves a use running (Session &
+   Authority: requested change).
+3. The owner decides everything that follows: what is in reach, what the use
+   does, and any refusal and its message. For a `drill`, Mining handles every
+   target in its ray: a seam (refused with **"Needs a better drill"** when
+   F1 is false), a creature (contact time to Creature AI for the stun, Mining
+   R3; this system adds nothing), or rock. For the hammer, Building opens its
+   repair panel (Building, R10).
+4. **The owner may end a use itself** (the seam is spent, the run ends, a
+   canister is used: Mining's States). It reports the end back; the state
+   returns to Ready and the re-press flag is set.
+5. **Presentation.** The press frame plays a generic two-to-four-frame raise
+   only; the owner's result picks the follow-through (work loop, refusal
+   clunk or empty swing) when it arrives, so nothing shown is ever rolled
+   back.
 
-**R9. When tools cannot be used.** Use Tool is not live, and a use in progress
-ends, while: the player is sprinting (Player Controller's sprinting flag; the
-hands are lowered); a panel is open (Input, R4: Look and tools stop, including
-the Run Pack panel); the session is Frozen (Session & Authority, R3); or the
-player is dead. A Use Tool held through any of these does not resume by
-itself: Input's latch (its R5) requires a fresh press.
+**R9. When tools cannot be used (stow).** Use Tool is not live, and a use in
+progress ends (the host ends it), while any **stow reason** holds: the player
+is sprinting (Player Controller's sprinting flag; the hands are lowered); a
+panel is open (Input, R4: Look and tools stop, including the Run Pack panel);
+Build mode is on (Building, R11); an oxygen canister is in use (Oxygen, R5);
+the session is Frozen (Session & Authority, R3); or the player is dead.
+Stow reasons are a set: the tool is stowed while any one holds.
+
+**The re-press flag** is owned here, because Input's latch does not cover
+sprinting or a canister (it fires only on a context change, regained focus or
+cursor capture: Input, R5). The flag is set whenever a use ends for any reason
+other than the player's release or toggle-off (a stow, a selection change, the
+owner ending it), and whenever a stow begins while Use Tool is held or toggled
+on. While set, Use Tool begins nothing; it clears when Use Tool is released.
+In toggle mode Tools & Gear calls Input's `ClearToggle(UseTool)` when it sets
+the flag, so the toggle reads off and the next press turns it on again. A
+toggle-on that cannot begin in the same tick (bare hands, stowed, flagged) is
+cleared the same way, except before `ready_tick`, where it waits like a fresh
+held press (R6).
 
 **R10. Death and abandoned runs.** On death, Run Flow empties the tool slots
 with Economy's `Clear(death)` together with the pack (Economy, R8): every
@@ -275,37 +329,67 @@ this changes an MVP rule above; each item applies from the tier named.
 
   | Id | Verb | `damage_hp` | `windup_s` / `recovery_s` | `reach_m` | Made from |
   |---|---|---|---|---|---|
-  | `tool.club` | `strike` | 12 | 0.35 / 0.45 | 2.2 | 3 rock, 6 stick |
-  | `tool.blade.amber` | `strike` | 25 | 0.30 / 0.40 | 2.4 | 6 gild, 4 ochre, 2 verdite |
+  | `tool.club` | `strike` | 12 | 0.35 / 0.45 | 2.2 | `recipe.club` (Crafting owns the cost) |
+  | `tool.blade.amber` | `strike` | 25 | 0.30 / 0.40 | 2.4 | `recipe.blade.amber` (Crafting owns the cost) |
 
   Weapons sit in the three slots, are lost on death (R10) and follow R9 (no use
   while sprinting). R8's begin intent goes to Melee Combat & Bosses for
-  `strike` tools. The Gear CI test requires a `strike` tool to have
-  `damage_hp` ≥ 1 and `windup_s` > 0.
+  `strike` tools. From Tier 3, R2's `verb` enum gains `strike` and
+  `limits.tool` gains ranges for the five strike fields (set with Melee
+  Combat & Bosses); a `strike` tool has `drill_tier` and `drill_power` 0, so
+  F1 is false for it. The Tools & Gear CI test requires a `strike` tool to
+  have `damage_hp` ≥ 1 and `windup_s` > 0. Whether three slots still hold
+  with a hammer, a drill and a weapon, and the weapons' death cost under
+  Economy's F4, are open (Open Questions, 12).
 
 ### States and Transitions
 
-Per player, the *held tool* is in one of these states:
+Per player, the host holds four independent fields, and the *held tool
+state* is derived from them, never stored:
 
-| State | Meaning | Use Tool | Drawn |
-|---|---|---|---|
-| **Bare hands** | Equipped slot is empty | Does nothing | Hands only |
-| **Equipping** | A change is under way (`equip_time_s`) | Cannot begin; a held press waits | Old tool lowering, new one rising |
-| **Ready** | A tool is in hand, nothing stops its use | Live | Tool raised |
-| **Using** | A begin intent was sent and no end yet | Held | Tool working (owner's animation) |
-| **Stowed** | R9 applies: sprinting, panel open, Frozen or dead | Not live | Tool lowered (sprint) or hidden (panel, Frozen, dead) |
+| Field | Meaning | Set by |
+|---|---|---|
+| `equippedSlot` | The equipped index (R5) | Select, Cycle, R7 |
+| `readyTick` | First tick a use may begin (R6, F3) | Every change of `equippedSlot`; a tool arriving in the empty equipped slot; R7 (instant) |
+| `stowReasons` | The set of R9 reasons that hold now | Sprinting flag, panel, Build, canister, Frozen, dead |
+| `useActive`, `repressFlag` | A use is running; a fresh press is needed (R9) | Begin and end intents; R6, R8.4, R9 |
+
+The derived state is the first that matches, in this order:
+
+| Order | State | Condition | Use Tool | Drawn |
+|---|---|---|---|---|
+| 1 | **Stowed** | `stowReasons` is not empty | Not live | Tool lowered (sprint) or hidden (panel, Build, canister, Frozen, dead) |
+| 2 | **Equipping** | now < `readyTick` | Cannot begin; a fresh press waits | Old tool lowering, new one rising |
+| 3 | **Bare hands** | the equipped slot is empty | Does nothing | Hands only |
+| 4 | **Using** | `useActive` | Held | Tool working (owner's animation) |
+| 5 | **Ready** | otherwise | Live (unless `repressFlag`) | Tool raised |
+
+Consequences of the order, each one a rule:
+
+- **Equipping continues under a stow.** The timer runs on ticks, whatever
+  the state. If the stow ends before `readyTick`, the state is Equipping until
+  `readyTick`, then Ready or Bare hands; a sprint tap never shortens an equip.
+  A selection made while sprinting starts the timer and the tool stays
+  lowered until the sprint ends.
+- **Entering Stowed from Using** ends the use (host) and sets `repressFlag`.
+- **Death** is a stow reason; Run Flow's `Clear(death)` then empties the
+  slots in the end sequence, so the player arrives home in Bare hands (R10,
+  R7). No end intent is needed: the host ends the use with the run.
+- **The owner ending a use** (R8.4) moves Using to Ready with `repressFlag`
+  set.
+- **Live change of `equip_time_s`** applies to the next change only; a
+  `readyTick` already set is not moved.
 
 | From | To | Trigger | Notes |
 |---|---|---|---|
-| Any | Equipping | Selection changes (R5, R7) | From Using, the end intent is sent first (R6) |
-| Equipping | Ready | `equip_time_s` passes and the slot holds a tool | A held Use Tool then begins at once (R6) |
-| Equipping | Bare hands | `equip_time_s` passes and the slot is empty | |
-| Ready | Using | Use Tool pressed (or toggled on) | Begin intent to the verb's owner (R8) |
-| Using | Ready | Use Tool released (or toggled off) | End intent |
-| Ready, Using, Equipping | Stowed | R9 applies | Using sends its end intent; Equipping finishes its timer while Stowed |
-| Stowed | Ready / Bare hands | R9 stops applying | Never back to Using: a fresh press is needed (Input's latch) |
-| Any | Bare hands | Death clears the slots (R10) | No end intent is needed: the run is over |
-| Bare hands | Equipping | A tool arrives in the equipped empty slot (R4) | Drawn after `equip_time_s`; no selection change |
+| Ready, Bare hands | Equipping | Select or Cycle changes `equippedSlot` (R5) | |
+| Using | Equipping | Select or Cycle changes `equippedSlot` | End first, same tick; `repressFlag` set (R6) |
+| Bare hands | Equipping | A tool arrives in the equipped empty slot | No selection change |
+| Equipping | Ready / Bare hands | `readyTick` reached, no stow | A waiting fresh press begins at once |
+| Ready | Using | Use Tool pressed (or toggled on), `repressFlag` clear | Begin intent (R8), or the local empty swing where the verb has nothing here (R8.1; stays Ready) |
+| Using | Ready | Release or toggle-off (end intent); or the owner ends the use | Owner ending sets `repressFlag` |
+| Any | Stowed | A stow reason starts | From Using: end and `repressFlag` |
+| Stowed | Equipping / Bare hands / Ready | The last stow reason ends | Never back to Using: a fresh press is needed |
 
 There is no Broken or Worn state: tools have no durability (Economy, R5).
 
@@ -315,15 +399,18 @@ There is no Broken or Worn state: tools have no durability (Economy, R5).
 |---|---|---|---|
 | Game Data & Tuning (1) | In | `tool` and `gear` definitions; `limits.tool`; `tuning.tools_and_gear` | This doc owns the fields and values; GDT owns ids, loading and validation |
 | Ore & Item Economy (4) | In | The four holdable fields; the container contract and operations (R4, R6); replacement worth for at risk (R9); the death sink (R8) | Economy |
-| Session & Authority (2) | In | Requests for select, use begin and end; the Frozen flag | Session & Authority |
-| Input (3) | In | Use Tool, Select Tool 1 to 3, Cycle Tool; contexts and the latch (R4, R5) | Input owns the actions; this doc decides what select and cycle do |
-| Player Controller (6) | In | The view ray (passed on in begin intents); the sprinting flag (R9); hand sway and lowering | Player Controller |
+| Session & Authority (2) | In | The select intent (accepted At Home and In Run); use begin and end intents (end always accepted); the session check that refuses Wrong place; the Frozen flag | Session & Authority |
+| Input (3) | In | Use Tool, Select Tool 1 to 3, Cycle Tool; contexts and the latch (R4, R5); `ClearToggle` | Input owns the actions; this doc decides what select and cycle do and owns the re-press flag (R9) |
+| Player Controller (6) | In | The sprinting flag (R9); hand sway and lowering (the owner reads the look itself) | Player Controller |
 | Save & Load (7) | Both | The tool slots in `carried`, at home only | Save & Load writes; this doc owns the contents |
-| Mining (21) | Out | Begin and end intents for `drill` tools, with `drill_tier` and `drill_power`; the gate F1 | Mining owns reach, drilling time and the refusal message |
-| Building (11) | Out | Begin and end intents for `repair` tools | Building owns what the hammer repairs and its cost |
+| Mining (21) | Both | Out: begin and end intents for `drill` tools (the host resolves `drill_tier` and `drill_power` from the equipped slot); the gate F1. In: "use ended" when Mining ends a use itself (R8.4) | Mining owns reach, targets (seams and creatures), drilling time and the refusal message |
+| Building (11) | Both | Out: begin intent for `repair` tools at home. In: Build mode as a stow reason (R9) | Building owns what the hammer repairs and its cost |
 | Crafting (13) | Out | Tool slots as a craft's output target | Crafting owns recipes and where an output goes when the slots are full |
 | Stash (12) | Out | Tool slots beside the stash for `Move` | Stash owns the panel |
 | Run Flow (22) | Out | The tools listed at launch (R11); `Clear(death)` of the slots (R10); arrival moment for R7 | Run Flow |
+| Oxygen (19) | In | "Canister in use" as a stow reason (R9) | Oxygen |
+| Creature AI (20) | In | The smallest creature `windup_s`, for the swap check (F4) | Creature AI |
+| Pack (5) | In | The pack refuses tools (Pack, R1) | Pack |
 | Run HUD (24), Home HUD & Panels (15) | Out | Slot contents, equipped index, state | The HUDs own the look |
 | Visual Feedback & Lighting (25) | Out | Held-tool state for hands and model | Presentation |
 | Ship & Destination Map (30), Melee Combat & Bosses (34) | Out (later) | Drill tiers as gates for destinations; weapons as a later verb | Their design docs |
@@ -335,9 +422,9 @@ every variable put at its minimum, its maximum and 0. No feedback loop: tools
 do not improve with use, and the only loop they join is Economy's (better
 drill → tier 3 ore → teal → re-make the drill after a death), which death
 damps. Replacement worth and at risk are Economy's (R9, F5) and are not
-restated. How long a piece takes to drill is Mining's formula; F2 assumes it
-is `toughness / drill_power`, as Economy's R3 defines toughness ("drilling
-time per piece with a drill of power 1").
+restated. How long a piece takes to drill is Mining's formula (Mining, F1:
+`t_piece = toughness / drill_power`), which F2 reads; it matches Economy's R3
+definition of toughness ("drilling time per piece with a drill of power 1").
 
 ### F1. Drill gate
 
@@ -348,8 +435,8 @@ The `drill_gate` formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| verb | enum | `drill`, `repair` | data file (tool definition) | The tool's verb (R2) |
-| drill_tier_tool | int, `count` | 0 to 3 | data file (tool definition) | Highest ore tier the tool opens |
+| verb | enum | `drill`, `repair` (`strike` from Tier 3) | data file (tool definition) | The tool's verb (R2) |
+| drill_tier_tool | int, `count` | 0 to 3 | data file (tool definition) | Highest ore `drill_tier` the tool opens |
 | drill_tier_ore | int, `count` | 1 to 3 | data file (ore definition, Economy R3) | Lowest drill tier that can mine the ore |
 | can_mine | bool | true / false | calculated | Whether Mining may start on this ore with this tool |
 
@@ -358,8 +445,9 @@ refuses with "Needs a better drill" when false for a `drill` tool.
 **Boundaries:** a non-drill tool (tier 0) is always false; the ore range
 starts at 1, so no ore is mineable by bare hands or the hammer. A drill of
 tier 3 opens every ore in the limits.
-**Example:** basic drill (tier 1) on `ore.sunstone` (tier 2): 1 ≥ 2 is false,
-refused. Better drill (tier 2) on it: true.
+**Example:** basic drill (`drill_tier` 1) on `ore.sunstone` (ore tier 3,
+`drill_tier` 2): 1 ≥ 2 is false, refused. Better drill (`drill_tier` 2) on it:
+true.
 
 ### F2. Drill ladder check (design check)
 
@@ -381,7 +469,9 @@ The `drill_ladder_check` formula is defined as:
 
 **Output Range:** with MVP values `ladder_ratio_1` = 2.0 / 1.0 = **2.0**, and
 `slowest_piece_s` = **3.5 s** (gild and verdite, 3.5 / 1.0; sunstone and
-tidestone give 6.0 / 2.0 = 3.0 s). A catalog-load validation warning (not a
+tidestone give 6.0 / 2.0 = 3.0 s). The step the player feels first is on ore
+both drills mine: gild and verdite go from 3.5 s to 1.75 s, ochre and
+seaglass from 2.0 s to 1.0 s. A catalog-load validation warning (not a
 refusal) is raised when any `ladder_ratio_n` is below `min_ladder_ratio` (the
 next drill does not feel better), when `slowest_piece_s` is above
 `max_piece_s` (a seam drags on the run clock), or when an ore has no drill
@@ -389,7 +479,11 @@ able to mine it (reported by id as *unmineable*; allowed, since a later tier
 may add the drill).
 **Boundaries:** `drill_power` is at least 0.3 for any drill (R2's CI rule),
 so no division by zero. With one drill tier only, no ratio exists and only
-`slowest_piece_s` is checked.
+`slowest_piece_s` is checked. A ratio below 1 (a higher tier slower than a
+lower one) is still only a warning; R7's arrival equip ranks by `drill_tier`
+first, so it would then equip the slower drill, which the warning makes
+visible. The 0.3 floor allows a piece of up to 20 / 0.3 = 66.7 s, beyond
+Mining F1's stated 0.08 to 20 s output range (Open Questions, 6).
 **Example:** a designer lowers the better drill to power 1.4: ratio 1.4 < 1.5
 → warning "Better drill only 1.4× faster"; sunstone then takes 6.0 / 1.4 =
 4.3 s, still under 6.0.
@@ -398,23 +492,57 @@ so no division by zero. With one drill tier only, no ratio exists and only
 
 The `equip_ready` formula is defined as:
 
-`ready_tick = change_tick + ceil(equip_time_s × tick_rate_hz)`
+`equip_ticks = ceil(equip_time_s × tick_rate_hz − 0.0001)`, computed once when
+the tuning set loads or changes (never per tick, never on raw floats in the
+sim), and
+`ready_tick = change_tick + equip_ticks`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| change_tick | int, `count` | 0 and up | calculated | Simulation tick at which the selection changed |
-| equip_time_s | float, `s` | 0.1 to 1.0 | data file (`tuning.tools_and_gear`) | Time to lower one tool and raise the next |
+| change_tick | int, `count` | 0 and up | calculated | Host tick at which the selection changed |
+| equip_time_s | float, `s` | 0.1 to 0.5 | data file (`tuning.tools_and_gear`) | Time to lower one tool and raise the next |
 | tick_rate_hz | int, `hz` | 20 to 60 | data file (Session & Authority, `tick_rate_hz`) | Simulation ticks per second |
+| equip_ticks | int, `count` | 2 to 30 | calculated | The delay in whole ticks |
 | ready_tick | int, `count` | change_tick + 2 and up | calculated | First tick at which Use Tool may begin |
 
 **Output Range:** 9 ticks (0.3 s) with MVP values (0.3 × 30 = 9); 2 ticks at
-the minimum (0.1 s at 20 Hz), 60 at the maximum (1.0 s at 60 Hz).
-**Boundaries:** rounding up means the delay is never shorter than set. A new
-selection before `ready_tick` restarts the count from its own tick (Edge
-Cases).
+the minimum (0.1 s at 20 Hz), 30 at the maximum (0.5 s at 60 Hz).
+**Boundaries:** rounding up means the delay is never shorter than set; the
+0.0001 tolerance stops a float32 value such as 0.3f (0.30000001) from rounding
+up a whole extra tick (0.3 × 30 gives 9, not 10; 0.15 × 20 gives 3). A new
+selection before `ready_tick` restarts the count from its own tick (R6). The
+host owns `ready_tick`; a begin intent arriving before it is held until
+`ready_tick` (R6), never refused.
 **Example:** selection changes at tick 1,200: Use Tool may begin at tick
-1,209; a press held since tick 1,203 begins at 1,209.
+1,209; a fresh press made at tick 1,203 begins at 1,209.
+
+### F4. Swap check (design check)
+
+The `swap_check` formula is defined as:
+
+`swap_ok = equip_time_s < min over creatures c ( windup_s_c )`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| equip_time_s | float, `s` | 0.1 to 0.5 | data file (`tuning.tools_and_gear`) | Swap time (F3) |
+| windup_s_c | float, `s` | 0.2 to 1.5 | data file (creature definition, Creature AI) | A creature's held tell before its attack |
+| swap_ok | bool | true / false | calculated | Whether every swap is shorter than every wind-up |
+
+**Output Range:** with MVP values 0.3 < 0.55 (the burrower's bite), true. A
+catalog-load validation warning (not a refusal) names the creature when
+false.
+**Boundaries:** with no creatures in the catalog the check passes. It
+promises only that a **swap alone** is shorter than a wind-up. A swap and then
+a stun takes `equip_time_s` + `stun_drill_s` = 0.3 + 0.45 = 0.75 s, longer
+than the 0.55 s wind-up, so a player who swaps to the drill *after* a bite's
+wind-up starts is bitten; one who swaps as the creature closes (before the
+tell) stops it (Creature AI, R7 and F3). That is the intended read: the tell
+is the cue, and the drill must already be in hand when it comes.
+**Example:** a designer sets `equip_time_s` to 0.5 and adds a creature with
+`windup_s` 0.4: warning "Swap 0.5 s is not shorter than [creature] wind-up
+0.4 s".
 
 ## Edge Cases
 
@@ -423,11 +551,20 @@ found is included.
 
 **Selecting**
 
-- **If a select key is pressed while Equipping**: Equipping restarts toward
-  the new slot, with a full `equip_time_s` from that press (F3). Spamming keys
-  only delays the tool; there is no gain.
+- **If a select key for another slot is pressed while Equipping**:
+  Equipping restarts toward the new slot, with a full `equip_ticks` from that
+  press (F3), including a reversal to the slot just left. Spamming keys only
+  delays the tool; there is no gain.
+- **If the key of the slot being equipped is pressed while Equipping**:
+  nothing happens (R5); the timer is not restarted.
 - **If Cycle Tool is used while Equipping**: it steps from the slot being
-  equipped, not the old one, so two quick notches move two slots.
+  equipped (the equipped index), not the old one, and restarts the timer, so
+  two quick notches move two slots.
+- **If the player selects while sprinting**: the timer starts at once and
+  the tool stays lowered; when the sprint ends the tool rises if `readyTick`
+  has passed, else when it passes (States).
+- **If a select key moves between two slots holding the same tool id, or two
+  empty slots**: it is a change like any other and takes `equip_ticks` (R6).
 - **If the equipped slot is emptied** (the tool moved to a stash at home): the
   move happens with a panel open (Stowed); when the panel closes the player
   has bare hands. The selection does not jump to another tool.
@@ -439,17 +576,30 @@ found is included.
 
 **Using**
 
-- **If the selection changes during a use** (a key, the scroll wheel): the end
-  intent is sent first, then Equipping starts (R6). Mining keeps whatever
-  progress rules it owns.
-- **If Sprint starts during a use**: the use ends (R9); in toggle mode the
-  toggle turns off, so stopping the sprint never restarts drilling by itself.
+- **If the selection changes during a use** (a key, the scroll wheel): the
+  host ends the use in the same tick, then Equipping starts, and the re-press
+  flag is set (R6): a held or toggled Use Tool does not start the new tool by
+  itself. Mining keeps whatever progress rules it owns.
+- **If Sprint starts during a use**: the use ends and the re-press flag is
+  set (R9); in toggle mode the toggle is cleared, so stopping the sprint never
+  restarts drilling by itself, even with Use Tool still held.
+- **If a canister is used, or Build mode or a panel opens, during a use**:
+  the same as Sprint (R9).
+- **If Use Tool is held through a stow during which an Equipping finishes**:
+  the held press never begins anything; a fresh press is needed (R9).
+- **If Use Tool is pressed and the owner refuses or there is nothing in
+  reach** (rock, a seam out of range): the state stays Using until release;
+  Mining's "Needs a better drill" shows once per press, and re-aiming at
+  another tier 3 seam while still holding does not show it again (Mining's
+  rule).
+- **If the owner ends the use itself** (the seam is spent, a canister):
+  Ready with the re-press flag set (R8.4).
 - **If the window loses focus during a use**: Input releases Use Tool (its
   R5), which sends the end intent.
-- **If the hammer is used on a run, or a drill at home**: the owner refuses
-  with no effect and the hands play a short empty swing (R8). No message; the
-  hotbar already shows what is in hand.
-- **If the basic drill is aimed at tier 3 ore**: Mining refuses with "Needs a
+- **If the hammer is used on a run, or a drill at home**: no request is sent
+  (Session & Authority would refuse it as Wrong place); the hands play a short
+  empty swing (R8.1). No message; the hotbar already shows what is in hand.
+- **If the basic drill is aimed at tier 3 ore** (`drill_tier` 2): Mining refuses with "Needs a
   better drill" (F1), shown once per press, never repeated every tick.
 
 **Launching and dying**
@@ -459,20 +609,23 @@ found is included.
   still gather nothing and extract; risk is a choice.
 - **If a run launches with only the hammer**: as above, and the hammer is
   listed at launch and lost if the player dies.
-- **If two drills share the highest tier at arrival**: R7 equips the one in
-  the lower slot index.
-- **If the player dies during Equipping or a use**: the slots are cleared
-  (R10); no end intent is sent because the run is over; the player arrives
-  home with bare hands.
+- **If two drills share the highest `drill_tier` at arrival**: R7 equips the
+  one with the higher `drill_power`, then the one in the lower slot index.
+- **If a use is in progress at an arrival**: R7's automatic equip is skipped
+  (it cannot happen in the MVP, since arrival follows a load or a launch, but
+  the rule is defined).
+- **If the player dies during Equipping or a use**: death is a stow reason;
+  the host ends the use with the run; the slots are cleared (R10); the player
+  arrives home with bare hands.
 - **If the game is quit or crashes during a run**: the next start resolves an
   abandoned run, and the tools listed in the run marker are lost (ADR-0003,
   Decision 3); the notice lists them (Save & Load, R4).
 
 **Storage and data**
 
-- **If a craft makes a tool with all tool slots full**: Crafting's rule
-  places it (for example in a stash) or refuses the craft with "No room"
-  before spending anything; a tool is never destroyed (R4).
+- **If a craft makes a tool with all tool slots full**: Crafting places it
+  in the nearest stash in range, or refuses the craft with "No room" before
+  spending anything (Crafting, Edge Cases); a tool is never destroyed (R4).
 - **If a stash holding tools is lost in a storm** (unsheltered: Storms and
   Stash): the tools in it are lost with everything else in it. Tools have no
   special protection.
@@ -482,13 +635,26 @@ found is included.
   sit in overflow slots (Economy, Edge Cases); they cannot be selected or
   used, Cycle Tool skips them, and the stash panel lets the player move them
   into a stash. Nothing is deleted.
-- **If a tool definition has `drill_power` 0 with verb `drill`**: the Tools &
-  Gear CI test fails the build (R2); the catalog never loads it.
+- **If a tool definition has `drill_power` below 0.3 with verb `drill`**: the
+  Tools & Gear CI test fails the build (R2); the catalog never loads it.
+- **If the catalog holds any `gear` definition in the MVP**: catalog load
+  refuses it (R12).
 
 **Degenerate strategies checked**
 
-- **Carrying two better drills**: no benefit (tools do not wear out) and
-  twice the loss on death. Allowed.
+- **Carrying two better drills**: no benefit (tools do not wear out, and
+  death clears every slot at once, so a spare is never a fallback) and twice
+  the loss on death. Allowed.
+- **Stockpiling spare better drills in a stash**: once teal is in surplus, a
+  player can pre-craft drills so a death costs only the walk to the stash.
+  Allowed and intended: the sting is paid in advance, in teal that could have
+  gone elsewhere, and the stash itself is at risk from storms. Economy's
+  surplus model must count drills pre-paid this way (Open Questions, 2).
+- **The better drill is near-dominant to carry once owned**: it is faster on
+  every ore and opens tier 3; its only cost is the loss on death. This is
+  accepted for the MVP as a stake, not a decision, and is watched: if
+  playtest shows owners leave it home on under 1 launch in 10, the carry
+  decision is not real (Open Questions, 8).
 - **Leaving the better drill at home and mining tier 1 and 2 only**: a real,
   safer choice; the gate (F1) keeps tier 3 out of reach.
 - **Switch-cancelling to skip a wind-up**: no gain; a use cannot begin while
@@ -505,24 +671,27 @@ found is included.
 |---|---|---|---|
 | Game Data & Tuning (1) | Hard | `tool` and `gear` definitions, `limits.tool`, `tuning.tools_and_gear`; display data (R7) | Designed (Needs Revision) |
 | Ore & Item Economy (4) | Hard | Holdable fields (R1), ore `drill_tier` and `toughness` (R3), container contract and operations (R4, R6), death sink (R8), replacement worth (R9) | Designed (Needs Revision) |
-| Session & Authority (2) | Hard | Requests; the Frozen flag; `tick_rate_hz` | Designed (Needs Revision) |
+| Session & Authority (2) | Hard | Requests (a select intent accepted At Home and In Run, end intents always accepted: both requested); the Wrong place check; the Frozen flag; `tick_rate_hz` | Designed (Needs Revision) |
 | Input (3) | Hard | Use Tool, Select Tool 1 to 3, Cycle Tool; contexts; the latch | Designed (Needs Revision) |
 | Save & Load (7) | Hard | The tool slots in `carried` at home | Designed |
-| Player Controller (6) | Soft | View ray (passed on), sprinting flag, hand motion | Designed (being revised in another session) |
+| Player Controller (6) | Soft | Sprinting flag, hand motion | Designed (being revised in another session) |
+| Pack (5) | Soft | The pack refuses tools (Pack, R1) | Designed |
+| Oxygen (19) | Soft | "Canister in use" as a stow reason | Designed |
+| Creature AI (20) | Soft | Creature `windup_s` for F4 | Designed |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Mining (21) | Hard | Begin and end intents with `drill_tier`, `drill_power`; F1 | Not written: provisional |
-| Building (11) | Hard | Begin and end intents for the hammer (`repair`) | Not written: provisional |
-| Crafting (13) | Hard | The tool slots as an output target; tool ids for recipes | Not written: provisional |
-| Run Flow (22) | Hard | Tools listed at launch (R11); `Clear(death)` on the slots (R10); arrival for R7 | Not written: provisional |
-| Stash (12) | Hard | The tool slots beside the stash for `Move` | Not written: provisional |
-| Run HUD (24), Home HUD & Panels (15) | Hard | Slot contents, equipped index, state | Not written: provisional |
+| Mining (21) | Hard | Begin and end intents (tool resolved by the host); F1; reports a use it ends itself | Designed: its R1, R3 and Interactions match; it owns creature contact (closes Open Questions 9) |
+| Building (11) | Hard | Begin intent for the hammer (`repair`); Build mode stows the tool | Designed: its R10 matches |
+| Crafting (13) | Hard | The tool slots as an output target; tool ids for recipes | Designed: full slots go to the nearest stash in range, else No room (closes Open Questions 1) |
+| Run Flow (22) | Hard | Tools listed at launch (R11); `Clear(death)` on the slots (R10); arrival for R7 | Designed: its R2 lists tools and "No drill" |
+| Stash (12) | Hard | The tool slots beside the stash for `Move` | Designed |
+| Run HUD (24), Home HUD & Panels (15) | Hard | Slot contents, equipped index, state | Designed |
 | Save & Load (7) | Hard | Tool slots' contents | Designed: its R2 names Tools & Gear as an owner of `carried`, matching |
-| Visual Feedback & Lighting (25) | Soft | Held-tool state | Not written: provisional |
-| Ship & Destination Map (30), Melee Combat & Bosses (34) | Soft (later) | Drill tiers; a later weapon verb | Not written |
+| Visual Feedback & Lighting (25) | Soft | Held-tool state | Designed |
+| Ship & Destination Map (30), Melee Combat & Bosses (34) | Soft (later) | Drill tiers; a later weapon verb | Designed |
 
 Bidirectional check: Game Data & Tuning's Interactions list "Tools & Gear |
 Out | `tool`, `gear` definitions; `tuning.tools_and_gear` | Owner",
@@ -530,9 +699,12 @@ matching. Ore & Item Economy's R4 names Tools & Gear as owner of the carried
 tool slots (3, scale 1, accepts `tool`), matching R3. Input names Tools & Gear
 as owner of Select Tool and Cycle Tool, and Mining and Building as the users
 of Use Tool, matching R8's routing. Save & Load's R2 lists Pack and Tools &
-Gear as owners of `carried`, matching. The systems index lists only Game Data
-& Tuning and Ore & Item Economy as Depends On; Session & Authority, Input and
-Save & Load are missing (Open Questions, 4).
+Gear as owners of `carried`, matching. Mining, Building, Crafting, Run Flow
+and Stash name Tools & Gear as a dependency, matching (checked 2026-11-29).
+Session & Authority does not yet list a select intent or always-accepted end
+intents (requested). The systems index lists only Game Data & Tuning and Ore
+& Item Economy as Depends On; Session & Authority, Input and Save & Load are
+missing (Open Questions, 4).
 
 ## Tuning Knobs
 
@@ -540,16 +712,17 @@ Save & Load are missing (Open Questions, 4).
 
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `tool_slots` | int | 3 | 1 | 6 | 1 | count | restart | Cannot carry a drill and the hammer together | Number keys run out; the carry choice disappears | Economy's provisional value; keys 1 to 3 (Input) |
-| `equip_time_s` | float | 0.3 | 0.1 | 1.0 | 0.05 | s | live | Swaps feel weightless and unreadable | Swapping feels sluggish; a creature lands a bite mid-swap | A visible lower-and-raise without slowing an escape |
+| `tool_slots` | int | 3 | 1 | 3 | 1 | count | restart | Cannot carry a drill and the hammer together | (capped: Input has only Select Tool 1 to 3) | Economy's provisional value; keys 1 to 3 (Input). Raise the max only with more Select actions |
+| `equip_time_s` | float | 0.3 | 0.1 | 0.5 | 0.05 | s | live (next change) | Swaps feel weightless and unreadable | Swapping feels sluggish; a swap outlasts a wind-up (F4 warns) | A visible lower-and-raise, shorter than the burrower's 0.55 s wind-up (F4) |
 | `min_ladder_ratio` | float | 1.5 | 1.1 | 4 | 0.1 | share | live | A new drill tier barely feels better | Every new tier must be huge; tuning room is gone | Validation only (F2); 2.0 passes with margin |
-| `max_piece_s` | float | 6.0 | 2 | 15 | 0.5 | s | live | Warns on ordinary ores | Seams that eat the run clock pass silently | Validation only (F2); the toughest ore takes 6.0 s at power 1, so a drill tier that could mine it at power 1 would sit exactly at the limit |
+| `max_piece_s` | float | 6.0 | 2 | 15 | 0.5 | s | live | Warns on ordinary ores | Seams that eat the run clock pass silently | Validation only (F2); the MVP's slowest piece is 3.5 s, leaving 2.5 s of margin for new ores and drills |
 
-**Constraint:** none between these keys. **Interacts:** `drill_power` on each
-drill with every ore's `toughness` (Economy) and Mining's time formula (F2):
-name both in any balance pass. `equip_time_s` with Creature AI's bite
-wind-up (0.55 s): a swap must stay shorter than a wind-up so swapping is
-never a death sentence.
+**Constraints:** `tool_slots` ≤ the number of Select Tool actions in Input
+(3). `equip_time_s` < the smallest creature `windup_s` (F4, a catalog-load
+warning). **Interacts:** `drill_power` on each drill with every ore's
+`toughness` (Economy) and Mining's time formula (F2): name both in any
+balance pass. `equip_time_s` with Creature AI's wind-ups and `stun_drill_s`:
+a swap alone beats a wind-up; a swap plus a stun does not (F4).
 
 ### Knobs on definitions (Game Data & Tuning, R1)
 
@@ -611,12 +784,13 @@ drills and their hotbar icons.
 ## Game Feel
 
 - **Response.** A Use Tool press reaches the verb owner as a begin intent on
-  the next simulation tick (at 30 Hz, within 34 ms), with the hand animation
-  starting on the same rendered frame as the press (presentation does not
-  wait for the tick).
+  the next simulation tick (at 30 Hz, within 34 ms). A generic raise starts on
+  the same rendered frame as the press; the owner's result picks what follows
+  (R8.5), so presentation never waits and never rolls back.
 - **Weight of a swap.** 0.3 s to change tools (F3): long enough to see and
-  hear, shorter than a burrower's 0.55 s wind-up, so swapping to the drill
-  while a creature closes is tense but never a death sentence.
+  hear, shorter than a burrower's 0.55 s wind-up (F4). A swap *and* a stun
+  (0.75 s) is not: the drill must be in hand before the tell, so swapping as
+  a creature closes is tense, and swapping after its tell is too late.
 - **The better drill must feel better.** Pieces break at twice the rate and the
   drill note is higher; a designer lowering its power below 1.5× gets a
   warning (F2). Playtest question: does the first tier 3 seam feel like a
@@ -660,8 +834,13 @@ launch prompt **before** writing epics; stories should cite
 | `design/gdd/ore-and-item-economy.md` | R1, R3, R4, R5, R6, R8, R9, R10, R11 | Holdable fields, ore `drill_tier` and `toughness`, the tool slot container (3, scale 1), no item state, operations, death sink, replacement worth, `per_death` recurrence |
 | `design/gdd/game-data-and-tuning.md` | R1, R2, R3, R7; prototype table | `tool` and `gear` kinds owned here; limits records; owner CI tests; display data; `drill_power` 1 and `drill2_power` 2 |
 | `design/gdd/input.md` | Action table; R4, R5 | Use Tool, Select Tool 1 to 3, Cycle Tool; tools stop in panels; release and latch |
-| `design/gdd/session-and-authority.md` | R3, R4; `tick_rate_hz`; Open Questions 7 | Requests, Frozen, begin and end intents for held actions |
-| `design/gdd/player-controller.md` | View ray; sprinting flag; hand motion | Passed on in begin intents; R9 |
+| `design/gdd/session-and-authority.md` | R3, R4, R5; `tick_rate_hz`; Open Questions 7 | Requests, Frozen, the Wrong place check, begin and end intents for held actions |
+| `design/gdd/player-controller.md` | Sprinting flag; hand motion | R9 |
+| `design/gdd/mining.md` | R1, R3, R8, States, F1 | Mining reads the look each tick, owns creature contact and the refusal; `t_piece` |
+| `design/gdd/building.md` | R10, R11 | Repair panel opened by the hammer; Build mode stows the tool |
+| `design/gdd/crafting.md` | R1, Edge Cases | Tool recipes; full tool slots go to the nearest stash |
+| `design/gdd/creature-ai.md` | R7, F3; creature table | Stun cancels a wind-up; `windup_s` 0.55, `stun_drill_s` 0.45 |
+| `design/gdd/oxygen.md` | R5 | Canister in use stops tool use |
 | `design/gdd/save-and-load.md` | R2, R4, R5 | `carried` ownership; abandoned-run notice; removed ids |
 | `design/gdd/pack.md` | R1 | The pack refuses tools |
 | `design/gdd/home-valley.md` | F3; Open Questions 5 | Rebuild set includes a hammer and a basic drill; removing pieces must not need the hammer |
@@ -670,116 +849,195 @@ launch prompt **before** writing epics; stories should cite
 
 ## Acceptance Criteria
 
-**QA lens applied** (`lens-qa-lead.md`, in-session) against Sections C, D and
-E as written: every core rule and formula has a criterion; F1 to F3 are tested
-at a boundary; criteria 12, 13, 15, 16 and 18 to 21 cross into dependencies.
-Slots are named by their key, 1 to 3 (index 0 to 2 in R5).
-*(Logic)* needs an automated test; *(Integration)* an integration test or
-documented playtest; *(Visual)* and *(UI)* a retained screenshot.
+**QA lens applied** (`lens-qa-lead.md`, in-session) and rebuilt after the
+first `/design-review` (qa-lead findings). Criteria that cross into another
+system are tested here against a **stub verb owner** (a test double
+registered for `drill` or `repair` that records the intents it receives and
+can end a use); the owner's own effect (Mining's message, Building's panel)
+is that owner's criterion, not this one's. Slots are named by their key, 1 to
+3 (index 0 to 2 in R5). *(Logic)* needs an automated test; *(Integration)* an
+integration test or documented playtest; *(Visual)* and *(UI)* a retained
+screenshot; *(Performance)* a PlayMode test in a Development player.
+
+**Data**
 
 1. **GIVEN** the MVP catalog, **WHEN** it loads, **THEN** `tool.hammer`,
    `tool.drill.basic` and `tool.drill.better` exist with verb, `drill_tier`
    and `drill_power` exactly as in R1, and each has `stack_max` 1 and worth 0.
    *(Logic)*
-2. **GIVEN** a `drill` tool with `drill_power` 0, or a `repair` tool with
-   `drill_tier` 1, **WHEN** the Tools & Gear CI test runs, **THEN** it fails
-   naming the id. *(Logic)*
+2. **GIVEN** the Tools & Gear CI test, **THEN** it fails naming the id for: a
+   `drill` tool with `drill_power` 0.29, a `drill` tool with `drill_tier` 0,
+   a `repair` tool with `drill_tier` 1, a `repair` tool with `drill_power`
+   0.5; and passes a `drill` tool with `drill_tier` 1 and `drill_power` 0.3.
+   *(Logic)*
 3. **GIVEN** a player's tool slots, **THEN** the container is
-   `carried.<playerId>.tools` with 3 slots, scale 1; adding
-   `material.rock` is refused with Can't go there, and adding `tool.hammer`
-   to the pack is refused the same way. *(Logic)*
-4. **GIVEN** slot 2 empty and slot 1 equipped with a drill, **WHEN** Select
-   Tool 2 is pressed, **THEN** after 9 ticks the state is Bare hands and a Use
-   Tool press sends no intent. *(Logic)*
-5. **GIVEN** tools in slots 1 and 3 and slot 1 equipped, **WHEN** Cycle Tool
-   moves one notch down, **THEN** slot 3 is equipped; one more notch equips
-   slot 1. **GIVEN** no tools, **THEN** a notch changes nothing. *(Logic)*
-6. **GIVEN** a selection change at tick 1,200 at 30 Hz with `equip_time_s`
-   0.3, **WHEN** Use Tool has been held since tick 1,203, **THEN** the begin
-   intent is sent at tick 1,209 and not before. **GIVEN** `equip_time_s` 0.1
-   at 20 Hz, **THEN** the delay is 2 ticks. *(Logic)*
-7. **GIVEN** Equipping toward slot 2 started at tick 100, **WHEN** Select Tool
-   3 is pressed at tick 105, **THEN** slot 3 becomes Ready at tick 114. *(Logic)*
-8. **GIVEN** a drill in use, **WHEN** Select Tool 1 is pressed, **THEN** the
-   end intent is sent before Equipping begins, in the same tick. *(Logic)*
-9. **GIVEN** slots [hammer, basic drill, better drill] with slot 1 equipped,
-   **WHEN** the player arrives on a run, **THEN** slot 3 is equipped. **GIVEN**
-   two better drills in slots 1 and 3, **THEN** slot 1. **GIVEN** no drill,
-   **THEN** the selection is unchanged. *(Logic)*
-10. **GIVEN** the player arrives home with a hammer in slot 2, **THEN** slot 2
+   `carried.<playerId>.tools` with 3 slots, scale 1, and adding
+   `material.rock` to it is refused with Can't go there. *(Logic)*
+4. **GIVEN** a pack, **WHEN** `tool.hammer` is added to it, **THEN** it is
+   refused with Can't go there. *(Logic)*
+5. **GIVEN** a catalog with one `gear` definition, **WHEN** it loads, **THEN**
+   the definition is refused naming its id; **GIVEN** the MVP catalog,
+   **THEN** every stash's `accepts` lists `gear`. *(Logic)*
+
+**Selecting and equipping** (host simulation, 30 Hz, `equip_time_s` 0.3)
+
+6. **GIVEN** slot 2 empty and slot 1 equipped with a drill, **WHEN** Select
+   Tool 2 is pressed, **THEN** 9 ticks later the state is Bare hands and a
+   Use Tool press sends no intent. *(Logic)*
+7. **GIVEN** tools in slots 1, 2 and 3 and slot 3 equipped, **WHEN** Cycle
+   Tool moves next, **THEN** slot 1 is equipped (wrap); **WHEN** it moves
+   previous from slot 1, **THEN** slot 3. **GIVEN** one tool, in slot 2,
+   equipped, **THEN** a notch starts no Equipping. **GIVEN** slot 1 empty and
+   equipped and a tool in slot 3 only, **THEN** next equips slot 3. **GIVEN**
+   no tools, **THEN** a notch changes nothing. *(Logic)*
+8. **GIVEN** a selection change at tick 1,200, **WHEN** a fresh press is made
+   at tick 1,203 and held, **THEN** the begin intent is sent at tick 1,209 and
+   not before. **GIVEN** `equip_time_s` 0.1 at 20 Hz, **THEN** `equip_ticks`
+   is 2; 0.15 at 20 Hz gives 3; 0.3 at 30 Hz gives 9 when `equip_time_s` is
+   stored as float32. *(Logic)*
+9. **GIVEN** Equipping toward slot 2 (a tool in it) started at tick 100,
+   **WHEN** Select Tool 3 (a tool in it) is pressed at tick 105, **THEN** slot
+   3 becomes Ready at tick 114; **WHEN** instead Select Tool 2 is pressed at
+   tick 105, **THEN** slot 2 is Ready at tick 109 (no restart). *(Logic)*
+10. **GIVEN** tools in slots 1, 2 and 3, slot 1 equipped, **WHEN** Cycle Tool
+    moves next twice within 9 ticks, **THEN** slot 3 is equipped and Ready 9
+    ticks after the second notch. *(Logic)*
+11. **GIVEN** a drill in use (stub owner), **WHEN** Select Tool 1 is pressed
+    with Use Tool still held, **THEN** the stub receives the end intent in the
+    tick the selection changes, before `equippedSlot` changes, and no begin
+    intent is sent for the new tool until Use Tool is released and pressed
+    again. *(Logic)*
+12. **GIVEN** the player sprinting with slot 1 equipped, **WHEN** Select Tool
+    2 is pressed at tick 100 and the sprint ends at tick 103, **THEN** the
+    state is Equipping until tick 109, then Ready; **WHEN** the sprint lasts
+    past tick 109, **THEN** the state is Stowed until it ends, then Ready.
+    *(Logic)*
+13. **GIVEN** slots [hammer, basic drill, better drill] with slot 1 equipped,
+    **WHEN** the player arrives on a run, **THEN** slot 3 is equipped and
+    Ready in the arrival tick (instant). **GIVEN** two better drills in slots
+    1 and 3, **THEN** slot 1. **GIVEN** a fixture `drill_tier` 2 drill of
+    power 2.0 in slot 1 and one of power 2.5 in slot 2, **THEN** slot 2.
+    **GIVEN** no drill, **THEN** the selection is unchanged. *(Logic)*
+14. **GIVEN** the player arrives home with a hammer in slot 2, **THEN** slot 2
     is equipped; with no hammer and a drill in slot 3 only, slot 3; with no
-    tools, Bare hands. *(Logic)*
-11. **GIVEN** the equipped slot is empty, **WHEN** Crafting places a tool in
-    it, **THEN** the tool is Ready 9 ticks later and the equipped index has
-    not changed; **WHEN** a tool is crafted into a different empty slot,
-    **THEN** the selection does not change. *(Logic)*
-12. **GIVEN** a save written with slots [basic drill, hammer] and slot 1
-    equipped, **WHEN** it is loaded, **THEN** slot 2 (the hammer) is equipped
-    and the save file holds no equipped-slot field. *(Integration with Save &
-    Load)*
-13. **GIVEN** the better drill Ready on a run, **WHEN** Use Tool is pressed,
-    **THEN** Mining receives one begin intent carrying `tool.drill.better`,
-    `drill_tier` 2, `drill_power` 2.0 and the view ray, and one end intent on
-    release. *(Integration with Mining)*
-14. **GIVEN** F1, **THEN** basic drill on `ore.sunstone` is false, better drill
-    on it is true, the hammer on `ore.ochre` is false, and a tier 3 drill on a
-    tier 3 ore is true. *(Logic)*
-15. **GIVEN** the basic drill aimed at a sunstone seam, **WHEN** Use Tool is
-    held for 2 s, **THEN** "Needs a better drill" is shown once and no piece
-    breaks. *(Integration with Mining)*
-16. **GIVEN** the hammer Ready at home with damaged pieces, **WHEN** Use Tool
-    is pressed, **THEN** Building receives the begin intent and opens its
-    repair panel. *(Integration with Building)*
-17. **GIVEN** the hammer equipped on a run, **WHEN** Use Tool is pressed,
-    **THEN** nothing in the world changes, the empty swing plays and no
-    message is shown. *(Visual)*
-18. **GIVEN** a drill in use, **WHEN** Sprint starts, **THEN** the end intent
-    is sent and Use Tool is not live; **WHEN** Sprint stops with Use Tool still
-    held, **THEN** no begin intent is sent until Use Tool is pressed again; in
-    toggle mode the toggle is off. *(Integration with Player Controller and
-    Input)*
-19. **GIVEN** a drill in use on a run, **WHEN** the Run Pack panel opens,
-    **THEN** the end intent is sent and the tool is hidden until the panel
-    closes. *(Integration with Input and Pack)*
-20. **GIVEN** a run with the better drill and the hammer carried, **WHEN** the
-    player dies, **THEN** the tool slots are empty at home, the state is Bare
-    hands, and before death the at-risk readout included the better drill's
-    replacement worth. *(Integration with Run Flow and Economy)*
-21. **GIVEN** a run launched with a basic drill, **WHEN** the game is killed
+    tools, Bare hands. Each holds for arrival by extraction, by load and by
+    new game. *(Logic)*
+15. **GIVEN** the equipped slot is empty and the stash panel open, **WHEN** a
+    tool is moved into that slot at tick 200 and the panel closes at tick
+    203, **THEN** the state is Equipping until tick 209, then Ready, and
+    `equippedSlot` has not changed; **WHEN** the panel closes at tick 215,
+    **THEN** the state is Ready at tick 215. **WHEN** a tool is crafted into a
+    different empty slot, **THEN** the selection does not change. *(Logic)*
+16. **GIVEN** a save written with slots [basic drill, hammer] and slot 1
+    equipped, **WHEN** it is loaded, **THEN** slot 2 (the hammer) is
+    equipped. *(Integration with Save & Load)*
+17. **GIVEN** a fixture save, **THEN** its schema holds no equipped-slot
+    field. *(Logic)*
+
+**Using and stowing** (stub verb owners)
+
+18. **GIVEN** the better drill Ready on a run, **WHEN** Use Tool is pressed,
+    **THEN** the stub `drill` owner receives one begin intent whose payload
+    holds no tool data and no ray, and the host-resolved tool it reads is
+    `tool.drill.better`, `drill_tier` 2, `drill_power` 2.0; on release it
+    receives one end intent. *(Logic)*
+19. **GIVEN** the hammer Ready at home, **WHEN** Use Tool is pressed, **THEN**
+    the stub `repair` owner receives one begin intent. *(Logic)*
+20. **GIVEN** the hammer equipped on a run, or a drill equipped at home,
+    **WHEN** Use Tool is pressed, **THEN** no request is sent, no message is
+    shown, and the empty-swing event fires once. *(Logic)*
+21. **GIVEN** criterion 20's case, **THEN** a retained screenshot or clip
+    shows the empty swing. *(Visual)*
+22. **GIVEN** F1, **THEN** basic drill on `ore.sunstone` (`drill_tier` 2) is
+    false, better drill on it is true, the hammer on `ore.ochre` is false,
+    and a fixture drill with `drill_tier` 3 on a fixture ore with
+    `drill_tier` 3 is true. *(Logic)*
+23. **GIVEN** a drill in use, **WHEN** each stow reason starts in turn
+    (Sprint, a panel, Build mode, a canister, Frozen, death), **THEN** the
+    stub receives the end intent in that tick and the state is Stowed; **WHEN**
+    the reason ends with Use Tool still held, **THEN** no begin intent is
+    sent until Use Tool is released and pressed again. *(Logic)*
+24. **GIVEN** toggle mode and a drill toggled on and in use, **WHEN** Sprint
+    starts, **THEN** `ClearToggle(UseTool)` is called and the end intent sent;
+    **WHEN** Sprint stops, **THEN** no begin intent is sent. **GIVEN** toggle
+    mode and bare hands, **WHEN** Use Tool is toggled on, **THEN** the toggle
+    is cleared. **GIVEN** toggle mode and Equipping, **WHEN** Use Tool is
+    toggled on, **THEN** the begin intent is sent at `ready_tick`. *(Logic)*
+25. **GIVEN** a drill in use, **WHEN** the stub owner ends the use itself,
+    **THEN** the state is Ready and a held Use Tool begins nothing until
+    pressed again. *(Logic)*
+26. **GIVEN** a drill in use, **WHEN** the window loses focus, **THEN** the
+    end intent is sent. *(Integration with Input)*
+27. **GIVEN** a drill in use, **WHEN** the session is Paused and Use Tool is
+    released, **THEN** the end intent is accepted and the use stops.
+    *(Integration with Session & Authority)*
+28. **GIVEN** the Run Pack panel open on a run, **THEN** a retained screenshot
+    shows no tool drawn. *(Visual)*
+
+**Launching, dying and storage**
+
+29. **GIVEN** a run with the better drill and the hammer carried, **WHEN** the
+    player dies, **THEN** the tool slots are empty at home and the state is
+    Bare hands. *(Integration with Run Flow)*
+30. **GIVEN** a run with the better drill carried, **THEN** the at-risk
+    readout includes the better drill's replacement worth (Economy, R9).
+    *(Integration with Economy)*
+31. **GIVEN** a run launched with a basic drill, **WHEN** the game is killed
     and restarted, **THEN** the abandoned-run notice lists the basic drill and
     the tool slots are empty. *(Integration with Save & Load)*
-22. **GIVEN** a launch with the hammer and no drill, **WHEN** the launch
-    prompt shows, **THEN** it lists "Hammer" and "No drill". *(UI)*
-23. **GIVEN** MVP values, **WHEN** the catalog loads, **THEN** F2 reports
-    ladder ratio 2.0 and slowest piece 3.5 s with no warning; **GIVEN** the
-    better drill at power 1.4, **THEN** a ladder warning names it; **GIVEN** an
-    ore with `drill_tier` 3 and no tier 3 drill, **THEN** it is reported
-    unmineable and the catalog still loads. *(Logic)*
-24. **GIVEN** a save with 3 tools and `tool_slots` patched to 2, **WHEN** it
+32. **GIVEN** a launch with the hammer and no drill, **WHEN** the launch
+    prompt shows, **THEN** it lists "Hammer" and "No drill"; **GIVEN** a drill
+    carried, **THEN** "No drill" is absent. *(UI)*
+33. **GIVEN** an unsheltered stash holding a tool, **WHEN** a storm destroys
+    the stash, **THEN** the tool is gone. *(Integration with Storms and
+    Stash)*
+34. **GIVEN** a save naming a tool id not in the catalog, **WHEN** it loads,
+    **THEN** that slot is empty and Save & Load's removed-items notice names
+    it. *(Integration with Save & Load)*
+35. **GIVEN** a save with 3 tools and `tool_slots` patched to 2, **WHEN** it
     loads, **THEN** the third tool is in an overflow slot, cannot be selected,
     Cycle Tool skips it, and it can be moved to a stash; nothing is deleted.
     *(Logic)*
-25. **GIVEN** the hotbar on the Run HUD, **WHEN** slot 2 is equipped and slot 3
-    is empty, **THEN** slot 2 has the thicker outline and raise, and slot 3
+
+**Design checks and presentation**
+
+36. **GIVEN** MVP values, **WHEN** the catalog loads, **THEN** F2 reports
+    ladder ratio 2.0 and slowest piece 3.5 s with no warning; **GIVEN** the
+    better drill at power 1.4, **THEN** a ladder warning names it; **GIVEN**
+    an ore with `drill_tier` 3 and no tier 3 drill, **THEN** it is reported
+    unmineable and the catalog still loads. *(Logic)*
+37. **GIVEN** MVP values, **THEN** F4 passes (0.3 < 0.55); **GIVEN** a fixture
+    creature with `windup_s` 0.3, **THEN** a swap warning names it and the
+    catalog still loads. *(Logic)*
+38. **GIVEN** the hotbar on the Run HUD, **WHEN** slot 2 is equipped and slot
+    3 is empty, **THEN** slot 2 has the thicker outline and raise, and slot 3
     shows only "3". *(UI)*
-26. **GIVEN** 10,000 ticks of selecting and cycling in a built player, **THEN**
-    the selection logic makes no managed allocation per tick in steady state.
-    *(Logic, performance)*
+39. **GIVEN** a documented playtest, **THEN** every Use Tool press with a tool
+    in hand gives a use, a refusal clunk or an empty-swing click, and every
+    equip plays its clack. *(Integration, playtest)*
+40. **GIVEN** a Development player build and a PlayMode test that runs 100
+    warm-up ticks then 10,000 ticks of scripted selecting and cycling,
+    **THEN** `GC.GetAllocatedBytesForCurrentThread()` sampled around the
+    selection code grows by 0 bytes. *(Performance; API to be confirmed
+    against the Unity 6.3 reference)*
 
 ## Open Questions
 
 | # | Question | Owner | Target |
 |---|---|---|---|
-| 1 | Where a crafted tool goes when the crafting player's tool slots are full (a stash beside the bench, or the craft refused before spending). R4 requires only that it is never destroyed. | Crafting | Crafting design doc |
-| 2 | The better drill's recipe cost should land in Economy's "lost drill" band of 0.5 to 1.0 runs (Economy, F4). The prototype's 8, 5 and 2 pieces need mapping to the new ores, mainly teal. | Crafting, with Ore & Item Economy | Crafting design doc; `/balance-check` |
-| 3 | Run Flow's launch prompt must list carried tools and say "No drill" (R11); the death screen lists lost tools. | Run Flow; ux-designer | Run Flow design doc; `/ux-design` |
+| 1 | ~~Where a crafted tool goes when the tool slots are full.~~ **Closed 2026-11-29:** Crafting sends it to the nearest stash in range, else refuses with No room before spending (Crafting, Edge Cases). | Crafting | Done |
+| 2 | The better drill's price is unsettled: Crafting R1 gives 325 / 420 = **0.77 runs** (worth only), while Economy F4 prices the same recipe (8 seaglass, 5 verdite, 2 gild) at max(325 / 435.4, teal `N_1` 23 / 18.03) = **1.28 runs**, above the `per_death` band of 0.5 to 1.0. The two docs must agree on the formula and on `H_attempt` (420 or 435.4); Economy's worked example (6 seaglass, 3 verdite, 2 gild: 0.83 runs) is a ready candidate. Linked: whether the at-risk readout (Economy, R9) should show the F4 price rather than worth, since a readout below the real rebuild cost understates the loss (Pillar 2); and how Economy's surplus model counts drills stockpiled in advance (Edge Cases). | Crafting, Ore & Item Economy | Crafting and Economy revisions; `/balance-check` |
+| 3 | Run Flow's launch prompt lists carried tools and "No drill" (Run Flow, R2: matching). Should "No drill" also say what it means in creature terms ("No drill: no way to stun")? | Run Flow; ux-designer | `/ux-design` for the launch prompt |
 | 4 | The systems index's Depends On for Tools & Gear lists Game Data & Tuning and Ore & Item Economy only; Session & Authority, Input and Save & Load are hard dependencies too. | `/map-systems` (producer) | Next systems-index update |
-| 5 | Player Controller should confirm that tools are stowed while the sprinting flag is on (R9) and that the flag is readable by this system. | Player Controller revision | Its revision, in progress |
-| 6 | F2 assumes Mining's drilling time is `toughness / drill_power`. If Mining defines it otherwise, F2 must read Mining's formula. | Mining | Mining design doc |
+| 5 | Player Controller should confirm that the sprinting flag is readable by this system for R9. | Player Controller revision | Its revision, in progress |
+| 6 | Mining F1 states `t_piece` as 0.08 to 20 s, but R2's `drill_power` floor of 0.3 allows 20 / 0.3 = 66.7 s (F2). Either Mining's range (and the registry's `piece_time`) becomes 0.08 to 67, or the CI floor rises to 1.0. The formula itself matches (`toughness / drill_power`). | Mining, with this doc | Mining revision |
 | 7 | Gear for Tier 1a: fields, slots, a suit's oxygen, pack size upgrades (Pack, Open Questions 3). | Designer | Tier 1a planning |
-| 8 | Should the better drill be louder (more noise per second), making speed a noise trade? Out of the MVP unless the first playtest finds the better drill strictly dominant. | Perception, Mining; designer | First Milestone B playtest |
-| 9 | Drilling a creature stuns it in the prototype (`stun_drill_time` 0.45 s). The drill's begin intent goes to Mining; Mining and Creature AI must agree who handles a creature in the ray. | Mining, Creature AI | Their design docs |
-| 10 | Removing a built piece must not need the hammer (Home Valley, Open Questions 5); the hammer's verb stays `repair`. | Building | Building design doc |
+| 8 | The better drill is near-dominant to carry once owned (Edge Cases). Should it be louder (more noise per second), making speed a noise trade, so the basic drill is the quiet choice near creatures? Out of the MVP unless the first playtest finds owners leave it home on under 1 launch in 10. | Perception, Mining; designer | First Milestone B playtest |
+| 9 | ~~Who handles a creature in the drill's ray.~~ **Closed 2026-11-29:** Mining sends contact time to Creature AI (Mining, R3); this system adds nothing (R8). | Mining, Creature AI | Done |
+| 10 | Removing a built piece must not need the hammer (Home Valley, Open Questions 5); the hammer's verb stays `repair`. Building R6 matches (removal needs no hammer). | Building | Done in Building; kept for the record |
+| 11 | **Designer questions raised by the review (scope, not applied):** (a) R7's automatic drill equip on arrival removes the fantasy's "press 2" moment: keep it, or leave the player's selection? (b) A hammer rack at home (one bench-side slot), so leaving the hammer behind is not a chore at every launch (the creative director recommends it). (c) A number key on an empty slot unequips the drill (0.3 s, then 0.3 s back): keep it, or make an empty-slot key a no-op on a run? (d) `equip_time_s` 0.15 so that a swap plus a stun beats a wind-up, or keep 0.3 with the tell as the cue (F4)? (e) The hammer and basic drill have worth 0, so the at-risk readout and the death screen do not show the minutes it takes to re-make them; show a time instead? | Designer | First playable review |
+| 12 | Later tiers: with a hammer, a drill and a weapon, three slots leave no spare; and neither weapon has been priced through Economy's F4 (the blade costs 6 gild). Decide whether `tool_slots` 3 holds at Tier 3 (it needs more Select actions in Input). | Melee Combat & Bosses, Ore & Item Economy | Tier 3 planning |
+| 13 | Crafting tags `recipe.hammer` as `one_off`, but a hammer carried on a run is lost on death like a drill; it is effectively `per_death` when carried. | Crafting, Ore & Item Economy | Crafting revision |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -805,3 +1063,27 @@ logged. The designer reviews them at the first playable.
 12. The drill ladder check (F2) warns and never refuses.
 13. Drilling time stays Mining's formula; this doc owns tier, power and the
     gate.
+
+### Decisions taken in the first design review (2026-11-29, autonomous mode)
+
+Taken under the same standing approval, each the reviewers' recommended
+option; the review log has the findings behind them.
+
+14. The host owns the equipped index and the equip timer; selection is a
+    select intent (R5). The begin intent carries no tool data and no ray (R8).
+15. The held-tool state is derived from independent fields (States); a stow
+    never shortens an equip, and death is a stow reason.
+16. Where the verb has nothing to act on, no request is sent and the empty
+    swing plays locally (R8.1), matching Session & Authority's Wrong place.
+17. Tools & Gear owns a re-press flag (R9) because Input's latch does not
+    cover sprint or a canister; a selection change during a use also sets it.
+18. Every change of slot costs the full `equip_ticks`, including reversals and
+    same-id slots; pressing the slot already heading in does nothing.
+19. Automatic equips on arrival and load are instant.
+20. `equip_time_s` max 0.5 and a swap check (F4); the promise is restated as
+    "a swap alone beats a wind-up", not "never a death sentence".
+21. `tool_slots` max 3 until Input has more Select actions.
+22. "A tool never fights" became "a tool never kills": the drill's stun is
+    Mining's and Creature AI's.
+23. `equip_ticks` is computed once with a 0.0001 tolerance (F3).
+24. R7's arrival equip breaks `drill_tier` ties by `drill_power`.

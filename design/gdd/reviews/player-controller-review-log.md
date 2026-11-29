@@ -85,3 +85,102 @@ Reviewed-Content-Hash: design/gdd/session-and-authority.md 786ef6a96e32d3e73cb35
 Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 3820c8782c927d3768755c3e57fac387e168babe
 Reviewed-Content-Hash: design/gdd/home-valley.md 5c961ce5cd566ede00ea37f3a102576775aebcbe
 Reviewed-Content-Hash: design/gdd/pack.md 17efe87b9d5bf2e236506c4e61a72b36cf6c49d5
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: systems-designer, qa-lead, game-designer, unity-specialist, ux-designer, creative-director (senior)
+Blocking items: 12 | Recommended: 9
+Summary: Third review, of the committed 8e8294e text. None of review 2's 8 blocking findings had been revised. Since then the doc had only gained the Later-tier additions, the lens fix and Open Questions 12 and 16 marked answered. Two advisory items now block, because their owners committed: Game Data & Tuning R5 is degrees only, and Session & Authority R3 publishes one frozen flag that Player Controller must read. The fixes stay within R2, R3, R9, R10, F2, F4, F6 and the ACs, with no redesign. Test for the next pass: a 45° wall slide at walk gives 2.687 m/s at 30, 60 and 144 fps.
+Prior verdict resolved: No. Review 2's eight blockers all still stood. They were applied in revision 2, below.
+Rulings (creative director):
+1. Zero nothing on a head-on wall hit. Zeroing makes speed depend on the frame rate (0.43 m/s at 30 fps, 0.09 at 144). This reverses review 2's ruling (a).
+2. Eye smoothing: critically damped, vertical only, 0.1 s, the lag clamped to ±`step_offset`. It runs in every state and snaps only on placement, arrival or load. It stays on under Reduce motion. The view ray starts at the smoothed eye.
+3. On a run, R9 uses Asteroid World's R7/F4 by reference. "Last safe Grounded" is rejected. The chased-placement exploit goes to Asteroid World.
+4. Dodge is RECOMMENDED here (Tier 3), with a hard gate: it cannot be built until its cycle meets the escape targets. Melee owns the values.
+5. The designer's calls, each taken as recommended:
+   - the slow is split by gait, walk 0.3 and sprint 0.5
+   - the sprinting cost flag is "eligible and moving"
+   - a toggled sprint is suspended; the toggle is cleared only after 0.25 s, with hysteresis 0.7/0.6
+   - head bob is off by default, with no first-launch prompt
+   - a mid-fill escape target, timed from `aggro_m`
+Findings:
+- [BLOCKING] Core Rules R3 step 8 / F2: the actual displacement feeds back into `v_h`, so wall slides and uphill speed depend on the frame rate (carried from review 2). Also, the landing dip reads `vy` after it has been zeroed.
+- [BLOCKING] Core Rules R3 / F6: `dt` = 0 makes step 8 divide by zero, and a NaN reaches the host report (carried).
+- [BLOCKING] Formulas F2: a time of 0 (infinite rate) × `air_control` 0 = NaN.
+- [BLOCKING] Formulas F4: the slide contradicts R3; v_s on entering is undefined; averaging the normals in a V reads a symmetric V as flat; the vertical speed is thrown away on leaving a slide or a downhill (carried).
+- [BLOCKING] Core Rules R2 / F4 / States: the grace is keyed on state names. The ground stick drops the body 0.2 m during the grace, where gravity alone gives 0.049 m (carried).
+- [BLOCKING] Core Rules R2: sphere-cast contact normals at a ledge rim start a slide at once. A sphere cast can miss colliders that overlap its start. Skin width is unspecified (carried).
+- [BLOCKING] Core Rules R2 / R11: snap-down and step-up pop the camera up to 0.45 m in one frame (carried).
+- [BLOCKING] Core Rules R9: on a run the player is placed at the "nearest arrival point" (the landing area). Asteroid World R7/F4 now owns the choice (carried).
+- [BLOCKING] Tuning Knobs / F3: angles are stored in rad, `rad_per_px` and `rad_per_s`, against the committed Game Data & Tuning R5, which allows degrees only.
+- [BLOCKING] Core Rules R10: R10 keeps its own set of freeze reasons, but Session & Authority R3 publishes one frozen flag. The flags stay on while Frozen.
+- [BLOCKING] Stale text:
+  - the Pillar 3 bullet and R12's rationale
+  - the jump warning in the lens bullet
+  - "Space unbound" (Input binds Dodge to Space and Sneak to Left Ctrl)
+  - a "walking flag" that is never published
+  - AC3 still at 0.35
+  - "Not written" rows for docs that now exist
+  - the 0.9 m doorway (Building's is 1.2 m)
+- [BLOCKING] Acceptance Criteria:
+  - wrong as written: AC20, AC30, AC31, AC32, AC40, AC41, AC44
+  - decided at a float boundary: AC2, AC23, AC25, AC35
+  - unmeasurable: AC22, AC24, AC45 (the mean)
+  - missing: the angled wall slide at 30, 60 and 144 fps; sliding transitions; dt = 0; eye smoothing; run placement; a build AC that makes the comfort settings binding
+- [RECOMMENDED] Later-tier additions: chaining Dodge with sprint averages 5.53 m/s at 15/16 slots, beating a burrower. It has no state.
+- [RECOMMENDED] Formulas F1 / R5: a full walk at 1.9 m/s is below `walk_speed`'s minimum; split the slow by gait. Escape targets ignore `aggro_m` and `chase_time_s`, and F1's "12 slots caught in 19 s" is in fact an escape.
+- [RECOMMENDED] Core Rules R4: oxygen and noise are charged while sprinting into a wall. The toggle clears on stick drift or a one-frame release, and clearing is level-triggered, so a toggle pressed at rest is lost.
+- [RECOMMENDED] Core Rules R9: the stuck timer fires on a long slope; it is not paused while Frozen; the "one frame" overlap check is unnamed; the notice has no wording or duration.
+- [RECOMMENDED] Formulas F5 / R11: the sprint hand-lowering pops; the scope of Reduce motion is unstated; the bob default; Accessibility & Options' Head bob and Hit shake toggles.
+- [RECOMMENDED] Later-tier additions / F1: Sneak and Block do not stack with the pack slow in F1, and their keys are not pointed to.
+- [RECOMMENDED] UI Requirements: the crosshair's contrast, when it hides, and its styles.
+- [RECOMMENDED] Core Rules R12: creatures shorter than `step_offset` can be stood on.
+- [RECOMMENDED] Acceptance Criteria: AC3, AC9, AC11, AC29, AC37, AC39, AC43, AC46 and review 2's untested items (landing dip, fill lowering, deep overlap, look before move, F6 not clamping mouse look, stuck timer while Frozen).
+Note: the unity-specialist's engine claims (SphereCast start-overlap, CollisionFlags, the overlap query and recovery) were not checked against the pinned 6.3 reference. The revision marks them "to be verified against docs/engine-reference/unity".
+Reviewed-Content-Hash: design/gdd/player-controller.md 8e8294e3abdd37f5400fcb2aa10258a81cbcb430
+Reviewed-Content-Hash: design/registry/entities.yaml 78ce07e231c7e6536b4f1bd7ef35c8ccf71ffadd
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/input.md c248bb4725be3ec34eda9bfa11cfa1cebe99b495
+Reviewed-Content-Hash: design/gdd/session-and-authority.md c3093ff8cf716fd43d743301def4d1f12fc0220f
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 2a5b17e69d05a6cedfbcdd3c3a5e22d11249bc5a
+Reviewed-Content-Hash: design/gdd/pack.md 8ee2e24194f02e0bff80ff7dcf83fb9c2bd8020a
+Reviewed-Content-Hash: design/gdd/asteroid-world.md 6cc2c86269342fa637b64add2b07b8ab19642174
+Reviewed-Content-Hash: design/gdd/creature-ai.md d4d36f1271cab701f2bd736de3c66dac0ca84240
+Reviewed-Content-Hash: design/gdd/menus-and-settings.md a4737320124ed50f1c1e86eaa4f27e5b79f15c49
+Reviewed-Content-Hash: design/gdd/building.md 70732ad6557a0fd58b5af8e9666413580ba21298
+Reviewed-Content-Hash: design/gdd/accessibility-and-options.md fe7ff0992dfe5fac581e7e67e9c3a0270c8de7bd
+
+## Revision 2 — 2026-11-29 — status In Review (awaiting re-review)
+Applied in the same session as review 3, under the designer's standing approval, taking the creative director's rulings and the recommended option at each choice. All 12 blocking items and all 9 recommended items are addressed in player-controller.md. Nothing else was edited.
+- R3 step 8: the actual velocity feeds only *moving*, the bob, the stuck timer and the report, never `v_h`. Impact speed is stored for the landing dip.
+- R3 step 1: if `dt` < 1e-6, only mouse look and Publish run.
+- R3 step 2: Frozen publishes both flags as false.
+- F2: an `air_control` of 0 gives a rate of 0.
+- F4 rewritten: the downhill direction, crease direction in a V, entry and exit continuity, and the airborne flag.
+- R2: a skin of 0.035 m, a confirming ray, `slide_enter_s` 0.1, and snap-down as a second Move.
+- R11: eye smoothing; Reduce motion's scope; head bob off by default.
+- R9: the run uses Asteroid World's recovery point; the stuck timer counts net movement and pauses while Frozen; a named overlap query; the notice reads "Unstuck: moved to a safe spot" for 3 s.
+- R10: reads only the frozen flag.
+- Angles moved to degrees: `look_sens` 0.126 `deg_per_px`, `key_turn` 109 `deg_per_s`, `pitch_max` 77, `slope_limit_deg` 45, `fov_vertical_deg` 70.
+- R4: the published flag is "eligible and moving"; hysteresis 0.7 to start, 0.6 to stop; the toggle is suspended, then cleared after 0.25 s.
+- R5 and F1: the slow is split by gait (pending Pack); Sneak and Block enter through `g`; a mid-fill target.
+- Dodge gets a Dodging state and a build gate.
+- Stale text fixed.
+- ACs rewritten (1 to 46) and ten added (47 to 56).
+- Open Questions 4, 9 and 13 answered; 2, 3 and 11 updated; 18 to 22 added for other docs.
+- 11 new tuning keys: `sprint_exit_forward`, `sprint_clear_s`, `skin_width_m`, `slide_enter_s`, `eye_smooth_s`, `sprint_lower_s`, `land_dip_min_speed`, `land_dip_full_speed`, `stuck_net_m`, `overlap_place_depth_m`, `overlap_grace_s`.
+
+Not applied, because they belong to other docs (in the session report):
+- the registry renames `slope_limit_rad` to `slope_limit_deg` and the new keys
+- Pack's gait split and mid-fill check
+- Asteroid World's chased placement
+- Melee Combat & Bosses' dodge values
+- Accessibility & Options' Head bob default and Reduce motion precedence
+- Creature AI's collider height
+- Input keeping a toggled sprint across Frozen
+- Building's ramp collider and the 0.40 m test value
+- Menus & Settings storing the field of view in degrees
+- Session & Authority closing its open conflict 1
+- Perception's systems-index row

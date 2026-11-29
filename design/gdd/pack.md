@@ -1,8 +1,8 @@
 # Pack
 
-> **Status**: In Design
+> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; its in-doc revisions applied the same day, awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming)
+> **Last Updated**: 2026-11-29 (design review revisions; later-tier additions requested by Farming)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: 16 one-ore slots (R1), fill slows the player (R6, F2, with the F4 crossover check), worth is the largest number and the glow is on the player's back (R7, R8). Pillar 3 by the death sink emptying the whole pack (R3, States) with nothing softening it. Pillar 2 by worth and at risk always shown on a run (R8). No drop at home (R5) avoids a hidden loss. No anti-pillar crossed; Pillars 4 and 5 are not served directly and need not be. Re-checked after the 2026-11-28 revision (slow raised to 0.5, run only, F5 escape times): Pillars 1 and 3 are served more strongly, the home payoff no longer drags; APPROVED stands, with the harsher crossover named in Open Question 7.
@@ -11,10 +11,11 @@
 
 The Pack is the player's 16-slot carried container: ore goes in as it is mined,
 rocks and sticks as they are gathered, and everything in it is lost on death.
-It glows amber as ore fills it, slows the player on a run by up to 50% as it fills, and
-shows its worth as the largest number on screen. The player picks up loose
-items with Interact and drops them on a run with G or a right-click; at home
-it empties only into a stash or by spending.
+It glows amber as ore fills it, slows the player on a run as it fills (up to
+50% sprinting, 30% walking), and shows its worth as the largest number on
+screen. The player picks up loose items with Interact and drops them on a run
+with G (the cheapest slot, or the selected slot with the panel open) or a
+right-click; at home it empties only into a stash or by spending.
 
 > **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Ore & Item Economy, Session & Authority, Input`
 
@@ -117,10 +118,10 @@ option, logged; the designer reviews at the first playable):
 
 | Tension | Options | Chosen |
 |---|---|---|
-| What makes the pack glow? (art bible: "glows brighter as it fills" · Economy: only ore glows) | A: slots filled with anything · B: slots holding something worth more than 0 · C: worth | **B.** Brighter as it fills, as the art bible says, and a pack of rocks stays dark, as Economy says. Worth itself is the number |
+| What makes the pack glow? (art bible: "glows brighter as it fills" · Economy: only ore glows) | A: slots filled with anything · B: slots holding ore · C: worth | **B** (2026-11-29: "ore", not "worth more than 0", so later-tier meals never glow). Brighter as it fills, as the art bible says, and a pack of rocks stays dark, as Economy says. Worth itself is the number |
 | What counts as fill for the slow? | A: slots filled · B: units carried · C: worth | **A.** The prototype's rule; a slot of 20 sticks weighs as much as one ore. Simple and readable |
 | Dropping at home (economy-designer's warning) | A: drop into the valley as on a run · B: no drop at home; move to a stash instead · C: a discard that destroys | **B.** No loose items at home, so the save loses nothing. A full pack at home is emptied into a stash or spent by building |
-| What Drop Item (G) drops with the panel closed | A: the last filled slot · B: a slot selected on the HUD | **A.** "The last thing you picked up", named in the box; the panel can drop any slot |
+| What Drop Item (G) drops with the panel closed | A: the last filled slot · B: a slot selected on the HUD · C: the lowest-worth slot | **C** (revised by the 2026-11-29 design review; was A). `Add` refills gaps first, so the last slot is not "the last thing picked up", and it is usually the richest, deepest ore: a panic press threw away the best piece. The cheapest slot serves "Sixteen choices" (drop a cheap ore for a richer seam). It is a target rule named in the box before the press, not an automatic drop. With the panel open, G drops the selected slot (Input) |
 | Picking up loose items | A: walk over to collect · B: Interact (E) on the item | **B.** Never fills the pack by accident while fleeing; every pick-up is a choice |
 
 ---
@@ -150,13 +151,20 @@ accepted requests:
 - **Stash** moves items from a stash into the pack at home (`Move`).
 - **Crafting** may place its output in the pack (`Exchange`), as Crafting
   decides.
-- **Run Flow** may place the haul in the pack, if its design does so.
+- **Building** puts a removed piece's refund into the pack first, then the
+  stashes (Building, F4; refused **No room** if it does not all fit).
+- **Save & Load** puts items from a piece removed at load into the pack when
+  no other container has room (Save & Load, R5 and its acceptance criteria;
+  lost, and listed in the load notice, if the pack is full too).
+- **Extraction** adds nothing: the haul is already in the pack and stays there
+  until the player unpacks it (Stash, R6; Run Flow, R6).
 
 **R3. What empties it.**
 
 - **Drop** (R5) puts units into the world on a run.
-- **Stash** moves units from the pack into a stash at home (`Move`, Quick
-  Move).
+- **Stash** moves units from the pack into a stash at home: `Move`, Quick
+  Move, and **Unpack**, one request that moves every slot holding ore or a
+  material and leaves items (canisters) in the pack (Stash, R5).
 - **Building, Crafting** spend costs from it (`TakeCost`, `Exchange`), in the
   source order they define.
 - **Oxygen** takes a canister when one is used (`Take`).
@@ -165,12 +173,19 @@ accepted requests:
 
 **R4. Picking up a loose unit.** Loose units lie in the world on a run: ore that
 did not fit when mined, and anything dropped. The player looks at one and
-presses Interact (E). The request `PickUp(worldUnitId)` is checked by Pack:
+presses Interact (E). **Targeting:** of the loose units within
+`pickup_range_m`, the one nearest the crosshair ray is targeted and drawn with
+the shared cream rim; for `drop_regrab_s` (3 s) after a drop, the unit just
+dropped is targeted first when it is in range, so taking it back is one press.
+Same-item drops at one spot stay separate units (never merged), each
+targetable. The request `PickUp(worldUnitId)` is checked by Pack:
 
-1. **Too far** if the player's reported position (Player Controller, R8) is
-   more than `pickup_range_m` from the unit. (Refusal reason owned here.)
-2. Otherwise `Add` up to the unit's count. If none fits: **No room** (Economy).
-   If some fit, the rest stays in the world as a smaller loose unit.
+1. **Too far** (reason code `too_far`, owned here) if the player's reported
+   position (Player Controller, R8) is more than `pickup_range_m` from the
+   unit; exactly `pickup_range_m` is in range.
+2. Otherwise `Add(pack, id, count, world)` (Economy, R6). If it places 0:
+   refused `no_room` (Economy's code), shown as "Pack full". If some fit, the
+   rest stays in the world as a smaller loose unit.
 3. The unit leaves the world in the same step (Economy, R7).
 
 At home there are no loose units (R5), so pick-up applies only on a run.
@@ -178,58 +193,106 @@ Gathering's valley spots are not loose units; they are Gathering's.
 
 **R5. Dropping.** On a run, the player drops in two ways:
 
-- **Drop Item (G), panel closed:** drops the whole stack in the **last filled
-  slot** (the highest-index filled slot, usually the last thing picked up,
-  because `Add` fills in slot order). The pack box names what will drop (UI
-  Requirements).
+- **Drop Item (G), panel closed:** drops the whole stack in the **drop
+  target**: the last overflow slot if any exist (so the pack returns within
+  capacity first); otherwise the filled slot whose item has the **lowest
+  worth per unit**, with ore and materials before items (canisters, later
+  meals: items are dropped last), and among equals the highest index. A pack
+  holding rocks drops rocks first; a pack of ore drops its cheapest ore. The
+  pack box names the drop target before the press (UI Requirements).
+- **Drop Item (G), panel open (Run Pack):** drops the whole stack in the
+  **selected** slot (Input, Drop Item). The selection opens on the drop
+  target and moves with Navigate (arrow keys) or the mouse hover.
 - **Alternate Click (right mouse) in the pack panel (Run Pack):** drops the
   whole stack in the clicked slot.
 
-The request `Drop(slot)` takes that slot's whole stack and creates a loose unit
-in the world `drop_distance_m` in front of the player, on the ground. It is
-refused **Not enough** if the slot is empty (Economy), and **Can't drop here**
-at home (refusal reason owned here), shown as "Put it in a stash". A dropped
-unit can be picked up again (R4) until the run's world is unloaded, when it is
-lost with the world (Economy, R10: not a sink).
+The request `Drop(slot)` uses Economy's `TakeSlot(pack, slot, world)`: it takes
+that slot's whole stack and creates a loose unit in the world `drop_distance_m`
+in front of the player, on the ground. It is refused `not_enough` if the slot
+is empty (Economy), and `cant_drop_here` at home (reason code owned here),
+shown as "Put it in a stash". Every accepted drop writes "Dropped [item] × [n]"
+to Run HUD's feedback line, so a drop is named even while the pack box is
+faded. A dropped unit can be picked up again (R4) until the run's scene ends;
+whatever is still loose then goes to Economy's **left-in-the-world sink**
+(Economy R10, "Left in the world"), posted to the ledger by Run Flow. While it
+lies in the world during the run it is not a sink (Economy R10, "A unit
+dropped or left in the world").
 
 **R6. Fill and weight.** The pack's **fill** is the share of its slots that
-hold anything (F1), from 0 to 1. Player Controller reads it with
-`full_pack_slow` (both owned here) and slows the player by up to 50% (F2;
-Player Controller, F1). Fill counts slots, not units: 20 sticks in one slot
-weigh as one ore. **The slow applies on a run only**, not at home, so carrying
-a haul to the stash never drags (requested by the Player Controller revision,
-which resolved its Open Question 8 that way; revised 2026-11-28). Pack offers
-Player Controller one read-only, injected interface, the *pack load*: `Fill`
-(0 to 1, F1) and `FullPackSlow`; Player Controller decides from the session
-state when the slow applies.
+hold anything (F1), from 0 to 1. Player Controller reads it with the slow for
+the current gait, both owned here, and slows the player (F2; Player
+Controller, F1): **sprinting** by up to `full_pack_slow` (0.5), **walking** by
+up to `full_pack_walk_slow` (0.3), so a full walk (2.66 m/s) is a walk someone
+chooses and a full sprint (3.1 m/s) stays faster than it (F6). The split
+answers Player Controller's revision 2 request (its R5 and Open Question 18;
+revised 2026-11-29); `full_pack_slow` keeps its name as the sprint slow, so
+every escape check that reads it stays valid. Fill counts slots, not units: 20
+sticks in one slot weigh as one ore. **The slow applies on a run only**, not
+at home, so carrying a haul to the stash never drags (requested by the Player
+Controller revision, which resolved its Open Question 8 that way; revised
+2026-11-28). Pack offers Player Controller one read-only, injected interface,
+the *pack load*: `Fill` (0 to 1, F1), `SprintSlow` (`full_pack_slow`) and
+`WalkSlow` (`full_pack_walk_slow`); Player Controller decides from the session
+state when the slow applies and which gait share applies (Sneak and Block use
+its gait share `g`).
 
 **R7. Glow.** The pack glows Haul Amber on the player's back (seen by
 teammates, later) and its HUD box brightens, in proportion to the share of
-slots holding something worth more than 0 (F3). A pack of rocks, sticks and
-canisters does not glow. The glow is presentation only; no rule reads it.
+slots holding **ore** (F3; Economy's ore kind, not "worth above 0", so
+later-tier meals and chits with worth never make it glow). A pack of rocks,
+sticks and canisters does not glow. The glow is presentation only; no rule
+reads it. Visual Feedback & Lighting owns the glow on the player's back (its
+F4); Run HUD owns the box brightening.
 
-**R8. The readouts.** During a run the pack box always shows the pack's
-**worth** (Economy, F5), the largest number on screen (art bible, Section 7),
-and **at risk** (Economy, R9: worth plus the replacement worth of carried
-tools and canisters). At home it shows worth only (nothing is at risk at
-home). It also shows fill as filled slots out of 16.
+**R8. The readouts.** On a run, whenever the pack box is visible (it fades
+when idle and returns on any change, Run HUD R1 and Home HUD & Panels F3), it
+shows the pack's **worth** (Economy, F5), the largest number on screen (art
+bible, Section 7), **at risk** (Economy, R9: worth plus the replacement worth
+of carried tools and canisters), fill as filled slots out of 16, and the drop
+target (R5). Showing at risk all run is **provisional**: Ore & Item Economy's
+Open Question 16 recommends showing it only at the launch prompt and on the
+death screen; the designer decides, and Pack and Run HUD change together (Open
+Questions, 8). At home the box shows worth and fill only (Home HUD & Panels,
+R1): nothing is at risk and nothing can be dropped there.
 
 **R9. The pack panel.** Open Pack (Tab) opens the panel:
 
 - **On a run (Run Pack):** not modal. Move, Sprint and Use Canister stay live;
   Look and tools stop; the cursor is free (Input, R4). The panel shows the 16
   slots in slot order (no sorting, Economy R6), each with its item and count,
-  the worth and at-risk readouts, and which slot Drop Item (G) would drop.
-  Right-click drops (R5).
-- **At home (Panel):** modal. The same view without drop; worth only. When a
-  stash or workbench is open, its panel shows the pack beside it and owns the
-  moves (Stash, Crafting).
-- Closing: Open Pack again, Escape, or Close Panel (Input).
+  then any overflow slots in a separate row marked as over capacity, and the
+  worth and at-risk readouts. One slot is **selected** (cream focus ring with
+  "G Drop" on it); it opens on the drop target (R5) and is the only
+  highlight, so the slot G drops is always the one marked. G drops the
+  selected slot; right-click drops the clicked slot (R5).
+- **At home (Panel):** modal. The same slots with no drop (right-click and G
+  do nothing to the pack), worth only; Home HUD & Panels places the tool
+  slots and the storm details beside it (its R10). When a stash or workbench
+  is open, its panel shows the pack beside it and owns the moves (Stash,
+  Crafting); Open Pack does nothing while such a panel is open.
+- Closing: Open Pack again, or Pause / Back (Escape), which closes the panel
+  back to the context it was opened from (Input).
 
 **R10. What the pack does not do in the MVP.** No sorting, splitting, slot
 dragging, auto-pickup, auto-drop, using items from the pack (canisters are
 used with Q, Oxygen), weight per item, or size upgrades. Pack size upgrades
 are a Tier 1a gear question (Open Questions, 3).
+
+**R11. What other systems read from the pack** (pointed to, not redefined):
+
+- **Published pack state.** The pack's slots (ids and counts), fill and drop
+  target are published state, read by the HUDs, Visual Feedback & Lighting
+  and Player Controller through Session & Authority's state publication (its
+  Dependencies row for Pack). Only accepted requests change it.
+- **Full.** When an accepted `Add` brings the pack to 16 of 16 filled slots,
+  Run HUD pulses the box once, shows "Pack full" and plays the full cue (Run
+  HUD, R3).
+- **Canisters at launch.** Run Flow checks the pack at launch and refuses a
+  run with more than `canister_carry` canisters (Oxygen, R6).
+- **Dodge.** Player Controller refuses a dodge at full fill (its dodge rule,
+  Tier 3).
+- **Death.** The dropped pack is the last thing with colour as the world
+  drains (Visual Feedback & Lighting, R5; Run Flow).
 
 
 ### Later-tier additions (2026-11-29)
@@ -240,6 +303,11 @@ this changes an MVP rule above; each item applies from the tier named.
 - **Eat (Alpha; Farming R9).** At home a meal stack in the pack panel offers
   **Eat** (a panel button) with its bonus ("+35 health next run"); none on a
   run.
+- **Plant and harvest (Alpha; Farming).** Planting takes one seed from the
+  pack (the planting sink); a harvest `Add`s the crop and one seed into the
+  pack and is refused "No room" if the whole harvest does not fit. Meals and
+  seeds are items or materials, never ore, so they add fill but never glow
+  (R7, F3).
 
 ### States and Transitions
 
@@ -254,7 +322,7 @@ A pack slot is Empty or Filled (Ore & Item Economy, States). The pack:
 | From | To | Trigger |
 |---|---|---|
 | At home | On a run | The run launches; the run marker records the pack's contents (ADR-0003, Decision 3) |
-| On a run | At home | Extraction: the pack keeps its contents (the haul is then placed per Run Flow and Stash) |
+| On a run | At home | Extraction: the pack keeps its contents; the haul stays in it until the player unpacks into a stash (Stash, R6; Run Flow, R6) |
 | On a run | At home, emptied | Death, or an abandoned run found at start-up: `Clear(death)` (Run Flow) |
 | At home or On a run | Frozen | Session state or pause |
 | Frozen | The state it left | The session allows requests again |
@@ -269,24 +337,37 @@ Entering Frozen closes it (Input).
 | Ore & Item Economy (4) | In | The container contract, operations, refusals, worth (F5), at risk (R9) | Ore & Item Economy |
 | Session & Authority (2) | In | Requests `PickUp` and `Drop`; the session check; save points at home | Session & Authority |
 | Input (3) | In | Open Pack, Drop Item, Interact, Alternate Click; the Run Pack and Panel contexts | Input |
-| Player Controller (6) | Both | Out: fill and `full_pack_slow` (R6). In: position for the pick-up range | Pack owns the values; Player Controller applies them |
+| Player Controller (6) | Both | Out: fill, `full_pack_slow` (sprint) and `full_pack_walk_slow` (walk) (R6). In: position for the pick-up range | Pack owns the values; Player Controller applies them |
+| Creature AI (20), Asteroid World (16) | Out | `full_pack_slow` and `full_pack_walk_slow` for their own escape and walk-back checks | Pack owns the values; they own their checks |
 | Mining (21) | In | `Add(ore, 1)` on break; overflow goes to the world | Mining |
 | Gathering (10) | In | `Add` rock or stick | Gathering |
-| Stash (12) | Both | `Move` between pack and stash; the stash panel shows the pack | Stash |
-| Building (11), Crafting (13) | Out | The pack as a cost source; Crafting's output target | Building, Crafting |
+| Stash (12) | Both | `Move`, Quick Move and Unpack between pack and stash; the stash panel shows the pack | Stash |
+| Building (11), Crafting (13) | Both | The pack as a cost source; Crafting's output target; Building's removal refund | Building, Crafting |
+| Farming (Alpha) | Both | Seeds taken on planting; harvest added; Eat on a meal stack | Farming |
 | Oxygen (19) | Out | `Take(item.canister.oxygen, 1)` | Oxygen |
-| Run Flow (22) | Both | `Clear(death)`; worth at launch and at extraction for haul worth (Economy, R9) | Run Flow |
+| Run Flow (22) | Both | `Clear(death)`; worth at launch and at extraction for haul worth (Economy, R9); the canister check at launch; the left-in-the-world sink at scene end | Run Flow |
 | Save & Load (7) | Out | The pack in `carried`, at home | Save & Load (frame); Pack (contents) |
 | Run HUD (24), Home HUD & Panels (15) | Out | The pack box: worth, at risk, fill, glow, the next drop | The HUDs place it; Pack defines it |
 | Visual Feedback & Lighting (25) | Out | Glow level (F3) | Visual Feedback & Lighting |
 
 ## Formulas
 
-**Systems-designer lens applied** (`lens-systems-designer.md`, in-session):
+**Systems-designer lens applied** (`lens-systems-designer.md`, in-session;
+re-checked by the 2026-11-29 design review with a spawned `systems-designer`):
 every variable put at its minimum, its maximum and 0. One intended loop: a
 fuller pack is slower (F2), which makes carrying more riskier; the player damps
-it by leaving or dropping. No positive loop. Worth and at risk are Ore & Item
-Economy's (its F5 and R9) and are not restated.
+it by leaving or dropping. A second, slower loop is not modelled here: a slower
+walk back also spends more oxygen (Open Questions, 9). Worth and at risk are
+Ore & Item Economy's (its F5 and R9) and are not restated.
+
+**Overflow slots** (Economy, Edge Cases: kept after a patch lowers capacity)
+are excluded from F1 and F3 and counted in worth (Economy F5). So fill and
+glow never exceed 1 by definition, not by capping.
+
+**Name used here.** `burrower_speed` is Creature AI's burrower
+`move_speed_mps` while chasing (4.4); `chase_time` is its `chase_time_s` (16);
+`aggro_m` is its burrower `aggro_m` (6). The registry entry `burrower_speed`
+names the same value.
 
 ### F1. Fill
 
@@ -297,117 +378,180 @@ The `pack_fill` formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| filled_slots | int, `count` | 0 to `pack_slots` | calculated | Slots holding anything (any count) |
+| filled_slots | int, `count` | 0 to `pack_slots` | calculated | Indexed slots holding anything (any count); overflow slots never count |
 | pack_slots | int, `count` | 8 to 40 | data file (`tuning.pack`) | Slots in the pack |
 | fill | float, share | 0 to 1 | calculated | How full the pack is |
 
 **Output Range:** 0 (empty) to 1 (every slot used), in steps of 1/16 with MVP
 values.
 **Boundaries:** `pack_slots` has no 0 in range, so no division by zero.
-Overflow slots (Economy, Edge Cases: after a patch lowers capacity) are not
-counted, so fill never exceeds 1.
+Overflow slots are not counted, so fill never exceeds 1.
 **Example:** 12 slots of ore and 1 slot of 20 sticks: 13 / 16 = **0.8125**.
 
 ### F2. Speed factor passed to Player Controller
 
 The `pack_speed_factor` formula is defined as:
 
-`factor = 1 − full_pack_slow × fill`
+`factor = 1 − slow_gait × fill`, where `slow_gait` is `full_pack_slow` when
+sprinting and `full_pack_walk_slow` when walking
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| full_pack_slow | float, share | 0 to 0.6 | data file (`tuning.pack`) | Share of speed lost when full |
+| full_pack_slow | float, share | 0 to 0.6 | data file (`tuning.pack`) | Share of sprint speed lost when full (0.5) |
+| full_pack_walk_slow | float, share | 0 to 0.6 | data file (`tuning.pack`) | Share of walk speed lost when full (0.3) |
 | fill | float, share | 0 to 1 | calculated (F1) | How full the pack is |
-| factor | float | 0.4 to 1 | calculated | Multiplier on walk and sprint speed (Player Controller, F1) |
+| factor | float | 0.4 to 1 | calculated | Multiplier on the gait's speed (Player Controller, F1, which also applies its gait share `g` for Sneak and Block) |
 
-**Output Range:** 1 (empty) to 0.5 (full, MVP value); never below 0.4 at the
-range limits, so a full pack never stops the player.
-**Boundaries:** `full_pack_slow` = 0 makes the pack weightless (allowed for a
-playtest; it removes the escape crossover, F4). At 0.6 a full pack moves at
-40% speed.
-**Example:** fill 0.8125: 1 − 0.5 × 0.8125 = **0.594**; sprint 6.2 × 0.594 =
-3.68 m/s. At home the factor is not applied (R6).
+**Output Range:** sprint 1 (empty) to 0.5 (full), walk 1 to 0.7 (MVP values);
+never below 0.4 at the range limits, so a full pack never stops the player.
+**Boundaries:** a slow of 0 makes that gait weightless (allowed for a
+playtest; a sprint slow of 0 removes the escape checks, F4). At 0.6 a full
+pack moves at 40% speed.
+**Example:** fill 0.8125: sprint 1 − 0.5 × 0.8125 = **0.594**, 6.2 × 0.594 =
+3.68 m/s; walk 1 − 0.3 × 0.8125 = 0.756, 3.8 × 0.756 = 2.87 m/s. At home the
+factor is not applied (R6).
 
 ### F3. Glow
 
 The `pack_glow` formula is defined as:
 
-`glow = valued_slots / pack_slots`
+`glow = ore_slots / pack_slots`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| valued_slots | int, `count` | 0 to `pack_slots` | calculated | Slots holding an item whose worth is above 0 (ore in the MVP) |
+| ore_slots | int, `count` | 0 to `pack_slots` | calculated | Indexed slots holding an item of Economy's **ore** kind; overflow slots never count |
 | pack_slots | int, `count` | 8 to 40 | data file | Slots in the pack |
 | glow | float, share | 0 to 1 | calculated | Glow level handed to Presentation |
 
 **Output Range:** 0 (no ore) to 1 (every slot ore). Presentation maps it to
-brightness (Visual/Audio); the mapping is art, not rules.
+brightness (Visual Feedback & Lighting, F4); the mapping is art, not rules.
 **Boundaries:** a pack full of rocks has glow 0 and fill 1: heavy and dark, by
 design (Economy, R9). Glow never depends on which ore, so tier reads from the
-worth number and the ore's own colour, not the glow.
+worth number and the ore's own colour, not the glow (a worth-based glow for
+co-op is Open Question 5). Later-tier items with worth (meals, chits) are not
+ore and never glow.
 **Example:** 12 ore and 1 stick slot: glow 12 / 16 = **0.75**.
 
-### F4. Escape crossover (design check)
+### F4. Escape checks: long-race crossover and catch fill (design checks)
 
-The `escape_crossover_fill` formula is defined as:
+Two related checks, both validation warnings, never refusals.
+
+**F4a.** The `escape_crossover_fill` formula (the long-race limit: the fill
+above which a sprinting player loses ground at all) is defined as:
 
 `f* = (1 − burrower_speed / sprint_speed) / full_pack_slow`
+
+**F4b.** The `escape_catch_fill` formula (the fill above which a burrower that
+starts `d` metres behind actually catches a sprinting player before its chase
+times out) is defined as:
+
+`f_catch(d) = (1 − (burrower_speed − d / chase_time) / sprint_speed) / full_pack_slow`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| burrower_speed | float, m/s | 1 to 10 | data file (Creature AI) | The fastest chaser in the MVP |
+| burrower_speed | float, m/s | 1 to 10 | data file (Creature AI, burrower `move_speed_mps`) | The fastest chaser in the MVP |
 | sprint_speed | float, m/s | 3 to 12 | data file (Player Controller) | Empty-pack sprint |
-| full_pack_slow | float, share | 0 to 0.6 | data file | This doc's slow |
-| f* | float, share | any; meaningful 0 to 1 | calculated | Fill at which a sprinting player can no longer outrun a burrower |
+| full_pack_slow | float, share | 0 to 0.6 | data file | This doc's sprint slow |
+| chase_time | float, s | 1 to 60 | data file (Creature AI, `chase_time_s`) | How long a burrower chases before giving up (16) |
+| d | float, m | `aggro_m` (6) and 10 | Creature AI's `aggro_m`; Player Controller's escape target distance | Starting gap |
+| f*, f_catch | float, share | any real number, or infinite; meaningful 0 to 1 | calculated | Fills at which escape fails |
 
-**Output Range:** 0.58 with MVP values (9.3 of 16 slots). A validation warning
-(not a refusal) is raised if `f*` falls outside 0.5 to 0.95: below 0.5 the
-player is caught with a half-full pack; above 0.95 (or with `full_pack_slow`
-= 0, where `f*` is undefined and treated as infinite) a full pack still
-escapes and the pack's weight stops mattering for safety.
-**Boundaries:** `burrower_speed ≥ sprint_speed` gives `f*` ≤ 0: even an empty
-pack is caught; warned. `full_pack_slow` = 0 divides by zero: reported as "no
-crossover".
-**Example:** (1 − 4.4 / 6.2) / 0.5 = 0.2903 / 0.5 = **0.581**: with 9 slots
-full the player still just escapes (4.46 m/s); with 10 (fill 0.625, 4.26 m/s) they
-do not.
+**Output Range (MVP values):** `f*` = (1 − 4.4 / 6.2) / 0.5 = **0.581** (9.3
+of 16 slots); `f_catch(10)` = (1 − 3.775 / 6.2) / 0.5 = **0.782** (12.5
+slots); `f_catch(6)` = (1 − 4.025 / 6.2) / 0.5 = **0.702** (11.2 slots). So
+between about 9 and 11 slots the player loses ground but the chase times out
+first; from about 11 to 13 slots up a burrower that starts close catches them.
+
+**Warnings**, evaluated in this order (the first that applies is reported):
+
+1. `burrower_speed ≥ sprint_speed`: even an empty pack is caught: warned as
+   "always caught" (whatever the slow).
+2. `full_pack_slow` = 0: no crossover: warned as "no crossover", F4 and F5
+   reported as infinite.
+3. `f*` < 0.5: a half-full pack already loses the long race: warned.
+4. `f_catch(aggro_m)` > 0.75: Player Controller's mid-fill target fails (fill
+   0.75 must be caught from `aggro_m` within `chase_time`, its R5): warned.
+
+**Boundaries:** `f*` and `f_catch` can be negative (rule 1) or above 1 (a full
+pack escapes; for example 18.3 with burrower 1, sprint 12, slow 0.05), so the
+registry's range for them must not be [0, 1].
+**Example:** with 9 slots full the player still gains on a burrower (4.46 m/s
+against 4.4); with 10 (fill 0.625, 4.26 m/s) they lose ground at 0.14 m/s and
+a burrower 10 m back would need 73 s, past its 16 s chase; with 13 (fill
+0.8125, 3.68 m/s) it closes 0.72 m/s and catches them from 10 m in 13.9 s.
 
 ### F5. Escape times (design check)
 
 The `escape_times` formula is defined as:
 
-`t_caught = d / (burrower_speed − sprint_speed × (1 − full_pack_slow))` with a full pack, and
-`t_gain = d / (sprint_speed − burrower_speed)` with an empty pack
+`t_caught = d / (burrower_speed − sprint_speed × (1 − full_pack_slow × fill))`
+at full fill (fill 1, d 10 m) and at the mid-fill target (fill 0.75, d =
+`aggro_m`), and
+`t_gain = d / (sprint_speed − burrower_speed)` with an empty pack (d 10 m)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| d | float, `m` | 10 | constant (Player Controller's escape target distance) | Starting gap to the burrower |
+| d | float, `m` | 10, or `aggro_m` (6) | Player Controller's escape target distance; Creature AI's `aggro_m` | Starting gap to the burrower |
+| fill | float, share | 1 or 0.75 | Player Controller's targets (R5) | The fill checked |
 | burrower_speed | float, m/s | 1 to 10 | data file (Creature AI) | Chaser speed |
 | sprint_speed | float, m/s | 3 to 12 | data file (Player Controller) | Empty-pack sprint |
-| full_pack_slow | float, share | 0 to 0.6 | data file | This doc's slow |
-| t_caught | float, `s` | 0 and up; infinite if a full pack is not slower than the burrower | calculated | Time for a burrower to close 10 m on a sprinting full-pack player |
-| t_gain | float, `s` | 0 and up; infinite if sprint is not faster than the burrower | calculated | Time for an empty-pack sprinter to open 10 m more |
+| full_pack_slow | float, share | 0 to 0.6 | data file | This doc's sprint slow |
+| t_caught | float, `s` | 0 and up; infinite if the pack is not slower than the burrower | calculated | Time for a burrower to close `d` on a sprinting player |
+| t_gain | float, `s` | 0 and up; infinite if sprint is not faster than the burrower | calculated | Time for an empty-pack sprinter to open 10 m more (quoted from Player Controller: it does not involve Pack's values) |
 
-**Output Range:** with MVP values `t_caught` = 10 / (4.4 − 3.1) = **7.7 s**
-and `t_gain` = 10 / 1.8 = **5.6 s**. Player Controller's targets are
-`t_caught` ≤ 8 s and `t_gain` ≤ 6 s; validation warns (does not refuse) when
-either is missed. With the prototype's 0.35, `t_caught` would be 27 s, longer
-than the burrower's `chase_time` (16 s): a full pack would get away, which is
-why the slow was raised.
+**Output Range:** with MVP values `t_caught`(full, 10 m) = 10 / (4.4 − 3.1) =
+**7.7 s**; `t_caught`(0.75, 6 m) = 6 / (4.4 − 3.875) = **11.4 s**; and
+`t_gain` = 10 / 1.8 = **5.6 s**. Player Controller's targets are full
+`t_caught` ≤ 8 s, mid-fill `t_caught` ≤ `chase_time` (16 s) and `t_gain` ≤ 6 s;
+validation warns (does not refuse) when any is missed. With the prototype's
+0.35, full `t_caught` would be 27 s, longer than the burrower's `chase_time`
+(16 s): a full pack would get away, which is why the slow was raised.
+**Scope:** an ideal straight sprint at full speed. It leaves out the start ramp
+(about +0.11 s at full fill, Player Controller's `accel_time` × its full-pack
+multiplier: 7.8 s, still inside 8 s), dodge (Tier 3, refused at full fill but
+faster than a burrower at 15 of 16), and Hunter Escalation's speed steps; each
+of those docs re-runs this check when it adds speed.
 **Boundaries:** a denominator of 0 or less means never caught (or never
-gaining): reported as infinite and warned. `full_pack_slow` of at least 0.49
-is needed for `t_caught` ≤ 8 s at MVP speeds.
+gaining): reported as infinite and warned. `full_pack_slow` must be at least
+**0.492** (exactly 1 − 3.15 / 6.2) for full `t_caught` ≤ 8 s at MVP speeds; at
+0.49 it is 8.08 s, a miss. The smallest value on the knob's 0.05 grid that
+passes is 0.5.
 **Example:** slow 0.45: full-pack sprint 3.41 m/s, `t_caught` = 10 / 0.99 =
 10.1 s: warned.
+
+### F6. Gait order (design check)
+
+The `full_pack_gait_order` check is defined as:
+
+`walk_speed × (1 − full_pack_walk_slow) < sprint_speed × (1 − full_pack_slow)`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| walk_speed | float, m/s | Player Controller's range | data file (Player Controller) | Empty-pack walk (3.8) |
+| sprint_speed | float, m/s | 3 to 12 | data file (Player Controller) | Empty-pack sprint (6.2) |
+| full_pack_walk_slow, full_pack_slow | float, share | 0 to 0.6 | data file | This doc's slows |
+
+**Output:** true or false. MVP values: 3.8 × 0.7 = **2.66** < 6.2 × 0.5 =
+**3.1**: true. False raises a validation warning: a full walk at least as fast
+as a full sprint means sprinting stops paying off with a heavy pack.
+**Example:** walk slow 0.1: 3.42 ≥ 3.1: warned.
+
+**Who runs F4 to F6, and when.** They read three tuning sets (Pack, Player
+Controller, Creature AI), so they run in Game Data & Tuning's validation pass
+at load and on every live change to any key they read (`full_pack_slow` and
+`full_pack_walk_slow` apply live). Pack owns the formulas and their warning
+text; Game Data & Tuning owns when validation runs.
 
 ## Edge Cases
 
 **Systems-designer lens applied** to Sections C and D as written; every case
-found is included.
+found is included. Cases added by the 2026-11-29 design review are marked
+*(review)*.
 
 **Filling**
 
@@ -418,35 +562,62 @@ found is included.
   7): 7 enter, 13 stay in the world as a smaller loose unit.
 - **If two players pick up the same loose unit in one tick** (co-op, later):
   arrival order (Session & Authority, R4); the second gets what is left or
-  **No room**/nothing. A unit never splits into more than it held.
-- **If the player is just outside `pickup_range_m`**: Too far. The interact
+  `no_room`/nothing. A unit never splits into more than it held.
+- **If the player is just outside `pickup_range_m`**: `too_far`. The interact
   prompt (Gathering's and Pack's shared cream rim) is shown only within range,
-  so a refusal is rare.
+  so a refusal is rare. Exactly at `pickup_range_m` is in range.
+- **If several loose units are in range** *(review)*: the one nearest the
+  crosshair ray is targeted (R4); for `drop_regrab_s` after a drop the unit
+  just dropped wins when in range.
 
 **Dropping**
 
-- **If Drop Item is pressed with an empty pack**: refused, Not enough; nothing
-  shown but a short "Pack empty" hint.
+- **If Drop Item is pressed with an empty pack**: refused `not_enough`;
+  nothing shown but a short "Pack empty" on the feedback line.
 - **If the drop point is inside a wall or off a ledge** (the player faces a
-  wall): the unit is placed at the nearest open ground between the player and
-  the drop point; never inside geometry.
-- **If the player drops a canister**: allowed; it is an item like any other.
-- **If the player drops at home**: refused, Can't drop here ("Put it in a
+  wall, or stands at an edge): the unit is placed at the nearest open ground
+  between the player and the drop point; never inside geometry and never in
+  the air.
+- **If the player drops a canister**: allowed; it is an item like any other,
+  and the whole stack goes (2 canisters in one slot drop together; the box
+  names the count). G with the panel closed drops items last (R5).
+- **If the player drops at home**: refused `cant_drop_here` ("Put it in a
   stash").
-- **If loose units are left when the run ends** (extraction or death): they are
-  lost with the run's world (Economy, R10: not a sink, not counted as haul).
+- **If the pack has overflow slots on a run** *(review)*: G with the panel
+  closed drops the last overflow slot first (R5); fill and glow ignore
+  overflow slots (F1, F3).
+- **If loose units are left when the run ends** (extraction or death): they go
+  to Economy's left-in-the-world sink at scene end, posted by Run Flow (Economy
+  R10), and are not counted as haul.
+- **If the player presses G by accident on a valuable stack** *(review)*: the
+  unit lands `drop_distance_m` ahead and is targeted first for
+  `drop_regrab_s`, so one E press takes it back; the feedback line names what
+  dropped. There is no confirmation and no undo beyond that.
 
 **Weight and glow**
 
-- **If the pack holds only rocks and sticks**: full weight on a run (fill counts slots),
-  no glow. Accepted: rocks are heavy, not valuable.
+- **If the pack holds only rocks and sticks**: full weight on a run (fill
+  counts slots), no glow. Accepted: rocks are heavy, not valuable.
 - **If a patch lowers `pack_slots` below the filled count** (an old save):
-  overflow slots (Economy, Edge Cases) hold the extra; fill and glow are capped
-  at 1; nothing is deleted. The player empties overflow into a stash.
-- **If `full_pack_slow` is set to 0 in a playtest**: no slow; F4 reports no
-  crossover.
+  overflow slots (Economy, Edge Cases) hold the extra; fill and glow count
+  indexed slots only, so they reach 1 at most; worth still counts the overflow
+  (Economy F5); nothing is deleted. The player empties overflow into a stash.
+- **If `full_pack_slow` is set to 0 in a playtest**: no sprint slow; F4
+  reports "no crossover" and F5 infinite.
+- **If a later-tier meal or chit with worth is in the pack**: it adds fill and
+  worth but no glow (F3 counts ore only).
 
-**Death, quit, launch**
+**Panel**
+
+- **If the player is chased with the panel open** *(review)*: legs stay live
+  (Move, Sprint) but Look does not, so the player can only run where they face;
+  closing with Tab or Escape restores the view at once. Accepted: the panel is
+  a choice to look down; a hit while it is open does not close it (Run HUD's
+  hit chevron still shows).
+- **If Open Pack is pressed while a stash or workbench panel is open at
+  home**: nothing happens; that panel already shows the pack (R9).
+
+**Death, quit, launch, extraction**
 
 - **If the player dies with the panel open**: the panel closes (Frozen), the
   pack is cleared by Run Flow.
@@ -454,12 +625,28 @@ found is included.
   and the pack's launch contents, already listed in the marker, are lost
   (ADR-0002, Decision 4). Anything picked up during the run was never saved
   and is gone too.
+- **If the game crashes during extraction (Ending Run)** *(review)*: the pack
+  is Frozen; which side of the extraction save point the crash lands on is Run
+  Flow's and Save & Load's order (ADR-0003): before the home save is written,
+  the marker still stands and the run resolves as abandoned; after it, the
+  marker is gone and the haul is home. Never both, never neither.
 - **If the player launches a run with rocks in the pack**: allowed; they take
-  slots and weight on the run and are at risk (worth 0) like everything else
-  (ADR-0003, Decision 3: the marker lists them).
-- **If the player extracts with a full pack**: the haul is placed per Run Flow
-  and Stash; the pack's contents are counted for haul worth before anything
-  moves (Economy, R9).
+  slots and slow the player and are lost on death, though at worth 0 their
+  loss costs nothing: the real cost is speed (ADR-0003, Decision 3: the marker
+  lists them).
+- **If the player launches with last run's haul still in the pack**
+  *(review)*: allowed; it is at risk again and is not part of this run's haul
+  worth (Economy, R9). Whether the launch prompt warns about it is Open
+  Question 8.
+- **If the player extracts with a full pack**: the haul stays in the pack
+  (Stash, R6); its contents are counted for haul worth at extraction (Economy,
+  R9).
+- **If the player comes home with a full pack and owns no stash**
+  *(review)*: the pack cannot be dropped at home (R5), so there is no room to
+  gather the rock and sticks a stash costs (Building). The way out today is to
+  spend from the pack if anything is affordable, or to launch a run, drop
+  there, return and gather: a punishing first-session moment. Not resolved in
+  this doc; the options are Open Question 1.
 
 **Degenerate strategies checked**
 
@@ -471,6 +658,10 @@ found is included.
   sum of ore worth.
 - **Filling slots with single sticks to block ore pick-up on purpose**: no
   benefit to the player.
+- **Using ore left in the world as free storage during a run** *(review)*:
+  allowed; it is lost at scene end (Economy R10), so it only defers a choice.
+- **Pressing G repeatedly to dump cheap slots before a fight**: allowed and
+  intended; each press drops the current cheapest slot and names it.
 
 ## Dependencies
 
@@ -478,32 +669,42 @@ found is included.
 
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
-| Ore & Item Economy (4) | Hard | Container contract (R4), operations and refusals (R6), worth (F5), at risk (R9), death sink (R8) | Designed (Needs Revision, revised by the review session; this doc uses its revised R4 ids and owners) |
-| Session & Authority (2) | Hard | Requests and the session check | Designed (Needs Revision) |
-| Input (3) | Hard | Open Pack, Drop Item, Interact, Alternate Click; Run Pack and Panel contexts | Designed (Needs Revision) |
-| Player Controller (6) | Soft | Position for the pick-up range | Designed (Needs Revision) |
+| Ore & Item Economy (4) | Hard | Container contract (R4), operations and refusals (R6: `Add`, `TakeSlot`, `Move`, codes), worth (F5), at risk (R9), death sink (R8), left-in-the-world sink (R10) | Designed |
+| Session & Authority (2) | Hard | Requests, the session check, state publication | Designed |
+| Input (3) | Hard | Open Pack, Drop Item, Interact, Alternate Click, Navigate, Pause / Back; Run Pack and Panel contexts | Designed |
+| Player Controller (6) | Soft | Position for the pick-up range | Designed |
+| Creature AI (20) | Soft | Burrower `move_speed_mps`, `chase_time_s`, `aggro_m` for the escape checks (F4, F5) | Designed |
 
 ### Downstream (systems that depend on this one)
 
+Status as checked by the 2026-11-29 design review (all these docs exist).
+
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Player Controller (6) | Hard | Fill and `full_pack_slow` | Designed: its F1 and Tuning Knobs name Pack as owner, matching |
-| Gathering (10) | Hard | The pack as the target of `Add` | Not written: provisional |
-| Mining (21) | Hard | The pack as the target of `Add(ore, 1)` | Not written: provisional |
-| Stash (12) | Hard | The pack beside the stash; `Move` | Not written: provisional |
-| Run Flow (22) | Hard | `Clear(death)`; worth at launch and extraction | Not written: provisional |
-| Oxygen (19) | Hard | Canisters in the pack | Not written: provisional |
-| Run HUD (24), Home HUD & Panels (15) | Hard | The pack box | Not written: provisional |
-| Save & Load (7) | Hard | The pack in `carried` | Designed: its R2 names Pack as owner of `carried`, matching |
-| Building (11), Crafting (13) | Soft | The pack as a cost source and output target | Not written: provisional |
-| Visual Feedback & Lighting (25) | Soft | Glow level | Not written: provisional |
+| Player Controller (6) | Hard | Fill and the slow per gait (R6) | Designed; lists Pack. It asked for the gait split and mid-fill target (its Open Question 18), answered here (R6, F2, F5); it still describes them as pending |
+| Gathering (10) | Hard | The pack as the target of `Add` | Designed; lists Pack |
+| Mining (21) | Hard | The pack as the target of `Add(ore, 1)`; overflow to the world | Designed; lists Pack |
+| Stash (12) | Hard | The pack beside the stash; `Move`, Quick Move, Unpack; the haul stays in the pack (its R6) | Designed; lists Pack |
+| Run Flow (22) | Hard | `Clear(death)`; worth at launch and extraction; canister check; left-in-the-world sink | Designed; lists Pack |
+| Oxygen (19) | Hard | Canisters in the pack; `canister_carry` | Designed; lists Pack |
+| Run HUD (24), Home HUD & Panels (15) | Hard | The pack box and panel (R8, R9); full cue (Run HUD R3); idle fade | Designed; both list Pack |
+| Save & Load (7) | Hard | The pack in `carried`; items removed at load | Designed; its R2 names Pack as owner of `carried`, matching |
+| Visual Feedback & Lighting (25) | Soft | Glow level (F3); the dropped pack at death | Designed; lists Pack; its F4 uses F3 |
+| Crafting (13) | Soft | The pack as a cost source and output target | Designed; lists Pack |
+| Building (11) | Soft | The pack as first cost source and refund target | Designed; does **not** list Pack in its Dependencies |
+| Creature AI (20), Asteroid World (16) | Soft | `full_pack_slow` (and, after this revision, `full_pack_walk_slow`) for their checks | Designed; both list Pack (soft) |
+| Tools & Gear (9) | Soft | The pack refuses tools (`cant_go_there`) | Designed; Cross-References only, not Dependencies |
+| Farming (Alpha) | Soft | Seeds, harvest, Eat | Designed; Interactions only, not Dependencies |
+| Input (3), Session & Authority (2) | — | Read Pack's requests and published state | Designed; both list Pack |
 
-Bidirectional check: Ore & Item Economy's Interactions list "Pack (8) | Out |
-Each player's pack is a container (16 slots, scale 1)", matching. Game Data &
-Tuning lists `tuning.pack` (pack_slots 16, full_pack_slow 0.35, now 0.5 here: Open Questions, 7) with Pack as
-owner, matching. The systems index lists Pack's Depends On as Session &
-Authority and Ore & Item Economy, matching this doc's hard upstreams; Input and
-Player Controller are not listed (Open Questions, 4).
+Bidirectional check: Ore & Item Economy's Interactions list "Pack (8)", with
+`Add` from the world and `TakeSlot` to the world, matching. Game Data &
+Tuning lists `tuning.pack` (pack_slots 16, `full_pack_slow` 0.5, pointing to
+this doc) with Pack as owner, matching; it does not yet list
+`full_pack_walk_slow` or `drop_regrab_s`. Building, Tools & Gear and Farming
+should add Pack to their Dependencies. The systems index lists Pack's Depends
+On as Session & Authority and Ore & Item Economy, matching this doc's hard
+upstreams; Input is not listed (Open Questions, 4).
 
 ## Tuning Knobs
 
@@ -512,23 +713,32 @@ Player Controller are not listed (Open Questions, 4).
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `pack_slots` | int | 16 | 8 | 40 | 1 | count | restart | Every seam forces a drop; runs end at once | No choice; the 16-slot tension is gone | *Prototype*, retested (Economy, R4) |
-| `full_pack_slow` | float | 0.5 | 0 | 0.6 | 0.05 | share | live | Weight not felt; a full pack outlasts a burrower's chase (at 0.35 it takes 27 s to be caught from 10 m, past `chase_time` 16 s) | Trudging; F4 crossover below 0.5 | Raised from the prototype's 0.35 (itself raised from 0.2 in retest round 2) to meet Player Controller's escape targets (F5); provisional, unplayed in Unity |
+| `full_pack_slow` | float | 0.5 | 0 | 0.6 | 0.05 | share | live | Below 0.492: a full pack outlasts the escape target (at 0.35 it takes 27 s to be caught from 10 m, past `chase_time` 16 s) | Above 0.581: F4a `f*` drops below 0.5, a half-full pack loses the long race | The **sprint** slow. Raised from the prototype's 0.35 (itself raised from 0.2 in retest round 2) to meet Player Controller's escape targets (F5); provisional, unplayed in Unity. Safe window at MVP speeds 0.492 to 0.581: 0.5 or 0.55 on the grid |
+| `full_pack_walk_slow` | float | 0.3 | 0 | 0.6 | 0.05 | share | live | Full walk as fast as a full sprint (F6 fails below about 0.18): sprinting stops paying off | Full walk below `walk_speed`'s minimum (1.9 m/s at 0.5): players hold Sprint all the way home | Added 2026-11-29 at Player Controller's request (its R5, revision 2, creative director's choice B); provisional |
 | `pickup_range_m` | float | 2.5 | 1.0 | 5.0 | 0.1 | m | live | Fiddly pick-ups | Picks up through walls of rock | Arm's reach plus a step; below Mining's 3.6 m |
 | `drop_distance_m` | float | 1.0 | 0.5 | 3.0 | 0.1 | m | live | Drops at the feet, hard to see | Drops out of sight | In view, easy to pick up again |
+| `drop_regrab_s` | float | 3.0 | 0 | 10 | 0.5 | s | live | An accidental drop is hard to retarget in clutter | The just-dropped unit steals the prompt from the unit the player looks at | Added 2026-11-29 (UX review): one press takes back an accidental drop |
 
-**Constraint:** none between these keys. **Interacts:** `full_pack_slow` with
-Player Controller's `sprint_speed` and Creature AI's `burrower_speed` (F4):
-name all three in any balance pass. `pack_slots` with every ore's `stack_max`
+**Constraints:** `full_pack_slow` within the F4/F5 window (0.492 to 0.581 at
+MVP speeds, validated by F4 and F5, not by a hard limit); F6:
+`walk_speed × (1 − full_pack_walk_slow) < sprint_speed × (1 − full_pack_slow)`;
+`drop_distance_m` ≤ `pickup_range_m`, so a drop can always be picked up from
+where the player stands. **Interacts:** `full_pack_slow` with Player
+Controller's `sprint_speed` and Creature AI's burrower `move_speed_mps`,
+`chase_time_s` and `aggro_m` (F4, F5): name all of them in any balance pass.
+`full_pack_walk_slow` with `walk_speed` (F6) and with Creature AI's and
+Asteroid World's walk checks. `pack_slots` with every ore's `stack_max`
 (Economy): ore at 1 per slot is what makes 16 slots a choice.
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
 | Knob | Owner | Used here in |
 |---|---|---|
-| `stack_max` per item, `worth` | Ore & Item Economy | Slot capacity; worth; glow (F3) |
-| `sprint_speed` | Player Controller | F4 |
-| `burrower_speed` | Creature AI | F4 |
-| `canister_carry` | Oxygen | How many canisters may be carried |
+| `stack_max` per item, `worth`, kind | Ore & Item Economy | Slot capacity; worth; drop target (R5); glow counts ore kind (F3) |
+| `walk_speed`, `sprint_speed` | Player Controller | F2 examples, F4 to F6 |
+| burrower `move_speed_mps` (`burrower_speed`), `chase_time_s`, `aggro_m` | Creature AI | F4, F5 |
+| `canister_carry` | Oxygen | How many canisters may be carried (R11) |
+| `run_pack_idle_s`, `fade_s` | Run HUD, Home HUD & Panels | When the pack box fades (R8) |
 
 ## Visual/Audio Requirements
 
@@ -552,18 +762,21 @@ system.
 
 | Event | What the player sees | Constraint |
 |---|---|---|
-| Ore enters the pack | The piece flies to the pack (Mining owns the flight); the worth number ticks up with a small pop; one more slot segment fills in the box | Fixed-width digits, so the number does not jitter |
-| Rock, stick or canister enters | A slot segment fills; no pop on the worth, no glow change | Worth 0 must look like worth 0 |
+| Ore enters the pack | The piece flies to the pack (Mining owns the flight); the worth number ticks up with a small pop; one more slot segment fills **solid** in the box | Fixed-width digits, so the number does not jitter |
+| Rock, stick or canister enters | A slot segment fills **hollow** (outlined, not solid); no pop on the worth, no glow change | Worth 0 must look like worth 0, by shape as well as by glow, so it does not rely on colour or brightness alone |
 | Glow rises (F3) | The box's amber brightens; on a teammate (later) the pack's back panel glows amber, visible at 30 m (Section 5, Detail at distance) | Uses bloom (art bible, Section 8: bloom-dependent glow needs the performance check) |
-| Drop | The stack appears on the ground in front with a soft thud; the worth ticks down; the slot empties | No magenta, no warning colour: dropping is a choice, not a danger |
-| Pick-up refused (No room, Too far) | A short text hint at the centre ("Pack full", "Too far") | Not by colour alone |
-| Death | The box drains to grey with the world (Section 7) | — |
-| Pack panel | Slate panel (Section 7, home screens), 16 slots in a 4 × 4 grid in slot order, item icons with counts, worth and at risk at the top, the next-drop slot outlined in cream | Item icons follow Section 7: flat, rounded outlines; ore icons carry the ore's colour, the only colour in the panel |
+| Drop | The stack appears on the ground in front with a soft thud; the worth ticks down; the slot empties; "Dropped [item] × [n]" on Run HUD's feedback line | No magenta, no warning colour: dropping is a choice, not a danger |
+| Pick-up refused (`no_room`, `too_far`) | A short text on Run HUD's feedback line ("Pack full", "Too far") | Not by colour alone |
+| Death | The box drains to grey with the world (Section 7); the dropped pack is the last thing with colour (Visual Feedback & Lighting, R5) | — |
+| Pack panel | Slate panel (Section 7, home screens), 16 slots in a 4 × 4 grid in slot order, overflow slots (if any) in a row below marked as over capacity, item icons with counts, worth and at risk at the top, the selected slot in a cream focus ring with "G Drop" (run only) | Item icons follow Section 7: flat, rounded outlines; ore icons carry the ore's colour, the only colour in the panel. One highlight only |
 
-**Audio:** a small, bright pop for each ore entering (pitch rising slightly
-with the pack's worth band, so a rich pack sounds richer); a dull tap for rocks
-and sticks; a soft thud for a drop; a muted "full" knock when a pick-up or a
-mined piece finds no room. The pack makes no sound the creatures hear in the
+**Audio:** each ore entering plays Ore & Item Economy's per-piece pickup cue,
+whose pitch rises with **the piece's tier** (Economy owns that cue and its
+pitch). Pack owns a separate **fullness layer** under it, driven by the pack's
+worth band, so a rich pack sounds richer without changing the per-piece pitch
+(bands: Open Questions, 6). A dull tap for rocks and sticks; a soft thud for a
+drop; a muted "full" knock when a pick-up or a mined piece finds no room (Run
+HUD owns the full cue at 16 / 16, R11). The pack makes no sound the creatures hear in the
 MVP (Perception owns noise; carrying is silent).
 
 > 📌 **Asset Spec** — Visual/Audio requirements are defined. After the art
@@ -581,6 +794,9 @@ Required for this `Gameplay` system.
   text on screen.
 - **Dropping is instant.** Drop Item (G) acts on the press with no hold and no
   confirmation; the box names what will drop, so there is nothing to confirm.
+  If the box has faded, the drop still happens and the feedback line names it
+  (the box returns on the change); an accidental drop is taken back with one E
+  press within `drop_regrab_s`.
 - **Weight is felt in the legs, not shown in a meter.** No weight bar: the
   slow (F2) is the feedback (Player Controller, Game Feel: noticed within 3 s).
 - **The panel never traps.** On a run, opening the pack never stops the
@@ -589,17 +805,24 @@ Required for this `Gameplay` system.
 
 ## UI Requirements
 
-- **Pack box (HUD, bottom-right):** worth (largest text), at risk (run only,
-  smaller), filled slots "13 / 16" as 16 segments, amber brightness from F3,
-  and the item that Drop Item (G) would drop with its key hint. Placed by Run
-  HUD on a run and Home HUD & Panels at home.
-- **Pack panel:** 4 × 4 slots in slot order, icon and count per slot, worth and
-  at risk, next-drop outline; right-click drops (run only); keyboard Navigate
-  and Confirm reach every slot (Input). At home, no drop.
-- **Hints:** "Pack full", "Too far", "Pack empty", "Put it in a stash", each a
-  short centre text for about 1.5 s.
-- **Interact prompt on a loose unit:** the shared cream rim and "E  Pick up
-  [item] × [count]", only within `pickup_range_m`.
+- **Pack box (HUD, bottom-right), by context.** Both fade when idle and return
+  on any change (Run HUD R1, Home HUD & Panels F3).
+  - *On a run* (Run HUD places it): worth (largest text), at risk (smaller,
+    labelled "at risk"; provisional, R8), filled slots "13 / 16" as 16
+    segments (solid for ore, hollow for anything else), amber brightness from
+    F3, and the drop target with a G keycap and its count ("G  Drop 2
+    canisters"). The drop-target line hides while the panel is open.
+  - *At home* (Home HUD & Panels places it): worth and fill only (its R1).
+- **Pack panel:** 4 × 4 slots in slot order, overflow row below, icon and
+  count per slot, worth and at risk; one selected slot (focus ring); on a run
+  G drops the selected slot and right-click the clicked one; keyboard Navigate
+  moves the selection to every slot (Input). At home, no drop.
+- **Hints:** "Pack full" (`no_room`), "Too far" (`too_far`), "Pack empty"
+  (`not_enough` on a drop), "Put it in a stash" (`cant_drop_here`), and
+  "Dropped [item] × [n]", each on Run HUD's feedback line for its standard
+  duration (Run HUD; Accessibility & Options may lengthen it).
+- **Interact prompt on a loose unit:** the shared cream rim on the targeted
+  unit (R4) and "E  Pick up [item] × [count]", only within `pickup_range_m`.
 
 > 📌 **UX Flag — Pack**: This system has UI requirements. In Phase 4
 > (Pre-Production), run `/ux-design` to create a UX spec for each screen or
@@ -611,10 +834,14 @@ Required for this `Gameplay` system.
 
 | This doc | References | Mechanic, value or rule | Where |
 |---|---|---|---|
-| R1 to R5, F3 | Ore & Item Economy | Container contract (R4), operations and refusals (R6), ledger and world (R7), death sink (R8), worth and at risk (R9, F5), loose units not a sink (R10), stack sizes (R11) | [ore-and-item-economy.md](ore-and-item-economy.md) |
+| R1 to R5, F3 | Ore & Item Economy | Container contract (R4), operations and refusals (R6), ledger and world (R7), death sink (R8), worth and at risk (R9, F5), loose units during a run and the left-in-the-world sink at scene end (R10), stack sizes (R11), `TakeSlot` and reason codes (R6), the per-piece pickup cue (Audio) | [ore-and-item-economy.md](ore-and-item-economy.md) |
 | R4, R5, R9 | Input | Open Pack (Tab), Drop Item (G), Interact (E), Alternate Click; Run Pack not modal | [input.md](input.md) |
 | R4, R5, States | Session & Authority | Requests, the session check | [session-and-authority.md](session-and-authority.md) |
-| R6, F2, F4 | Player Controller | F1 applies the factor; position for range; sprint speed | [player-controller.md](player-controller.md) |
+| R6, F2, F4 to F6 | Player Controller | F1 applies the factor per gait; position for range; walk and sprint speed; escape targets and the gait-split request (R5, Open Question 18) | [player-controller.md](player-controller.md) |
+| F4, F5 | Creature AI | Burrower `move_speed_mps`, `chase_time_s`, `aggro_m` | [creature-ai.md](creature-ai.md) |
+| R2, R3, States | Stash, Run Flow | Unpack (Stash R5); the haul stays in the pack (Stash R6, Run Flow R6); death clear, canister check, left-in-the-world sink | [stash.md](stash.md), [run-flow.md](run-flow.md) |
+| R8, R11, UI | Run HUD, Home HUD & Panels | Pack box placement, idle fade, full cue, feedback line | [run-hud.md](run-hud.md), [home-hud-and-panels.md](home-hud-and-panels.md) |
+| R7, F3 | Visual Feedback & Lighting | Glow on the back (its F4); the dropped pack at death (R5) | [visual-feedback-and-lighting.md](visual-feedback-and-lighting.md) |
 | R1, States | Save & Load | `carried` part (R2) | [save-and-load.md](save-and-load.md) |
 | R1, States, Edge Cases | ADR-0002, ADR-0003 | Leaving a run is a death; the marker lists the pack at launch; the pack is not saved during a run | [adr-0003-home-and-storm-persistence.md](../../docs/architecture/adr-0003-home-and-storm-persistence.md) |
 | Tuning Knobs | Game Data & Tuning | `tuning.pack` starting values; Pack owns `full_pack_slow` | [game-data-and-tuning.md](game-data-and-tuning.md) |
@@ -623,132 +850,223 @@ Required for this `Gameplay` system.
 
 ## Acceptance Criteria
 
-**QA-lead lens applied** (`lens-qa-lead.md`). Every rule R1 to R10 and formula
-F1 to F4 has at least one criterion. Story types: **Logic** (EditMode, against
-the container model), **Integration**, **Visual**, **Playtest**. Gaps fixed in
-the first draft: no criterion for the drop point inside a wall; no conservation
-check across a drop and pick-up.
+**QA-lead lens applied** (`lens-qa-lead.md`; rewritten after the 2026-11-29
+design review with a spawned `qa-lead`). Every rule R1 to R11 and formula F1
+to F6 has at least one criterion. Refusals are checked by **reason code**,
+never by display text (Economy, R6); the text is checked only where the AC
+says so. Story types: **Logic** (EditMode, against the container model with a
+fake world and fake session), **Integration**, **Visual**, **Playtest**.
+Numbers: ± 0.001 for shares, ± 0.05 for m/s, s and m unless stated.
 
 **Container (R1, R2, R3)**
 
 1. **GIVEN** a new profile, **THEN** its pack has id
-   `carried.<playerId>.pack`, 16 empty slots, scale 1, and accepts ore,
-   material and item but refuses a tool with Can't go there. *(Logic)*
-2. **GIVEN** an empty pack, **WHEN** Mining adds `ore.ochre` 16 times, **THEN**
-   16 slots each hold 1; **WHEN** a 17th breaks free, **THEN** the pack is
-   unchanged and Mining reports the piece to the world. *(Logic, with Mining's
-   contract)*
+   `carried.<playerId>.pack`, 16 empty slots, scale 1; **AND WHEN**
+   `AddAll(pack, tool.hammer, 1, world)` or `Move(stash, s, pack, tool.hammer,
+   1)` is applied, **THEN** each is refused `cant_go_there` and the pack is
+   unchanged. *(Logic)*
+2. **GIVEN** an empty pack, **WHEN** `Add(pack, ore.ochre, 1, world)` is
+   applied 16 times, **THEN** 16 slots each hold 1; **WHEN** a 17th is
+   applied, **THEN** it returns 0 and the pack is unchanged. *(Logic; Mining's
+   overflow to the world is a Mining AC)*
 3. **GIVEN** a pack with 3 sticks in slot 0, **WHEN** Gathering adds 20 sticks,
    **THEN** slot 0 holds 20 and slot 1 holds 3. *(Logic)*
+4. **GIVEN** a pack with ore in slots 0 to 3 and a canister stack in slot 4,
+   **WHEN** Stash's Unpack runs into an empty stash, **THEN** slots 0 to 3 are
+   empty and slot 4 still holds the canisters. *(Integration with Stash)*
 
-**Pick-up and drop (R4, R5)**
+**Pick-up (R4)**
 
-4. **GIVEN** on a run a loose `ore.gild` 2.0 m away, **WHEN** the player picks
-   it up, **THEN** it is in the pack and gone from the world in the same tick;
-   **AND GIVEN** it is 3.0 m away, **THEN** the request is refused Too far.
-   *(Logic + Integration)*
-5. **GIVEN** a loose stack of 20 sticks and room for 7, **WHEN** picked up,
+5. **GIVEN** on a run a loose `ore.gild` exactly 2.5 m away, **WHEN** the
+   player picks it up, **THEN** it is in the pack and gone from the world in
+   the same tick; **AND GIVEN** it is 2.6 m away, **THEN** the request is
+   refused `too_far` and nothing changes. *(Logic)*
+6. **GIVEN** a loose stack of 20 sticks and room for 7, **WHEN** picked up,
    **THEN** 7 enter and a loose stack of 13 remains. *(Logic)*
-6. **GIVEN** on a run a pack whose highest filled slot holds `ore.verdite`,
-   **WHEN** Drop Item is pressed, **THEN** that slot empties and a loose
-   `ore.verdite` lies 1.0 m in front of the player on the ground; **AND WHEN**
-   it is picked up again, **THEN** the ledger shows world → pack → world →
-   pack and no unit was created or lost. *(Logic)*
-7. **GIVEN** the pack panel open on a run, **WHEN** slot 4 is right-clicked,
-   **THEN** slot 4's whole stack is dropped. *(Integration)*
-8. **GIVEN** at home, **WHEN** Drop Item is pressed, **THEN** the request is
-   refused Can't drop here and the hint "Put it in a stash" shows. *(Logic)*
-9. **GIVEN** an empty pack on a run, **WHEN** Drop Item is pressed, **THEN** it
-   is refused Not enough and "Pack empty" shows. *(Logic)*
-10. **GIVEN** the player facing a wall 0.4 m away, **WHEN** they drop, **THEN**
-    the unit lies on open ground between player and wall, not inside it.
-    *(Integration)*
-11. **GIVEN** loose units left in the world, **WHEN** the run ends by
-    extraction, **THEN** they are not in any container or the haul worth.
-    *(Integration with Run Flow)*
+7. **GIVEN** 16 ore-filled slots and a loose `ore.gild` 1.0 m away, **WHEN**
+   `PickUp` is requested, **THEN** it is refused `no_room`, the loose unit is
+   unchanged, and "Pack full" shows on the feedback line. *(Logic + Integration)*
+8. **GIVEN** two loose units in range, one 0.2 m and one 1.0 m from the
+   crosshair ray, **THEN** the nearer is targeted and rimmed; **AND GIVEN** a
+   unit dropped 1 s ago in range, **THEN** it is targeted first; **AND AFTER**
+   `drop_regrab_s` (3 s), the nearer-to-the-ray rule applies again. *(Integration)*
+9. **GIVEN** a loose unit, **WHEN** the player stands 2.5 m away, **THEN** the
+   prompt "E  Pick up [item] × [n]" shows; **AND AT** 2.6 m, **THEN** it does
+   not. *(Integration, screenshot)*
 
-**Fill, slow and glow (R6, R7, F1, F2, F3)**
+**Drop (R5)**
 
-12. **GIVEN** 12 ore slots and 1 stick slot, **THEN** fill is 0.8125, the speed
-    factor 0.594 (± 0.001) and glow 0.75. *(Logic)*
-13. **GIVEN** 16 slots of rock, **THEN** fill 1, factor 0.5, glow 0. *(Logic)*
-14. **GIVEN** an empty pack, **THEN** fill 0, factor 1, glow 0. *(Logic)*
-15. **GIVEN** `pack_slots` lowered to 12 under a save with 14 filled slots,
-    **THEN** fill and glow are 1, and the 2 extra stacks sit in overflow slots
-    untouched. *(Logic)*
-16. **GIVEN** fill 0.8125, **WHEN** the player sprints forward, **THEN** Player
-    Controller's speed is 3.68 m/s ± 0.05 on a run and 6.2 m/s at home.
-    *(Integration with Player
-    Controller)*
+10. **GIVEN** on a run a pack with `ore.gild` in slot 0, `ore.ochre` in slot 1,
+    `ore.verdite` in slot 5 and canisters in slot 6, **WHEN** Drop Item is
+    pressed with the panel closed, **THEN** slot 1 (ochre, worth 10) empties
+    and a loose `ore.ochre` lies 1.0 m ± 0.05 in front of the player on the
+    ground; **AND** the ledger shows one `TakeSlot` row pack → world; **AND
+    WHEN** it is picked up again, **THEN** the ledger shows world → pack and
+    the unit count over pack plus world is unchanged. *(Logic)*
+11. **GIVEN** slots 0 (gild) and 3 (gild) filled, **WHEN** G is pressed with
+    the panel closed, **THEN** slot 3 empties (equal worth: highest index);
+    **AND GIVEN** only canisters and a rock, **THEN** the rock drops first.
+    *(Logic)*
+12. **GIVEN** the Run Pack panel open with slots 0 to 5 filled, **THEN** the
+    selection opens on the drop target; **WHEN** Navigate moves it to slot 2
+    and G is pressed, **THEN** slot 2 empties. *(Integration with Input)*
+13. **GIVEN** the pack panel open on a run, **WHEN** slot 4 is right-clicked,
+    **THEN** slot 4's whole stack is dropped. *(Integration)*
+14. **GIVEN** at home, **WHEN** Drop Item is pressed, **THEN** the request is
+    refused `cant_drop_here` and "Put it in a stash" shows; **AND WHEN** a
+    slot is right-clicked in the home panel, **THEN** nothing happens.
+    *(Logic + Integration)*
+15. **GIVEN** an empty pack on a run, **WHEN** Drop Item is pressed, **THEN** it
+    is refused `not_enough` and "Pack empty" shows. *(Logic)*
+16. **GIVEN** the player facing a wall 0.4 m away, or standing at a ledge with
+    the drop point over the drop, **WHEN** they drop, **THEN** the unit lies on
+    open ground between player and drop point, not inside geometry and not in
+    the air. *(Integration)*
+17. **GIVEN** an accepted drop of 2 canisters while the pack box is faded,
+    **THEN** "Dropped Oxygen canister × 2" shows on the feedback line and the
+    box returns. *(Integration with Run HUD)*
+18. **GIVEN** loose units left in the world, **WHEN** the run ends by
+    extraction, **THEN** they are not in any container or the haul worth, and
+    the ledger posts them to the left-in-the-world sink. *(Integration with Run
+    Flow)*
+
+**Fill, slow and glow (R6, R7, F1, F2, F3, F6)**
+
+19. **GIVEN** 12 ore slots and 1 stick slot, **THEN** fill is 0.8125, the
+    sprint factor 0.594, the walk factor 0.756 and glow 0.75. *(Logic)*
+20. **GIVEN** 16 slots of rock, **THEN** fill 1, sprint factor 0.5, walk factor
+    0.7, glow 0. *(Logic)*
+21. **GIVEN** an empty pack, **THEN** fill 0, factors 1, glow 0. *(Logic)*
+22. **GIVEN** `pack_slots` lowered to 12 under a save with 14 ore stacks (12
+    indexed, 2 overflow), **THEN** fill and glow are 1, worth counts all 14,
+    and the 2 overflow stacks are untouched; **AND WHEN** G is pressed on a
+    run, **THEN** the last overflow slot drops first. *(Logic)*
+23. **GIVEN** a meal stack (worth above 0, Alpha) and 3 ore slots, **THEN** glow
+    is 3 / 16, not 4 / 16. *(Logic, Alpha)*
+24. **GIVEN** fill 0.8125, **WHEN** the player sprints forward, **THEN** Player
+    Controller's speed, averaged over 2 s after reaching steady speed, is
+    3.68 m/s on a run and 6.2 m/s at home; walking, 2.87 m/s on a run.
+    *(Integration with Player Controller)*
+25. **GIVEN** walk 3.8, sprint 6.2, walk slow 0.3, sprint slow 0.5, **WHEN**
+    validation runs, **THEN** F6 passes (2.66 < 3.1); **AND GIVEN** walk slow
+    0.1, **THEN** it warns. *(Logic)*
 
 **Readouts and panel (R8, R9)**
 
-17. **GIVEN** on a run a pack with 6 ochre, 5 gild, 2 sunstone and 3 sticks and
-    a basic drill carried, **THEN** the box shows worth 475 and at risk 475 plus
-    the drill's replacement worth (Economy, R9), and "14 / 16" filled
-    segments. *(Logic + Visual)*
-18. **GIVEN** at home, **THEN** the box shows worth and fill but not at risk.
-    *(Visual)*
-19. **GIVEN** the pack panel open on a run, **WHEN** the player holds W and
-    Shift, **THEN** they move and sprint; the view does not turn with the mouse.
-    *(Integration with Input)*
+26. **GIVEN** on a run a pack with 6 ochre, 5 gild, 2 sunstone and 3 sticks
+    (placed by the fixture) and a basic drill carried (replacement worth 0,
+    Economy R9), **THEN** the box shows worth 475, at risk 475, and "14 / 16"
+    with 13 solid and 1 hollow segments. *(Logic + Visual)*
+27. **GIVEN** at home, **THEN** the box shows worth and fill but not at risk or
+    a drop target. *(Visual)*
+28. **GIVEN** the pack panel open on a run, **WHEN** the player holds W and
+    Shift, **THEN** they move and sprint; the view does not turn with the
+    mouse. *(Integration with Input)*
+29. **GIVEN** a stash panel open at home, **WHEN** Open Pack is pressed,
+    **THEN** nothing changes. *(Integration)*
+30. **GIVEN** a running game, **THEN** walking through a loose unit adds
+    nothing to the pack, and no request ever reorders slots. *(Integration;
+    R10)*
 
-**Death and launch (States)**
+**Frozen, death, launch, extraction (States, R11)**
 
-20. **GIVEN** a pack with ore on a run, **WHEN** the player dies, **THEN** the
-    pack is empty, the ledger records a death sink for every unit, and the panel
-    is closed. *(Integration with Run Flow)*
-21. **GIVEN** 40 rocks in the pack at home, **WHEN** a run launches, **THEN** the
-    run marker lists them; **AND WHEN** the process is killed and restarted,
-    **THEN** they are lost and listed in the abandoned-run notice. *(Integration
+31. **GIVEN** paused, Launching Run or Ending Run, **WHEN** `PickUp` or `Drop`
+    is requested, **THEN** each is refused by the session check and the pack
+    is unchanged; **AND GIVEN** the panel was open on entering Frozen,
+    **THEN** it is closed. *(Logic + Integration)*
+32. **GIVEN** a pack with 3 ore ids on a run and the panel open, **WHEN** the
+    player dies, **THEN** the pack is empty, the ledger posts one death-sink
+    row per id (with its summed count), and the panel is closed. *(Integration
+    with Run Flow)*
+33. **GIVEN** 40 rocks (2 slots) in the pack at home, **WHEN** a run launches,
+    **THEN** the run marker lists them; **AND WHEN** an ore is picked up and
+    the process is killed and restarted, **THEN** the rocks are lost and listed
+    in the abandoned-run notice and the ore is not in the pack. *(Integration
     with Save & Load)*
+34. **GIVEN** a pack with ore at home, **WHEN** the game saves and reloads,
+    **THEN** the pack in `carried` holds the same slots and counts. *(Integration
+    with Save & Load)*
+35. **GIVEN** an `Add` that brings the pack to 16 of 16, **THEN** Run HUD's full
+    cue fires once; **AND GIVEN** 3 canisters in the pack at launch, **THEN**
+    Run Flow refuses the launch. *(Integration with Run HUD, Run Flow)*
 
-**Design check and feel (F4)**
+**Design checks (F4, F5)**
 
-22. **GIVEN** sprint 6.2, burrower 4.4, slow 0.5, **WHEN** validation runs,
-    **THEN** F4 reports 0.581 and F5 reports 7.7 s and 5.6 s, with no warning; **AND GIVEN** slow 0.6, **THEN**
-    0.484 and a warning; **AND GIVEN** slow 0, **THEN** "no crossover" and a
+36. **GIVEN** sprint 6.2, burrower 4.4, chase 16 s, `aggro_m` 6, slow 0.5,
+    **WHEN** validation runs, **THEN** F4a reports 0.581, F4b 0.782 (10 m) and
+    0.702 (6 m), F5 7.7 s (full, 10 m), 11.4 s (0.75, 6 m) and 5.6 s, with no
     warning. *(Logic)*
-23. **GIVEN** the default HUD at 1920 × 1080, **WHEN** screenshots are taken with
+37. **GIVEN** the same with slow 0.6, **THEN** F4a 0.484 and a warning; **AND
+    GIVEN** slow 0.45, **THEN** F5 full 10.1 s and a warning; **AND GIVEN**
+    slow 0, **THEN** "no crossover" and a warning; **AND GIVEN** burrower 6.5,
+    **THEN** "always caught" is reported first. *(Logic)*
+
+**Look and feel**
+
+38. **GIVEN** the default HUD at 1920 × 1080, **WHEN** screenshots are taken with
     an empty pack, a pack of rocks and a pack of 12 ore, **THEN** the worth is
-    the largest text, the rocks pack has no amber glow, and the ore pack's box
-    is visibly brighter. *(Visual)*
-24. **GIVEN** five testers on a test asteroid, **WHEN** asked after a run,
-    **THEN** at least 4 can say their pack's worth at the moment they turned
-    back without opening the panel. *(Playtest; Milestone B)*
+    the largest text, the rocks pack's box has no amber glow, and the ore
+    pack's box region has a mean luminance at least 1.5 × the empty pack's;
+    retained in `production/qa/evidence/` with lead sign-off. *(Visual)*
+39. **GIVEN** five testers on a test asteroid, **WHEN** asked after a run,
+    **THEN** at least 4 can say their pack's worth, within 10%, at the moment
+    they turned back, without opening the panel. *(Playtest; Milestone B)*
+40. **GIVEN** a meal stack in the pack at home (Alpha), **THEN** the panel
+    shows Eat on it; **AND** on a run it does not. *(Integration, Alpha)*
 
 ## Open Questions
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | No drop at home: a player whose pack is full of rocks, with no stash yet, can only build or craft to make room. Is a home discard (rocks and sticks only, a new sink row in Ore & Item Economy R10) wanted? | Designer, Ore & Item Economy | First playable |
-| 2 | Does the haul at extraction go into the pack or straight to a stash? Run Flow and Stash decide; the pack works either way (ADR-0003, Decision 6). | Run Flow (22), Stash (12) | Their design docs |
+| 1 | **Full pack at home with no stash** (Edge Cases). No drop at home means a player who comes home with 15 or 16 slots full and owns no stash cannot gather the rock and sticks a stash costs (Building: 4 rock, 8 stick, 2 slots); today the way out is a run spent dropping things. Options: **A, a starter stash on a new profile (recommended by the 2026-11-29 review's creative director)**; B, Building may draw a stash's cost straight from a valley spot; C, a home discard of worth-0 items only (a new sink row in Ore & Item Economy R10; does not help a pack of ore). Each changes Building, Home Valley or Economy, so it is the designer's call; R5's "no drop at home" stands meanwhile. | Designer; Building, Home Valley, Ore & Item Economy | Before the first playable |
+| 2 | ~~Does the haul at extraction go into the pack or straight to a stash?~~ **Resolved:** it stays in the pack until the player unpacks (Stash R6, Run Flow R6). | — | — |
 | 3 | Pack size upgrades (more slots) are a natural Tier 1a gear item. Out of the MVP; `pack_slots` stays a tuning value until then. | Designer, Tools & Gear | Tier 1a planning |
-| 4 | The systems index's Depends On for Pack lists Session & Authority and Ore & Item Economy but not Input (Open Pack, Drop Item) or Player Controller (position for range). Add them, or record why not. | `/map-systems` (producer) | Next systems-index update |
-| 5 | Should glow use worth instead of ore-slot count, so a pack of tier-3 ore glows brighter than tier-1? Kept by slot count for readability; the worth number carries tier. | art-director, designer | First playable with runs |
-| 6 | The pop's pitch rising with worth band needs a band definition (Audio). | audio-director | Audio design doc |
-| 7 | `full_pack_slow` is now 0.5 here (F5), and Game Data & Tuning's starting-values table now points to this doc's value (consistency fix 2026-11-28). 0.5 is unplayed: a crossover at about 9 of 16 slots may feel harsh, so the first Milestone B playtest checks it against the escape targets. | Game Data & Tuning owner; designer | Next Game Data & Tuning revision; first run playtest |
+| 4 | The systems index's Depends On for Pack lists Session & Authority and Ore & Item Economy but not Input (Open Pack, Drop Item). Add it, or record why not. Player Controller and Creature AI are soft and need not be listed. | `/map-systems` (producer) | Next systems-index update |
+| 5 | Glow counts ore slots (F3). In co-op, teammates read a player's stake from the glow on their back, where worth would say more (four tier-3 ore, 480, glow at 25% while sixteen tier-1, 160, glow at full). Revisit a worth-based glow (`min(1, worth / glow_full_worth)`) for the co-op tier. | art-director, designer | Co-op tier planning |
+| 6 | The fullness layer under the pickup cue (Visual/Audio) needs its worth bands. | audio-director | Audio design doc |
+| 7 | `full_pack_slow` 0.5 is unplayed. The review showed the threshold players will meet is the catch fill (F4b: about 11 to 12.5 of 16 slots), not the long-race crossover (about 9). The first Milestone B playtest checks both slows against the escape targets. | Designer | First run playtest |
+| 8 | **At risk all run or only at the launch prompt and death screen** (Ore & Item Economy Open Question 16, its decision 48). Pack keeps it on the box while visible (Pillar 2: the stake readable before it is risked), provisionally. Also: should the launch prompt warn about last run's haul still in the pack, or slots holding worth-0 items that will only slow the player? | Designer; Pack, Run HUD, Run Flow together | Before Run HUD is built |
+| 9 | Weight and oxygen: a slower walk back spends more oxygen, and canister slots raise launch fill. Not modelled (Formulas); a return-trip check (full-pack walk time against the oxygen budget, canister slots counted) may be wanted. | Oxygen, Asteroid World, systems-designer | Milestone B balance pass |
+| 10 | A slow with a free band (`factor = 1 − slow × max(0, fill − free) / (1 − free)`) would put the tension in the last slots instead of spreading it evenly. Not adopted; F4 and F5 would need re-running. | Designer, game-designer | After the first run playtest |
+| 11 | A danger mark on the box at the catch fill (game-designer) was declined: the catch fill moves with distance and creature (0.70 to 0.78 for one burrower), and Game Feel keeps weight in the legs. Revisit if playtesters cannot feel the threshold. | Designer | First run playtest |
+| 12 | Co-op death: drop the dead player's pack as loose units a teammate can recover, instead of clearing it? Would change Economy R8's sink row and this doc's States. | Designer, co-op ADR | Co-op tier planning |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
 Taken under the designer's standing approval, each the recommended option, each
-logged. The designer reviews them at the first playable.
+logged. The designer reviews them at the first playable. Items marked
+*(revised 2026-11-29)* were changed by the design review.
 
 1. Player Fantasy: "My fortune, on my back", with "Sixteen choices" as the
    decision it creates.
-2. Glow by the share of slots holding something worth more than 0.
+2. Glow by the share of slots holding **ore** *(revised 2026-11-29: was
+   "worth more than 0", which later-tier meals would have lit)*.
 3. Fill counts slots, not units (the prototype's rule).
 4. **No drop at home.** *Major: a full pack at home empties only into a stash
-   or by spending.*
-5. Drop Item (G) drops the whole stack in the last filled slot; the panel drops
-   any slot by right-click.
-6. Loose items are picked up with Interact, never by walking over them.
+   or by spending.* The no-stash case is Open Question 1.
+5. Drop Item (G) with the panel closed drops the whole stack in the
+   **cheapest slot** (overflow first, items last, ties to the highest index);
+   with the panel open, the selected slot; right-click drops the clicked slot
+   *(revised 2026-11-29: was the last filled slot)*.
+6. Loose items are picked up with Interact, never by walking over them; the
+   unit nearest the crosshair ray is targeted, the just-dropped unit first for
+   3 s *(targeting added 2026-11-29)*.
 7. 16 slots (prototype); **full-pack slow raised to 0.5** from the prototype's
    0.35, at the Player Controller revision's request (revised 2026-11-28).
-   *Major: it changes a retested value.*
+   *Major: it changes a retested value.* **Split by gait** *(2026-11-29, at
+   Player Controller's request)*: `full_pack_slow` 0.5 stays as the sprint
+   slow; `full_pack_walk_slow` 0.3 is new.
 8. Pick-up range 2.5 m; drop distance 1.0 m.
-9. The escape crossover (F4) is a validation warning outside 0.5 to 0.95;
-   escape times (F5) warn above 8 s and 6 s.
+9. Escape checks *(revised 2026-11-29)*: F4a long-race crossover warns below
+   0.5; F4b catch fill warns above 0.75 from `aggro_m`; F5 warns above 8 s
+   (full), 16 s (mid-fill) and 6 s (gain); F6 warns when a full walk is not
+   slower than a full sprint.
+10. No sorting, splitting, dragging, auto-pickup or size upgrades in the MVP.
 11. The slow applies on a run only (revised 2026-11-28, with Player
     Controller).
-10. No sorting, splitting, dragging, auto-pickup or size upgrades in the MVP.
+12. At risk stays on the run box while visible, provisionally (Open Question
+    8) *(2026-11-29)*.
+13. Loose units left at scene end are Economy's left-in-the-world sink, not
+    "no sink" *(corrected 2026-11-29)*.
+14. Every drop is named on the feedback line; segments show ore solid and
+    everything else hollow *(2026-11-29, UX review)*.
