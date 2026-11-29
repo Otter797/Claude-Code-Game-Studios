@@ -1260,6 +1260,54 @@ formulas:
     notes: "F3. Observation: 27 s better drill (6.5% of tank)."
     added: 2026-11-28
     revised: ""
+  - name: run_seed
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/save-and-load.md
+    variables:
+      - profile_seed
+      - runs_started
+    output_range: [0, 0]
+    expression: "run_seed = hash64(profile_seed, runs_started)"
+    notes: "F1. Deterministic per profile and run number; fixed documented hash."
+    added: 2026-11-28
+    revised: ""
+  - name: run_window
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/oxygen.md
+      - design/gdd/storms.md
+    variables:
+      - t_max_oxygen
+      - max_run_s
+      - interval_min_s
+    output_range: [0, 1]
+    expression: "t_max_oxygen <= max_run_s < interval_min_s"
+    notes: "F2. 806 <= 900 < 3000."
+    added: 2026-11-28
+    revised: ""
+  - name: run_stats
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/save-and-load.md
+    variables:
+      - haul_worth
+      - best_haul
+      - total_haul
+      - extractions
+      - deaths
+      - abandoned_runs
+    output_range: [0, 0]
+    expression: "extracted: extractions+1, total+=haul, best=max; died: deaths+1; abandoned: abandoned_runs+1"
+    notes: "F3. runs_started = extractions + deaths + abandoned_runs."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -1879,6 +1927,32 @@ constants:
     value: 3.6
     unit: m
     notes: "tuning.mining; prototype; Creature AI F3 needs it above bite reach 2.3"
+    added: 2026-11-28
+    revised: ""
+  - name: safe_radius
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/perception.md
+      - design/gdd/creature-ai.md
+    value: 34
+    unit: m
+    notes: "tuning.run_flow; prototype; passed to Asteroid World for IsSafe"
+    added: 2026-11-28
+    revised: ""
+  - name: max_run_s
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/storms.md
+      - design/gdd/oxygen.md
+    value: 900
+    unit: s
+    notes: "tuning.run_flow; at least Oxygen t_max 806, below Storms interval_min_s 3000"
     added: 2026-11-28
     revised: ""
 
