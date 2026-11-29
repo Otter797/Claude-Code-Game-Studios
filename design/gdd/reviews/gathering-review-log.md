@@ -60,3 +60,67 @@ Reviewed-Content-Hash: design/gdd/storms.md b8a752164a9e6df5d4ce308dc37edf74d4be
 Reviewed-Content-Hash: design/gdd/market-and-trading.md cbcca13c0898a44ed58b7a4ba9a50f4d4ba9d7fc
 Reviewed-Content-Hash: design/gdd/farming.md e0f6d8ec03567ac75bbae4a8d0b1582e5c1d8846
 Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: M (producer should verify before sprint planning)
+Specialists: game-designer, systems-designer, economy-designer, ux-designer, gameplay-programmer, qa-lead; senior: creative-director
+Blocking items: 14 (10 in this doc, 4 other owners) | Recommended: 30
+Summary: Re-review. The core design, the fantasy, F1 to F5 (115.4 s typical, about 160 s worst case, busy_ticks 12, F5 3.38 ≤ 4.0) and every registry value hold, and most of the previous blocking items are fixed. What was left sat where a press becomes a result: the repeat-while-held rule cancelled itself after one gather, the client and host locks ran on different clocks (a pause or hitch gave a silent Busy), the apply step had no rollback and the reply no payload, the arbiter could let an out-of-range spot beat an in-range unit, an out-of-range press was silent, and the result templates and timings contradicted each other. All of it was local specification work, not a redesign; the in-doc items were fixed in this session.
+Prior verdict resolved: Partly. Fixed: stale numbers (one left in Player Fantasy, now fixed), S&A order and AC 9, Add signature and ledger, ray geometry, the plural template (re-broken by a contradiction, now fixed), the Player Fantasy overpromise, AC 21, Economy R7 (OQ 9), Player Controller R8 (OQ 8), Home Valley "Already taken" (OQ 14). Not fixed until this revision: held E (line 16), the Busy clock (line 19, part), atomicity (line 17, part), out-of-range presses (line 20, part). Still open with another owner: the arbiter's owner (OQ 7, Input OQ 16).
+Completeness: 8/8 sections present (workflow full).
+Registry values: searched material.rock / material.stick / gatherable.rock / gatherable.stick (yield, regrow_s, spots_in_layout), stack_max, worth, gather_range_m, gather_lock_s, gather_height_m, host_range_slack_m, busy_tolerance_s, rebuild_gather_time, gather_request_count, gather_pick_rate, gather_busy_ticks, gather_ray_reach_ok, walk_speed. No conflicts. Registry gap: gather_in_range (F3) has no entry. This revision changes host_range_slack_m (0.25 to 0.6), the spot_target_radius_m range and gather_busy_ticks (ms arithmetic, output 1 to 90), listed for the registry in OQ 24.
+Findings:
+- [BLOCKING] R6 Held E / AC 17, 17b: repeat stops at "no prompt", true at the end of every Picking up since one gather empties the spot; AC 17 cannot fail, AC 17b cannot pass [game-designer, ux, gameplay-programmer, qa-lead]
+- [BLOCKING] R6 / F4: client lock in wall time, host lock in ticks; a pause, waited write or capped hitch during Picking up gives a silent Busy [gameplay-programmer]
+- [BLOCKING] R4 step 6: no rollback if a call throws or the take returns other than p; TakeFromSpot's clockMs missing [gameplay-programmer]
+- [BLOCKING] R4 / R5: no reply payload for the client's result line (gives, p, pack stopped it) [gameplay-programmer]
+- [BLOCKING] R2 arbiter: out-of-range offers can beat in-range ones; the collider bias names only stash and workbench [ux]
+- [BLOCKING] R3: an out-of-range press is silent on gatherables that look like scenery (reshaped by the creative director: local "Too far", no rim) [game-designer]
+- [BLOCKING] R5 vs UI Requirements: "one template, not a suffix" vs "a separate template, never a suffix"; rock pack-full forms missing [ux]
+- [BLOCKING] R5: result_text_s 1.0 s is below Home HUD F2's msg_min_s 1.5 s for refusals [ux]
+- [BLOCKING] F4: single-precision floor gives 8 for 9 at lock 0.35, tolerance 0.05 [qa-lead; systems-designer called it recommended]
+- [BLOCKING] AC 10: "both or neither" passes a save that loses a confirmed gather [qa-lead]
+- [BLOCKING, other owner] Accessibility & Options R7, its edge case and AC 12: repeat assumes one unit per press (OQ 22) [game-designer, ux, gameplay-programmer, qa-lead]
+- [BLOCKING, other owner] Home HUD & Panels R4/R6: out-of-range press gets the owner's Too far, rim at the crosshair, plain nearest-hit, "+3 Rock" (OQ 21) [ux, gameplay-programmer]
+- [BLOCKING, other owner] Home Valley Edge Cases: S&A refuses an unknown spot id Malformed; Gathering does (OQ 20) [qa-lead, main]
+- [BLOCKING, other owner] Interact arbiter owner still unnamed (OQ 7, Input OQ 16) [all]
+- [RECOMMENDED] F4: tick_rate_hz 20 to 60, output 1 to 90 [systems-designer]
+- [RECOMMENDED] F3: host slack 0.25 m is about one tick at sprint; slack ignored Δy [systems-designer]
+- [RECOMMENDED] R2 / Tuning: a radius above eye height puts the eye in a sphere (prompt looking at the sky); inside-start needs a facing test; tie-break for t_entry 0 [systems-designer, gameplay-programmer]
+- [RECOMMENDED] F5: a free-space check only (terrain, pitch_max, smoothing) [systems-designer]
+- [RECOMMENDED] F2: "still under 300 s" holds for Gathering's knobs only [systems-designer]
+- [RECOMMENDED] R3: "E Gather" shows with a full pack; show "Pack full" [game-designer, ux]
+- [RECOMMENDED] R6: Request in flight has no exit; whether Gathering offers during the lock; last-accepted starts as none [game-designer, gameplay-programmer]
+- [RECOMMENDED] Visual/Audio: unshown refusals start the reach with no end [game-designer]
+- [RECOMMENDED] R5: "(pack full)" defined three ways; cant_go_there missing; prompt and line overlap [qa-lead, ux]
+- [RECOMMENDED] R4 / Later-tier: cant_go_there has no mechanism (Add returns only p); check accepts first [economy-designer]
+- [RECOMMENDED] R7: home discard (Pack R5a) missing; "nothing caps it but stash space" is no cap [economy-designer, main]
+- [RECOMMENDED] R2: name one blocking layer mask; targeting after the camera's look; testability seams [gameplay-programmer]
+- [RECOMMENDED] Acceptance Criteria: hard-coded distances, AC 8 negative at the minimum lock, AC 12 no Partial case, AC 21/27 labels, AC 22 fade vs visible, AC 23 visual part, AC 25 bundles three checks, AC 26 missing cases; no criteria for unknown spot, check order, rollback, longest line, seeds, "instant" [qa-lead]
+- [RECOMMENDED] Housekeeping: Tools & Gear "R8" should be R5 (4 places); "three sticks, then three more"; UI pointer to Player Controller OQ 16 (is Input's); stale OQ text, dependency rows and statuses; Last Verified [main, all]
+- [RECOMMENDED, other owner] Economy: no faucet source ids; Gathering row describes add-then-leave; F3 boundary line and cant_go_there reason (OQ 19). Home Valley: spot position as the ground point, spacing from lips (OQ 20). Pack: host slack for pick-up (OQ 23). Registry updates (OQ 24) [economy-designer, systems-designer]
+- [NICE-TO-HAVE] Seeds: Economy's later-tier faucet row has no numbers (16 rootbulb, 3 glowcap per 600 s; about 94 chits of avoided purchases per cycle, for Farming's and Market & Trading's bound) [economy-designer]
+Specialist disagreements and rulings (creative-director):
+- D1 repeat fix: latch-and-pause (game-designer, ux, gameplay-programmer) vs stop at the instant the lock ends (qa-lead). Ruled latch-and-pause.
+- D2 F4 float floor: blocking (qa-lead) vs recommended (systems-designer). Ruled blocking.
+- D3 out-of-range feedback: show the rim out of range (game-designer) vs the earlier ruling and Home Valley's in-range rim. Ruled: keep the rim in range only; show a local "Too far" line without sending.
+- D4 full-pack prompt: "Pack full" prompt (game-designer, ux) vs send-and-refuse. Adopted as recommended.
+- Not taken: a press buffer during the lock (game-designer; reverses the earlier no-buffer ruling).
+Revisions applied 2026-11-29 (same session, autonomous): all ten in-doc blocking items and the in-doc recommended items: R2 (facing test, tie-break, InteractBlock mask, ranking, offering while locked, testability), R3 (local Too far, Pack full prompt), R4 (Busy starts as none, accepts check, staged apply, clockMs, Gather result), R5 (template table with keys, per-line durations, cant_go_there), R6 (simulation-time lock, exit on state change, latch), R7 (discard, uncapped), F3 slack 0.6 m on reach and height, F4 in whole ms, F5 free-space note, tuning ranges, edge cases, Visual/Audio, UI Requirements, dependencies, criteria rewritten (1 to 34 with 8b, 8c, 17b, 23b, 25b), Open Questions closed and 19 to 24 added, decisions 19 to 29. Not applied (other owners): OQ 7, 19 to 24.
+Receipt note: the gathering.md hash below is the content that was reviewed (HEAD blob, before this revision), so the next run sees the revised doc as CHANGED and re-reviews it in full. The other files are stamped as read.
+Reviewed-Content-Hash: design/gdd/gathering.md dfa6dfab38ca0e60004bbed9ebff284cc79e5623
+Reviewed-Content-Hash: design/registry/entities.yaml 13644555b7386b780beda16d9c62ec4c91ea1b2f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/home-valley.md a74bada785b566666db6657e6b7441930a63b4b5
+Reviewed-Content-Hash: design/gdd/session-and-authority.md bbada129d122c4c6b118afba79b2dd75655b4a0d
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 8664f4f4dbdbd727b4352c77dae3bbba2c14239e
+Reviewed-Content-Hash: design/gdd/pack.md 3e658e313b9a1a05659153ec8ed70588ebba7986
+Reviewed-Content-Hash: design/gdd/player-controller.md 0f85e7494d31467a284d6b812ab01953d8bb14f5
+Reviewed-Content-Hash: design/gdd/input.md 82f87971d6c90c60a050e5f510633edd1019c4c3
+Reviewed-Content-Hash: design/gdd/accessibility-and-options.md 1d2619789af9121115726fff6b25d27a79276f11
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md 300ba4e7edc3632963a3c5d215bcc337d34dfd01
+Reviewed-Content-Hash: design/gdd/storms.md 7455822f41b6a2ef0c6e8cbb7fb4ee9c48aa78b7
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md f073a861d32476783d3e5897064dd54227ea7afd
+Reviewed-Content-Hash: design/gdd/building.md 62361c5e2582f8abd94e18c4dfac756baa4e4650
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
