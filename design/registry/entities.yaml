@@ -1420,6 +1420,68 @@ formulas:
     notes: "F4. Rank 1 danger, 2 state, 3 place."
     added: 2026-11-28
     revised: ""
+  - name: hunter_dim
+    status: active
+    source: design/gdd/visual-feedback-and-lighting.md
+    referenced_by:
+      - design/gdd/visual-feedback-and-lighting.md
+      - design/gdd/hunter-escalation.md
+    variables:
+      - threat_level
+      - dim_cap_level
+      - dim_step
+      - temp_step
+    output_range: [0.4, 1]
+    expression: "k = min(level, cap); fill = fill_state * (1 - dim_step * k); temp += temp_step * k"
+    notes: "F2. Cap 3: fill 64%, 900 K cooler."
+    added: 2026-11-28
+    revised: ""
+  - name: pack_glow_light
+    status: active
+    source: design/gdd/visual-feedback-and-lighting.md
+    referenced_by:
+      - design/gdd/visual-feedback-and-lighting.md
+      - design/gdd/pack.md
+    variables:
+      - glow
+      - glow_min
+      - glow_max
+    output_range: [0, 2]
+    expression: "intensity = 0 if glow = 0 else glow_min + glow * (glow_max - glow_min)"
+    notes: "F4. 0, 0.2 first ore, 1.0 full."
+    added: 2026-11-28
+    revised: ""
+  - name: death_drain
+    status: active
+    source: design/gdd/visual-feedback-and-lighting.md
+    referenced_by:
+      - design/gdd/visual-feedback-and-lighting.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - t
+      - death_drain_s
+      - pack_delay_s
+    output_range: [0, 1]
+    expression: "sat_world = max(0, 1 - t / drain); sat_pack = max(0, 1 - max(0, t - delay) / drain)"
+    notes: "F5. World grey at 1.0 s, pack at 1.4 s."
+    added: 2026-11-28
+    revised: ""
+  - name: storm_approach
+    status: active
+    source: design/gdd/visual-feedback-and-lighting.md
+    referenced_by:
+      - design/gdd/visual-feedback-and-lighting.md
+      - design/gdd/storms.md
+    variables:
+      - remaining_s
+      - warning_lead_s
+      - wall_max_deg
+      - sun_dim_max
+    output_range: [0, 1]
+    expression: "p = clamp(1 - remaining / warning_lead_s, 0, 1); wall = p * wall_max_deg; sun = 1 - p * sun_dim_max"
+    notes: "F6. Sky and HUD read the same countdown."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
