@@ -535,21 +535,24 @@ formulas:
     source: design/gdd/building.md
     referenced_by:
       - design/gdd/building.md
+      - design/gdd/storms.md
     variables:
       - strength
+      - max_damage_per_storm
       - storm_resist
       - storm_hp
       - condition
     output_range: [0, 5]
-    expression: "damage = max(0, strength - storm_resist) if exposed; falls when condition + damage >= storm_hp"
-    notes: "F1. Stick 0/2 falls after 2 strength-1 storms; amber 1/3 takes no damage at strength 1. Strength is Storms (provisional 1)."
+    expression: "damage = min(max_damage_per_storm, max(0, strength - storm_resist)) if exposed; falls when condition + damage >= storm_hp"
+    notes: "F1. Damage capped at 1 per storm. Stick 0/2 falls after 2 storms of either strength; amber 1/3 untouched by normal (1), 1 damage from strong (2)."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-28"
   - name: storms_to_fall
     status: active
     source: design/gdd/building.md
     referenced_by:
       - design/gdd/building.md
+      - design/gdd/storms.md
     variables:
       - storm_hp
       - condition
@@ -707,6 +710,63 @@ formulas:
     output_range: [0, 1]
     expression: "share = W_amber / (W_amber + W_teal); pass if W_teal > W_amber and share >= min_amber_share"
     notes: "F3. Crafting CI test for per_run and per_death recipes with ore. Better drill 0.215, canister 0.20."
+    added: 2026-11-28
+    revised: ""
+  - name: storm_interval
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - docs/architecture/adr-0003-home-and-storm-persistence.md
+    variables:
+      - u
+      - interval_min_s
+      - interval_max_s
+      - previousStormAtMs
+    output_range: [600000, 10800000]
+    expression: "interval_ms = round(1000 * (interval_min_s + u * (interval_max_s - interval_min_s))); next = previous due time + interval_ms"
+    notes: "F1. 50 to 70 min of play, mean 60; counts from when the last storm was due."
+    added: 2026-11-28
+    revised: ""
+  - name: storm_strength_draw
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+    variables:
+      - weight
+    output_range: [0, 1]
+    expression: "P(s) = weight(s) / sum of weights; first storm of a new game is storm.normal"
+    notes: "F2. Normal 0.75, strong 0.25."
+    added: 2026-11-28
+    revised: ""
+  - name: storms_in_window
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+    variables:
+      - L
+      - interval_min_s
+      - max_run_s
+    output_range: [1, 100]
+    expression: "n_max = floor(L / interval_min_s) + 1; guarantee needs max_run_s < interval_min_s"
+    notes: "F3. Validation warning if a run could see two storms. max_run_s is Run Flow (provisional 900 s)."
+    added: 2026-11-28
+    revised: ""
+  - name: storm_rate
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - pacing_cycle_s
+      - interval_min_s
+      - interval_max_s
+    output_range: [0.08, 6]
+    expression: "storm_rate = pacing_cycle_s / ((interval_min_s + interval_max_s) / 2)"
+    notes: "F5. 0.33 storms per attempted run; Economy F4 storm_rate. Report only."
     added: 2026-11-28
     revised: ""
 
@@ -955,6 +1015,49 @@ constants:
     value: 0.2
     unit: share
     notes: "tuning.crafting; Economy R10 a fifth"
+    added: 2026-11-28
+    revised: ""
+  - name: interval_min_s
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - design/gdd/game-data-and-tuning.md
+    value: 3000
+    unit: s
+    notes: "tuning.storms; concept 50 min"
+    added: 2026-11-28
+    revised: ""
+  - name: interval_max_s
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - design/gdd/game-data-and-tuning.md
+    value: 4200
+    unit: s
+    notes: "tuning.storms; concept 70 min"
+    added: 2026-11-28
+    revised: ""
+  - name: warning_lead_s
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+    value: 600
+    unit: s
+    notes: "tuning.storms; forecast turns On the way; must be < interval_min_s"
+    added: 2026-11-28
+    revised: ""
+  - name: max_damage_per_storm
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/storms.md
+    value: 1
+    unit: count
+    notes: "tuning.building; keeps the one-storm guarantee (Building F2) for both storm strengths"
     added: 2026-11-28
     revised: ""
 

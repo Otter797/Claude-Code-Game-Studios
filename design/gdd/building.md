@@ -2,10 +2,10 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-28 (revised with Storms: damage cap)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: amber pieces cost run ore and carry its trim (R3; Visual/Audio), so the haul becomes the walls; the home is walked through, never a menu. Pillar 2 by damage that reads by silhouette, a shelter rule a player can check by walking round (R8), a one-action repair (R10) and a CI-enforced guarantee that a ready home survives any one storm (F2, R12). Pillar 3 by stick homes falling after two unrepaired storms and unsheltered furnishings being exposed (R7, R9), with nothing softening it. Pillar 1 by amber pieces giving run ore a home use. Anti-pillar "no busywork upkeep" holds: nothing decays without a storm, one repair fixes all, amber needs none at strength 1. Not a pillar issue but a feasibility risk: F5 needs nearly flat building ground (Open Questions, 1).
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: amber pieces cost run ore and carry its trim (R3; Visual/Audio), so the haul becomes the walls; the home is walked through, never a menu. Pillar 2 by damage that reads by silhouette, a shelter rule a player can check by walking round (R8), a one-action repair (R10) and a CI-enforced guarantee that a ready home survives any one storm (F2, R12). Pillar 3 by stick homes falling after two unrepaired storms and unsheltered furnishings being exposed (R7, R9), with nothing softening it. Pillar 1 by amber pieces giving run ore a home use. Anti-pillar "no busywork upkeep" holds: nothing decays without a storm, one repair fixes all, amber needs none at strength 1. Not a pillar issue but a feasibility risk: F5 needs nearly flat building ground (Open Questions, 1). Re-checked after the 2026-11-28 revision with Storms (damage capped at one per storm): Pillar 2's guarantee is now held for both storm strengths, and strong storms give amber pieces a readable reason to repair; APPROVED stands.
 
 ## Summary
 
@@ -279,7 +279,8 @@ Decision 6); Building applies it deterministically:
 1. Decide exposure for every standing piece **before** any damage (R9): a
    `shell` piece is always exposed; an `inside` piece is exposed only if it is
    not sheltered (R8).
-2. Each exposed piece takes `damage = max(0, strength − storm_resist)` (F1);
+2. Each exposed piece takes `damage = min(max_damage_per_storm, max(0,
+   strength − storm_resist))` (F1, at most 1 with MVP values);
    condition rises by it.
 3. Pieces whose condition reaches `storm_hp` fall: they leave the model.
 4. Then, repeatedly until nothing changes, every piece no longer supported
@@ -288,11 +289,13 @@ Decision 6); Building applies it deterministically:
    already out of the model. Their containers are not touched by Building:
    Storms removes them (ADR-0003, Decision 6).
 
-Storms decides `strength` (an integer, provisional 1 for every MVP storm until
-Storms is designed). With MVP values a rock-and-stick shell piece goes sound →
-damaged → fallen over **two** unrepaired storms (concept), and an amber piece
-takes no damage at strength 1 (concept: run materials "need little or no
-repair").
+Storms decides `strength`: 1 for a normal storm, 2 for a strong one (Storms,
+R3). With MVP values a rock-and-stick shell piece goes sound → damaged →
+fallen over **two** unrepaired storms of either strength (concept), and an
+amber piece takes no damage from a normal storm and one from a strong storm
+(concept: run materials "need little or no repair"). Strength decides *which
+tiers* a storm reaches, never more than one step of damage per storm (revised
+2026-11-28 with Storms).
 
 **R8. The shelter rule (ADR-0003, Decision 7).** `IsSheltered(pieceId)` is
 true when a standing **cover** piece (a roof in the top socket, or a floor in
@@ -407,24 +410,26 @@ loop pays out more than it takes: refunds never exceed cost (F4).
 
 The `storm_damage` formula is defined as:
 
-`damage = max(0, strength − storm_resist)` if the piece is exposed (R9), else 0; `condition' = condition + damage`; the piece falls if `condition' ≥ storm_hp`
+`damage = min(max_damage_per_storm, max(0, strength − storm_resist))` if the piece is exposed (R9), else 0; `condition' = condition + damage`; the piece falls if `condition' ≥ storm_hp`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| strength | int, `level` | 0 to 5 | calculated (Storms; provisional 1) | The storm's strength |
+| strength | int, `level` | 0 to 5 | calculated (Storms: normal 1, strong 2) | The storm's strength |
+| max_damage_per_storm | int, `count` | 1 to 5 | data file (`tuning.building`) | Most damage one storm deals a piece (1) |
 | storm_resist | int, `level` | 0 to 5 | data file (`piece` definition) | Strength the piece shrugs off |
 | storm_hp | int, `count` | 1 to 10 | data file (`piece` definition) | Damage that fells it |
 | condition | int, `count` | 0 to `storm_hp` − 1 | calculated (saved per piece) | Damage taken so far |
-| damage | int, `count` | 0 to 5 | calculated | Damage this storm |
+| damage | int, `count` | 0 to `max_damage_per_storm` | calculated | Damage this storm |
 
-**Output Range:** condition rises by 0 to 5; a piece falls or stays.
+**Output Range:** condition rises by 0 or 1 with MVP values; a piece falls or stays.
 **Boundaries:** strength 0 harms nothing; `storm_resist` ≥ strength makes a
 piece immune to that storm; `storm_hp` 1 means one damaging storm fells it
 (F2 refuses that for MVP strengths).
 **Example:** `piece.wall.stick` (0 / 2) at strength 1: condition 0 → 1
 (Damaged); the next storm → 2 = `storm_hp`, it falls. `piece.wall.amber`
-(1 / 3) at strength 1: damage 0.
+(1 / 3) at strength 1: damage 0; at strength 2: damage 1. A stick wall at
+strength 2: max(0, 2 − 0) = 2, capped to 1.
 
 ### F2. Storms to fall, and the one-storm guarantee
 
@@ -436,18 +441,18 @@ The `storms_to_fall` formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | storm_hp, condition | int, `count` | as F1 | data file / calculated | As F1 |
-| damage | int, `count` | 0 to 5 | calculated (F1) | Damage per storm at a given strength |
-| max_storm_strength | int, `level` | 1 to 5 | data file (Storms' tuning; provisional 1 until Storms is designed) | The strongest storm the game can roll |
+| damage | int, `count` | 0 to `max_damage_per_storm` | calculated (F1) | Damage per storm at a given strength |
+| max_storm_strength | int, `level` | 1 to 5 | calculated (the largest `strength` among Storms' `storm.*` definitions: 2) | The strongest storm the game can roll |
 | n | int, `count` | 1 to 10, or infinite | calculated | Unrepaired storms until the piece falls |
 
-**Output Range:** with MVP values, stick pieces n = 2, amber pieces infinite.
+**Output Range:** with MVP values at `max_storm_strength` 2, stick pieces n = 2, amber pieces n = 3.
 **The Building CI test fails the build** if any piece type has n < 2 from
 Sound at `max_storm_strength`: a ready home must survive any one storm
 (R12; concept: "a run of normal length cannot destroy a home that was ready
 at launch").
-**Boundaries:** if Storms raises `max_storm_strength` to 2, stick pieces
-(0 / 2) give n = 1 and the build fails until their `storm_hp` or
-`storm_resist` changes (Open Questions, 4).
+**Boundaries:** with the damage cap at 1, any piece with `storm_hp` ≥ 2
+passes whatever the strength; raising `max_damage_per_storm` to 2 would fail
+every stick piece (0 / 2) at strength 2.
 **Example:** amber wall at strength 2: damage 1, n = ceil(3 / 1) = 3.
 
 ### F3. Repair cost
@@ -683,6 +688,7 @@ Authority are missing (Open Questions, 6).
 | `cost_stash_range_m` | float | 12.0 | 0 | 40 | 1 | m | live | Every amber piece needs a stash trip (0 = pack only) | Any stash anywhere pays; stashes stop being a place | Four cells: stashes in the same home pay |
 | `remove_hold_s` | float | 0.6 | 0.2 | 1.0 | 0.05 | s | live | Walls vanish by accident | Taking down a wall feels slow | Deliberate but quick; within Input's 1.0 s cap |
 | `repair_share` | float | 0.5 | 0 | 1 | 0.05 | share | live | Repair is free; storms stop mattering | Repair becomes a chore; breaks the `per_storm` band | F3: one storm's repair is a quarter of a stick shell's cost |
+| `max_damage_per_storm` | int | 1 | 1 | 5 | 1 | count | live | (1 is the floor) | A strong storm fells a ready stick home in one hit; F2 fails the build | Keeps the one-storm guarantee whatever Storms' strengths (added 2026-11-28 with Storms) |
 | `max_home_pieces` | int | 2000 | 500 | 2000 | 50 | count | restart | Homes cap early | Above ADR-0003's verified target | ADR-0003 design target |
 | `foundation_nominal_m` | float | 0.25 | 0.1 | 0.4 | 0.05 | m | live | Top too low on uneven ground | Edges near the step limit | Middle of the allowed drop range |
 | `foundation_min_drop_m` | float | 0.05 | 0 | 0.2 | 0.01 | m | live | Foundations sink into the ground | Little tolerance on rough ground | Never buried |
@@ -873,7 +879,8 @@ boundary; criteria 9, 10, 18, 19, 22 to 25 and 31 cross into dependencies.
     a second call fells all 5; then the foundation is unsheltered. *(Integration
     with Storms)*
 19. **GIVEN** an amber wall, **WHEN** `ApplyStorm(1)` runs, **THEN** its
-    condition stays 0; `ApplyStorm(2)` raises it to 1. *(Integration with
+    condition stays 0; `ApplyStorm(2)` raises it to 1. **GIVEN** a sound stick
+    wall, `ApplyStorm(2)` raises it to 1, not 2 (cap). *(Integration with
     Storms)*
 20. **GIVEN** a roof on walls over a stash, **THEN** `IsSheltered(stash)` is
     true; the roof removed, false; a roof in the cell beside it, still false
@@ -926,7 +933,7 @@ boundary; criteria 9, 10, 18, 19, 22 to 25 and 31 cross into dependencies.
 | 1 | F5 needs most of the building ground at 0.5° or less (a structure tolerates ± 0.20 m of ground under its foundations); Home Valley allows up to 8°. Home Valley should author the building ground nearly flat, or Building adds tall foundations with entry steps. | Home Valley owner; level-designer | Next Home Valley revision |
 | 2 | How pieces replicate as data (ADR-0003: never networked objects) is an ADR-0001 amendment at the first Building story. | technical-director | First Building story |
 | 3 | Economy's one-off band (0.5 to 3 runs) suits a workbench, not every wall. Amber piece costs (about 0.15 runs each) should be judged by `ceiling_runs` (15 to 30) instead; run `/balance-check`. | economy-designer | Before Milestone B stories |
-| 4 | Storms decides strengths. If `max_storm_strength` goes above 1, F2 fails for stick pieces until their `storm_hp` or `storm_resist` changes; Storms and Building settle together. | Storms (14) | Storms design doc |
+| 4 | **Answered by Storms (2026-11-28):** two strengths (normal 1, strong 2) and a cap of one damage per piece per storm (`max_damage_per_storm`, F1), so F2 holds and strength decides which tiers are reached. | Storms (14) | Done |
 | 5 | Rubble is not saved, so it vanishes on reload rather than at repair. Saving rubble markers would change the save format (needs the designer's approval). | art-director; designer | First playable |
 | 6 | The systems index's Depends On for Building omits Input and Session & Authority; Save & Load's R2 should name Building as owner of `home`. | `/map-systems` (producer); Save & Load owner | Next updates |
 | 7 | `cell_size_m` and `level_height_m` must be frozen before format version 1 ships, or homes rescale. | technical-director | First save story |
@@ -963,3 +970,5 @@ logged. The designer reviews them at the first playable.
     request to another doc.*
 13. Removal refunds the cost scaled by condition, never more than paid.
 14. Rubble is shown but not saved.
+15. **Damage capped at one per piece per storm** (revised 2026-11-28 with
+    Storms, which chose two strengths). *Major: changes F1.*
