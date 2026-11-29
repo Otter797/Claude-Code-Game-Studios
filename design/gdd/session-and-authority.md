@@ -1,9 +1,9 @@
 # Session & Authority
 
-> **Status**: In Review (revision 2, 2026-11-28, after the second `/design-review`, verdict NEEDS REVISION; awaiting re-review)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
+> **Status**: In Review (revision 3, 2026-11-29, after the third `/design-review`, verdict NEEDS REVISION; awaiting a fresh-session re-review)
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28 (twice) and 2026-11-29: NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Menus & Settings and First-Run Guidance)
+> **Last Updated**: 2026-11-29 (revision 3, after the third `/design-review`)
 > **Last Verified**: 2026-11-27
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
@@ -70,11 +70,14 @@ Two supporting lines follow:
   (Pillar 3): **an unfinished run is an unbanked run.** Quitting or crashing
   during a run costs what was carried, exactly as dying would (ADR-0002). A
   quit is the player's choice and they are told before they make it; a crash
-  is not a danger of the game, so the rule is disclosed plainly (a first-run
-  tip, and the abandoned-run notice when they return) rather than dramatised.
-  The one rare exception: if the player's disk refuses the run-end write and
-  the player chooses to quit while it retries, the extraction is lost too;
-  the Quit option says so in those words before they choose.
+  is not a danger of the game, so the rule is disclosed plainly (before the
+  first run, and in the abandoned-run notice when they return) rather than
+  dramatised. This document owns that disclosure (UI Requirements 8).
+  Two rare exceptions lose a finished extraction too: the player's disk
+  refuses the run-end write and the player chooses to quit while it retries
+  (the Quit option says so in those words before they choose), or the game
+  crashes in the second or so between extracting and the run-end write
+  landing (covered by the same disclosure).
 
 What this asks of the rest of the design: every system that changes state does
 so through a request this system can check, and every refusal has a reason the
@@ -146,19 +149,34 @@ advances it, refusals included. A request whose number is not higher is
 refused as **Duplicate** (a resend or a stale request). A Duplicate refusal
 is logged and gets **no second result**: the original request already got
 its one result (R4 step 6). "Arrival order" means the order the host
-receives requests, which is guaranteed per client only. The wire format is
-the co-op ADR's.
+receives requests, which is guaranteed per client only. Requests travel on a
+**reliable, ordered** channel and clients never resend, so a Duplicate is
+logged as a bug, not an expected event; the check stays as a guard. A
+request's result and the change list it produced travel on the same ordered
+channel. The wire format is the co-op ADR's.
+
+**The player id is bound on the host.** The host fills in a request's
+`playerId` from the connection it arrived on; an id the client sends is
+ignored, and a connection with no player in the session is refused as
+**Unknown player**.
 
 Movement and looking are not requests: they are owned by the player's own
 client (ADR-0001), and the host trusts the reported position for range
-checks, an accepted shortcut to revisit before networked melee.
+checks, an accepted shortcut to revisit before networked melee. The host
+reads the **latest received** position, never the interpolated one.
 
-**The frozen flag.** This system publishes **one frozen flag**. It is set in
-exactly the R5 cells where movement is *Frozen*: Starting, Loading,
-Resolving, Stopping, Launching Run, Ending Run, At Home with a waited write
-pending (kept deliberately: the player stays still while their home is not
-saved), and At Home or In Run while paused. Player Controller reads only
-that flag, never the session state or the paused flag directly.
+**The frozen flag.** This system publishes **one frozen flag** with its
+**reason** (*Paused*, *Saving*, *Launching Run*, *Ending Run*, or *Not in
+play* for Starting, Loading, Resolving and Stopping). It is set in exactly
+the R5 cells where movement is *Frozen*: Starting, Loading, Resolving,
+Stopping, Launching Run, Ending Run, and At Home or In Run while paused. At
+Home with a waited write pending is **not** frozen (decision 26, amending
+decision 18): the player may walk and look while every state-changing
+request is refused with "Saving…", since moving changes nothing that is
+saved. Player Controller reads only that flag and its reason, never the
+session state or the paused flag directly (player-controller.md R10). For a
+remote client the flag is advisory: it arrives late and the host does not
+enforce it (Open Questions 7).
 
 **R4. How a request is handled.** Network handlers on the host only put
 incoming requests in the queue; they never handle one directly (a request from
@@ -192,21 +210,30 @@ mid-frame) waits for the next frame's drain.
 
 If a request changes the session state (a launch accepted), the rest of the
 queue is handled against the new state and the frame's remaining ticks are
-not run. Then the frame's ticks run (F1).
+not run. That frame's pending home save point is **dropped**: the launch's
+marker snapshot (R12) is taken after every change of the frame, so it covers
+them, and no non-waited snapshot holding the marker is ever handed to the
+queue. Then the frame's ticks run (F1).
 
 **Two revision streams, never mixed.** The *model revision* counts accepted
-changes to game state, including tick-driven ones that are published (a
-storm resolving, run end); it is saved with the model. The *catalog revision*
-counts live tuning changes (Game Data & Tuning R12); it is never saved and
-never moves the model revision. Change lists travel on a reliable, ordered
-channel; a view that sees a gap in model revisions, or has just loaded a
-scene, asks for the full state.
+**discrete** changes to game state that travel as change lists, including
+tick-driven ones (a storm resolving, run end); it is saved with the model.
+Continuous replicated values (oxygen, creature positions) never raise it; if
+they need a stamp they carry the tick number, and a gap in them never asks
+for a full state. The *catalog revision* counts live tuning changes (Game
+Data & Tuning R12); it is never saved and never moves the model revision.
+Change lists travel on a reliable, ordered channel; a view that sees a gap in
+model revisions, or has just loaded a scene, asks for the full state.
 
-**Full-state resync.** The full state is stamped with the model revision it
-was taken at. While it is on its way, the view buffers incoming change lists;
-when it arrives, the view applies it, drops buffered lists at or below the
-stamp and applies the rest in order. A full state may be larger than one
-message; how it is split into chunks is for the ADR-0001 amendment (R8).
+**Full-state resync.** The ask for the full state is **not an intent**: it
+skips the sequence-number checks and R5, and is served in every state with a
+session (including Launching Run and Ending Run while their scene loads).
+The host builds the full state at drain time, between ticks, stamped with the
+model revision and the catalog revision it was taken at. While it is on its
+way, the view buffers incoming change lists; when it arrives, the view
+applies it, drops buffered lists at or below the stamp and applies the rest
+in order. A full state may be larger than one message; how it is split into
+chunks is for the ADR-0001 amendment (R8).
 
 The host never trusts a result a client supplies: a client says what it wants,
 never what happened.
@@ -227,7 +254,7 @@ change and a join follow their own row.
 | Run action (mine, pick up, drop, use, extract) | Refused: Not now | Refused: Wrong place | Refused: Saving | Accepted for checking, unless paused (Refused: Paused) |
 | Live tuning change (development builds, solo only) | Refused: Not now | Queued; applied at the next tick in At Home or In Run (Game Data & Tuning R12) | Queued; applied at the next tick in At Home or In Run | Queued; applied at the next tick in At Home or In Run |
 | Join (Tier 2a) | Refused: Not now | Accepted for checking by the co-op rules; refused if the catalog fingerprint differs from revision 1's (Game Data & Tuning R12) | Refused: Saving | Per the co-op ADR |
-| Movement, look (not a request) | Frozen | Allowed unless paused (Frozen) | Frozen | Allowed unless paused (Frozen) |
+| Movement, look (not a request) | Frozen | Allowed unless paused (Frozen) | Frozen in Launching Run and Ending Run; at home with a waited write pending, allowed unless paused (decision 26) | Allowed unless paused (Frozen) |
 
 A live tuning change in a release build, or in a session with more than one
 player, is refused in every state with **Not now** and logged; it never
@@ -238,8 +265,8 @@ Session refusal reasons are a closed list owned here: **Not now**, **Paused**,
 **Saving**, **Wrong place**, **Unknown player**, **Malformed** (arguments that
 fail basic checks, such as an id the catalog does not know), **Duplicate** (a
 sequence number already handled, R3) and **Internal error** (the owning rule
-threw). Only the owning systems' reasons and "Saving…" are shown to the player
-(UI Requirements); the others mean a bug or an impossible input and go to the
+threw). Only the owning systems' reasons, "Saving…" and Wrong place ("Can't
+do that here") are shown to the player (UI Requirements 1); the others mean a bug or an impossible input and go to the
 log. Requests refused while saving are not queued for later: the player sees
 "Saving…" and acts again when it clears. Queuing them would let an action land
 after a state the player did not see.
@@ -250,10 +277,14 @@ rule gives the same result at any frame rate. Ticks run only in At Home and In
 Run, and only while not paused and no waited write is pending. Long frames are
 caught up by running several ticks, up to the cap F1 derives; time beyond that
 is dropped, not owed. F1 measures frames in real, unscaled time, never the
-engine's scaled frame time. The tick runs from a **per-frame entry that comes
+engine's scaled frame time: `frame_dt_s` is the difference of successive
+`Time.realtimeSinceStartupAsDouble` readings (a double, unlike
+`Time.unscaledDeltaTime`). The tick runs from a **per-frame entry that comes
 after network receive** (a frame update, or a PlayerLoop entry placed after
-Netcode's receive step) and runs F1 there; the exact entry is fixed by the
-ADR-0001 amendment (Open Questions 1). Netcode's network tick and the
+Netcode's receive step; Netcode is expected to receive in EarlyUpdate, which
+would make a plain Update qualify, to be verified against the installed
+package) and runs F1 there; the exact entry is fixed by the ADR-0001
+amendment (Open Questions 1). Netcode's network tick and the
 engine's FixedUpdate are ruled out: neither can follow F1 (each has its own
 step and catch-up rule). The tick and pause stay independent of the engine's
 time scale and of Netcode's network time (which does not pause).
@@ -285,32 +316,57 @@ game pauses itself when its window loses focus (**auto-pause**, a player
 setting owned by Menus & Settings: default **on in release builds**, **off in
 the editor and development builds**, where a developer switching windows
 should not stop the game). Auto-pause opens the pause menu, exactly as if the
-player had paused. Pause stops the tick: oxygen, creatures, hunters,
+player had paused. The project's **Run In Background** player setting is on
+(`Application.runInBackground = true`), so the player loop keeps running
+without focus (a host must keep pumping the network, and with auto-pause off
+the game must keep going); auto-pause is driven by
+`OnApplicationFocus(false)`, and by `OnApplicationPause(true)` for a
+minimised exclusive-fullscreen window.
+
+**System modals pause.** In solo play, any modal this system raises (a quit
+confirmation, the blocking failed-save notice, a waited-write failure
+notice) sets the paused flag while it is open; closing it restores the
+paused state from before it opened. So no creature, oxygen or storm moves
+while the player reads a dialog.
+
+Pause stops the tick: oxygen, creatures, hunters,
 mining, the storm clock, everything, both at home and during a run. Pause is
 an explicit state this system passes to the Simulation (ADR-0003), never a
 change of the engine's time scale for the Simulation. While paused, requests
 are refused with "Paused" and movement is frozen.
 
-**Nothing moves while paused.** Everything that moves in a way rules depend
-on is driven by the Simulation tick, so a paused frame shows exactly the
-world as it stood. These are rules, not guidance:
+**Nothing moves while paused.** Creatures and every other rule-driven body
+move inside the Simulation tick; players move once per frame on their own
+client (Player Controller) and stop through the published frozen flag. So a
+paused frame shows exactly the world as it stood. These are rules, not
+guidance:
 
 - **Rules read physics only through queries and triggers** (raycasts,
   overlaps, trigger contacts), never through Rigidbody dynamics.
-- **The host steps physics inside the tick.** Automatic simulation is off;
-  each tick calls `Physics.SyncTransforms()` before its world queries and
-  `Physics.Simulate(tick_dt_s)` once. A frame with no tick only syncs
-  transforms, never steps.
+- **The host steps physics inside the tick.** `Physics.simulationMode` is
+  `SimulationMode.Script`; each tick calls `Physics.SyncTransforms()` before
+  its world queries and steps physics once with `tick_dt_s`
+  (`Physics.Simulate`, or `PhysicsScene.Simulate` for each scene if scenes
+  load with a local physics scene). A frame with no tick only syncs
+  transforms, never steps. Presentation-only Rigidbodies (debris) are not
+  used, since script-mode stepping would move them at the tick rate.
 - **Players move with a CharacterController** and an owner-authoritative
-  NetworkTransform; there is no NetworkRigidbody.
+  NetworkTransform; there is no NetworkRigidbody. Each frame's
+  `Physics.SyncTransforms()` runs before Player Controller's update, so its
+  `CharacterController.Move` sweeps against colliders as the last tick left
+  them (an accepted one-tick lag).
 - **Creatures move by NavMesh queries** (path and sample) with their movement
-  integrated by the tick; no NavMeshAgent moves itself.
+  integrated by the tick. A NavMeshAgent may be used only as a path helper
+  with `updatePosition` and `updateRotation` off; no NavMeshAgent moves
+  itself.
 - **Presentation Animators have root motion off**, so animation never moves
   an object the rules read.
 
 What only looks alive (animation, effects, ambient audio) is Presentation,
-which may use a time scale of 0 or suspend those components by name while
-paused.
+which **suspends those components by name** while paused. The engine's time
+scale is never changed for pause, not even for Presentation: it is global and
+would also stop the Input System, the pause menu's own animation, Cinemachine
+and Netcode's interpolation (decision 27, replacing part of decision 12).
 
 The *paused* flag can be set in At Home, In Run, Launching Run and Ending
 Run; set during a waited write, it holds after the write returns (Edge
@@ -352,9 +408,11 @@ save queue (`ISaveQueue`, ADR-0003):
   succeeds, the HUD shows a persistent "Unsaved changes" mark; each later save
   point tries again with the whole model. After
   `home_save_fail_block_count` failures in a row, a blocking notice says that
-  progress is not being saved and why, with Retry and Quit (Quit says it loses
-  the changes since the last good save); play resumes when a save succeeds or
-  the player dismisses it. After a dismiss the count starts again, so the
+  progress is not being saved and why, with **Retry**, **Keep playing**
+  ("Unsaved changes" stays on) and **Quit** (Quit says it loses the changes
+  since the last good save). In solo play the notice pauses the game while
+  open (R9); play resumes when a save succeeds (Retry) or the player chooses
+  Keep playing, which is the dismiss. After a dismiss the count starts again, so the
   notice shows again after another `home_save_fail_block_count` failures in a
   row.
 - **This set's own knobs used only while something is held**
@@ -384,9 +442,10 @@ and ADR-0003 exactly; this system is the one that carries them out.
   Run. Failure or time-out of the write, or a failed scene load: the launch is
   cancelled, the marker is removed from the model, a marker-free snapshot is
   written and waited for, and the player stays home with a message naming
-  what failed. If that write fails too, the session is At Home with a waited
-  write pending: it is retried (F3) and no home action is accepted until it
-  succeeds.
+  what failed. The session stays in Launching Run while that marker-free
+  write's first attempt is pending. If it fails, the session is At Home with
+  a waited write pending: it is retried (F3) and no home action is accepted
+  until it succeeds.
 - **End.** Run Flow raises the end of a run (extraction or death); it never
   calls Storms or Stash itself. The session enters Ending Run and, in this
   order: calls `AdvanceTo` with the current clock, so every storm that passed
@@ -396,8 +455,8 @@ and ADR-0003 exactly; this system is the one that carries them out.
   `RequestAndWait`. On success the home scene loads, the session stays in
   Ending Run until the load reports complete, then enters At Home (where
   `AdvanceTo` runs once more, R7, finding nothing new). A failed home scene
-  load is retried (F3) in Ending Run; the write has already landed, so nothing
-  is at risk. On a write failure it retries (F3) and stays in Ending Run; the
+  load is retried (F3, with its own k starting at 1) in Ending Run; the write
+  has already landed, so nothing is at risk. On a write failure it retries (F3) and stays in Ending Run; the
   failure notice offers Quit, labelled "Quitting now loses this haul" after
   an extraction and plain "Quit" after a death, where there is no haul to
   lose (Edge Cases).
@@ -411,9 +470,16 @@ and ADR-0003 exactly; this system is the one that carries them out.
 decide the next start, and the player is asked to confirm only when an
 outcome is unconfirmed.** On an orderly quit (to the main menu or the
 desktop): requests stop being accepted, the queue is drained (any waiting
-snapshot is written) and a final play-time note is written, waiting at most
-`quit_drain_timeout_s` unless a path below says otherwise; no new snapshot
-is taken. Quitting during a run first asks the player to confirm with the
+snapshot is written) and a final play-time note is written; no new snapshot
+is taken. **One wait rule** for every path: a waited-write attempt still
+running (or started) in Stopping is waited for up to
+`waited_write_timeout_s`; the rest of the drain is then capped at
+`quit_drain_timeout_s`. The worst case is their sum (13 s at the defaults,
+40 s at the maxima); an ordinary quit at home waits only for the drain.
+After the drain, **every** path to Off calls `NetworkManager.Shutdown()` and
+waits until shutdown has finished (`ShutdownInProgress` false, capped at a
+few frames), so the next Play never finds a running NetworkManager; Play is
+not offered until then. Quitting during a run first asks the player to confirm with the
 warning that everything carried will be lost; the run marker stays on disk
 and the next start resolves it as an abandoned run (ADR-0002: leaving a run
 is a death). Correctness never depends on the quit steps running: a kill
@@ -428,15 +494,17 @@ session:
 | Loading | Takes effect at once: the load is read-only, so nothing is at risk |
 | Resolving | Takes effect after the current resolution attempt returns, capped at `waited_write_timeout_s`; re-resolving at the next start gives the same result (idempotent) |
 | At Home | Normal drain within `quit_drain_timeout_s` |
-| At Home, waited write pending | Confirmation first (below). Stopping cancels the retry delay and makes one last attempt, waiting within `quit_drain_timeout_s` |
-| Launching Run | Confirmation first while the marker write is unconfirmed. The quit cancels the launch: the marker-free snapshot is queued behind the marker write (the queue is first in, first out) and both are drained, so a marker never outlives the quit |
+| At Home, waited write pending | Confirmation first (below). Stopping cancels the retry delay and makes one last attempt, waited for up to `waited_write_timeout_s` |
+| Launching Run | Confirmation first while the marker write is unconfirmed. The quit cancels the launch: the marker-free snapshot is queued behind the marker write (the queue is first in, first out) and both are drained, each attempt waited for up to `waited_write_timeout_s`, so a marker never outlives the quit unless a write fails |
 | In Run | The quit-during-run confirmation, then a normal drain; the marker stays |
-| Ending Run | Confirmation first while the run-end write is unconfirmed, including a first attempt that has not yet failed. Stopping waits for it up to `waited_write_timeout_s`. Once it has landed (home scene loading), a normal drain |
+| Ending Run | After an extraction, while the run-end write is unconfirmed (including a first attempt that has not yet failed): the one confirmation "Quitting now loses this haul". After a death: no confirmation, since the next start gives the same outcome. Stopping waits for the write up to `waited_write_timeout_s`. Once it has landed (home scene loading), a normal drain with no confirmation |
 
-**Confirmation for an unconfirmed waited write**, in any state above where
-one is pending: "Quitting now may lose the items you packed. Quit anyway?"
-(final wording owned by the UX and narrative pass). Cancelling it leaves the
-session where it was. If the drain still fails, the next start finds the
+**Confirmation for an unconfirmed waited write.** One prompt per state, never
+two in a row. At Home with a waited write pending, and in Launching Run:
+"Quitting now may lose the items you packed. Quit anyway?" In Ending Run
+after an extraction: "Quitting now loses this haul" (the same label the
+failure notice's Quit carries, R12). Final wording is owned by the UX and
+narrative pass. Cancelling leaves the session where it was. If the drain still fails, the next start finds the
 marker and shows the abandoned-run notice (Save & Load). The local fallback
 of Open Questions 6 would cover this case too.
 
@@ -444,11 +512,13 @@ of Open Questions 6 would cover this case too.
   same path: the engine's quit request is held (the `Application.wantsToQuit`
   handler returns false), the confirmation is shown if one applies, the drain
   runs over the next frames without blocking, then `NetworkManager.Shutdown()`
-  runs and the application quits with `Application.Quit()`, which the handler
-  now lets through. A second close while a quit is already in progress is
-  ignored (re-entry guard). Leaving
-  Play Mode in the editor does not give the game that chance and counts as a
-  kill.
+  runs and, once shutdown has finished (above), the application quits with
+  `Application.Quit()`, which the handler now lets through. A second close
+  while a quit is already in progress is ignored (re-entry guard).
+  `Application.Quit()` does nothing in the editor; there the path ends by
+  leaving Play Mode (`EditorApplication.isPlaying = false`). Leaving Play
+  Mode directly, a Task Manager kill, an operating-system shutdown that skips
+  `wantsToQuit`, and a crash all count as a kill.
 
 **R14. Milestone A.** Milestone A has no runs. Launch run, In Run, Launching
 Run and Ending Run do not exist yet; the session goes Off → Starting →
@@ -462,17 +532,22 @@ unchanged.
 Applied at the designer's request from the Vertical Slice and Alpha design
 docs. None of this changes an MVP rule above unless it says so.
 
-- **The unreadable-save screen (Menus & Settings OQ1; Save & Load R4, R8).**
-  The Refused state's screens keep Quit as their action, except **Refused:
-  unreadable**, which also offers **Open save folder** and **Start a new game**
-  (Save & Load's R8: the unreadable files are archived first, then a New
-  profile starts). This changes the Refused row below: "Quit" becomes "the
-  screen's actions as Save & Load's R4 lists them".
-- **The unbanked-run tip (First-Run Guidance T5).** The first-run explanation
-  this doc's UI Requirements ask for is First-Run Guidance's T5 from the
-  Vertical Slice. In the MVP build (before guidance ships) the launch prompt's
-  "At risk" line (Run Flow R2) is the only statement; First-Run Guidance's Open
-  Questions 5 keeps whether the MVP needs more.
+- **The Refused screens (Menus & Settings OQ1; Save & Load R4, R8).** Their
+  messages and actions are Save & Load's R4: **newer version** (Quit, Open
+  save folder), **locked** (Quit), **unreadable** (Quit, Open save folder,
+  Start a new game). Quit goes to Off. Open save folder opens the folder and
+  leaves the session in Refused. Start a new game (unreadable only) has Save
+  & Load archive the files (R8) and goes to **Loading** for a New profile, as
+  Save & Load's state table has it. A fourth screen, **could not start**
+  (host start-up failed, from Starting), has the one action Quit.
+- **The unbanked-run disclosure (First-Run Guidance T5).** This document owns
+  the rule that a quit or a crash during a run loses what is carried, and a
+  crash between extracting and the run-end write landing loses the haul too.
+  From the Vertical Slice, First-Run Guidance's T5 carries it. **In the MVP,
+  before guidance ships, the first launch prompt must state it in one line**
+  (a request to Run Flow for its R2 "At risk" line; Dependencies, open
+  conflicts). This closes the hand-off loop with First-Run Guidance's Open
+  Questions 5.
 
 ### States and Transitions
 
@@ -487,11 +562,13 @@ docs. None of this changes an MVP rule above unless it says so.
 | **In Run** | Run scene | Running unless paused | Per R5 |
 | **Ending Run** | Run-end sequence and its write pending, then the home scene loading | Held | Refused: Saving |
 | **Stopping** | Draining the queue and writing the final note | Stopped | Refused: Not now |
-| **Refused** | The save could not be opened (newer version, locked by another running copy, unreadable with no readable backup) | Stopped | None |
+| **Refused** | The save could not be opened (newer version, locked by another running copy, unreadable with no readable backup), or the host could not start | Stopped | None |
 
 *Paused* is a flag on At Home, In Run, Launching Run and Ending Run, not a
 state of its own. *A waited write pending* is a flag on At Home only, set
-while a failed marker-free write is retried (R12).
+while a failed marker-free write is retried (R12); the player may move but
+every request is refused with Saving (R5). It cannot occur in Milestone A,
+which has no run marker to write (R14).
 
 | From | To | Trigger |
 |---|---|---|
@@ -504,7 +581,7 @@ while a failed marker-free write is retried (R12).
 | Resolving | At Home | Resolution written; abandoned-run notice shown |
 | Resolving | Resolving | Resolution write failed: retry (F3) |
 | At Home | Launching Run | Launch run request accepted |
-| Launching Run | Launching Run | Marker write succeeded; run scene loading |
+| Launching Run | Launching Run | Marker write succeeded; run scene loading. Or the launch was cancelled and the marker-free write's first attempt is pending |
 | Launching Run | In Run | Run scene load complete |
 | Launching Run | At Home | Marker write failed or timed out, or the run scene failed to load; marker-free snapshot written (if that write fails, At Home with a waited write pending) |
 | In Run | Ending Run | Run Flow raises the end of the run |
@@ -516,9 +593,11 @@ while a failed marker-free write is retried (R12).
 | At Home | Stopping | Player quits; with a waited write pending, after the confirmation, and Stopping cancels the retry delay and makes one last attempt (R13) |
 | In Run | Stopping | Player quits after the quit-during-run confirmation |
 | Launching Run | Stopping | Player quits (after the confirmation while the marker write is unconfirmed); the launch is cancelled and the marker-free snapshot is queued behind the marker write and drained (R13) |
-| Ending Run | Stopping | Player quits (after the confirmation while the run-end write is unconfirmed); Stopping waits for that write up to `waited_write_timeout_s` (R13) |
-| Stopping | Off | Drain and note done, or the time limit for the path reached (R13); then to the main menu, or the application quits (to desktop) |
-| Refused | Off | Player chooses one of the screen's actions (Save & Load's R4: Quit; the unreadable-save screen also Open save folder and Start a new game) |
+| Ending Run | Stopping | Player quits (after an extraction, after the one confirmation while the run-end write is unconfirmed; after a death, at once); Stopping waits for that write up to `waited_write_timeout_s` (R13) |
+| Stopping | Off | Drain and note done, or the time limit for the path reached, then network shutdown finished (R13); then to the main menu, or the application quits (to desktop) |
+| Refused | Off | Player chooses Quit (every Refused screen) |
+| Refused | Refused | Player chooses Open save folder (newer version, unreadable): the folder opens, nothing is written |
+| Refused | Loading | Player chooses Start a new game (unreadable only): Save & Load archives the files (its R8), then loads a New profile |
 
 A cancelled quit confirmation is not a transition: the session stays in the
 state it was in.
@@ -568,9 +647,13 @@ acc   = clamp(acc − ticks × tick_dt_s, 0, below(tick_dt_s))
 ```
 
 with `tick_dt_s = 1 / tick_rate_hz`, all in double precision, and
-`below(x)` the next double below `x` (`Math.BitDecrement(x)` in C#), so `acc`
-stays in [0, tick_dt_s). `frame_dt_s` is real,
-unscaled time since the last frame (not the engine's scaled frame time, which
+`below(x)` the next double below `x`, so `acc` stays in [0, tick_dt_s). For
+positive finite `x`, `below(x) =
+BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(x) − 1)`, which
+works under either of Unity's API compatibility levels (`Math.BitDecrement`
+is not guaranteed under the .NET Framework profile). `frame_dt_s` is real,
+unscaled time since the last frame (differences of
+`Time.realtimeSinceStartupAsDouble`, R6) (not the engine's scaled frame time, which
 a time scale or the engine's own long-frame cap would change). The cap on
 ticks is derived, not tuned, so a counted frame can never lose time at any
 legal knob values. While the tick is stopped or held (any state but At Home
@@ -685,14 +768,14 @@ requested on the first tick at or after 630,000 ms.
 
 The `show_saving` formula is defined as:
 
-`show_saving = waited_write_pending ∧ (refused_while_pending ∨ now_s − pending_since_s ≥ saving_indicator_delay_s)`
+`show_saving = saving_condition ∧ (refused_while_pending ∨ now_s − pending_since_s ≥ saving_indicator_delay_s)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| waited_write_pending | bool | — | calculated | A load, marker, run-end or abandoned-run write, or its retry sequence, is not finished: it stays true through retry delays, so the indicator does not flicker off between attempts |
-| now_s, pending_since_s | double | — | calculated | Real time now and when the first attempt started (real time, since the clock is held) |
-| refused_while_pending | bool | — | calculated | A player request was refused with Saving during this waited write; once true, it stays true until the write is finished |
+| saving_condition | bool | — | calculated | The session is in one of R5's Saving conditions: Launching Run or Ending Run (their write, its retries, **and** their scene load), or At Home with a waited write pending; also Resolving's write (where requests are refused with Not now, so only the delay shows it). It stays true through retry delays, so the indicator does not flicker off between attempts. The start-up load is not included (Loading refuses with Not now, which is not shown) |
+| now_s, pending_since_s | double | — | calculated | Real time now and when the condition began (real time, since the clock is held) |
+| refused_while_pending | bool | — | calculated | A player request was refused with Saving during this condition; once true, it stays true until the condition ends |
 | saving_indicator_delay_s | float | 0–1 | data file | Delay before the indicator appears when the player has not acted |
 
 **Output Range:** true or false.
@@ -817,22 +900,27 @@ refused in silence.
 
 **Run transitions**
 
-- **If the player dies on the same tick they extract**: Run Flow decides which
-  outcome happened (it owns the run's states); this system receives exactly one
-  end-of-run event and carries out one sequence.
+- **If the player dies on the same tick they extract**: the order this
+  system handles things in decides, deterministically: the extract request is
+  handled in the frame's drain, before that frame's ticks (R4), so an
+  extraction Run Flow accepts there wins over a lethal hit in those ticks, and
+  a lethal hit in an earlier tick wins over a later extract request (Run
+  Flow's "the one Session & Authority processed first wins"). Run Flow raises
+  exactly one end-of-run event; this system carries out one sequence.
 - **If Run Flow raises the end of a run twice**: the second is ignored while in
   Ending Run or At Home, and logged as a programming error.
 - **If the player quits during Launching Run**: the confirmation is shown
   while the marker write is unconfirmed; on confirming, the launch is
   cancelled, the marker-free snapshot is queued behind the marker write and
   both are drained, so a marker never outlives the quit (R13).
-- **If the player quits during Ending Run**: the confirmation is shown while
-  the run-end write is unconfirmed, even if its first attempt has not failed;
-  Stopping waits for it up to `waited_write_timeout_s`. If it still fails,
+- **If the player quits during Ending Run**: after an extraction, the one
+  confirmation "Quitting now loses this haul" is shown while the run-end write
+  is unconfirmed, even if its first attempt has not failed; after a death,
+  none is shown (the outcome is the same either way). Stopping waits for it up to `waited_write_timeout_s`. If it still fails,
   the marker decides the next start (an abandoned run, R13).
 - **If the player quits at home while a waited write is pending**: the
   confirmation is shown; Stopping cancels the retry delay and makes one last
-  attempt within `quit_drain_timeout_s`. If that fails too, the next start
+  attempt, waited for up to `waited_write_timeout_s`. If that fails too, the next start
   finds the marker and shows the abandoned-run notice.
 - **If the player quits during Resolving**: the quit takes effect after the
   current attempt returns, capped at `waited_write_timeout_s`; resolving
@@ -843,6 +931,19 @@ refused in silence.
   stays where it was (In Run stays In Run).
 - **If the window is closed twice while a quit drains**: the second close is
   ignored (R13).
+- **If the window is closed during an unpaused run**: the quit confirmation
+  opens and, as a system modal, pauses the game while it is open (R9);
+  cancelling restores the unpaused state.
+- **If the blocking failed-save notice is open at home**: the game is paused
+  behind it (R9), so no storm comes due while the player reads it.
+- **If the player quits to the main menu and presses Play again at once**:
+  Play is offered only once network shutdown has finished (R13), so the new
+  host never finds a running NetworkManager.
+- **If a launch and a home action are accepted in the same drain**: the
+  frame's home save point is dropped; the marker snapshot covers both
+  changes, and no non-waited snapshot holds the marker (R4).
+- **If a view asks for the full state during a scene load** (Launching or
+  Ending Run): the ask is not an intent and is served (R4).
 - **If a held home save point is older than a waited write's snapshot**: it
   is dropped (R10), so a snapshot taken before a marker-free write can never
   bring the marker back.
@@ -890,39 +991,61 @@ added here (see Open Questions).
 | Player Controller (6) | Hard | The one published frozen flag (R3), the host's trust of its position; new tuning values when the catalog revision changes | [player-controller.md](player-controller.md) |
 | Save & Load (7) | Hard | Its only caller; the load at start-up and every save point; it owns the abandoned-run notice's detection and text | [save-and-load.md](save-and-load.md) |
 | Pack (8) | Hard | Requests (pick up, drop), the session check, and published pack state | [pack.md](pack.md) |
-| Health & Damage (17) | Hard | Tick and host-only damage | Not written |
+| Health & Damage (17) | Hard | Tick and host-only damage | [health-and-damage.md](health-and-damage.md) |
+| Run Flow (22) | Hard | The launch request, `BeginRun` / `EndRun`, the run-start and run-end sequences and their waits, the quit confirmation, the same-tick order (Edge Cases) | [run-flow.md](run-flow.md) |
+| Building, Stash, Crafting, Gathering, Storms, Mining, Oxygen, Creature AI, Perception, Hunter Escalation | Hard (networked part only) | Construction (R11), requests (R4), the tick (R6), save points (R10), `AdvanceTo` (Storms) | Each has its doc in `design/gdd/`. Per the systems index TD note, "rules never depend on Session & Authority"; only their networked parts do |
+| Home HUD & Panels, Run HUD, Menus & Settings, First-Run Guidance | Hard | Published state, refusal reasons, "Saving…", notices, pause, auto-pause and quit; the Refused screens; the unbanked-run disclosure | [home-hud-and-panels.md](home-hud-and-panels.md), [run-hud.md](run-hud.md), [menus-and-settings.md](menus-and-settings.md), [first-run-guidance.md](first-run-guidance.md) |
 | Co-op Sessions (32) | Hard | The whole session model | Not written; blocked on the co-op ADR |
-| Every Simulation system (Building, Stash, Crafting, Gathering, Storms, Mining, Oxygen, Creature AI, Perception, Hunter Escalation, Run Flow) | Hard | Construction (R11), requests (R4), the tick (R6), save points (R10) | Not written. Per the systems index TD note, "rules never depend on Session & Authority"; only their networked parts do |
-| Home HUD & Panels, Run HUD, Menus & Settings | Hard | Published state, refusal reasons, notices, pause and quit | Not written |
 
-**Bidirectional check.** The systems index lists Session & Authority under
-rows 6, 7, 8, 17 and 32, matching the table. Home Valley (5) is not in the
-index's Depends On for Session & Authority, but its doc lists it as a hard
-upstream dependency, so it is in the table. The written dependents
-(`input.md`, `ore-and-item-economy.md`, `home-valley.md`,
-`player-controller.md`, `save-and-load.md`, `pack.md`) each list Session &
-Authority; Game Data & Tuning's doc lists it as its first downstream system.
-Dependents not yet written must list it (its networked part) when written.
+**Bidirectional check (2026-11-29).** Every written dependent above lists
+Session & Authority: `input.md`, `ore-and-item-economy.md`, `home-valley.md`,
+`player-controller.md`, `save-and-load.md`, `pack.md`, `health-and-damage.md`,
+`run-flow.md`, `building.md`, `stash.md`, `crafting.md`, `gathering.md`,
+`storms.md`, `mining.md`, `oxygen.md`, `creature-ai.md`, `perception.md`,
+`hunter-escalation.md`, `home-hud-and-panels.md`, `run-hud.md`,
+`menus-and-settings.md` and `first-run-guidance.md`; Game Data & Tuning's doc
+lists it as its first downstream system. The systems index lists Session &
+Authority under rows 6, 7, 8, 17 and 32; Home Valley (5) and the others are
+dependents by their own docs, and run-flow.md's Open Questions 4 asks for row
+22 to list it. Co-op Sessions must list it when written.
 
 **Open conflicts flagged to owners.** This document does not edit other
 documents; these are for their owners to apply:
 
-1. `player-controller.md` R10 should read only the published frozen flag
-   (R3), including At Home with a waited write pending; its focus-loss edge
-   case should read "not paused unless the player pauses or auto-pause
-   fires" (auto-pause is off by default in the editor and development
-   builds, R9).
+1. `player-controller.md` R10 reads the published frozen flag with its reason
+   (now matched here, R3). Two changes remain: At Home with a waited write
+   pending is no longer frozen (decision 26), so its *Saving* reason does not
+   freeze there; and its focus-loss edge case should read "not paused unless
+   the player pauses or auto-pause fires" (auto-pause is off by default in the
+   editor and development builds, R9).
 2. `save-and-load.md` should narrow `replace_retry_count` to at most 4 and
-   `replace_retry_delay_s` to at most 0.6 s, so its in-writer retries stay
-   well inside `waited_write_timeout_s`'s new minimum of 5 s, and drop its
-   cross-set constraint line (or make it a CI test, per Game Data & Tuning's
-   ruling). Its Dependencies row for Run Flow names Run Flow as the
-   abandoned-run notice's owner; the owner is Save & Load (UI Requirements
-   4).
+   `replace_retry_delay_s` to at most **0.5 s** (2.0 s in all, a real margin
+   inside half of `waited_write_timeout_s`'s minimum of 5 s), correct its
+   stale `waited_write_timeout_s` range ("3 to 30" → "5 to 30") and its AC23
+   (which expects catalog validation to refuse a cross-set pair, which Game
+   Data & Tuning forbids), and drop its cross-set constraint line or make it a
+   CI test. Its Dependencies row for Run Flow names Run Flow as the
+   abandoned-run notice's owner; the owner is Save & Load (UI Requirements 4).
 3. `game-data-and-tuning.md` R12's batching wording should match R3 here:
    requests in arrival order; live tuning changes queued and applied at the
-   first tick in At Home or In Run, each checked against the changes
-   accepted before it.
+   first tick in At Home or In Run, each checked against the changes accepted
+   before it. Its line about a change made "during … a loading state" being
+   queued should read "during a scene load (Launching Run or Ending Run)": in
+   Starting, Loading, Resolving and Stopping a live tuning change is refused
+   with Not now (R5).
+4. `menus-and-settings.md` R2's pause-menu quit rules should follow R13's
+   table: Quit to title at home needs a confirmation when a waited write is
+   pending; Launching Run and Ending Run (where pause is allowed) need their
+   rows; Ending Run after a death has none. Its "focus lost during a dialog:
+   nothing else happens" case stays true, since a system modal already pauses
+   the game (R9).
+5. `run-flow.md` R2: for the MVP, the first launch prompt's "At risk" line
+   should add one sentence that quitting or a crash during a run loses what is
+   carried (Later-tier additions; UI Requirements 8).
+6. `first-run-guidance.md` Open Questions 5 can close: Session & Authority
+   owns the disclosure and the MVP carries it on the launch prompt.
+7. `systems-index.md` row 2 should list Game Data & Tuning under Depends On
+   (Open Questions 2).
 
 ## Tuning Knobs
 
@@ -932,12 +1055,12 @@ documents; these are for their owners to apply:
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `tick_rate_hz` | int | 30 | 20 | 60 | 1 | `hz` | `restart` | Coarse timing: a 0.55 s creature wind-up lands on 16 or 17 ticks; drill and oxygen steps feel lumpy | More CPU per second for the same game; little gain for a slow-paced game | Half the target frame rate; fine enough for the prototype's shortest timings (0.45 s stun drill). `restart`: a live change would reinterpret every tick-counted timer mid-run |
-| `max_frame_dt_s` | float | 0.25 | 0.05 | 1 | 0.05 | `s` | `live` | Ordinary slow frames lose time | A stall turns into a burst of ticks | A quarter second: anything longer is a stall, not play. The tick cap is derived from it (F1) |
+| `max_frame_dt_s` | float | 0.25 | 0.1 | 1 | 0.05 | `s` | `live` | Ordinary slow frames lose time (minimum 0.1 since revision 3: at 0.05 play slowed below 20 frames per second, an ordinary hitch rate) | A stall turns into a burst of ticks | A quarter second: anything longer is a stall, not play. The tick cap is derived from it (F1) |
 | `waited_write_timeout_s` | float | 10 | 5 | 30 | 1 | `s` | `live` | A slow disk fails launches and run ends that would have succeeded | The player watches "Saving…" for a long time before being told | Long enough for a slow disk and a cloud-sync tool; ADR-0003 requires a time limit. Minimum 5 s (raised from 3 in revision 2) keeps Save & Load's in-writer replace retries well inside one attempt (Dependencies, open conflict 2) |
 | `retry_base_s` | float | 1 | 0.25 | 5 | 0.25 | `s` | `live` | Retries hammer a disk that is busy | The player waits after a brief glitch | F3 |
 | `retry_cap_s` | float | 8 | 5 | 60 | 1 | `s` | `live` | Retries too frequent while a file stays held | The player waits long after the problem clears | F3; 8 s keeps the next try within a short wait |
 | `saving_indicator_delay_s` | float | 0.3 | 0 | 1 | 0.05 | `s` | `live` | Flicker on fast writes | No feedback during a slow write | F5 |
-| `quit_drain_timeout_s` | float | 3 | 1 | 10 | 0.5 | `s` | `live` | A pending home save may not finish on quit (allowed: correctness does not depend on it) | Quitting feels stuck | ADR-0003: drain within a bounded wait |
+| `quit_drain_timeout_s` | float | 3 | 1 | 10 | 0.5 | `s` | `live` | A pending home save may not finish on quit (allowed: correctness does not depend on it) | Quitting feels stuck | ADR-0003: drain within a bounded wait. Caps the drain after any waited-write attempt, which has its own `waited_write_timeout_s` (R13) |
 | `home_save_fail_block_count` | int | 3 | 1 | 20 | 1 | `count` | `live` | A single glitch interrupts play | A player builds a long time on a disk that is not saving | Three failed save points in a row is a pattern, not a glitch (R10) |
 
 Constraint: `retry_base_s ≤ retry_cap_s` (also guaranteed by the ranges).
@@ -972,9 +1095,9 @@ nothing else owns them:
   the host" moment (Player Fantasy) needs a start no longer than an ordinary
   single-player load; 2 s is the budget for the home scene plus an empty
   save, provisional until AC1 measures it.
-- **Actions answer at once.** A request made at home gets its result within one
-  tick (33 ms at 30 Hz) plus a frame, so placing a piece or moving ore never
-  feels laggy in solo play.
+- **Actions answer at once.** A request made at home gets its result in the
+  frame it is drained, at most one frame after it arrives (R4), so placing a
+  piece or moving ore never feels laggy in solo play.
 - **Waits are short and honest.** Run start and run end show "Saving…" only if
   the write takes longer than 0.3 s, or at once if the player acts and is
   refused (F5); a failure says what failed and what happens next; the player
@@ -989,33 +1112,42 @@ This system raises; the HUD systems show. Required surfaces:
    system's reason, "Saving…" (shown at once with the refusal, which also
    starts the indicator, F5) and "Can't do that here" (Wrong place). Not now, Paused, Unknown player, Malformed,
    Duplicate and Internal error are logged, not shown (development builds show
-   Internal error on screen). Repeats of the same refusal within a second show
-   once (timed in real time, so it is testable with an injected clock).
+   Internal error on screen). Repeats of the same refusal within Home HUD &
+   Panels' `repeat_merge_s` (1 s) show once (timed in real time, so it is
+   testable with an injected clock).
 2. **"Saving…" indicator** during waited writes (F5), at home and on the
    run-start and run-end transitions.
 3. **Failed save notices.** Home save failing: a persistent "Unsaved changes"
-   mark until a save succeeds, and a blocking notice with Retry and Quit after
-   `home_save_fail_block_count` failures in a row; its Quit says it loses
-   the changes since the last good save, and after a dismiss it shows again
-   after another `home_save_fail_block_count` failures. Waited write failing:
-   blocking, with retry count and a Quit option; during run end after an
-   extraction the Quit option reads "Quitting now loses this haul" (after a
-   death, plain "Quit").
+   mark until a save succeeds, and a blocking notice with Retry, Keep playing
+   and Quit after `home_save_fail_block_count` failures in a row; its Quit
+   says it loses the changes since the last good save, Keep playing is the
+   dismiss, and after a dismiss it shows again after another
+   `home_save_fail_block_count` failures. Waited write failing: blocking, with
+   retry count and a Quit option; during run end after an extraction the Quit
+   option reads "Quitting now loses this haul" (after a death, plain "Quit").
+   In solo play each of these notices pauses the game while open (R9).
 4. **Abandoned-run notice**: shown on entering At Home after Resolving. Save
    & Load owns its detection and its text (`save-and-load.md`).
-5. **Quit confirmations**: during a run, "Quitting now ends the run.
-   Everything you carry will be lost." Confirm or stay. While a waited write
-   is unconfirmed (R13), "Quitting now may lose the items you packed. Quit
-   anyway?" (final wording owned by the UX and narrative pass). Cancelling
-   either stays where the player was.
-6. **Refused screen**: newer save version ("This save is from a newer version
-   of Star Haul"), locked ("Star Haul is already running"), unreadable with no
-   backup. Each says the save was not changed. Its one action is **Quit**,
-   which returns to Off (matching `save-and-load.md`).
+5. **Quit confirmations**, one per state (R13), each pausing the game while
+   open in solo play: during a run, "Quitting now ends the run. Everything you
+   carry will be lost." Confirm or stay. At home with a waited write pending
+   and in Launching Run, "Quitting now may lose the items you packed. Quit
+   anyway?" In Ending Run after an extraction, "Quitting now loses this haul";
+   after a death, none. Final wording owned by the UX and narrative pass.
+   Cancelling stays where the player was.
+6. **Refused screens**: messages and actions per `save-and-load.md` R4:
+   newer version (Quit, Open save folder), locked (Quit), unreadable (Quit,
+   Open save folder, Start a new game); plus **could not start** (host
+   start-up failed; "Star Haul couldn't start a game session", Quit). Quit
+   returns to Off; Open save folder stays on the screen; Start a new game goes
+   to Loading for a New profile (States).
 7. **Pause menu hook** and the auto-pause setting (owned by Menus & Settings);
    auto-pause opens the pause menu (R9).
-8. **First-run tip** that an unfinished run is an unbanked run: quitting or
-   a crash during a run loses what is carried (owned by First-Run Guidance).
+8. **The unbanked-run disclosure**, owned by this document: quitting or a
+   crash during a run loses what is carried, and a crash just after extracting
+   can lose the haul. In the MVP it is one line on the first launch prompt
+   (Run Flow R2, open conflict 5); from the Vertical Slice, First-Run
+   Guidance's T5 carries it.
 
 > **📌 UX Flag — Session & Authority**: items 1 to 6 are player-facing. When
 > `/ux-design` runs for Home HUD & Panels, Run HUD and Menus & Settings, include
@@ -1030,7 +1162,7 @@ This system raises; the HUD systems show. Required surfaces:
 | `docs/architecture/adr-0002-persistence.md` | Decisions 4 to 6 | Run marker; leaving a run is a death; save points; refused loads |
 | `docs/architecture/adr-0003-home-and-storm-persistence.md` | Decisions 4, 6, 8 to 15; Key Interfaces | Play-time clock and pause; `AdvanceTo` at home ticks and at run end; save points; waited writes and their failure rules; `ISaveQueue`; `IHomeSimulation` |
 | `design/gdd/game-concept.md` | Pillars 2, 3, 5; Technical Risks | Readable danger; the sting of loss; the home as scoreboard; co-op designed in, host-side checks in solo |
-| `design/gdd/save-and-load.md` | R3, R4, Edge Cases, UI | The lock file (AC6); the abandoned-run notice's detection and text; Refused screens with Quit; in-writer replace retries (Dependencies, open conflict 2) |
+| `design/gdd/save-and-load.md` | R3, R4, Edge Cases, UI | The lock file (AC6); the abandoned-run notice's detection and text; the Refused screens' messages and actions (R4) and Start a new game (R8); in-writer replace retries (Dependencies, open conflict 2) |
 | `design/gdd/player-controller.md`, `design/gdd/pack.md`, `design/gdd/home-valley.md` | Dependencies | Dependents that read the frozen flag, the session check and the request path |
 | `design/gdd/systems-index.md` | Row 2; TD notes | Dependents; "rules never depend on Session & Authority"; Run Flow never calls Storms |
 
@@ -1060,8 +1192,9 @@ table at the end maps every rule, formula and state to its criteria.
    on the development PC (Game Feel). *(Integration; [A]; R1, States, Game
    Feel; provisional on ADR-0001 Verification 1 for the transport)*
 2. **GIVEN** the build and start of criterion 1, **THEN** a screenshot taken
-   during start shows no network or firewall dialog. *(UI; [A]; R1, Game
-   Feel)*
+   on reaching At Home shows the valley with no dialog over it, and after the
+   run the Windows Firewall rule list has no Star Haul entry. *(UI; [A]; R1,
+   Game Feel; provisional on ADR-0001 Verification 1)*
 3. **GIVEN** a fake `ISaveQueue` whose load returns a save clock of 600,000 ms
    and a note clock of 630,000 ms, **WHEN** loaded, **THEN** the session clock
    and `last_note_ms` are 630,000; **GIVEN** a note clock of 590,000, **THEN**
@@ -1079,9 +1212,14 @@ table at the end maps every rule, formula and state to its criteria.
    Edge Cases), or an unreadable save with no backup, **WHEN** the player
    presses Play, **THEN** the session enters Refused from Loading with the
    matching message, the save file's bytes are unchanged, and choosing Quit
-   returns to Off. *(Integration; [A]; States)*
-7. **GIVEN** those three cases, **THEN** three screenshots show the three
-   messages, each with Quit as its only action. *(UI; [A]; UI Requirements 6)*
+   returns to Off; **GIVEN** the newer-version or unreadable screen, **WHEN**
+   Open save folder is chosen, **THEN** the session stays in Refused and no
+   byte changes. *(Integration; [A]; States)*
+7. **GIVEN** those three cases and a host that fails to start, **THEN** four
+   screenshots show the four messages with exactly these actions: newer
+   version (Quit, Open save folder), locked (Quit), unreadable (Quit, Open
+   save folder, Start a new game), could not start (Quit). *(UI; [A]; UI
+   Requirements 6)*
 8. **GIVEN** a solo session whose network client id is 0 and whose profile
    player id is `P-7`, **WHEN** a snapshot is serialised, **THEN** the
    session's `playerId` is `P-7` and no field of the snapshot holds the client
@@ -1089,9 +1227,9 @@ table at the end maps every rule, formula and state to its criteria.
 9. **GIVEN** a Milestone A build, **WHEN** it is started and quit, **THEN** the
    log shows exactly Off → Starting → Loading → At Home → Stopping → Off.
    *(Integration; [A]; R14)*
-10. **GIVEN** a Milestone A session At Home, **WHEN** a launch-run request
-    arrives, **THEN** it is refused as Malformed and nothing changes.
-    *(Logic; [A]; R3, R14)*
+10. **GIVEN** a Milestone A session At Home, **WHEN** a launch-run, mine or
+    extract request arrives, **THEN** each
+    is refused as Malformed and nothing changes. *(Logic; [A]; R3, R14)*
 
 **Requests**
 
@@ -1103,9 +1241,9 @@ table at the end maps every rule, formula and state to its criteria.
     the frame. *(Logic; [A]; R3, R4, R10)*
 12. **GIVEN** two requests in one frame that each move the last ore into the
     stash, and a fake Stash that counts, **WHEN** handled, **THEN** the first is
-    accepted, the second refused by the owning rule, and the ore exists exactly
-    once. *(Logic; [A]; R4, Edge Cases; provisional on Stash for its
-    refusal)*
+    accepted, the second refused by the owning rule (the ore is no longer in
+    the pack), and the ore exists exactly once. *(Logic; [A]; R4, Edge Cases;
+    against a fake of Stash's move rule, `stash.md`)*
 13. **GIVEN** each of the **56 cells** of R5's table for player and tuning
     intents (4 intent classes: home action, launch run, run action, live
     tuning change; × 14 session conditions: Starting, Loading, Resolving,
@@ -1122,11 +1260,15 @@ table at the end maps every rule, formula and state to its criteria.
     next tick in At Home or In Run in all ten At Home, Launching Run, Ending
     Run and In Run conditions. The Join row is deferred to the co-op ADR and
     is not part of this criterion; the Movement row is tested by the frozen
-    flag (criterion 27). *(Logic; [A] for the home and tuning rows, [B] for
-    run rows and run states; R5, one test per cell)*
+    flag (criterion 27). *(Logic; R5, one test per cell. [A]: the home-action
+    and live-tuning rows in Starting, Loading, Stopping, At Home and At Home
+    paused. [B]: the launch-run and run-action rows (in Milestone A they are
+    Malformed, criterion 10), Resolving, and every waited-write, Launching
+    Run, Ending Run and In Run condition, which Milestone A cannot reach)*
 14. **GIVEN** At Home, not paused, last-handled number 5, **WHEN** requests
-    arrive naming an unknown catalog id (number 6), a player id not in the
-    session, number 5 again, and number 3, **THEN** they are refused as
+    arrive naming an unknown catalog id (number 6), from a connection with no
+    player in the session (number 1 on that connection), number 5 again, and
+    number 3, **THEN** they are refused as
     Malformed, Unknown player, Duplicate and Duplicate; the Duplicates get no
     result and are logged; nothing changes; and the frame completes.
     *(Logic; [A]; R3, R4, R5)*
@@ -1134,12 +1276,15 @@ table at the end maps every rule, formula and state to its criteria.
     once (unknown player with a duplicate number; duplicate number with
     malformed arguments; malformed arguments during a waited write; a home
     action while saving and paused), **THEN** the reasons are Unknown player,
-    Duplicate, Malformed and Saving, per R4's order. **GIVEN** a request
-    refused with Wrong place at number 7, **WHEN** number 7 is resent,
-    **THEN** it is a Duplicate with no result. **GIVEN** a second connection
-    joining a two-player test harness, **THEN** its number 1 is accepted for
-    checking (last-handled is per connection, reset on join). *(Logic; [A];
-    R3, R4)*
+    Duplicate, Malformed and Saving, per R4's order. *(Logic; [A] for the
+    first two cases, [B] for the two during a waited write; R3, R4)*
+15b. **GIVEN** a request refused with Malformed at number 7, **WHEN** number 7
+    is resent, **THEN** it is a Duplicate with no result. *(Logic; [A]; R3)*
+15c. **GIVEN** a second connection joining a two-player test harness, **THEN**
+    its number 1 is accepted for checking (last-handled is per connection,
+    reset on join), and a request from it carrying the first player's id is
+    handled as its own player's (the host binds the id, R3). *(Logic; [A];
+    R3; provisional on the co-op ADR for join)*
 16. **GIVEN** an owning system that throws inside `Try…`, **WHEN** a request
     reaches it, **THEN** the request is refused with Internal error, the model
     revision is unchanged, the error is logged, and the next tick runs.
@@ -1195,10 +1340,14 @@ table at the end maps every rule, formula and state to its criteria.
 27. **GIVEN** each of Starting, Loading, Resolving, Launching Run, Ending Run,
     Stopping, At Home with a waited write pending, At Home paused and In Run
     paused, **WHEN** 1,800 frames of 1/30 s are fed to F1, **THEN** ticks = 0,
-    the clock is unchanged, the fake Simulation's `Tick` was never called,
-    and the published frozen flag is set; **GIVEN** At Home and In Run,
-    unpaused, with nothing pending, **THEN** the flag is clear. *(Logic; [A],
-    [B] for run states; R3, R5 Movement row, R6, R7, R9)*
+    the clock is unchanged and the fake Simulation's `Tick` was never called;
+    the published frozen flag is set with reason Not in play (Starting,
+    Loading, Resolving, Stopping), Launching Run, Ending Run or Paused, and is
+    **clear** At Home with a waited write pending; **GIVEN** At Home and In
+    Run, unpaused, with nothing pending, **THEN** the flag is clear. *(Logic;
+    [A] for Starting, Loading, Stopping, At Home and At Home paused; [B] for
+    Resolving, the waited write and the run states; R3, R5 Movement row, R6,
+    R7, R9)*
 28. **GIVEN** a paused run with a creature mid-move, **WHEN** 2 s of frames
     pass, **THEN** the creature's position and the physics bodies the rules
     read are unchanged (logged positions before and after are equal).
@@ -1211,10 +1360,9 @@ table at the end maps every rule, formula and state to its criteria.
     operating system window loses focus, **THEN** the session is paused within
     one frame, the pause menu opens, and it stays paused after focus returns;
     **GIVEN** a development build at its default, **THEN** the clock keeps
-    advancing; **GIVEN** a focus loss during Loading in a release build,
-    **THEN** the session enters At Home paused with the pause menu open.
-    *(Integration; [A]; R9; provisional on Menus & Settings for the
-    setting)*
+    advancing; **GIVEN** a focus loss during Starting or Loading in a release
+    build, **THEN** the session enters At Home paused with the pause menu
+    open. *(Integration; [A]; R9; the setting per menus-and-settings.md)*
 31. **GIVEN** a fake session with two player ids, **WHEN** a pause is
     requested, **THEN** it is refused and auto-pause does nothing. *(Logic;
     [A]; R9)*
@@ -1249,25 +1397,29 @@ table at the end maps every rule, formula and state to its criteria.
     `RequestAndWait`, home scene load, and the haul is never affected by a
     storm that fell during the run; **GIVEN** a death, **THEN** the same order
     with no haul placement. *(Logic; [B]; R12, plain C# with no Netcode;
-    provisional on Run Flow for the outcome event)*
+    outcomes **extracted** and **died** per `run-flow.md` R6 and R7)*
 36. **GIVEN** an injected clock, `retry_base_s` 1 and `retry_cap_s` 8, and a
     run-end write that fails five times then succeeds, **WHEN** retried,
     **THEN** the delays are exactly 1, 2, 4, 8 and 8 s, home actions are refused
     with Saving throughout, "Saving…" shows continuously from 0.3 s, and the
-    session reaches At Home after the sixth try. *(Logic; [B]; F3, F5, R10)*
+    session reaches At Home after the sixth try succeeds and the fake scene
+    loader reports complete. *(Logic; [B]; F3, F5, R10)*
 37. **GIVEN** a marker write that fails, **WHEN** the marker-free write that
     follows also fails twice, **THEN** its delays are 1 and 2 s (k starts again
     at 1 for each new waited write). *(Logic; [B]; F3)*
 38. **GIVEN** an injected clock and no request from the player, **WHEN** a
-    waited write is pending for 0.12 s, **THEN** "Saving…" never shows; at
-    exactly 0.3 s, **THEN** it shows; for 2 s, **THEN** it shows from 0.3 s
-    until the write returns. *(Logic; [A]; F5)*
+    waited write is pending for 0.12 s, **THEN** "Saving…" never shows; with
+    the clock set directly to `saving_indicator_delay_s` (0.3), **THEN** it
+    shows; for 2 s, **THEN** it shows from 0.3 s until the write returns.
+    *(Logic; [B]; F5)*
 39. **GIVEN** an injected clock and a waited write pending, **WHEN** a home
     request is refused at 0.1 s, **THEN** "Saving…" shows at 0.1 s with that
-    reason and stays on until the write returns. *(Logic; [A]; F5, UI
-    Requirements 1)*
+    reason and stays on until the write returns. **GIVEN** Launching Run with
+    the marker write landed and the fake scene loader not yet complete,
+    **WHEN** a request is refused with Saving, **THEN** "Saving…" shows at
+    once. *(Logic; [B]; F5, UI Requirements 1)*
 40. **GIVEN** a slow waited write, **THEN** a screenshot shows the "Saving…"
-    indicator. *(UI; [A]; UI Requirements 2)*
+    indicator. *(UI; [B]; UI Requirements 2)*
 41. **GIVEN** an injected clock, **WHEN** the same refusal arrives 10 times
     within 0.9 s, **THEN** it is shown once; **WHEN** it arrives again 1.1 s
     after the first, **THEN** it is shown again. *(Logic; [A]; UI
@@ -1278,10 +1430,14 @@ table at the end maps every rule, formula and state to its criteria.
     "Unsaved changes" mark is on from the first failure until a save succeeds,
     the blocking notice appears exactly at the third failure in a row
     (`home_save_fail_block_count` 3), and after a dismiss it appears again at
-    the sixth. *(Logic; [A]; R10)*
+    the sixth; while the notice is open the session is paused and no tick
+    runs; Keep playing closes it, restores the prior pause state and leaves
+    the mark on; Retry with a fake save that succeeds closes it and clears the
+    mark. *(Logic; [A]; R9, R10)*
 43. **GIVEN** those states, **THEN** screenshots show the "Unsaved changes"
-    mark and the blocking notice, whose Quit says it loses the changes since
-    the last good save. *(UI; [A]; UI Requirements 3)*
+    mark and the blocking notice with Retry, Keep playing and Quit, whose Quit
+    says it loses the changes since the last good save. *(UI; [A]; UI
+    Requirements 3)*
 44. **GIVEN** a home save point held while a marker-free write is pending,
     **WHEN** the write returns, **THEN** the held save point is dropped and the
     queue never receives a snapshot holding the marker after the marker-free
@@ -1297,20 +1453,28 @@ table at the end maps every rule, formula and state to its criteria.
     **GIVEN** an injected clock and a fake writer that never returns, **THEN**
     Stopping is still waiting at `quit_drain_timeout_s` minus one frame and
     reaches Off at plus one frame. *(Logic; [A]; R13)*
-47. **GIVEN** At Home with a waited write pending in a retry delay, **WHEN** a
-    quit is requested, **THEN** the confirmation is shown; on confirming, the
-    delay is cancelled, one attempt starts at once, and Off is reached within
-    `quit_drain_timeout_s`; if that attempt fails, the next start finds the
-    marker and raises the abandoned-run notice. *(Logic; [B]; R13)*
+47. **GIVEN** the marker write succeeded, the run scene load failed and the
+    marker-free write is pending At Home in a retry delay, **WHEN** a quit is
+    requested, **THEN** the confirmation is shown; on confirming, the delay is
+    cancelled, one attempt starts at once and is waited for up to
+    `waited_write_timeout_s`, then Off is reached within
+    `quit_drain_timeout_s` more; if that attempt fails, the next start finds
+    the marker and raises the abandoned-run notice. *(Logic; [B]; R13)*
 48. **GIVEN** Launching Run with the marker write unconfirmed, **WHEN** a quit
     is confirmed, **THEN** the launch is cancelled, the queue receives the
-    marker-free snapshot after the marker write, both are drained, and the
-    fake disk ends with no marker. *(Logic; [B]; R13)*
-49. **GIVEN** Ending Run with the first run-end attempt still in the writer
-    (not failed), **WHEN** a quit is requested, **THEN** the confirmation is
-    shown; on confirming, Stopping waits for the write up to
-    `waited_write_timeout_s`; a write that lands at 2 s gives Off after the
-    drain with no marker on the fake disk. *(Logic; [B]; R13)*
+    marker-free snapshot after the marker write, both are drained, each
+    attempt waited for up to `waited_write_timeout_s`, and the fake disk ends
+    with no marker. *(Logic; [B]; R13)*
+49. **GIVEN** Ending Run after an extraction with the first run-end attempt
+    still in the writer (not failed), **WHEN** a quit is requested, **THEN**
+    exactly one confirmation, "Quitting now loses this haul", is shown; on
+    confirming, Stopping waits for the write up to `waited_write_timeout_s`;
+    a write that lands at 2 s gives Off after the drain with no marker on the
+    fake disk; a write that never returns gives Off at
+    `waited_write_timeout_s` plus at most `quit_drain_timeout_s`. **GIVEN**
+    the same after a death, **THEN** no confirmation is shown. **GIVEN** the
+    write already landed (home scene loading), **THEN** no confirmation is
+    shown. *(Logic; [B]; R13)*
 50. **GIVEN** Resolving with an attempt in the writer, **WHEN** a quit is
     requested, **THEN** Stopping is entered when the attempt returns, or at
     `waited_write_timeout_s` if it does not; a second start resolves the same
@@ -1324,19 +1488,27 @@ table at the end maps every rule, formula and state to its criteria.
 53. **GIVEN** the quit-during-run confirmation, **WHEN** the player cancels,
     **THEN** the session stays In Run and the tick resumes; **GIVEN** the
     waited-write confirmation, **WHEN** cancelled, **THEN** the session stays
-    in its state. *(Logic; [A] for At Home, [B] for the run states; R13)*
-54. **GIVEN** each of the **24 rows** of the transition table (including
-    Starting → Refused, Resolving → Resolving retry, and Ending Run → Ending
-    Run home-load retry), **WHEN** its trigger is raised in its From state,
-    **THEN** the session reaches its To state, one test per row; **AND** a test
-    that drives every event in every state finds no transition outside the
-    table. *(Logic; [A] for rows without run states, [B] for the rest;
-    States, R13)*
+    in its state. *(Logic; [B]: neither confirmation can arise in Milestone
+    A; R13)*
+54. **GIVEN** each of the **26 rows** of the transition table (including
+    Starting → Refused, Resolving → Resolving retry, Ending Run → Ending
+    Run home-load retry, and the three Refused rows), **WHEN** its trigger is
+    raised in its From state, **THEN** the session reaches its To state, one
+    test per row; **AND** a test that drives every event in every state finds
+    no transition outside the table. *(Logic; States, R13. [A]: Off →
+    Starting, Starting → Loading, Starting → Refused, Loading → At Home,
+    Loading → Refused, Starting → Stopping, Loading → Stopping, At Home →
+    Stopping (no waited write), Stopping → Off, Refused → Off, Refused →
+    Refused, Refused → Loading. [B]: every other row, including Loading →
+    Resolving, both Resolving rows and At Home → Stopping with a waited write
+    pending)*
 55. **GIVEN** a standalone player At Home with a pending snapshot, **WHEN**
     the window is closed, **THEN** the `wantsToQuit` handler returns false, the
-    drain runs over the next frames, `NetworkManager.Shutdown()` runs before
-    `Application.Quit()`, and the application exits; a second close during the
-    drain is ignored. *(Integration; [A]; R13)*
+    drain runs over the next frames, `NetworkManager.Shutdown()` runs and
+    `Application.Quit()` is called only after `ShutdownInProgress` is false,
+    and the application exits; a second close during the drain is ignored.
+    *(Integration; [A]; standalone build only, since `Application.Quit()` does
+    nothing in the editor; R13)*
 56. **GIVEN** a standalone player, **WHEN** the window is closed during a run,
     **THEN** the quit-during-run confirmation appears, and on confirming the
     drain runs and the application exits. *(Integration; [B]; R13)*
@@ -1367,29 +1539,79 @@ table at the end maps every rule, formula and state to its criteria.
     a co-op feature; provisional on the R8 replication amendment and the
     co-op ADR's guest-id rule)*
 
+**Added in revision 3**
+
+62. **GIVEN** a fake view that has just loaded the run scene in Launching Run
+    (marker write landed, scene load reported complete to the view but not
+    yet to the session), **WHEN** it asks for the full state, **THEN** the ask
+    is served, not refused, carries no sequence number, and is stamped with
+    the current model and catalog revisions. *(Logic; [B]; R4 full-state
+    resync)*
+63. **GIVEN** In Run with a fake Oxygen whose replicated value changes every
+    tick for 300 ticks and no discrete change, **THEN** the model revision
+    does not move and the fake view never asks for a full state. *(Logic;
+    [B]; R4 revision streams)*
+64. **GIVEN** At Home, **WHEN** a place-piece request and a launch-run request
+    are both accepted in one drain, **THEN** no `Request` (non-waited)
+    snapshot is handed to the queue that frame, and exactly one
+    `RequestAndWait` snapshot is written, holding both the piece and the
+    marker. *(Logic; [B]; R4, R10, R12)*
+65. **GIVEN** an unpaused In Run with a fake creature moving, **WHEN** the
+    window-close quit confirmation opens, **THEN** the session is paused and
+    no tick runs while it is open; **WHEN** cancelled, **THEN** the session is
+    unpaused again; **GIVEN** the game was already paused when it opened,
+    **THEN** it stays paused after cancelling. *(Logic; [B]; R9 system
+    modals)*
+66. **GIVEN** a solo session, **WHEN** the player quits to the main menu and
+    Play is pressed in the same frame Stopping reaches the drain's end,
+    **THEN** Play is not offered until `NetworkManager` shutdown has finished,
+    and the next `StartSolo` succeeds. *(Integration; [A]; R13)*
+67. **GIVEN** the unreadable-save Refused screen, **WHEN** Start a new game is
+    confirmed, **THEN** Save & Load archives the files, the session goes
+    Refused → Loading → At Home with a New profile, and the archived files'
+    bytes are unchanged. *(Integration; [A]; States, UI Requirements 6;
+    archive behaviour per `save-and-load.md` R8)*
+68. **GIVEN** In Run, **WHEN** a home action is refused with Wrong place,
+    **THEN** a screenshot shows "Can't do that here" near the action;
+    **GIVEN** a waited write, **WHEN** a request is refused, **THEN** a
+    screenshot shows "Saving…" at once. *(UI; [B]; UI Requirements 1)*
+69. **GIVEN** At Home with a waited write pending (fake), **WHEN** movement
+    input is given, **THEN** the published frozen flag is clear and a home
+    action is refused with Saving. *(Logic; [B]; R3, R5 Movement row,
+    decision 26)*
+70. **GIVEN** the player paused during a waited write, **WHEN** the write
+    returns, **THEN** the session moves on and stays paused; **GIVEN** a live
+    change to `retry_base_s` during a pending waited write, **THEN** the next
+    retry delay uses the new value from the next drain. *(Logic; [B]; R9,
+    R10)*
+71. **GIVEN** the MVP build's first launch prompt, **THEN** a screenshot
+    shows the line that quitting or a crash during a run loses what is
+    carried. *(UI; [B]; UI Requirements 8; provisional on Run Flow applying
+    open conflict 5)*
+
 **Traceability**
 
 | Rule, formula or state | Criteria |
 |---|---|
 | R1 One host, no offline path | 1, 2, 21, 61 |
-| R2 Player identity | 8 |
-| R3 Requests, sequence numbers, Malformed intents, frozen flag | 10, 11, 14, 15, 22, 27 |
-| R4 Check order, per-frame drain, one result per request, revision streams, resync | 11, 12, 14, 15, 17, 18, 19, 20, 22, 24 |
-| R5 Session check | 13, 14, 22, 23, 27 |
+| R2 Player identity | 8, 15c |
+| R3 Requests, sequence numbers, host-bound player id, Malformed intents, frozen flag and reason | 10, 11, 14, 15, 15b, 15c, 22, 27, 69 |
+| R4 Check order, per-frame drain, one result per request, revision streams, resync, same-drain launch | 11, 12, 14, 15, 17, 18, 19, 20, 22, 24, 62, 63, 64 |
+| R5 Session check | 13, 14, 22, 23, 27, 69 |
 | R6 Fixed tick | 25, 27 |
 | R7 Play-time clock, `AdvanceTo` | 26, 32 |
 | R8 Publishing | 11 (change list and revision); replication in the ADR-0001 amendment (61 is its spike) |
-| R9 Pause, physics and movement rules | 27, 28, 29, 30, 31 |
-| R10 Save points, waited writes, failed saves | 11, 34, 36, 42, 44 |
+| R9 Pause, system modals, physics and movement rules | 17, 27, 28, 29, 30, 31, 42, 65, 70 |
+| R10 Save points, waited writes, failed saves | 11, 34, 36, 38, 39, 42, 44, 47, 64, 70 |
 | R11 Building the Simulation | 29, 60 |
-| R12 Runs | 4, 34, 35 |
-| R13 Quitting, one criterion per path | 45 and 56 (In Run), 46 and 55 (At Home), 47 (At Home, waited write pending), 48 (Launching Run), 49 (Ending Run), 50 (Resolving), 51 (Loading), 52 (Starting), 53 (cancel), 54 (transitions) |
+| R12 Runs | 4, 34, 35, 36, 37, 44, 47, 48, 49, 58, 59, 64 |
+| R13 Quitting, one criterion per path | 45 and 56 (In Run), 46, 55 and 66 (At Home), 47 (At Home, waited write pending), 48 (Launching Run), 49 (Ending Run), 50 (Resolving), 51 (Loading), 52 (Starting), 53 (cancel), 54 (transitions) |
 | R14 Milestone A | 9, 10 |
 | F1, F2, F3, F4, F5 | 25; 26; 36, 37; 3, 33; 36, 38, 39 |
-| States and transitions | 54 (every row), plus 4, 6, 9, 34, 35 for their sequences |
-| UI Requirements 1 to 6 | 1: 13 (which reasons), 39, 41; 2: 40; 3: 43, 59; 4: 5; 5: 57; 6: 7. Items 7 and 8 belong to Menus & Settings and First-Run Guidance |
+| States and transitions | 54 (every row), plus 4, 6, 9, 34, 35, 67 for their sequences |
+| UI Requirements 1 to 8 | 1: 13 (which reasons), 39, 41, 68; 2: 40; 3: 43, 59; 4: 5; 5: 57; 6: 7, 67; 8: 71. Item 7 belongs to Menus & Settings |
 
-Total: 61 criteria.
+Total: 73 criteria (1 to 71, plus 15b and 15c).
 
 ## Open Questions
 
@@ -1397,11 +1619,11 @@ Total: 61 criteria.
 |---|---|---|---|
 | 1 | Which per-frame entry after network receive runs F1 (a frame update, or a PlayerLoop entry after Netcode's receive step; the network tick and FixedUpdate are struck, since neither can follow F1, R6), how seams and the home are replicated (including how a full-state resync is split into chunks, R4), and how the home-to-run scene change runs under a host. The physics and movement rules are fixed (R9). Seam replication and the scene change stay deferred by ADR-0001 to the first gameplay story; record as an ADR-0001 amendment. `tick_rate_hz` stays provisional until then | technical-director / network-programmer | First gameplay story (Milestone A for the tick and home replication; Milestone B for seams and the scene change) |
 | 2 | The systems index lists no upstream system for row 2; this document depends on Game Data & Tuning (the catalog must be Ready first). Add it to row 2's "Depends On". Checked 2026-11-28: row 2 still lists none, so this stays open | producer, at the next `/consistency-check` or `/map-systems` update | Before stories |
-| 3 | Storms' open question "does solo play pause when the window loses focus?": this document provides auto-pause (default on) as an explicit pause. The Storms design doc should confirm or change the default | Storms design doc | When Storms is designed |
+| 3 | ~~Storms' focus-loss question~~ **Resolved 2026-11-29**: `storms.md` no longer asks it; auto-pause is on in release builds (decision 21) and storms never come due while paused (storms.md R1, R10) | — | Closed |
 | 4 | Whether a co-op host may pause, and what guests see; join and leave rules; whose home it is | Co-op ADR | Before Tier 2a |
-| 5 | A deliberate "Abandon run" option (end a run as a death without quitting the game) belongs to Run Flow; if added, it goes through Run Flow's end-of-run event, not a session shortcut | Run Flow design doc | Milestone B |
+| 5 | ~~A deliberate "Abandon run" option~~ **Resolved 2026-11-29**: `run-flow.md` decides none in the MVP (quitting already costs what a death costs); if one is ever added it goes through Run Flow's end-of-run event, not a session shortcut | — | Closed |
 | 6 | **Local fallback for a failing run-end write.** Writing the extraction result beside the marker, so the next start can honour a finished extraction after the player quits during retries, would remove the one way a successful extraction can be lost. It would also cover a quit confirmed while any waited write is unconfirmed (R13: Launching Run, Ending Run, At Home with a waited write pending). Needs an ADR-0003 amendment | technical-director | Vertical Slice |
-| 7 | **Request rate and held actions.** Held actions such as drilling should be begin and end intents, not one request per tick, and a per-player cap on requests per frame (with rate-limited logging of Unknown player and Internal error) is needed before co-op. A range-check tolerance for remote players' delayed positions and a speed plausibility check also belong here | network-programmer, with the Mining design doc | Before Tier 2a; begin and end intents with Mining |
+| 7 | **Request rate and held actions.** Held actions such as drilling should be begin and end intents, not one request per tick, and a per-player cap on requests per frame (with rate-limited logging of Unknown player and Internal error) is needed before co-op. A range-check tolerance for remote players' delayed positions, a speed plausibility check, and the host ignoring a remote player's position updates while that player is frozen (the flag is advisory for remote clients, R3) also belong here | network-programmer, with the Mining design doc | Before Tier 2a; begin and end intents with Mining |
 | 8 | **Auto-unpause after a focus return** (a countdown, as a setting) | Menus & Settings | After the MVP |
 
 ### Decisions taken on the designer's behalf (2026-11-27, autonomous mode)
@@ -1433,8 +1655,8 @@ first `/design-review`; also logged in the decision log:
 11. The **transition table is closed**: quit from every state with a session,
     quit to the desktop through the same path, and Launching Run and Ending
     Run hold until the scene load completes (R12, R13, States).
-12. **Pause stops everything that rules read**; Presentation may use a time
-    scale of 0 (R9).
+12. **Pause stops everything that rules read**; ~~Presentation may use a
+    time scale of 0~~ (amended by decision 27: no time scale for pause) (R9).
 13. **"Unsaved changes"** stays on screen while home saves fail, and a
     blocking notice follows after 3 failures in a row (R10).
 14. When the run-end write fails, Quit is labelled **"Quitting now loses this
@@ -1452,8 +1674,9 @@ second `/design-review`; also logged in the decision log:
 17. **Quit rule**: Stopping drains everything that can still decide the next
     start, and the player confirms only when an outcome is unconfirmed; one
     path per state (R13, States).
-18. **One frozen flag**, set in exactly R5's Frozen cells, including At Home
-    with a waited write pending; Player Controller reads only it (R3, R5).
+18. **One frozen flag**, set in exactly R5's Frozen cells; Player Controller
+    reads only it (R3, R5). (At Home with a waited write pending is no longer
+    frozen: amended by decision 26.)
 19. **Check order** Unknown player → Duplicate → Malformed → Saving → Paused
     → the R5 cell; refusals advance the last-handled number, kept per
     connection; a Duplicate gets no second result (R3, R4).
@@ -1472,5 +1695,35 @@ second `/design-review`; also logged in the decision log:
 24. **`waited_write_timeout_s` minimum 5 s** (was 3), to keep Save & Load's
     in-writer retries inside one attempt (Tuning Knobs).
 25. **Abandoned-run notice owner** is Save & Load (detection and text); this
-    document only says when it shows. The Refused screen's one action is Quit
-    (UI Requirements 4 and 6).
+    document only says when it shows. ~~The Refused screen's one action is
+    Quit~~ (superseded by decision 31: the actions are Save & Load's R4) (UI
+    Requirements 4 and 6).
+
+Added in revision 3 (2026-11-29), from the creative-director's rulings in the
+third `/design-review`; to be logged in the decision log:
+
+26. **Movement allowed at home during a waited-write retry** (amends 18):
+    requests stay refused with "Saving…", the indicator stays up, the body
+    may walk and look (R3, R5).
+27. **No time scale for pause, not even for Presentation** (replaces part of
+    12): Presentation suspends components by name; frame time comes from
+    `Time.realtimeSinceStartupAsDouble`; Run In Background is on and
+    auto-pause comes from the focus and pause callbacks (R6, R9).
+28. **System modals pause in solo play**, restoring the prior pause state when
+    closed; the blocking failed-save notice gains **Keep playing** (R9, R10).
+29. **One quit wait rule**: a waited-write attempt in Stopping waits up to
+    `waited_write_timeout_s`, the rest of the drain up to
+    `quit_drain_timeout_s`; every path to Off shuts the network down and waits
+    for it; one quit prompt per state, none after a death (R13).
+30. **Network contract**: the full-state ask is not an intent; only discrete
+    change-list events raise the model revision; a launch accepted in a drain
+    drops that frame's home save point; the host binds the player id to the
+    connection; requests are reliable and ordered (R3, R4).
+31. **Refused screens follow Save & Load's R4**; Start a new game goes to
+    Loading for a New profile; Open save folder stays on Refused; a fourth
+    screen covers a host that could not start (States, UI Requirements 6).
+32. **This document owns the unbanked-run disclosure**, including a crash just
+    after extracting; in the MVP it is one line on the first launch prompt
+    (Player Fantasy, UI Requirements 8).
+33. **Same-tick death and extraction** are settled by this system's handling
+    order (drain before ticks), matching Run Flow (Edge Cases).

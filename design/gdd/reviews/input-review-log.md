@@ -108,3 +108,55 @@ Every blocking item was revised in the same side session, under the designer's s
 - Acceptance criteria 31 to 39 added and the traceability table corrected.
 
 The CD rulings are decisions 19 to 32. Status In Review; a fresh-session `/design-review` decides Approved.
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: M
+Specialists: game-designer, ux-designer (accessibility lens), unity-specialist, qa-lead, creative-director (senior)
+Blocking items: 11 | Recommended: 24
+Summary: Third review, of revision 2 plus the 2026-11-29 later-tier additions. The MVP rules (R1 to R10, F2 to F5) held up. Two things failed: the later-tier section was added without being reconciled with the existing rules, and the doc had drifted from Accessibility & Options and from Menus & Settings R4, which now gives the MVP an Options page with mouse sensitivity. In the later-tier section, Sneak was On Foot only, so opening the pack silently ended a sneak; "last pressed wins" was undefined on release; Melee's heavy strike was a tap-or-hold key that R9 bans; and the gamepad defaults collided with A&O R9. Rulings a to k were applied in revision 3. Action-map structure and package settings were downgraded to the input ADR or first story.
+Prior verdict resolved: Yes for the second review's 13 blockers (no regressions found); new blockers come from the later-tier additions and sibling docs written since
+Findings:
+- [BLOCKING] Later-tier additions: Sneak On Foot only; opening Run Pack drops a sneak near wardens
+- [BLOCKING] Later-tier additions / R4 / R8: Sprint-Sneak "last pressed wins" undefined on release; no Sneak toggle, R5 reset or ClearToggle; "Locomotion group" used in two senses
+- [BLOCKING] R9: Melee's heavy strike (held at release) is a delayed tap-or-hold; Use Tool toggle with a weapon undefined; Melee missing as Use Tool owner
+- [BLOCKING] Later-tier additions: gamepad defaults collide with A&O R9 (Dodge on B = Back; Sneak on L3 = Sprint); Block's "weapon equipped" context is an owner refusal; Space still "reserved for Jump" in R2, OQ1, decision 13
+- [BLOCKING] F2 / R9: A&O hold multiplier (hold_eff_s up to 3.0 s) not applied; AC19 contradicts it
+- [BLOCKING] R9: A&O arm-then-confirm has no armed state, timer owner or disarm rule in Input
+- [BLOCKING] R2 / F4 / R5: A&O gather repeat, split sensitivity and restore toggles not reflected; restoring Use Tool breaks R5's safety rule
+- [BLOCKING] R8 / R7 / UI Req 3 / OQ6: stale against Menus & Settings R4 (MVP Options page with mouse sensitivity)
+- [BLOCKING] R1 / R5 / R2: listeners must read Input's snapshot; hold-mode Sprint must resume after Frozen or a menu; the Quick Move chord cannot suppress Click
+- [BLOCKING] Acceptance Criteria: no criteria for Sneak, Block, Dodge, A&O rules, swap or reset; AC5 not runnable; AC17 and AC19 contradicted; traceability omits the later-tier section
+- [BLOCKING] Dependencies: Downstream table says "Not written" for 13 written docs; Melee and Stealth missing
+- [RECOMMENDED] Unity implementation notes: action maps by group, UI module repeat and cancel, device restriction, background and Editor behaviour, execution order, scroll read, stable binding IDs (moved to OQ15)
+- [RECOMMENDED] R7: named default sets for the one-handed layouts; Escape in Menu through Pause / Back only (applied)
+- [RECOMMENDED] F4: raw counts unverified on Windows; no frame-time factor; no mouse look before capture (applied)
+- [RECOMMENDED] Block toggle and keyboard alternate; combat press buffering; parry timestamps; Space habit at home (partly applied: owner buffering, frame time in snapshot, refusal at home; rest requested in OQ14)
+- [RECOMMENDED] MVP Options page: add invert and the Sprint and Use Tool toggles (advisory request, OQ6)
+- [RECOMMENDED] Unbound state for essential actions; Sticky Keys prompt; hint strip showing modes and last-used device; press-again cue; busy event naming the wait (not applied; for the Vertical Slice rebinding and HUD work)
+- [RECOMMENDED] Acceptance Criteria: provisional marks on written docs, AC6, AC7, AC2, AC8, AC11, AC24, AC25, AC36, AC38, AC39, AC1 matrix, uncovered rules (most applied: 2, 7, 8, 13, 16, 22, 25, 36, 38, 39; AC1, AC6, AC11, AC24 and the Menu → previous and Frozen → Build states still open)
+Reviewed-Content-Hash: design/gdd/input.md b8760c4a65157b889b92f40fbd1202780114a95a
+Reviewed-Content-Hash: design/registry/entities.yaml 78ce07e231c7e6536b4f1bd7ef35c8ccf71ffadd
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/accessibility-and-options.md fe7ff0992dfe5fac581e7e67e9c3a0270c8de7bd
+Reviewed-Content-Hash: design/gdd/menus-and-settings.md a4737320124ed50f1c1e86eaa4f27e5b79f15c49
+Reviewed-Content-Hash: design/gdd/melee-combat-and-bosses.md 781dc09378dd6119b44fcd3aff14ce7ed9ce3338
+Reviewed-Content-Hash: design/gdd/stealth-and-guard-ai.md 41916bd4f9b7670e837723c2e2182239544d9db6
+Reviewed-Content-Hash: design/gdd/player-controller.md 8e8294e3abdd37f5400fcb2aa10258a81cbcb430
+Reviewed-Content-Hash: design/gdd/pack.md 8ee2e24194f02e0bff80ff7dcf83fb9c2bd8020a
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md ee731d0830a49d67bf7f40795b66671d0971bab2
+Note: the input.md hash is the committed version that was reviewed (HEAD, revision 2 plus the later-tier additions), not revision 3. The sibling docs are stamped at their working copies on 2026-11-29; other review sessions were running in the same folder.
+
+### Revision 3 — 2026-11-29 (not a review)
+Every blocking item was revised in the same side session, under the designer's standing approval (CD rulings a to k, decisions 33 to 43):
+- Sneak joined the Locomotion group. Sprint and Sneak became mutually exclusive modes with hand-over on release. Sneak got a toggle setting, R5's reset and ClearToggle.
+- Charge actions were added to R9 (the press acts at once, the hold changes the result), and Melee was added as a Use Tool owner.
+- The gamepad defaults were removed from the later-tier table. Block's context became On Foot. Space is Dodge from Tier 3.
+- F2 now times hold_eff_s. Input owns the arm-then-confirm state and its timer. Input never repeats a press but reports Interact as held. F4 now takes m_x and m_y. Restore toggles cover Sprint and Sneak only.
+- R8 and OQ6 were updated to Menus & Settings R4.
+- Listeners read Input's snapshot (R1). Hold-mode Sprint resumes after a wait. Quick Move became a shift-click that the panel reads.
+- In the acceptance criteria, AC5 was rewritten, ACs 40 to 46 were added, provisional marks were removed where the docs now exist, and the traceability table was extended.
+- The Downstream table and the bidirectional check were refreshed.
+
+Requests to other owners are in OQ14 and implementation notes in OQ15. Status In Review; a fresh-session `/design-review` decides Approved.

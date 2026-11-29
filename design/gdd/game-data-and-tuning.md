@@ -1,10 +1,10 @@
 # Game Data & Tuning
 
-> **Status**: In Review (revision 3, 2026-11-28, after the third `/design-review`, verdict NEEDS REVISION; awaiting re-review)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27 and again 2026-11-28, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
+> **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review and two designer decisions, Open Questions 9 and 10)
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27, 2026-11-28 and 2026-11-29, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-28 (revision 3) (consistency fixes 2026-11-28: starting-values rows for Pack, Oxygen, Creature AI and Hunter Escalation point to their design docs; example key renamed to `oxygen_tank_s`)
-> **Last Verified**: 2026-11-27
+> **Last Updated**: 2026-11-29 (revision 4) (earlier: revision 3 and consistency fixes 2026-11-28)
+> **Last Verified**: 2026-11-29 (downstream design docs and their id kinds checked against this document)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes); serves every pillar indirectly
 
 ## Summary
@@ -68,7 +68,12 @@ Two supporting lines follow from the same guarantee:
   on its second round because every number in the browser prototype could be
   changed while playing. The Unity build keeps that: in a development build the
   designer can change a tuning value mid-session and feel the result on the next
-  Simulation tick (or as soon as the game unpauses), then keep it.
+  Simulation tick (or as soon as the game unpauses), then keep it. That holds
+  for values marked `apply: live`; a `next_run` value is felt at the next run
+  launch or return home, a `restart` value only after keeping it and
+  restarting, and field-limits records and definitions (a creature's speed, an
+  ore's toughness) are not live today (Open Question 9 asks the designer
+  whether numeric definition fields should be).
 
 What this asks of the rest of the design: no system may hide a number in code
 or in a scene, and no system may treat a tuning value as something the player
@@ -152,23 +157,39 @@ player, and the player's setting is never game data.
 |---|---|---|
 | `ore` | Ores mined on runs | Ore & Item Economy |
 | `material` | Non-ore materials (rock, stick, refined goods) | Ore & Item Economy |
-| `item` | Anything else that sits in a container (canisters, consumables) | Ore & Item Economy |
+| `item` | Anything else that sits in a container (canisters, consumables; from Alpha also seeds, crops and meals, named `item.seed.*`, `item.crop.*`, `item.meal.*`) | Ore & Item Economy (Farming and Crafting name the seed, crop and meal content) |
+| `good` | Trade and heist goods (Tier 2b and later): holdable, worth only as haul | Ore & Item Economy (Stealth & Guard AI names its heist goods) |
 | `tool` | Tools: drill tiers, hammer | Tools & Gear |
 | `gear` | Wearable gear (Tier 1a and later) | Tools & Gear |
 | `piece` | Building pieces | Building |
 | `recipe` | Crafting recipes | Crafting |
-| `creature` | Creature types | Creature AI |
+| `creature` | Creature types, including wardens (`creature.guard.*`, Full Vision) | Creature AI (Stealth & Guard AI owns the guard fields it adds) |
+| `boss` | Bosses (Full Vision); saved by id in Save & Load's version 3 bosses-beaten list | Melee Combat & Bosses |
+| `dest` | Ship destinations (Alpha); saved by id as the ship's destination | Ship & Destination Map |
+| `upgrade` | Ship upgrades (Alpha) | Ship & Destination Map |
 | `storm` | Storm strength levels | Storms |
 | `gatherable` | Things picked up in the valley (rock and stick nodes) | Home Valley / Gathering |
 | `zone` | Asteroid zones | Asteroid World |
 | `tuning` | Tuning sets (R4) | Each owning system |
 | `limits` | Field-limits records (R1): `limits.<kind>` for one kind's own numeric fields, `limits.holdable` for the shared holdable fields | Each kind's owner; `limits.holdable` is owned by Ore & Item Economy |
 
-Valley layout spots (where nodes and the shelter site sit) are not a kind:
-they are scene content owned by Home Valley.
+The first segment is always the kind: a seed is `item.seed.rootbulb`, never
+`seed.rootbulb` with a `kind: item` field, and a warden is
+`creature.guard.<name>`. The later-tier kinds (`good`, `boss`, `dest`,
+`upgrade`) were added in revision 4 because written design docs already use
+them; their owners decide their fields.
+
+**Layout spots are an open question.** Revision 3 said valley layout spots
+(where nodes and the shelter site sit) are scene content, not data. Home
+Valley, Asteroid World, Gathering, Ship & Destination Map and Stealth & Guard
+AI instead depend on a *layout record* loaded with the catalog, and the host
+places things without reading scenes (ADR-0001). Whether layouts become a
+fourth record class here (restart-only and fingerprinted, like limits
+records) is the designer's decision, Open Question 10. Until it is decided,
+no layout id is a catalog id and `valley.spot.*` is not a kind.
 
 **Fields shared across kinds.** The *holdable* kinds (`ore`, `material`,
-`item`, `tool`, `gear`) all carry four common fields, `stack_max`, `worth`,
+`item`, `tool`, `gear`, `good`) all carry four common fields, `stack_max`, `worth`,
 `family` and `tier`, because every container treats them alike. Ore & Item
 Economy owns those four fields on every holdable kind; the kind's owner in the
 table above owns every other field (Tools & Gear owns a drill's power, not its
@@ -190,10 +211,10 @@ carries:
 | `type` | `int`, `float` or `bool`. A `float` is parsed straight into a 64-bit double and stays a double everywhere in the catalog, the panel and the fingerprint; no value is ever held as a 32-bit float |
 | `value` | the number in use (for `bool`, true or false) |
 | `min`, `max` | the safe range the owning design doc gives; required for `int` and `float`; `min ≤ value ≤ max` (formula D1). Written with at most 9 decimal places, counted from the text as written (D1) |
-| `step` | the increment the development tuning panel uses; optional; at least 10⁻⁹ and at most 9 decimal places. When absent, the *effective step* is used: for `float`, exactly (`max − min`) / 100, worked on scaled integers (D1); for `int`, max(1, round_half_up((`max − min`) / 100)) in 64-bit integers. The effective step is checked by D1 like a written one. When `min = max` there is no step and the value is read-only on the panel |
+| `step` | the increment the development tuning panel uses; optional; at least 10⁻⁹ and at most 9 decimal places. When absent, the *effective step* is used: for `float`, exactly (`max − min`) / 100, worked on scaled integers (D1); for `int`, max(1, round_half_up((`max − min`) / 100)) in 64-bit integers. The effective step is checked by D1 like a written one, except that a default float step may have up to 11 decimal places (D1's d0 + 2). When `min = max` there is no step and the value is read-only on the panel |
 | `unit` | one of the fixed units in R5, allowed for this `type` (R5 table) |
 | `owner` | the system whose design doc defines the value's meaning; written once per tuning set and inherited by its values |
-| `apply` | when a live change takes effect (R12): `live` (next Simulation tick), `next_run` (at the next run launch or return home) or `restart` (pending until the game restarts). Optional, default `live`; the owning design doc sets `next_run` or `restart` for any value whose change would contradict state already built from it, and gives the reason in the rationale. A system that precomputes something from a value at construction (a lookup table, a grid) marks that value `restart` unless its design doc says how it rebuilds on a live change |
+| `apply` | when a live change takes effect (R12): `live` (next Simulation tick), `next_run` (at the next run launch or return home) or `restart` (pending until the game restarts). Optional, default `live`; the owning design doc sets `next_run` or `restart` for any value whose change would contradict state already built from it, and gives the reason in the rationale. A system that precomputes something from a value at construction (a lookup table, a grid) marks that value `restart` unless its design doc says how it rebuilds on a live change. `restart` always needs that reason: an owner that can rebuild says how, and the data validation test logs each set's count of `restart` keys so a drift toward `restart` is visible |
 | `rationale` | one line: why this number, or a link to the formula or playtest it came from (design-docs rule: balance values link to their source). Must be non-empty once `provisional` is false; while provisional it may be the carry-over note |
 | `provisional` | true while the value is a placeholder (for example taken from the browser prototype) and the owner's design doc has not set it; false once it has. A release-candidate build fails its data validation if any value is still provisional |
 
@@ -240,7 +261,7 @@ passed to Creature AI where it needs them.
 
 **R5. Units.** Data uses one unit per quantity, so no conversion is guessed.
 Each unit allows only certain types and signs; D1 checks them against `min`
-(and so against the value):
+and `max` (and so against the value):
 
 | Quantity | Unit in data | Allowed type | Allowed range | Notes |
 |---|---|---|---|---|
@@ -314,14 +335,33 @@ bootstrap (R11), which runs whichever scene Play Mode or the player starts in
 (the editor's Play button is often pressed in the valley or an asteroid scene,
 not the start-up scene), and schemas hold no mutable static state. Entering
 Play Mode with domain reload turned off therefore still builds a fresh catalog
-each time, with nothing left over from the last session. The bootstrap's shape
-is fixed in R11; ADR-0004 records the implementation.
+each time, with nothing left over from the last session: the bootstrap's own
+static state (any "already started" flag, any scene-loaded subscription) is
+reset by a `RuntimeInitializeOnLoadMethod(SubsystemRegistration)` hook, the
+same as any other static. The bootstrap's shape is fixed in R11; ADR-0004
+records the implementation.
 
-**Data assets are checked when saved in the editor.** Saving a data asset in
-the editor runs R9 on the catalog with that asset in place and shows any
+**Nothing in a scene reads tuning before Ready.** Unity runs the first scene's
+`Awake`, `OnEnable` and usually `Start` before an additively loaded bootstrap
+scene has finished loading, and a start-up hook cannot wait. So no scene
+object reads tuning, builds a Simulation system or starts gameplay in
+`Awake`, `OnEnable` or `Start`. A scene object that needs tuning (Player
+Controller, Input, any Presentation reader) registers with the start-up
+object instead and is handed its values when the catalog reaches Ready
+(R10); until then it does nothing that depends on tuning. If the catalog
+reaches Failed, registered objects are never handed values and the data
+error screen covers the scene.
+
+**Data assets are checked when saved in the editor.** Changing a data asset
+in the editor runs R9 on the catalog with that asset in place and shows any
 failure records at once, so fail-hard start-up (R9) rarely surprises the
 designer. It is a convenience: it never blocks the save, and start-up and CI
-still run the full check.
+still run the full check. When it runs depends on the format ADR-0004
+chooses: a ScriptableObject asset is checked as the editor saves it (in the
+save callback, which hands the save on unchanged); a text asset, edited
+outside Unity, is checked when Unity imports it, which happens when the
+editor regains focus and not at all while automatic refresh is off, so for
+text the check can be late.
 
 **R9. Validation.** Before the catalog becomes ready, every rule below is
 checked, and **every** failure is collected (not just the first).
@@ -475,7 +515,17 @@ a loading failure can always be shown. The bootstrap is a
 hook that additively loads a *bootstrap scene*, which is in the build's scene
 list; that scene holds direct references to the catalog loader's data asset
 list and to the data error screen. So the same path runs whichever scene the
-game or Play Mode starts in. There is no `Resources` exception. The error screen's text
+game or Play Mode starts in. If Play Mode starts in the bootstrap scene
+itself, the hook does not load a second copy. The bootstrap scene's root
+objects (the start-up object that owns the catalog, and the data error
+screen) are moved to `DontDestroyOnLoad` as soon as they load, so a later
+scene change in Single mode cannot unload them; the catalog stays Ready until
+the application quits (States). The bootstrap scene must be in the scene list
+of every build profile; the CI manifest check (below) fails otherwise. No
+type compiled only into development builds (R11's gate) is serialized in the
+bootstrap scene or any other scene, so a release build never meets a missing
+script: gated code creates the tuning panel from a prefab at run time.
+There is no `Resources` exception. The error screen's text
 is fixed English in code, since localisation also loads through Addressables.
 Addressables may serve the display view's icons, meshes and sounds, loaded
 when needed; the catalog becomes Ready without waiting for any display asset.
@@ -484,7 +534,11 @@ when needed; the catalog becomes Ready without waiting for any display asset.
 solo session (one-player host), the designer can change a tuning value while
 playing, from the development tuning panel:
 
-1. the panel (Presentation) sends a request: tuning set, key, new value;
+1. the panel (Presentation) sends a request: tuning set, key, new value. A
+   typed value is sent as its text token; a stepped value (D2) is sent as its
+   exact scaled integer and its scale d, so the request always has the
+   decimals D1 needs and "keep" can write the value back as exact decimal
+   text (no shortest-round-trip formatting);
 2. the Authority layer checks it against D1 and the set's constraints (R3)
    and refuses an invalid value with the reason shown on the panel;
 3. valid requests wait in the Authority layer's single **change queue**
@@ -508,16 +562,24 @@ playing, from the development tuning panel:
    built, the storm clock) is kept. While no tick runs (paused, waiting on a
    save, in a menu), requests stay queued and the panel shows them as
    "queued (paused)";
-4. a value marked `apply: next_run` passes step 3's check when it is made
-   and is then held until the next run launch or return home. At that moment
-   it is **checked again** (D1 and its set's constraints) against the catalog
-   of that moment; if it now breaks a rule (because a `live` change to a
-   partner key was applied meanwhile) it is refused with a check-9b (or D1)
+4. a value marked `apply: next_run` passes step 3's check when it is made,
+   checked against the catalog **with every change already held in place**,
+   and is then held until the next run launch or return home. So two
+   `next_run` keys can move together: with walk 5, sprint 6 and `walk_speed ≤
+   sprint_speed`, both `next_run`, holding "sprint → 8" and then "walk → 7"
+   is accepted (walk 7 ≤ held sprint 8). At the launch or return home the
+   held changes are **checked again** in the order they were made, each
+   against the catalog of that moment plus the held changes accepted before
+   it, exactly as step 3 checks a tick's batch, and the accepted ones apply
+   as one revision. One that now breaks a rule (because a `live` change to a
+   partner key was applied meanwhile) is refused with a check-9b (or D1)
    record shown on the panel and logged, and the rest still apply. A held
    `next_run` change is discarded, and the discard logged, when a join is
    accepted. One marked `apply: restart` is never applied in the session: the
    panel shows it as pending, and it takes effect only if "keep" writes it
-   and the game restarts. Limits records (R1) are never changed live;
+   and the game restarts. Limits records (R1) are never changed live: a
+   request naming one is refused with a limits-are-fixed result and the
+   revision is unchanged;
 5. every change is written to the log as a structured event: set, key, old
    value, new value, revision;
 6. **a save carries no tuning values and no revision.** A fingerprint may
@@ -525,11 +587,15 @@ playing, from the development tuning panel:
    rule, so loading a save never depends on what was tuned live. Live values are lost on restart, unless the designer uses the
    editor's "keep" action, which writes the value back into the data asset
    (editor only, as the prototype's panel wrote back to `config.js`).
-   **"Keep" checks before it writes**: it runs D1 and the set's constraints
-   on the asset's values with the kept values in place, and refuses with the
-   reason if they fail (for example keeping a walk speed of 7 while the asset
-   still holds a sprint speed of 6); "keep set" writes every changed value of
-   the set at once. So "keep" can never save data that will not start.
+   **"Keep" checks before it writes**: it runs the full R9 validation on the
+   catalog the data assets would give with the kept values in place (not
+   only D1 and the set's constraints, since a schema may have changed since
+   start-up), and refuses with the failure records if any check fails (for
+   example keeping a walk speed of 7 while the asset still holds a sprint
+   speed of 6); "keep set" writes every changed value of the set at once. So
+   "keep" can never save data that will not start. "Keep" lives in an
+   editor-only assembly. If the data is a text asset, "keep" writes the file
+   and then has Unity re-import it, so the editor's copy matches the file.
    Loading a save inside a session keeps the session's live values;
 7. the panel's "reset" for a set returns its values to those of revision 1
    (the catalog as loaded at start-up); it never reads the authoring assets
@@ -537,6 +603,11 @@ playing, from the development tuning panel:
    as one request at the next tick (one revision), its `next_run` keys revert
    at the next run launch or return home (and any held `next_run` change to
    them is dropped), and its `restart` keys only clear their pending mark.
+   A reset is never refused: revision 1's values met every constraint
+   together. If reverting the `live` keys alone would break a constraint with
+   a `next_run` key of the same set that has not reverted yet (sprint, `live`,
+   back to 6 while walk, `next_run`, is still 7), those `live` keys wait and
+   revert together with it at the next run launch or return home.
 
 Only tuning values can change live. Definitions (items, pieces, recipes) never
 change during a session: a saved item or piece must never point at a
@@ -597,13 +668,20 @@ The catalog has one lifecycle per application run.
 |---|---|---|---|
 | Unloaded | Loading | Application start | Before the main menu, before any session or save load |
 | Loading | Validating | All data read | A data asset that cannot be read at all is recorded as a validation failure, so it reaches Failed through Validating |
-| Validating | Ready (revision 1) | Every check passes | Fingerprint computed (D4) and logged |
+| Validating | Ready (revision 1) | Every check passes | Fingerprint computed (D4) and logged; scene objects that registered with the start-up object are handed their values now (R8) |
 | Validating | Failed | Any check fails | Terminal for this run: the only exit is quitting the game |
 | Ready (n) | Ready (n+1) | At least one live tuning request accepted at a tick boundary, or a held `next_run` change applied | Development builds, solo sessions only (R12). Fingerprint recomputed; shown `modified` only when it differs from revision 1's (a reset back to the loaded values is not modified) |
 | Ready (n) | Unloaded | Application quit | |
 
 No other transition exists. In particular there is no Ready to Loading
 (no reloading data from disk during a session) and no Failed to Ready.
+
+**Before Ready, scene objects wait.** While the catalog is Unloaded, Loading
+or Validating, objects in the scene the game started in may exist and run
+their `Awake` and `Start`, but they read no tuning and start nothing that
+depends on it (R8); they are handed their values at Ready. Scene changes
+after Ready do not affect the catalog, whose owner lives in
+`DontDestroyOnLoad` (R11).
 
 **Ordering with other systems.** The catalog must be Ready before
 `ISessionHost.StartSolo()` (ADR-0001) and before the Authority layer calls
@@ -623,10 +701,10 @@ versions.
 | System | Direction | What flows | Who owns the interface |
 |---|---|---|---|
 | Session & Authority | Out | Authority layer loads the catalog, builds each Simulation system with its tuning set and definitions (R10), applies live tuning through its request queue (R12), publishes the catalog revision, compares fingerprints from Tier 2a (R13); reads its own `tuning.session_and_authority` (tick rate and the like) | This system defines the catalog and its rules; Session & Authority owns the loading, queue and hand-over code path |
-| Ore & Item Economy | Out | `ore`, `material`, `item` definitions and the four holdable fields on `tool` and `gear` (R2); `limits.holdable` and `limits.ore` (R1); `tuning.ore_and_item_economy` (pacing report values). Worth is a field on each definition (R1), and each container's size belongs to the system that owns the container | Ore & Item Economy owns the fields, limits and values; this system owns ids and validation |
+| Ore & Item Economy | Out | `ore`, `material`, `item`, `good` definitions and the four holdable fields on `tool` and `gear` (R2); `limits.holdable` and `limits.ore` (R1); `tuning.ore_and_item_economy` (pacing report values). Worth is a field on each definition (R1), and each container's size belongs to the system that owns the container | Ore & Item Economy owns the fields, limits and values; this system owns ids and validation |
 | Every kind's owner | Out | Its `limits.<kind>` record (R1): min, max, step, unit and type per numeric field, restart-only, fingerprinted | Owner writes it; this system checks it (R9 checks 4, 6, 8) |
 | Input | Out | `tuning.input`, read every frame on each player's machine; picks up a new revision at the start of its next update (R10) | Input |
-| Home Valley, Gathering | Out | `gatherable` definitions; their tuning sets (respawn, yields). Valley layout spots are scene content owned by Home Valley, not data here; its checks across systems are its own CI tests (R3) | Owners |
+| Home Valley, Gathering | Out | `gatherable` definitions; their tuning sets (respawn, yields). Whether valley layout spots are catalog data is Open Question 10; Home Valley's checks across systems are its own CI tests (R3) | Owners |
 | Player Controller | Out | `tuning.player_controller` (walk and sprint speed, look sensitivity in `deg_per_px`, turn rate in `deg_per_s`, accelerations in `m_per_s2`), plus Pack's `full_pack_slow` passed in (R4). Read on every peer, since movement is owner-authoritative; picks up a new revision at the start of its next update (R10) | Owner |
 | Save & Load | Out | Retired list and id lookup (known, retired or unknown, R14) for checking a loaded save; `tuning.save_and_load` (play-time note interval, about 30 s, ADR-0003). Its retry-product rule is its own CI test (R3); its size budget is a test budget, not tuning (R1); the fingerprint may sit in `writtenBy` as a diagnostic (R12 step 6) | Save & Load decides what to do with each answer; this system only answers |
 | Tools & Gear | Out | `tool`, `gear` definitions; `tuning.tools_and_gear` | Owner |
@@ -634,6 +712,7 @@ versions.
 | Stash, Crafting | Out | Their container sizes (in their own tuning sets, following Ore & Item Economy's container rule); `recipe` definitions; their tuning sets | Owners |
 | Storms | Out | `storm` strength definitions; `tuning.storms` (interval range 3,000 to 4,200 s, strength rules) | Storms owns them (ADR-0003: "The interval range (50 to 70 minutes) and strength rules are tuning data") |
 | Asteroid World, Health & Damage, Perception, Oxygen, Creature AI, Mining, Run Flow, Hunter Escalation | Out | Their definitions and tuning sets | Owners |
+| Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses, Market & Trading (Alpha and later) | Out | `dest`, `upgrade`, `boss` definitions; `item.seed.*`, `item.crop.*`, `item.meal.*`, `creature.guard.*` and `good` content (R2); their tuning sets | Owners |
 | Home HUD & Panels, Run HUD, Menus & Settings | Out | Display view (names, descriptions, icons by id) | This system owns the display view's keying by id; the UI systems own layout |
 | Development tuning panel (Presentation, development builds only) | In | Live tuning requests: set, key, value | This system owns the request's rules (R12) |
 
@@ -653,7 +732,7 @@ The `is_valid_value` formula is defined as:
 
 For `type = int` or `float`:
 
-`is_valid_value = finite(value, min, max) ∧ decimals(min), decimals(max), decimals(step) ≤ 9 ∧ decimals(value) ≤ 11 ∧ |V|, |Lo|, |Hi| ≤ 2⁵³ ∧ (Lo ≤ Hi) ∧ (Lo ≤ V ≤ Hi) ∧ unit_allows(unit, type, min, max) ∧ (type = int ⇒ value, min, max within the 32-bit range) ∧ (Lo < Hi ⇒ E ≥ 10^(d − 9) ∧ E ≤ Hi − Lo ∧ E ≥ ceil((Hi − Lo) / 100,000)) ∧ (Lo = Hi ⇒ step absent)`
+`is_valid_value = finite(value, min, max) ∧ decimals(min), decimals(max), decimals(step) ≤ 9 ∧ decimals(value) ≤ 11 ∧ |V|, |Lo_v|, |Hi_v| ≤ 2⁵³ ∧ (Lo ≤ Hi) ∧ (Lo_v ≤ V ≤ Hi_v) ∧ unit_allows(unit, type, min, max) ∧ (type = int ⇒ value, min, max, step within the 32-bit range) ∧ (Lo < Hi ⇒ E ≥ 10^(d − 9) ∧ E ≤ Hi − Lo ∧ E ≥ ceil((Hi − Lo) / 100,000)) ∧ (Lo = Hi ⇒ step absent)`
 
 **Everything runs on scaled integers, never on multiplied doubles.**
 
@@ -665,7 +744,15 @@ For `type = int` or `float`:
   value typed into the panel is a text token too and is counted the same way.
 - From the token's digits the parser builds each number's *scaled integer*
   exactly, as a 64-bit integer, with no double arithmetic: at scale 10^d,
-  `0.35` with d = 3 is 350.
+  `0.35` with d = 3 is 350. **Every step of this building, and every
+  rescaling below, is checked arithmetic**: a result that would overflow a
+  64-bit integer, or that exceeds 2⁵³ in size, stops at once and gives one
+  check-8 record with the message `magnitude too large` (so `"1e20"` with no
+  step, which would need 10²², and a value of 1.7 × 10³⁰⁸ both give exactly
+  that record, never a wrapped number).
+- An `int` token is a whole number by check 4 before D1 runs; any written
+  fractional digits are all zero (`"16.0"`) and are dropped, so for an `int`
+  decimals(x) is 0 in D1.
 - **Scale d.** With a written step, d = max(decimals(min), decimals(max),
   decimals(step)), and E is the step at scale 10^d. With no step on a
   `float`: d0 = max(decimals(min), decimals(max)), **d = d0 + 2**, and E =
@@ -673,17 +760,24 @@ For `type = int` or `float`:
   10^d. With no step on an `int`: d = 0 and E = max(1, round_half_up((Hi −
   Lo) / 100)), computed in int64 as (Hi − Lo + 50) div 100 when that is at
   least 1.
-- Lo and Hi are min and max at scale 10^d. V is the value at scale
-  10^d_v, where d_v = max(d, decimals(value)), and Lo and Hi are scaled up to
-  10^d_v for the comparison `Lo ≤ V ≤ Hi` (exact powers of ten in int64).
-- `E ≥ ceil((Hi − Lo) / 100,000)` is the 100,000-position cap, computed by
-  integer division (q = (Hi − Lo) div 100,000, plus 1 if there is a
-  remainder), so no product can overflow. `E ≥ 10^(d − 9)` is "step at least
-  10⁻⁹" (for d < 9 it always holds once E ≥ 1).
-- **Magnitude bound**: every scaled integer is at most 2⁵³ in size. Then it
-  is exact as a double, and one division by 10^d (also exact, d ≤ 11) gives
-  the same double as parsing the decimal text, so the catalog, the panel (D2)
-  and the fingerprint (D4) agree. A range too large for this fails D1.
+- Lo and Hi are min and max at scale 10^d; the step grid (E, and D2's
+  positions) always stays at scale 10^d. V is the value at scale 10^d_v,
+  where d_v = max(d, decimals(value)), and Lo_v and Hi_v are Lo and Hi
+  rescaled to 10^d_v (checked, as above) for the comparison `Lo_v ≤ V ≤
+  Hi_v`. When d_v = d, Lo_v = Lo and Hi_v = Hi.
+- `E ≥ ceil((Hi − Lo) / 100,000)` is the 100,000-step cap (at most 100,000
+  steps, so at most 100,001 positions, plus max if it is off the grid),
+  computed by integer division (q = (Hi − Lo) div 100,000, plus 1 if there is
+  a remainder), so no product can overflow. `E ≥ 10^(d − 9)` is "step at
+  least 10⁻⁹" (for d < 9 it always holds once E ≥ 1).
+- **Magnitude bound**: every scaled integer (Lo, Hi, E at scale d; V, Lo_v,
+  Hi_v at scale d_v) is at most 2⁵³ in size. Then it is exact as a double,
+  and one division by its power of ten (also exact, at most 10¹¹) gives the
+  same double as parsing the decimal text, so the catalog, the panel (D2) and
+  the fingerprint (D4) agree. A range or value too large for this fails D1
+  with `magnitude too large`. Example: min 0, max 10⁸, step 1 and value
+  `3.14159265359` (11 decimals) gives Hi_v = 10¹⁹, which fails the bound
+  instead of wrapping.
 - **Range too narrow.** If no step is written and the default E is below
   10^(d − 9) (the range is narrower than 10⁻⁷), D1 fails with the message
   `range too narrow; write a step`, blaming the range, not a step nobody
@@ -704,11 +798,12 @@ min, max and step are all absent`.
 | min | int / float | finite, at most 9 decimals, allowed by the unit | data file / limits record | Lower end of the safe range, from the owning design doc |
 | max | int / float | finite, ≥ min, at most 9 decimals, allowed by the unit | data file / limits record | Upper end of the safe range |
 | step | int / float | 10⁻⁹ ≤ step ≤ max − min, at most 9 decimals | data file (optional) | Development panel increment |
-| eff_step | int / float | as step | calculated | `step` if present, else the R3 default; equals E / 10^d |
+| eff_step | int / float | as step, but a default float step may have up to 11 decimals | calculated | `step` if present, else the R3 default; equals E / 10^d |
 | decimals(x) | int | 0 to 9 (min, max, step); 0 to 11 (value) | parsed from the text token | Decimal places as written |
 | d | int | 0 to 11 | calculated | Scale exponent: up to 9 with a written step, d0 + 2 (up to 11) for a default float step, 0 for an int with no step |
 | d_v | int | d to 11 | calculated | max(d, decimals(value)), the scale for the value comparison |
-| Lo, Hi | int (64-bit) | −2⁵³ to 2⁵³ | calculated | min and max at scale 10^d (rescaled to 10^d_v for the value check) |
+| Lo, Hi | int (64-bit) | −2⁵³ to 2⁵³ | calculated | min and max at scale 10^d (the grid's scale) |
+| Lo_v, Hi_v | int (64-bit) | −2⁵³ to 2⁵³ | calculated | Lo and Hi rescaled to 10^d_v for the value check |
 | V | int (64-bit) | −2⁵³ to 2⁵³ | calculated | value at scale 10^d_v |
 | E | int (64-bit) | 1 to Hi − Lo | calculated | Effective step at scale 10^d |
 | type | enum | int, float, bool | data file | Kind of value |
@@ -742,13 +837,14 @@ min` → invalid; the data error screen reads `tuning.oxygen.oxygen_tank_s:
 The panel steps along a fixed list of *positions* P, counted from min, worked
 in whole numbers scaled by 10^d so no rounding error can creep in:
 
-`d`, `m_lo`, `m_hi`, `e`: D1's scale, Lo, Hi and E, built from the text tokens' digits as 64-bit integers (never min × S on doubles); when the value has more decimals than d, all four are rescaled to d' = max(d, decimals(value)) (D1's d_v), and d means d' below
-`S = 10^d`; `v` = the value at scale S (an exact integer, D1)
+`d`, `m_lo`, `m_hi`, `e`: D1's scale, Lo, Hi and E, built from the text tokens' digits as 64-bit integers (never min × S on doubles). **The grid always stays at scale d**
+`S = 10^d`
 `k_max = (m_hi − m_lo) div e` (whole-number division)
-`g(k) = (m_lo + k × e) / S` for k = 0 … k_max, one exact integer turned into a double and divided once by S
+`g(k) = (m_lo + k × e) / S` for k = 0 … k_max, one exact integer (at most 2⁵³, since it lies between m_lo and m_hi) turned into a double and divided once by S
 `P = [g(0), g(1), …, g(k_max)]`, followed by `max` as position k_max + 1 if `m_lo + k_max × e < m_hi`
-`i0 = clamp(round_half_up((v − m_lo) / e), 0, k_max)`, with round_half_up on integers as `(2(v − m_lo) + e) div 2e`
-`i = k_max + 1` if max is an extra position and `2v ≥ (m_lo + k_max × e) + m_hi` (nearer to max, ties up); otherwise `i = i0`
+For the nearest index only, with `r = 10^(d_v − d)` (D1's d_v; r = 1 when the value has no more decimals than d): `v` = the value at scale 10^d_v, `a = m_lo × r`, `b = e × r`, `c = (m_lo + k_max × e) × r`, `h = m_hi × r`, all bounded by D1's magnitude check
+`i0 = clamp(round_half_up((v − a) / b), 0, k_max)`, with round_half_up on integers as `(2(v − a) + b) div 2b` (v − a is never negative once clamped at 0)
+`i = k_max + 1` if max is an extra position and `2v ≥ c + h` (nearer to max, ties up); otherwise `i = i0`
 `live_step_value = P[clamp(i + n, 0, length(P) − 1)]`
 
 Each position is computed from min with one multiplication on whole numbers,
@@ -759,13 +855,18 @@ positions; and the stored value, the panel and the fingerprint (D4) all see
 the same double, because D1's magnitude bound keeps every scaled integer exact
 in a double. No position can exceed max, because the grid stops at the last
 whole step that fits in the scaled integers. The nearest index is found on
-the integers too: with min 0, max 1, step 0.1 and value 0.15 (d' = 2, m_lo =
-0, e = 10, v = 15), i = round_half_up(15 / 10) = 2, so n = 0 gives 0.2.
+the integers too: with min 0, max 1, step 0.1 and value 0.15 (d = 1, d_v =
+2, r = 10, a = 0, b = 10, v = 15), i = round_half_up(15 / 10) = 2, so n = 0
+gives 0.2, built at scale 10 as 2 / 10.
 
 `round_half_up` (used for the R3 default step) and the tie rule above both
-round halves **up**, away from min. This is stated because the C# default
-(`Math.Round`) rounds halves to the nearest even number; the implementation
-must use `MidpointRounding.AwayFromZero` or equivalent.
+round halves **up**, away from min. Every quantity rounded is a
+non-negative difference from min (or a non-negative range), so "up" and
+"away from zero" agree. This is stated because the C# default (`Math.Round`)
+rounds halves to the nearest even number; the implementation uses the
+integer formulas above, or `MidpointRounding.AwayFromZero` on those
+non-negative quantities, never on a raw signed value (on −2.5 it would give
+−3, toward min).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -774,9 +875,10 @@ must use `MidpointRounding.AwayFromZero` or equivalent.
 | n | int | −B to +B, B = `live_step_big_multiplier` | calculated | Clicks: ±1 per click, ±B with the modifier key held |
 | eff_step | int / float | 10⁻⁹ ≤ eff_step ≤ max − min | data file / R3 default | Increment (e / S) |
 | min, max | int / float | as D1, min < max | data file | Safe range |
-| d | int | 0 to 11 | calculated | D1's scale (d0 + 2 for a default float step), raised to decimals(value) when larger |
+| d | int | 0 to 11 | calculated | D1's scale (d0 + 2 for a default float step); the grid's scale |
 | S | int (64-bit) | 1 to 10¹¹ | calculated | 10^d |
-| m_lo, m_hi, e, v | int (64-bit) | −2⁵³ to 2⁵³ (D1's magnitude bound) | calculated | Scaled min, max, step and value |
+| m_lo, m_hi, e | int (64-bit) | −2⁵³ to 2⁵³ (D1's magnitude bound) | calculated | Scaled min, max and step at scale d |
+| r, v, a, b, c, h | int (64-bit) | −2⁵³ to 2⁵³ (D1's magnitude bound at d_v) | calculated | The value and the grid rescaled to D1's d_v, used only to find the nearest index |
 | i0, i | int | 0 to k_max + 1 | calculated | Nearest position index (ties go up) |
 | k_max | int | 1 to 100,000 | calculated | Last whole step that fits in the range; exact, since it is whole-number division (0 to 0.3 with step 0.1 gives 3, not 2) |
 | P | list | 2 or more positions | calculated | The grid, plus max as its last position when max is off the grid |
@@ -844,10 +946,22 @@ C# number formatting differs between Unity's Mono (editor) and IL2CPP
    `value` for a definition field), then a one-byte type tag and the value.
    Limits records are rules data and are always fingerprinted. For a `bool`
    tuning key, the `min`, `max` and `step` records are **omitted** (no
-   record at all, not tag 0).
+   record at all, not tag 0). A tuning set's **`constraints`** list (R3) is
+   rules data too: it is one record with the set's id, the field name
+   `#constraints` (the `#` keeps it apart from every key, R3's keys being
+   snake_case) and the attribute name `value`, holding a tag 5 list of tag 4
+   strings, one per constraint, written `key op key` with ASCII operators
+   (`<`, `<=`, `=`, `>=`, `>`) and single spaces, sorted by their bytes so the
+   order they were written in does not matter; a set with no constraints has
+   no such record. Constraints between fields of one definition are declared
+   in the owner's schema (code, R9), not in data, and are not fingerprinted.
+   `type` is not a separate attribute: a number's type is carried by its
+   value tags (1 for `int`, 2 for `float`), and an enum or id definition
+   field is written as tag 4.
 2. Records are sorted by id, then by field or key name, then by attribute
-   name, comparing UTF-8 bytes (ordinal; ids, keys and attribute names are
-   ASCII, R2 and R3).
+   name, comparing the names' raw UTF-8 bytes (ordinal; ids, keys and
+   attribute names are ASCII, R2 and R3) before any tag or length is added,
+   so a shorter name sorts by its characters, not by its length.
 3. Type tags and encodings:
 
    | Tag | Type | Bytes |
@@ -869,7 +983,8 @@ C# number formatting differs between Unity's Mono (editor) and IL2CPP
    default and one written as `live` give the same bytes; an absent `step`
    is written as tag 0, not as its effective step. The value in use, min,
    max, step, unit and apply are each an attribute, so a change to a range
-   (a tuning range or a limits record's range) also changes the fingerprint.
+   (a tuning range or a limits record's range) or to a set's constraints
+   also changes the fingerprint.
    Rationale, provisional and owner are not rules and are excluded, as are
    all display data, schema author defaults (R9) and development settings
    (R11).
@@ -879,7 +994,7 @@ C# number formatting differs between Unity's Mono (editor) and IL2CPP
 |----------|------|-------|--------|-------------|
 | rules_view | catalog | — | calculated | Every definition, tuning value and field-limits record in the rules view (R8); display data is excluded, since a different icon cannot desync a game |
 | canonical_bytes | function | — | constant | The byte layout above |
-| SHA256 | function | — | constant | The standard SHA-256 hash; only the first 8 bytes are kept |
+| SHA256 | function | — | constant | The standard SHA-256 hash; only the first 8 bytes are kept. A small managed implementation in the engine-free data assembly is preferred, so no runtime lookup can be stripped from an IL2CPP player (ADR-0004) |
 
 **Output Range:** a 64-bit value, shown as 16 lowercase hexadecimal
 characters (for example `3f9a0c11d2e47b80`). Two catalogs with the same rules
@@ -951,7 +1066,12 @@ against ADR-0001 to ADR-0003.
 - **If a float range is too narrow for its default step** (narrower than
   10⁻⁷ with no step written): D1 fails with `range too narrow; write a step`.
 - **If a range is too large for exact scaled integers** (a float range of 0
-  to 10²⁰): D1's magnitude bound fails.
+  to 10²⁰): D1's magnitude bound fails with `magnitude too large`; the
+  scaled integer is built with checked arithmetic, so it never wraps.
+- **If a value has more decimals than its range and step** (min 0, max 10⁸,
+  step 1, value 3.14159265359): the comparison runs at the value's scale,
+  and if that pushes a scaled integer past 2⁵³ D1 fails with `magnitude too
+  large` rather than comparing a wrapped number.
 - **If a definition field has no limits entry, or a definition writes its own
   `min`**: check 6 for the missing limits entry; check 4 for the extra field.
   A definition field above its limits max fails check 8, naming the
@@ -984,6 +1104,14 @@ against ADR-0001 to ADR-0003.
   still starts, since neither the catalog nor the error screen goes through
   Addressables (R11); only display assets (icons, meshes, sounds) are missing,
   and that is the display systems' edge case.
+- **If Play Mode starts in the valley scene** (not the start-up scene): the
+  valley's objects run `Awake` and `Start` before the bootstrap scene has
+  loaded; they read no tuning then, register with the start-up object, and
+  are handed their values at Ready (R8). If Play Mode starts in the bootstrap
+  scene itself, no second copy is loaded (R11).
+- **If a later scene loads in Single mode** (valley to asteroid): the
+  catalog's owner and the data error screen live in `DontDestroyOnLoad`, so
+  the catalog stays Ready (R11).
 - **If anything asks for the catalog before it is Ready** (a save load, a
   session start): this is a programming error. In every build the call is
   refused with an error naming the caller; the start-up order (States and
@@ -1009,6 +1137,15 @@ against ADR-0001 to ADR-0003.
   → 7 queued `next_run`, then sprint → 6 applied `live`): at the run launch
   or return home it is re-checked and refused with a check-9b record (R12
   step 4).
+- **If two `next_run` keys joined by a constraint are changed together**
+  (walk 5, sprint 6, `walk_speed ≤ sprint_speed`, both `next_run`; "sprint →
+  8" then "walk → 7"): each request is checked against the catalog with the
+  held changes in place, so both are held, and at launch they apply in order
+  as one revision (R12 step 4).
+- **If a reset would break a constraint for a moment** (sprint `live` back to
+  6 while walk, `next_run`, still holds an applied 7): the `live` keys wait
+  and revert together with the `next_run` key at the next run launch or
+  return home; a reset is never refused (R12 step 7).
 - **If a join is accepted while a `next_run` change is held**: the held change
   is discarded and the discard logged.
 - **If the designer resets a set with keys of mixed `apply`**: `live` keys
@@ -1040,7 +1177,9 @@ against ADR-0001 to ADR-0003.
   third is refused (walk 7 > sprint 6) and walk 7, sprint 8 apply.
 - **If the designer keeps one value whose constraint partner was changed only
   live**: "keep" refuses, naming the constraint, and offers "keep set" (R12
-  step 6).
+  step 6). If a schema changed since start-up so the kept data would now
+  fail any other check, "keep" refuses with those records too (it runs the
+  full R9).
 - **If the game is paused, or a save wait holds the tick, when a live change
   is made**: it waits in the queue, the panel shows "queued (paused)", and it
   applies on the first tick after.
@@ -1093,10 +1232,11 @@ with explicit shifts (D4); numbers are parsed from text tokens into exact
 scaled integers (D1); the retired and released ids lists are committed text
 files (R14); the catalog is never static (R8). ADR-0004 must also decide:
 
-- **SHA-256 under IL2CPP.** Managed code stripping can remove the hash
-  implementation from a player; the ADR keeps it with a `link.xml` entry (or
-  uses `SHA256Managed`/an equivalent managed implementation) and AC24 proves
-  it in the IL2CPP player.
+- **SHA-256 under IL2CPP.** `SHA256.Create()` finds its class by name at run
+  time, which managed code stripping can break. Preferred: a small managed
+  SHA-256 in the engine-free data assembly (deterministic, no `link.xml`);
+  otherwise construct `SHA256Managed` directly. AC24 proves it in the IL2CPP
+  player. (Exact stripping behaviour in 6.3 is unverified.)
 
 - **Assemblies.** The intended split is three assemblies: plain data types
   (definitions, tuning records) with no engine references; the Simulation,
@@ -1104,7 +1244,10 @@ files (R14); the catalog is never static (R8). ADR-0004 must also decide:
   reference the engine. The compiler then enforces R10. The ADR rules whether
   the Simulation may use engine value types such as `Vector3` or `Mathf`; if it
   may, the architecture test (Acceptance Criteria 29) bans `UnityEngine.Object` types instead of
-  all engine references.
+  all engine references. The tuning panel and change queue go in their own
+  assembly whose Define Constraints are `UNITY_EDITOR || DEVELOPMENT_BUILD`,
+  so a release build check (AC42) is "that assembly is absent"; "keep" goes
+  in an editor-only assembly.
 - **Parser.** Unity's own serialisation and `JsonUtility` silently ignore
   unknown fields and fill in missing ones, which would defeat R9 checks 4 and
   6. The chosen format must hold tuning sets as lists of key and value records
@@ -1117,15 +1260,28 @@ files (R14); the catalog is never static (R8). ADR-0004 must also decide:
   `LoadAndWait()` on Ready through the catalog guard (States and
   Transitions), inside the bootstrap fixed by R11
   (`RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` loading the bootstrap
-  scene additively), with domain reload on or off (R8).
+  scene additively, its roots in `DontDestroyOnLoad`, a double-load guard,
+  statics reset at `SubsystemRegistration`), with domain reload on or off
+  (R8); and the registration interface through which scene objects are
+  handed their values at Ready (R8). The queued additive load is long-standing
+  Unity behaviour; the ADR verifies it on 6.3.
+- **Editor checks per format.** The save-time check (R8) for the chosen
+  format: a ScriptableObject save callback, or a text-asset import callback.
 - **Build gating and manifest.** Live tuning is gated by
   `#if UNITY_EDITOR || DEVELOPMENT_BUILD` plus a development setting outside
   the catalog (R11); how the release-candidate check runs before the build
   (R9 check 10: an `IPreprocessBuildWithReport` callback, or the release
-  script before `BuildPlayer`); **how a release-candidate build is
-  recognised** (for example a build profile or a scripting define set only by
-  the release step); and how the data asset list is generated and checked in
-  CI (R11).
+  script before `BuildPlayer`, failing with `BuildFailedException`); **how a
+  release-candidate build is recognised** (preferably a scripting define set
+  only in the release build profile; per-profile defines are unverified for
+  6.3); and how the data asset list is generated and checked in CI (R11),
+  including that the bootstrap scene is in every build profile's scene list.
+- **Slimming this document.** Once ADR-0004 exists, the implementation detail
+  that has grown here moves to it, leaving rule-level statements: D1's and
+  D2's scaled-integer mechanics, D4's byte layout, R11's bootstrap hook, R14's
+  file formats, and the criteria that test them (23, 24, 28, 29, 33, 42, 43,
+  48, 50). The starting-values table moves to the entity registry. Reviewers
+  found the size itself slows reviews (fourth review).
 - **Development-only storm reschedule.** Whether the development panel gets
   a "reschedule next storm from current values" action, so a storm tuning
   change can be felt without waiting up to 70 minutes (Edge Cases).
@@ -1140,22 +1296,29 @@ dependent cannot run without it.
 | Session & Authority (2) | Hard | Loads the catalog, builds systems from it (R10), live tuning through its request queue (R12), fingerprint check (R13); `tuning.session_and_authority` | [session-and-authority.md](session-and-authority.md) (in review) |
 | Input (3) | Hard | `tuning.input`, read every frame on each player's machine (R10) | [input.md](input.md) (in review) |
 | Ore & Item Economy (4) | Hard | `ore`, `material`, `item` definitions; the four holdable fields on `tool` and `gear` (R2); `limits.holdable`, `limits.ore` (R1); `tuning.ore_and_item_economy` | [ore-and-item-economy.md](ore-and-item-economy.md) (in review) |
-| Home Valley (5) | Hard | `gatherable` definitions; `tuning.home_valley`. Layout spots are scene content, not data | [home-valley.md](home-valley.md) (written, in design) |
-| Player Controller (6) | Hard | `tuning.player_controller`, read on every peer | [player-controller.md](player-controller.md) (written, in review) |
-| Save & Load (7) | Hard | Id lookup and retired list; `tuning.save_and_load` (play-time note interval) | [save-and-load.md](save-and-load.md) (written, in design) |
-| Pack (8) | Hard | `tuning.pack` (owns `full_pack_slow`, passed to Player Controller, R4) | [pack.md](pack.md) (written, in design) |
-| Tools & Gear (9) | Hard | `tool`, `gear` definitions; `tuning.tools_and_gear` | Not written: provisional |
-| Asteroid World (16) | Hard | `zone` definitions; `tuning.asteroid_world` | Not written: provisional |
-| Health & Damage (17) | Hard | `tuning.health_and_damage` | Not written: provisional |
-| Perception (18) | Hard | `tuning.perception` | Not written: provisional |
-| Gathering, Building, Stash, Crafting, Storms, Oxygen, Creature AI, Mining, Run Flow, Hunter Escalation (10 to 14, 19 to 23) | Hard | Their definitions and tuning sets | Not written: provisional. Their systems-index rows do not list Game Data & Tuning because every Simulation system depends on it implicitly (see below) |
-| Home HUD & Panels, Run HUD, Menus & Settings, Visual Feedback & Lighting, Audio (15, 24 to 27) | Soft | Display view by id; they work with placeholder names and icons | Not written |
+| Home Valley (5) | Hard | `gatherable` definitions; `tuning.home_valley`. Its layout record is Open Question 10 | [home-valley.md](home-valley.md) (designed) |
+| Player Controller (6) | Hard | `tuning.player_controller`, read on every peer | [player-controller.md](player-controller.md) (needs revision) |
+| Save & Load (7) | Hard | Id lookup and retired list; `tuning.save_and_load` (play-time note interval) | [save-and-load.md](save-and-load.md) (designed) |
+| Pack (8) | Hard | `tuning.pack` (owns `full_pack_slow`, passed to Player Controller, R4) | [pack.md](pack.md) (designed) |
+| Tools & Gear (9) | Hard | `tool`, `gear` definitions; `tuning.tools_and_gear` | [tools-and-gear.md](tools-and-gear.md) (designed) |
+| Gathering, Building, Stash, Crafting, Storms (10 to 14) | Hard | Their definitions (`recipe`, `piece`, `storm`) and tuning sets | Designed. Their systems-index rows do not list Game Data & Tuning because every Simulation system depends on it implicitly (see below) |
+| Asteroid World (16) | Hard | `zone` definitions; `tuning.asteroid_world`. Its layout record is Open Question 10 | [asteroid-world.md](asteroid-world.md) (designed) |
+| Health & Damage (17) | Hard | `tuning.health_and_damage` | [health-and-damage.md](health-and-damage.md) (designed) |
+| Perception (18) | Hard | `tuning.perception` | [perception.md](perception.md) (designed) |
+| Oxygen, Creature AI, Mining, Run Flow, Hunter Escalation (19 to 23) | Hard | Their definitions (`creature`) and tuning sets | Designed (implicit dependency, as above) |
+| Ship & Destination Map, Farming (30, 31) | Hard | `dest`, `upgrade` definitions; Farming's `item.seed.*`, `item.crop.*`, `item.meal.*` content; their tuning sets | Designed (Alpha) |
+| Stealth & Guard AI, Melee Combat & Bosses, Market & Trading (33 to 35) | Hard | `creature.guard.*` and `good` content; `boss` definitions; their tuning sets | Designed (Full Vision) |
+| Home HUD & Panels, Run HUD, Visual Feedback & Lighting, Audio, Menus & Settings, First-Run Guidance, Accessibility & Options (15, 24 to 29) | Soft | Display view by id; they work with placeholder names and icons | Designed |
+| Co-op Sessions (32) | Hard | Fingerprint comparison on join (R13) | Not started |
 
 **Bidirectional check.** The systems index lists Game Data & Tuning as a
 dependency of rows 4, 5, 6, 7, 9, 16, 17 and 18, which matches the table.
-Session & Authority, Input, Ore & Item Economy, Home Valley, Player
-Controller, Save & Load and Pack are written, and each mentions Game Data &
-Tuning as an upstream dependency (checked 2026-11-28).
+Checked 2026-11-29: every written design doc except Mining, Stash, Market &
+Trading, Melee Combat & Bosses, Audio and Visual Feedback & Lighting names
+Game Data & Tuning. The four Simulation docs among them (Mining, Stash, Market
+& Trading, Melee Combat & Bosses) should add it to their upstream
+dependencies at their next revision (Open conflicts below); for Audio and
+Visual Feedback & Lighting the display view is a soft dependency.
 **Every Simulation system depends on Game Data & Tuning implicitly**, whether
 or not its systems-index row says so; the index lists it only where it is the
 system's first or main data dependency, and `/consistency-check` should not
@@ -1164,15 +1327,22 @@ under its upstream dependencies when written.
 
 ### Open conflicts flagged to owners
 
-Revision 3 changed rules that written design docs already use. This document
-does not edit theirs; each owner reconciles at its next revision.
+Revisions 3 and 4 changed rules that written design docs already use. This
+document does not edit theirs; each owner reconciles at its next revision.
+All of revision 3's rows were still open on 2026-11-29.
 
 | Owner | Conflict |
 |---|---|
-| Player Controller | Angles are now `deg` and turn rates `deg_per_s` (R5); accelerations use the new `m_per_s2`. Confirm unit tokens are written as R5's tokens (`m_per_s`, not `m/s`) |
-| Home Valley | `rebuild_margin` is a `multiplier`, not a `share`. Its checks across systems and its warning tier become owner CI tests (R3); the runtime catalog has no warning tier. Layout spots are scene data, not a kind (R2) |
+| Player Controller | Angles are now `deg` and turn rates `deg_per_s` (R5); accelerations use the new `m_per_s2`. Its Tuning Knobs still use `rad`, `rad_per_s` and `rad_per_px` (`look_sens`, `key_turn`, `pitch_max`, `slope_limit_rad`, `fov_vertical_rad`). Confirm unit tokens are written as R5's tokens (`m_per_s`, not `m/s`) |
+| Home Valley | `rebuild_margin` is a `multiplier`, not a `share`. Its checks across systems and its warning tier become owner CI tests (R3); the runtime catalog has no warning tier. Its layout record and `valley.spot.*` ids wait on Open Question 10 |
+| Asteroid World, Gathering, Ship & Destination Map, Stealth & Guard AI | Their layout records wait on Open Question 10 |
 | Save & Load | `size_budget_kb` is a test budget, not tuning (R1). The retry-product constraint becomes a CI test (or ranges chosen so it always holds). A fingerprint in `writtenBy` is fine as a diagnostic (R12 step 6) |
-| Input | `look_sens` takes the unit `deg_per_px` (R5); Input's doc says whether it is per pixel or per raw input count |
+| Input | `look_sens` takes the unit `deg_per_px` (R5); Input says Player Controller owns `look_sens`, so the unit is Player Controller's to change (row above) |
+| Farming, Crafting | Seeds, crops and meals are `item` content, so their ids become `item.seed.*`, `item.crop.*`, `item.meal.*` (R2: the first segment is the kind; `seed.rootbulb` with `kind: item` fails check 2). Save & Load's version 2 farm fields name them, so the rename lands before any save holds them |
+| Stealth & Guard AI | Wardens are `creature.guard.*`, not a `guard` kind (R2); heist goods are `good` (R2) |
+| Ore & Item Economy, Melee Combat & Bosses, Ship & Destination Map | Confirm `good` (now a holdable kind, so `limits.holdable` and container `accepts` sets cover it), `boss`, `dest` and `upgrade` against R2 |
+| Storms | Its interval conversion rounds to whole milliseconds (`round(1000 × …)`); D3 forbids rounding at conversion |
+| Mining, Stash, Market & Trading, Melee Combat & Bosses | Name Game Data & Tuning as an upstream dependency |
 | Pack | None known |
 
 ## Tuning Knobs
@@ -1232,7 +1402,7 @@ Where R1 says a number belongs on a definition, the "Lands as" column says so.
 | Pack | **Set by its design doc** (2026-11-28): pack_slots 16, `full_pack_slow` **0.5** share (raised from the prototype's 0.35 by Pack F5; Pack owns it, R4; passed to Player Controller). Source of truth: `design/gdd/pack.md` | `tuning.pack` |
 | Oxygen | **Set by its design doc** (2026-11-28): `oxygen_tank_s` 420 s (was `oxygen_tank_s`), `sprint_oxygen_mult` 2.4, `oxygen_low` **0.35** share (raised from the prototype's 0.3, Oxygen F4), `suffocate_hp_per_s` 12 (was `suffocate_dps`), `canister_refill` 0.45 share, `canister_carry` 2, `canister_use_s` 0.8 s. Source of truth: `design/gdd/oxygen.md` | `tuning.oxygen` |
 | Health & Damage | max_health 100 hp | `tuning.health_and_damage` |
-| Mining | mine_range 3.6 m | `tuning.mining` |
+| Mining | `mine_range_m` 3.6 m (the registry's key name) | `tuning.mining` |
 | Tools & Gear | drill_power 1, drill2_power 2 | fields of the `tool.drill.*` definitions |
 | Ore & Item Economy | **Set by its design doc** (2026-11-28): six ores with `worth` and `toughness` fields replace the prototype's four `tough_*` and `value_*` values. Source of truth: `design/gdd/ore-and-item-economy.md` R2 and `design/registry/entities.yaml` | fields of the `ore.*` definitions |
 | Crafting | drill2_* (8, 5, 2 pieces), canister_* (4, 1 pieces) | inputs of `recipe.*` definitions |
@@ -1323,7 +1493,7 @@ tuning loop, not the player's:
 | `design/gdd/game-concept.md` | Pillars 2 and 3; anti-pillars; Open Questions (storms) | The fantasy this system serves; no gear granted outside play; storm facts (50 to 70 minutes, two storms) |
 | `design/gdd/systems-index.md` | Row 1; TD notes | This system's place and dependents; Building owns its piece list and costs through this system |
 | `prototypes/star-haul/config.js` and `REPORT.md` | Whole file; Tension Retest | The value record shape (R3) and the starting values waiting for their owners |
-| Dependent design docs (rows 2 to 27) | Rows 2 to 8 written (Dependencies); the rest not written yet | Each owns a tuning set (and, per kind, a field-limits record) and lists its knobs in the R3 shape; open conflicts in Dependencies |
+| Dependent design docs (rows 2 to 35) | Every row written except Co-op Sessions (32), checked 2026-11-29 (Dependencies) | Each owns a tuning set (and, per kind, a field-limits record) and lists its knobs in the R3 shape; open conflicts in Dependencies |
 
 ## Acceptance Criteria
 
@@ -1345,11 +1515,15 @@ criteria. **Types:**
 Tests assert on validation failure *records* (R9: check number, asset, id or
 set, field or key), not on message wording, except where a criterion quotes a
 message. Criteria marked **(provisional on X)** cannot be written until X's
-design doc exists and are not counted as ready.
+design doc exists (or, where it says so, is approved) and are not counted as
+ready. Criteria 26, 26b, 34, 36, 39 and 53 call Session & Authority's
+`StartSolo`, `LoadAndWait` or request queue and are provisional on that
+design doc's approval (it is In Review).
 
-R1 (what is not game data) and R6 (no gameplay number in code) are checked by
-code review against the control manifest, since "no number in code" cannot be
-proven by running the game. R13's join refusal against a peer's fingerprint
+R1 (what is not game data, including that performance and test budgets are
+not tuning) and R6 (no gameplay number in code) are checked by code review
+against the control manifest, since "no number in code" cannot be proven by
+running the game. R13's join refusal against a peer's fingerprint
 arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 
 **Ids, references and validation (R2, R9, R14)**
@@ -1362,7 +1536,13 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
    (7 segments), `ore.cöbalt`, ` ore.cobalt` and a 65-character id (`ore.`
    followed by 61 `a`), **WHEN** validated, **THEN** each gives one check-2
    record; **AND** `ore.cobalt`, `ore.a.b.c.d.e` (6 segments) and a
-   64-character id (`ore.` followed by 60 `a`) pass. *(Logic; R2)*
+   64-character id (`ore.` followed by 60 `a`) pass; **AND** the record ids
+   `limits.ore` and `limits.holdable` pass while `limits.` gives a check-2
+   record; **AND** the later-tier ids `good.alloy`, `boss.titan`,
+   `dest.rock.near`, `upgrade.ship.tanks`, `item.seed.rootbulb` and
+   `creature.guard.warden` pass, while `seed.rootbulb`, `guard.warden` and
+   `valley.spot.rock.07` each give a check-2 record (unknown kind).
+   *(Logic; R2)*
 3. **GIVEN** `ore.cobalt` is on the retired list, **WHEN** a definition uses
    that id, **THEN** there is a check-3 record; **AND WHEN** a recipe refers
    to `ore.cobalt`, **THEN** there is a check-5 record for the recipe's
@@ -1410,7 +1590,9 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 11. **GIVEN** a float value 420 with min 120 and max 1200, **WHEN**
     validated, **THEN** it passes, and so do 120 and 1200; 119.9 and 1200.1
     fail; **AND GIVEN** an int `count` with min 0 and max 16, **THEN** 0 and
-    16 pass and 17 fails. *(Logic; D1 boundaries)*
+    16 pass and 17 fails; **AND GIVEN** a float range 0 to 1 with step 0.1,
+    **THEN** the value 0.12345678901 (11 decimals) passes. *(Logic; D1
+    boundaries)*
 12. **GIVEN** one fixture value per case below, **WHEN** validated, **THEN**
     each gives exactly one record, with the check number shown. *(Logic; D1,
     R5; parameterised, one case per line)*
@@ -1418,12 +1600,16 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     | Case | Check |
     |---|---|
     | a `share` of type `int`; a `bool` with unit `s`; unit `percent` | 7 (unit not allowed for the type) |
-    | NaN; +infinity; a float range of −1.7 × 10³⁰⁸ to 1.7 × 10³⁰⁸ (magnitude bound) | 8 |
+    | NaN; +infinity | 8 |
+    | a float range of −1.7 × 10³⁰⁸ to 1.7 × 10³⁰⁸; a float range 0 to `1e20` with no step; min 0, max 10⁸, step 1 with the value 3.14159265359 | 8 (message `magnitude too large`; no exception, no wrapped comparison) |
+    | a value with 12 decimals (0.123456789012) in a range 0 to 1 | 8 |
+    | an `int` range of −2,000,000,000 to 2,000,000,000 with step 3,000,000,000 | 8 (32-bit bound on the step) |
     | an `int` tuning value of 2.5; an `int` definition field of 2.5; an `int` min of 0.5; an `int` step of 0.5 | 4 (type) |
     | an `int` value of 3,000,000,000 | 8 |
     | a `share` with max 1.2; a `share` with min −0.1; a `count` with min −1; a `multiplier` with min 0; an `hz` with min 0 | 8 (unit's allowed range) |
     | a float range of 0 to 0.00000005 with no step | 8 (message `range too narrow; write a step`) |
-    | min 10 with max 5; step 0; step −1; step greater than max − min; step 10⁻¹⁰; a min of 0.1234567891 (10 decimals); a range of 0 to 1 with step 10⁻⁶ (more than 100,000 positions) | 8 |
+    | min 10 with max 5; step 0; step −1; step greater than max − min; step 10⁻¹⁰; a min of 0.1234567891 (10 decimals); a range of 0 to 1 with step 10⁻⁶ (1,000,000 steps, over the 100,000 cap) | 8 |
+    | a range of 0 to 1 with step 10⁻⁵ (exactly 100,000 steps, 100,001 positions) | passes (no record) |
     | a `bool` with a min | 8 |
 13. **GIVEN** min = max = 5 with no step, **WHEN** validated, **THEN** it
     passes and the panel model marks it read-only; **AND GIVEN** the same
@@ -1486,9 +1672,12 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     exactly. *(Logic; D2: positions are computed, not accumulated)*
 21. **GIVEN** `live_step_big_multiplier` 10, **WHEN** a modifier click is
     made, **THEN** n = +10; **AND GIVEN** it is 50, **THEN** n = +50; **AND
-    GIVEN** it is 51 or 1, **THEN** `tuning.game_data` fails D1 (check 8);
-    **AND** `tuning.game_data` holds no key other than
-    `live_step_big_multiplier`. *(Logic; D2, Tuning Knobs)*
+    GIVEN** it is 51 or 1, **THEN** `tuning.game_data` fails D1 (check 8).
+    *(Logic; D2, Tuning Knobs)*
+21b. **GIVEN** the committed game data, **WHEN** the data validation test
+    reads `tuning.game_data`, **THEN** it holds exactly one key,
+    `live_step_big_multiplier`, an `int` with min 2, max 50 and unit `count`.
+    *(Integration (data); Tuning Knobs)*
 22. **GIVEN** durations of 3,612.5 s, 0 s, 4,200 s and 3,612.7 s, **WHEN**
     converted by D3, **THEN** the results are exactly 3,612,500 ms, 0 ms and
     4,200,000 ms, and 3,612,700 ms within 10⁻⁶ ms. *(Logic; D3)*
@@ -1501,24 +1690,27 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     fingerprint; a change only to an icon, a rationale, an owner or a
     provisional flag gives the same; an `apply` left at its default and one
     written as `live` give the same; a float written as −0 gives the same as
-    +0; a change to one limits record's max gives a different fingerprint; a
-    change to a development setting (the live tuning switch) or a schema
-    author default gives the same. *(Logic; D4)*
+    +0; a change to one limits record's max gives a different fingerprint;
+    adding or changing one set constraint gives a different fingerprint,
+    while the same constraints written in another order give the same; a
+    change to a schema author default or to an in-definition constraint
+    declared in a schema gives the same. *(Logic; D4)*
 24. **GIVEN** the same golden fixture in the shipped text format (with tricky
     literals: `0.1`, `0.35` and a 17-significant-digit value), **WHEN** an
     IL2CPP Windows player build parses it from text and runs the golden test
     and the AC58 `decimals()` vectors, **THEN** the fingerprint equals the
     editor's literal and every vector gives the editor's result. *(Integration,
-    automated player test; D1, D4)*
+    automated player test; D1, D4; provisional on ADR-0004 for the text
+    format)*
 
 **Lifecycle, loading and hand-over (States, R8, R10, R11)**
 
 25. **GIVEN** a catalog with one broken value and fake `ISessionHost` and
     `ISaveQueue` that count calls, **WHEN** start-up runs, **THEN** the
-    catalog is Failed and both call counts are 0; **AND WHEN** a live change
-    is then requested, **THEN** it is refused; **AND** reflection finds no
-    reload operation on the catalog or its loader (Failed has no exit, and no
-    state returns to Loading). *(Logic; States)*
+    catalog is Failed and both call counts are 0; **AND WHEN**, from Failed,
+    a load, a validation, a live change and a reset are each requested,
+    **THEN** each is refused and the state is still Failed after each.
+    *(Logic; States)*
 26. **GIVEN** a valid catalog and fakes that record the catalog's state at
     the moment they are called, **WHEN** start-up runs, **THEN** both
     `StartSolo()` and `LoadAndWait()` see Ready, and one structured start-up
@@ -1556,19 +1748,27 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     view returns the display data under the same id. *(Logic; R7, R8)*
 32. **GIVEN** the editor in Play Mode with `oxygen_tank_s` 420 in its data
     asset, **WHEN** it is changed live to 600 and Play Mode ends without
-    "keep", **THEN** the data asset's file is byte-identical to before **and**
-    the in-memory data asset object (the loaded ScriptableObject or text
-    asset) still holds 420 after `ExitPlayMode`; **AND WHEN** the same is done
-    with "keep", **THEN** the asset reads 600. *(Integration, EditMode
-    `[UnityTest]` using `EnterPlayMode`/`ExitPlayMode`; R8, R12; provisional
-    on ADR-0004 for the write-back)*
+    "keep", **THEN**, for the format ADR-0004 chooses:
+    - *ScriptableObject*: the in-memory asset object still holds 420 after
+      `ExitPlayMode`, **and** after a later `AssetDatabase.SaveAssets()` the
+      asset's file is byte-identical to before;
+    - *text asset*: the file is byte-identical to before;
+
+    **AND WHEN** the same is done with "keep", **THEN** the file holds 600
+    and (for text) the re-imported asset parses to 600. *(Integration,
+    EditMode `[UnityTest]` using `EnterPlayMode`/`ExitPlayMode`; R8, R12;
+    provisional on ADR-0004 for the format and the write-back)*
 33. **GIVEN** MVP content (all sets populated) in an IL2CPP Windows
     development player on the reference machine (the development PC until a
-    performance budget names a minimum spec), **WHEN** the time from the
-    first catalog read to Ready is measured over 5 cold starts, **THEN** the
-    median is at most the 0.5 s test budget (a constant in the test, not game
-    data, R1) and no start exceeds 1 s.
-    *(Performance, ADVISORY until a minimum spec exists; Game Feel; provisional on MVP content existing)*
+    performance budget names a minimum spec; its CPU, RAM and drive are
+    recorded with the evidence), **WHEN** the time from the start of the
+    `BeforeSceneLoad` hook to Ready (so the bootstrap scene's own loading is
+    counted) is measured over 5 cold starts (each the first launch after a
+    reboot), **THEN** the median is at most the 0.5 s test budget (a constant
+    in the test, not game data, R1) and no start exceeds 1 s; the test fails
+    when either is exceeded. *(Performance; blocks the story that builds
+    loading; the release gate treats it as advisory until a minimum spec
+    exists; Game Feel; provisional on MVP content existing)*
 
 **Live tuning (R12) and builds (R11)**
 
@@ -1593,7 +1793,10 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     "sprint → 8", "walk → 7", "sprint → 6" in one tick, **THEN** the third is
     refused (walk 7 > sprint 6) and the new revision holds walk 7, sprint 8;
     **AND GIVEN** two queued requests that are both refused, **THEN** the
-    revision number and fingerprint are unchanged. *(Logic; R12)*
+    revision number and fingerprint are unchanged; **AND** each refused
+    request in this criterion writes exactly one structured log event naming
+    the set, the key, the requested value and the failure record. *(Logic;
+    R12)*
 37. **GIVEN** a value marked `apply: next_run`, **WHEN** it is changed live,
     **THEN** it is not applied until the next run-launch event, and in a
     separate case not until the next return-home event (each trigger tested
@@ -1632,15 +1835,18 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     value's key, value, unit, range, apply mode and provisional marker, the
     changed value highlighted with its original, the pending marker, the
     revision and the fingerprint marked `modified`. *(UI; UI Requirements 2)*
-42. **GIVEN** a release build, **WHEN** the IL2CPP build's input assemblies
-    (the managed DLLs passed to IL2CPP) or a Mono-backend release build's
-    assemblies are inspected, **THEN** no live tuning panel or change-queue
-    type for tuning exists in them (gated by `#if UNITY_EDITOR ||
-    DEVELOPMENT_BUILD`); **AND GIVEN** the development-settings live tuning
-    toggle off in a development build, **THEN** the panel does not open;
-    **AND** no game data key can affect either (the catalog holds no such
-    key). *(Integration, automated build check; R11, Tuning Knobs;
-    provisional on ADR-0004 for the gating mechanism)*
+42. **GIVEN** the release player scripts compiled as a release build would
+    compile them (without the development option, for example through
+    `PlayerBuildInterface.CompilePlayerScripts` into a temporary folder),
+    **WHEN** the output is inspected (by file list, or with a metadata
+    reader such as Mono.Cecil, never by loading the assemblies), **THEN** the
+    live tuning assembly (the panel and change queue, Define Constraints
+    `UNITY_EDITOR || DEVELOPMENT_BUILD`) is absent and no other assembly
+    holds a type of it. *(Integration, automated build check; R11;
+    provisional on ADR-0004 for the assembly names)*
+42b. **GIVEN** a development build with the development-settings live tuning
+    toggle off, **WHEN** the panel's toggle key is pressed, **THEN** the
+    panel does not open. *(Integration, documented check; R11)*
 43. **GIVEN** a release player, **WHEN** a modified tuning data file (in the
     format ADR-0004 chooses) is placed beside the executable and in the
     player's persistent data folder and the game is started, **THEN** the
@@ -1654,13 +1860,16 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     4,200 s and a seeded generator, **WHEN** the generator returns 0.0 and
     then 1.0, **THEN** the intervals are exactly 3,000,000 and 4,200,000 ms;
     **AND WHEN** it schedules 1,000 storms from a fixed seed, **THEN** every
-    interval lies within those bounds. *(Logic; R10, D3; provisional on the
-    Storms design doc)*
+    interval lies within those bounds; **AND GIVEN** an interval of 3,000.1 to
+    4,200 s and the generator returning 0.5, **THEN** the interval is
+    3,600,050 ms within 10⁻⁶ ms, not rounded to a whole millisecond (D3).
+    *(Logic; R10, D3; provisional on the Storms design doc's approval, and on
+    Storms removing its rounding, Open conflicts)*
 45. **GIVEN** a live change to the storm interval while the next storm is
     scheduled at 3,500,000 ms, **WHEN** the change is applied, **THEN** that
     storm's time and strength are unchanged and the storm after it is drawn
     from the new range. *(Logic; Edge Cases, ADR-0003; provisional on the
-    Storms design doc)*
+    Storms design doc's approval)*
 
 **Added in revision 2**
 
@@ -1674,41 +1883,53 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 47. **GIVEN** the Authority layer's apply step with fake Player Controller
     and Input readers outside the tick, and Pack's `full_pack_slow` passed to
     Player Controller, **WHEN** a change to `walk_speed`, Input's
-    `stick_deadzone` and `full_pack_slow` makes a new revision, **THEN** each reader
-    holds the new value on the reader's first update after publish, Player
-    Controller gets `full_pack_slow` in the same frame as Pack, and none of
-    them reads the catalog. *(Logic; R10, R12 step 3)*
+    `stick_deadzone` and `full_pack_slow` makes revision n+1, **THEN** each
+    reader holds revision n+1's value on its own first update after the
+    publish, Player Controller then holds the same `full_pack_slow` that Pack
+    holds in revision n+1, and none of them reads the catalog. *(Logic; R10,
+    R12 step 3; provisional on Player Controller's approval)*
 48. **GIVEN** an EditMode `[UnityTest]` that opens the valley scene (not the
     start-up scene) and turns domain reload off in Enter Play Mode Options,
     **WHEN** it calls `EnterPlayMode` and `ExitPlayMode` twice, **THEN** the
     catalog reaches Ready both times, as a new instance with revision 1, and
-    no value from the first session is present in the second; **AND GIVEN**
-    the same with one broken value in data, **THEN** the data error screen is
-    shown both times (reached through the bootstrap scene, R11).
-    *(Integration, EditMode `[UnityTest]`; R8, R11)*
+    no value from the first session is present in the second; **AND** a test
+    object in the valley scene that registers for tuning records that it was
+    handed its values only after Ready and read none before; **AND WHEN** the
+    test then loads another scene in Single mode, **THEN** the catalog is
+    still Ready and the same instance; **AND GIVEN** Play Mode started in the
+    bootstrap scene itself, **THEN** exactly one bootstrap scene is loaded;
+    **AND GIVEN** the same with one broken value in data, **THEN** both times
+    the data error screen's GameObject is active and its model holds the
+    failure records (reached through the bootstrap scene, R11; the look is
+    AC27's). *(Integration, EditMode `[UnityTest]`; R8, R11, States)*
 49. **GIVEN** a fake loader that counts reads, **WHEN** the catalog loads and
     then three live changes are applied and a set is reset, **THEN** each data
     asset was read exactly once, and the reset set equals revision 1's values.
     *(Logic; R8, R12 step 7, UI Requirements 2)*
 50. **GIVEN** the project's data folder, **WHEN** the CI manifest check runs,
     **THEN** it fails if a data asset is missing from the generated list, is
-    assigned to an Addressables group, or is pulled into a bundle implicitly
-    (found in the bundle dependencies or the Addressables build layout
-    report), and passes otherwise. *(Integration,
-    CI script; R11; provisional on ADR-0004)*
+    assigned to an Addressables group, is duplicated into a bundle as an
+    implicit dependency (Addressables' duplicate-dependency analysis or the
+    build layout report; this keeps rules data out of content updates, R11),
+    or if the bootstrap scene is missing from any build profile's scene list,
+    and passes otherwise; **AND GIVEN** a content-update build, **THEN** its
+    catalog lists no data asset. *(Integration, CI script; R11; provisional
+    on ADR-0004; analysis rule and report names unverified for the project's
+    Addressables version)*
 51. **GIVEN** `ore.glint` on the retired list with the build `0.3.0`, **WHEN**
     a definition uses that id, **THEN** the check-3 record's `retired_in`
     field is `0.3.0`. *(Logic; R14)*
-52. **GIVEN** the panel's "reset" for one set with two changed values,
+52. **GIVEN** the panel's "reset" for one set with two changed `live` keys,
     **WHEN** it is used, **THEN** the catalog revision rises by exactly one.
     *(Logic; UI Requirements 2)*
 53. **GIVEN** the game paused, **WHEN** a live change is queued, **THEN** the
     panel model reports it as "queued (paused)" and it applies on the first
     tick after unpausing. *(Logic; R12 step 3)*
 54. **GIVEN** a release-candidate build and one provisional value, **WHEN**
-    the build runs (the check in an `IPreprocessBuildWithReport` callback, or
-    in the release script before `BuildPlayer`), **THEN** it fails before
-    producing a player, naming the value. *(Integration, build script; R9
+    the build runs (the check in an `IPreprocessBuildWithReport` callback
+    throwing `BuildFailedException`, or in the release script before
+    `BuildPlayer`), **THEN** it fails before producing a player, naming the
+    value. *(Integration, build script; R9
     check 10; provisional on ADR-0004 for how a release-candidate build is
     recognised)*
 55. **GIVEN** an unreadable tuning set asset whose owner's schema declares
@@ -1740,7 +1961,7 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     the results are 1, 9, 9, 0 and 2, and each token parses to the stored
     double; **AND GIVEN** a float range 0 to `1e20`, **THEN** D1 fails the
     magnitude bound (check 8). *(Logic; D1)*
-59. **GIVEN** a set changed live and then reset to its loaded values, **WHEN**
+59. **GIVEN** a set whose `live` keys were changed and then reset to their loaded values, **WHEN**
     the reset is applied, **THEN** the panel model reports the fingerprint as
     not modified and it equals revision 1's, though the revision number has
     risen. *(Logic; States, UI Requirements 2)*
@@ -1749,26 +1970,55 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     next tick, the `next_run` key at the next run launch, and the `restart`
     key only loses its pending mark. *(Logic; R12 step 7)*
 
+**Added in revision 4**
+
+61. **GIVEN** a Ready catalog, **WHEN** a live request names
+    `limits.ore`/`toughness`, **THEN** it is refused with a limits-are-fixed
+    result and the revision is unchanged. *(Logic; R1, R12 step 4)*
+62. **GIVEN** walk 5, sprint 6, `walk_speed ≤ sprint_speed`, both keys
+    `apply: next_run`, **WHEN** "sprint → 8" and then "walk → 7" are
+    requested, **THEN** both are held (neither refused); **AND WHEN** the
+    run launches, **THEN** one new revision holds walk 7 and sprint 8.
+    *(Logic; R12 step 4)*
+63. **GIVEN** sprint `live` and walk `next_run`, with walk 7 and sprint 8
+    applied (constraint `walk_speed ≤ sprint_speed`, loaded values walk 5,
+    sprint 6), **WHEN** the set is reset, **THEN** no request is refused, at
+    the next tick sprint is still 8, and at the next run launch walk 5 and
+    sprint 6 apply together in one revision. *(Logic; R12 step 7)*
+64. **GIVEN** a float range 0 to 1 with step 0.1 and value 0.2, **WHEN** the
+    panel model steps up once, **THEN** the request it sends carries the
+    scaled integer 3 at scale d = 1 (not a double), D1 accepts it, and
+    "keep" on that value writes the text `0.3`. *(Logic; R12 step 1, D1,
+    D2)*
+65. **GIVEN** the editor and a data asset of the format ADR-0004 chooses,
+    **WHEN** a value above its max is saved (ScriptableObject) or written and
+    imported (text), **THEN** one check-8 record is reported from the save or
+    import callback and the asset's file is still written. *(Integration,
+    EditMode test; R8; provisional on ADR-0004)*
+66. **GIVEN** a solo session with a spy network transport, **WHEN** a live
+    change makes a new revision, **THEN** the transport sends zero messages.
+    *(Logic; R10; provisional on the co-op ADR for the transport interface)*
+
 **Traceability**
 
 | Rule, formula or state | Criteria |
 |---|---|
-| R1 What is game data, field-limits records, budgets not data | Code review (control manifest) for "nothing else is data"; limits 56; budgets 21, 33, 42 |
-| R2 Ids, kinds incl. `limits`, shared holdable fields | 1, 2, 6; shared holdable fields in `limits.holdable` 56 |
+| R1 What is game data, field-limits records, budgets not data | Code review (control manifest) for "nothing else is data" and for budgets; limits 56, 61 |
+| R2 Ids, kinds incl. `limits` and the later-tier kinds, shared holdable fields | 1, 2, 6; shared holdable fields in `limits.holdable` 56 |
 | R3 Value record, double floats, apply, constraints (9a/9b), provisional | 13, 15, 17, 18, 20, 35, 37, 57 |
 | R4 Tuning sets, one owner | 16 |
 | R5 Units | 12, 14 |
 | R6 No gameplay number in code | Code review (control manifest) |
 | R7 Ids only, display data apart | 4, 31 |
-| R8 Catalog, immutable, read once, scene-independent start-up | 29, 30, 31, 32, 48, 49 |
+| R8 Catalog, immutable, read once, scene-independent start-up, nothing reads tuning before Ready, editor save check | 29, 30, 31, 32, 48, 49, 65 |
 | R9 Validation, check order, release-candidate gate | 1 to 9, 12, 15 to 18, 54 to 57 |
-| R10 Systems receive their data, readers outside the Simulation | 29, 44, 47 |
-| R11 Build content only, compile-time gate, bootstrap scene, manifest | 27, 28, 42, 43, 48, 50 |
-| R12 Live tuning, per-request batch check, next_run re-check, keep, reset by apply, queued while paused | 32, 34 to 41, 40b, 43, 46, 47, 49, 52, 53, 60 |
+| R10 Systems receive their data, readers outside the Simulation, one process only | 29, 44, 47, 66 |
+| R11 Build content only, compile-time gate, bootstrap scene (DontDestroyOnLoad, double-load guard), manifest, remote content | 27, 28, 42, 42b, 43, 48, 50 |
+| R12 Live tuning, per-request batch check, refused requests logged, next_run held-batch check, limits fixed, stepped requests carry scaled integers, keep (full R9), reset by apply and never refused, queued while paused | 32, 34 to 41, 40b, 43, 46, 47, 49, 52, 53, 60 to 64 |
 | R13 Fingerprint shown and logged (MVP part) | 23, 26, 27, 34, 41 |
 | R14 Retired and released ids | 3, 9, 9b, 10, 51 |
-| D1 | 11 to 13, 21, 24, 35, 58 |
-| D2 | 19, 20, 21 |
+| D1 (incl. checked arithmetic, magnitude at the value's scale) | 11 to 13, 21, 24, 35, 58, 64 |
+| D2 | 19, 20, 21, 64 |
 | D3 | 22, 44 |
 | D4 | 23, 24 |
 | States: fingerprint `modified` only when it differs from revision 1 | 59 |
@@ -1776,6 +2026,8 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 | States: Ready before StartSolo / LoadAndWait | 26, 26b |
 | States: Ready n → n+1 | 30, 34, 36 |
 | Game Feel: load budget | 33 |
+| Tuning Knobs: `tuning.game_data` holds one key | 21b |
+| States: before Ready, scene objects wait; catalog survives Single scene loads | 48 |
 
 ## Open Questions
 
@@ -1789,6 +2041,9 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 | 6 | ~~Shared values with two candidate owners~~ **Decided provisionally (revision 1):** Pack owns `full_pack_slow`, Run Flow owns `safe_radius`, Perception owns the noise values (R4). Reversible when those design docs are written | Those design docs' authors may revise | When the first of each pair is designed |
 | 7 | Display text keys and localisation: display names are written in English now; a key scheme for translation is not designed | Menus & Settings / localization | Vertical Slice |
 | 8 | **Deferred (revision 3):** exporting live changes from a development player (outside the editor, where "keep" is unavailable) to a file the designer can merge into data | systems-designer with tools-programmer | After a playable build exists |
+| 9 | **Designer decision (fourth review):** should *numeric definition fields* (a creature's speed, bite and windup, an ore's toughness, a drill's power, recipe counts) change live, through the same D1, check 9b and queue path, with ids, references, lists and records still frozen and an `apply` per field in its limits record? Today decisions 5 and 16 together put about 25 of the prototype's 75 tuned values, the ones the tension retest turned on, outside the panel. **Recommended: yes** (game-designer and creative-director). Reverses logged decisions, so not applied without the designer | designer | Before the first Milestone A playtest |
+| 10 | **Designer decision (fourth review):** do layouts (valley spots, asteroid layouts, ship-map and stealth layouts) become a fourth record class in the catalog (neither definition nor tuning; restart-only; fingerprinted, so a layout mismatch blocks a co-op join; spot ids such as `layout.valley.spot.rock.07` covered by R14)? Five written design docs depend on a layout record loaded with the catalog; revision 3 called layouts scene content. **Recommended: yes**, with the baked format in ADR-0004 | designer, then technical-director in ADR-0004 | Before Home Valley's first story |
+| 11 | **Deferred (fourth review):** a development-only "run with errors" (skip failing sets, block saves, watermark) instead of fail-hard in development builds. Decision 12 already defers it until a playable build exists; not changed | designer | After a playable build exists |
 
 ### Decisions taken on the designer's behalf (2026-11-27, autonomous mode)
 
@@ -1873,7 +2128,8 @@ third `/design-review`; also logged in the decision log:
     budgets are not game data (R1, R5).
 30. **(c) Data holds only within-set constraints**; rules across sets or
     systems are owner-written CI tests, possibly advisory; the runtime catalog
-    only passes or fails; valley layout spots are scene content (R2, R3, R9).
+    only passes or fails; valley layout spots are scene content (R2, R3, R9;
+    the layout part is reopened as Open Question 10 in revision 4).
 31. **(d) `live_tuning_enabled` and `catalog_load_budget_s` leave the
     catalog**: a compile-time gate plus a dev setting, and a 0.5 s test budget;
     `tuning.game_data` keeps only `live_step_big_multiplier` (R11, Tuning
@@ -1897,3 +2153,35 @@ third `/design-review`; also logged in the decision log:
 38. Deferred: exporting changes from development players (Open Question 8);
     co-op live tuning must be decided before the Tier 2a playtests (Open
     Question 3).
+
+Added in revision 4 (2026-11-29), from the creative-director's rulings in the
+fourth `/design-review`, under the designer's standing approval; also in the
+review log:
+
+39. **Checked arithmetic** in D1: building and rescaling scaled integers
+    stops with `magnitude too large` on overflow or past 2⁵³; the value is
+    compared at its own scale with the bound applied there, and D2's grid
+    stays at the range's scale. (The creative-director suggested capping a
+    value at d + 2 decimals instead; the bound at the value's scale was
+    chosen because it keeps the 11-decimal rule and fixes the same overflow.)
+40. **Nothing in a scene reads tuning before Ready**; scene objects register
+    and are handed values at Ready. The bootstrap's roots live in
+    `DontDestroyOnLoad`, with a double-load guard and statics reset at
+    `SubsystemRegistration` (R8, R11, States).
+41. **The editor check runs per format**: on save for ScriptableObjects, on
+    import for text; "keep" runs the full R9 and re-imports text (R8, R12).
+42. **R2 gains `good` (holdable), `boss`, `dest` and `upgrade`**; wardens are
+    `creature.guard.*`; seeds, crops and meals are `item.*`. The renames in
+    sibling docs are flagged, not made here.
+43. **Held `next_run` changes are checked with each other in place**, and
+    applied in order as one revision; a reset is never refused, and `live`
+    keys wait for a `next_run` partner when reverting alone would break a
+    constraint (R12).
+44. A stepped panel value travels as an exact scaled integer, so "keep"
+    writes exact text (R12 step 1).
+45. Set constraints are fingerprinted; in-definition constraints (schema
+    code) are not (D4).
+46. Reported to the designer, not applied: live-tunable numeric definition
+    fields (Open Question 9) and a layout record class (Open Question 10).
+    Deferred: development-only "run with errors" (Open Question 11) and
+    moving implementation detail into ADR-0004 once it exists (Dependencies).

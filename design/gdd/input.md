@@ -1,10 +1,10 @@
 # Input
 
-> **Status**: In Review (revision 2, 2026-11-28, after the second `/design-review`, verdict NEEDS REVISION; awaiting re-review)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION; second `/design-review` 2026-11-28: NEEDS REVISION, rulings applied in revision 2; see `design/gdd/reviews/input-review-log.md`
+> **Status**: In Review (revision 3, 2026-11-29, after the third `/design-review`, verdict NEEDS REVISION; awaiting re-review)
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION; second `/design-review` 2026-11-28: NEEDS REVISION, rulings applied in revision 2; third `/design-review` 2026-11-29: NEEDS REVISION, rulings applied in revision 3; see `design/gdd/reviews/input-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
-> **Last Verified**: 2026-11-27
+> **Last Updated**: 2026-11-29 (revision 3: later-tier actions reconciled; Accessibility & Options and Menus & Settings R4 synced)
+> **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice); accessibility floor (remappable input)
 
 ## Summary
@@ -32,9 +32,10 @@ building, a stash panel open, the pause menu), so the same key can mean
 "interact" on foot and something else in a menu without the two ever firing
 together. It applies the player's own control settings (sensitivity, invert,
 hold or toggle sprint) and releases every held action when the game loses
-focus, so nothing sticks. In the MVP the player has no screen to change those
-settings or the bindings: they arrive with Menus & Settings at Vertical Slice,
-and until then only development builds can set them (Open Questions 6). Input sits in the Presentation layer (ADR-0001): it
+focus, so nothing sticks. In the MVP the pause menu's Options page offers
+mouse sensitivity (Menus & Settings R4); the other control settings and the
+bindings arrive with Menus & Settings at Vertical Slice, and until then only
+development builds can set them (Open Questions 6). Input sits in the Presentation layer (ADR-0001): it
 never changes game state. A pressed action becomes a request to Session &
 Authority, or movement handed to Player Controller, and the rules decide what
 happens. Without this system every feature would read keys directly, rebinding
@@ -58,8 +59,9 @@ can be a toggle instead of a hold, nothing needs a quick double press, and a
 keyboard-only player can look around with the arrow keys. A player who cannot
 use the defaults still gets the same game. Rebinding and the control settings
 reach players with Menus & Settings at Vertical Slice; the MVP ships the
-defaults, no double presses and keyboard-only play, and records the missing
-settings screen as a gap (Open Questions 6).
+defaults, mouse sensitivity on the pause menu's Options page (Menus & Settings
+R4), no double presses and keyboard-only play, and records the missing
+rebinding screen and the other settings as a gap (Open Questions 6).
 
 What this asks of the rest of the design: every feature names actions, not
 keys; no rule depends on how fast the player can press something unless the
@@ -82,7 +84,12 @@ Space does; the choices taken for the designer are listed in Open Questions.
 
 **R1. Actions, not keys.** Every input the game responds to is a named action.
 Game and UI code read actions only; no code outside this system reads a key,
-button or device directly. An action has a *type*:
+button or device directly. **Listeners read Input's own per-frame snapshot**
+(for each action: pressed this frame, held, released this frame, its axis
+value, hold progress, and the press's frame time), never the engine's action
+objects or their callbacks. The snapshot is where the latch, toggles,
+ClearToggle, Frozen and cursor capture (R5, R8, R11) take effect, so a listener
+that reads the engine directly would bypass them. An action has a *type*:
 
 - **Button** (pressed or not, with press and release moments): Use Tool,
   Interact, Sprint, Place, Pause / Back…
@@ -101,7 +108,7 @@ document, requested by its owner.
 | Turn | Axis 1D | On Foot, Build | Left / Right arrow | Player Controller (keyboard-only look) |
 | Look Up/Down | Axis 1D | On Foot, Build | Up / Down arrow | Player Controller |
 | Sprint | Button (hold, or toggle by setting) | On Foot, Build, Run Pack (Locomotion group, R4) | Left Shift | Player Controller, Oxygen |
-| Use Tool | Button (hold, or toggle by setting) | On Foot | Left mouse button; F | The equipped tool: Mining (drill), Building (hammer, repair) |
+| Use Tool | Button (hold, or toggle by setting) | On Foot | Left mouse button; F | The equipped tool: Mining (drill), Building (hammer, repair); from Tier 3 Melee Combat & Bosses (strike, a charge action, R9) |
 | Interact | Button | On Foot, Build; Panel (close only, R4) | E | Gathering, Stash, Crafting, Pack (pick up), Run Flow (exits). In Build it only leaves build mode; a second press acts on the target (no panel opens from Build) |
 | Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in the last filled slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses |
 | Select Tool 1 / 2 / 3 | Button | On Foot | 1 / 2 / 3 | Tools & Gear |
@@ -120,18 +127,22 @@ document, requested by its owner.
 | Click | Button | Panel, Run Pack, Menu | Left mouse button | UI (on the slot or button under the cursor) |
 | Confirm | Button | Panel, Run Pack, Menu | Enter (always, R7) | UI (on the selected slot or button) |
 | Alternate Click | Button | Panel, Run Pack | Right mouse button; G in Panel (in Run Pack, G is Drop Item) | The owning panel (for example Pack: drop the clicked slot on a run, Pack R5) |
-| Quick Move | Button | Panel | F; also Left Shift + Left mouse button as a mouse shortcut (the chord suppresses Click) | The owning panel (moves the selected or hovered stack to the other container) |
+| Quick Move | Button | Panel | F; also a mouse shortcut: a Click made while Left Shift is held (the panel reads Shift at the moment of the click and treats that Click as Quick Move; no chord binding, nothing suppressed) | The owning panel (moves the selected or hovered stack to the other container) |
 
-**Space is unbound** in the MVP and reserved. Player Controller has decided
-there is no jump in the MVP; if a later Jump is added it takes Space, and
-nothing has to be rebound. The keyboard "do it" key is F in every context: Use
+**Space is unbound** in the MVP. Player Controller has decided there is no
+jump; from Tier 3 Space is Dodge (Later-tier additions), so a later Jump would
+need its own key. The keyboard "do it" key is F in every context: Use
 Tool on foot, Place in build mode, Quick Move in a panel. **Quick Move is not
 in Run Pack**: a run has no second container (Pack R9), so Left Shift there is
 only Sprint, and a shift-click is Sprint plus Click.
 
 **No key auto-repeats** in the MVP: holding an arrow key moves Navigate one
 step, and holding `[` or `]` steps the piece once; another step needs another
-press.
+press. The engine's UI navigation repeat is turned off as well. Input itself
+never repeats a press; an owner may repeat on a held state Input reports. The
+one such case is Accessibility & Options R7 (Alpha): with "Repeat gather while
+held" on, Gathering reads Interact's held state and gathers again on a gather
+spot; Interact is still delivered as one press.
 
 **What Pause / Back does**, by context. It is one action, so one key never
 carries two actions in a context (R7):
@@ -185,9 +196,11 @@ match in this order:
 
 Only the actions listed for the active context are live; all others are
 ignored. An action listed as **close only** in a context does one thing there:
-it closes the open panel (R2). **Move and Sprint form the Locomotion group**,
-live in On Foot, Build and Run Pack: a change among those three contexts does
-not interrupt them, so a held or toggled sprint carries on. **Run Pack is not
+it closes the open panel (R2). **Move and Sprint (and from Tier 2b Sneak) form
+the Locomotion group**, live in On Foot, Build and Run Pack: a change among
+those three contexts does not interrupt them, so a held or toggled sprint (or
+sneak) carries on. Within the group, Sprint and Sneak are mutually exclusive
+modes (Later-tier additions); Move combines with either. **Run Pack is not
 modal**: while the pack is open on a run the player can still move, sprint and
 use a canister, because a full pack is exactly when creatures are hunting
 (Pillar 1, Pillar 2); only Look, Turn, Look Up/Down and the tools stop (the
@@ -211,15 +224,24 @@ held at that moment, and those controls fire no Button action until they are
 released. A key still physically held therefore counts again only after it is
 released and pressed again, whatever the engine reports when devices are read
 again after focus returns. Buttons never act on a key that was already down
-when they became live. Sprint in hold mode is not latched: it follows the key
-as it is, like an axis.
+when they became live. Sprint (and Sneak) in hold mode is not latched: it
+follows the key as it is, like an axis, including after Frozen or a menu: a
+Left Shift held through a wait sprints again the frame the wait ends, with no
+re-press.
 
 **Axes are not latched** (except the press that captures the cursor, R11):
 Move and Look resume from the keys and mouse as they are, so a player holding W
-when a wait ends or a panel closes keeps walking. A toggled Sprint resets to
-off only on a change to Panel, Menu or Frozen; between On Foot, Build and Run
-Pack it stays on. There is no buffering of presses across a context change: a
-press during Frozen is dropped, not replayed.
+when a wait ends or a panel closes keeps walking. A toggled Sprint (or Sneak)
+resets to off only on a change to Panel, Menu or Frozen; between On Foot, Build
+and Run Pack it stays on. From Alpha, Accessibility & Options' "Restore toggles
+after a menu" (its R1) turns a reset Sprint or Sneak toggle back on on
+returning to On Foot, unless ClearToggle ended it; **a toggled Use Tool is
+never restored**: drilling always needs a fresh press, so R5's rule that an
+effect never starts unseen holds (a request to Accessibility & Options, Open
+Questions 14). There is no buffering of presses across a context change: a
+press during Frozen is dropped, not replayed. Buffering presses inside one
+context (for example a dodge pressed just before a strike's recovery ends) is
+the owner's rule, not Input's.
 
 **The busy cue.** Input owns its trigger: a fresh button press while the
 context is Frozen (a control that was not held when Frozen began; axes do not
@@ -243,8 +265,9 @@ one-handed layouts are possible) and the mouse buttons:
   screen listens for it;
 - within one context, one key or button may be bound to one action only,
   counting each part of a split binding (each Move key) separately, and every
-  key in a composite binding (Quick Move's Left Shift + left mouse button uses
-  both); close-only actions (R4) count like any other. Binding a key already
+  key in a composite binding (none in the MVP since revision 3; Quick Move's
+  shift-click is read by the panel, R2); close-only actions (R4) count like any
+  other. The conflict check is Input's own rule, not something the engine does. Binding a key already
   used in that context asks whether to swap the two bindings or cancel (actions
   in different contexts may share a key, as the left mouse button does in On
   Foot, Build and Panel). A binding belongs to an action; a rebind is checked
@@ -258,7 +281,12 @@ one-handed layouts are possible) and the mouse buttons:
 - rebinding is a player setting, saved with the other settings (Menus &
   Settings; settings may use the engine's preferences store, ADR-0002), never in
   the game save;
-- "Reset to defaults" restores every binding at once, or one action at a time.
+- "Reset to defaults" restores every binding at once, or one action at a time,
+  to the chosen default set: the standard set, or from Alpha one of
+  Accessibility & Options' one-handed sets (its R8), which are authored to pass
+  this conflict check;
+- in the Menu context, Escape reaches the menu through Pause / Back only; the
+  UI's own cancel action is not bound, so one press never goes back twice.
 
 The rebinding screen itself belongs to Menus & Settings (Vertical Slice); this
 system provides the rules and the data from the MVP, so bindings can be set in
@@ -268,36 +296,58 @@ recorded gap in the accessibility floor (Open Questions 6).
 
 **R8. Player control settings Input applies.** These are player settings
 (stored by Menus & Settings), applied here before an action is delivered. In
-the MVP they keep their defaults for players and can be set only in
-development builds; the player-facing screen arrives with Menus & Settings at
+the MVP, Mouse sensitivity is on the pause menu's Options page (Menus &
+Settings R4); the other four keep their defaults for players and can be set
+only in development builds until Menus & Settings' Controls screens arrive at
 Vertical Slice (Open Questions 6):
 
 | Setting | Values | Default | Effect |
 |---|---|---|---|
-| Mouse sensitivity | multiplier 0.1 to 5 | 1.0 | Multiplies Look (F4). Player Controller's tuning turns the result into an angle |
+| Mouse sensitivity | multiplier 0.1 to 5 | 1.0 | Multiplies Look (F4). Player Controller's tuning turns the result into an angle. From Alpha it can be split into horizontal and vertical multipliers, linked by default (Accessibility & Options R1; F4's `m_x`, `m_y`) |
 | Keyboard look speed | multiplier 0.25 to 4 | 1.0 | Multiplies Turn and Look Up/Down before Player Controller's `key_turn` |
 | Invert vertical look | on / off | off | Flips Look's vertical part (F4) and Look Up/Down |
 | Sprint mode | hold / toggle | hold | Toggle: one press starts sprinting, the next stops; R5 resets it on a change to Panel, Menu or Frozen |
-| Use Tool mode | hold / toggle | hold | Toggle: one press starts drilling, the next stops; R5 turns it off on context change |
+| Use Tool mode | hold / toggle | hold | Toggle: one press starts drilling, the next stops; R5 turns it off on context change. Does not apply to charge actions (R9): with a weapon equipped, Use Tool is always held |
+| Sneak mode (Tier 2b) | hold / toggle | hold | Toggle: one press starts sneaking, the next stops; resets like Sprint (R5) |
 
 Hold-type actions that a design doc makes deliberate (Remove Piece) do **not**
-get a toggle: the hold is the safety.
+get a toggle: the hold is the safety (Accessibility & Options' arm then
+confirm, R9, is their alternative).
 
 **ClearToggle(action).** Input offers its listeners one call, ClearToggle,
-taking Sprint or Use Tool: it clears that action's latched toggle at once, and
+taking Sprint, Sneak or Use Tool: it clears that action's latched toggle at once, and
 does nothing if the toggle is already off (or the action is in hold mode).
 Player Controller calls it to end a toggled sprint when the player stops,
 turns aside or is placed (its R4).
 
 **R9. Deliberate holds, and no tap-or-hold keys.** Actions that need a
 deliberate hold (Remove Piece) report hold progress from 0 to 1 over a
-duration their owner sets (F2; at most 1.0 s in the MVP), so the HUD can show
-it filling; releasing early cancels with no effect, except a release shorter
-than `hold_release_grace_s` followed by a re-press, which continues the hold
-(F2). **No key carries both a tap meaning and a hold
-meaning**, unless the tap fires on press (so it is never delayed until
-release). No action in the game requires a double press. Input therefore has
-no general tap-or-hold timer.
+duration their owner sets (F2; the owner's value is at most 1.0 s in the MVP,
+and from Alpha the player's hold multiplier scales it, Accessibility &
+Options F1), so the HUD can show it filling; releasing early cancels with no
+effect, except a release shorter than `hold_release_grace_s` followed by a
+re-press, which continues the hold (F2). Input times the hold itself, in real
+time; it is a plain Button, not an engine hold interaction.
+
+**Arm then confirm** (Alpha, Accessibility & Options R6): with Holds set to
+arm then confirm, a deliberate hold becomes two presses. Input owns the armed
+state and its timer: the first press arms (hold progress reports 1 with an
+*armed* flag, so the HUD can show it differently from "done"); a second press
+of the same action within `arm_window_s` (owned by Accessibility & Options)
+confirms and fires; the window running out, any other action's press, a
+context change or focus loss (R5) disarms with no effect. Whether the aim is
+still on the same target is the owner's check (Building refuses a confirm on a
+different piece).
+
+**No key carries both a tap meaning and a hold meaning**, unless the tap fires
+on press (so it is never delayed until release). **Charge actions** are the one
+allowed shape of this: the press acts at once (a strike's wind-up starts on
+press), and holding longer only changes the result, by a threshold the owner
+sets (Melee Combat & Bosses' heavy strike, if still held at `heavy_hold_s`).
+Input supplies the press's frame time and the held state; the owner decides
+the result. A toggle never applies to a charge action (R8). No action requires
+a double press by default (arm then confirm is the player's opt-in). Input
+therefore has no general tap-or-hold timer.
 
 **R10. Devices in the MVP.** The MVP supports keyboard and mouse only. Gamepad
 support is designed in (no rule names a device, F3 already defines stick
@@ -328,17 +378,30 @@ this changes an MVP rule above; each item applies from the tier named.
 
 - **Three new actions (Tier 2b and 3).**
 
-  | Action | Type | Contexts | Default | Owner |
+  | Action | Type | Contexts | Default (keyboard and mouse) | Owner |
   |---|---|---|---|---|
-  | Sneak | Button (hold, or toggle by setting) | On Foot (Locomotion group) | Left Ctrl; gamepad: left stick click | Player Controller |
-  | Block | Button (hold) | On Foot, weapon equipped | Right mouse button; gamepad: left trigger | Melee Combat & Bosses |
-  | Dodge | Button | On Foot | Space; gamepad: B / Circle | Melee Combat & Bosses |
+  | Sneak | Button (hold, or toggle by setting, R8) | On Foot, Build, Run Pack (Locomotion group, R4) | Left Ctrl | Player Controller |
+  | Block | Button (hold) | On Foot | Right mouse button | Melee Combat & Bosses (refuses without a weapon equipped; Input does not disable it, R2) |
+  | Dodge | Button | On Foot | Space | Melee Combat & Bosses |
 
-  Dodge takes Space, which R2 reserved: no jump is planned (Player Controller,
-  Open Questions 3), so the reservation passes to Dodge; a later Jump would need
-  its own key. Sprint and Sneak are one Locomotion group (the last pressed
-  wins). The one-handed layouts (Accessibility & Options, R8) gain these three
-  in their next pass.
+  Gamepad defaults for these three belong to Accessibility & Options' gamepad
+  layout (its R9, Input R10), not to this table.
+
+- **Sprint and Sneak are mutually exclusive modes** of the Locomotion group:
+  the most recent press sets the mode. Releasing the active key while the
+  other is still held hands over to the other; with neither held nor toggled,
+  movement is normal. A Sprint press clears a toggled Sneak, and a Sneak press
+  clears a toggled Sprint. Both survive On Foot, Build and Run Pack, so opening
+  the pack near a warden never ends a sneak; both reset on Panel, Menu or
+  Frozen (R5), and ClearToggle covers both (R8).
+- **Space** is unbound in the MVP and becomes Dodge from Tier 3 (no jump is
+  planned, Player Controller's jump decision); a later Jump would need its own
+  key. At home, where there is no fight, Melee refuses Dodge like any
+  wrong-place action (R2), and the hint strip leaves it out.
+- **Use Tool with a weapon** is a charge action (R9): the strike starts on
+  press; Melee decides whether it lands heavy.
+- The one-handed layouts (Accessibility & Options, R8) gain these three in
+  their next pass, checked by R7.
 
 ### States and Transitions
 
@@ -363,7 +426,7 @@ home), by R4's order. Any change between two frames triggers R5.
 
 | System | Direction | What flows | Interface owner |
 |---|---|---|---|
-| Player Controller | In / Out | Out: Move, Look (after F4), Turn, Look Up/Down, Sprint, every frame in On Foot and Build; Move and Sprint also in Run Pack. In: ClearToggle(action) calls to end a toggled sprint (R8) | Input owns the action values and the toggle; Player Controller owns speeds, sensitivity tuning (`look_sens`, `key_turn`) and feel |
+| Player Controller | In / Out | Out: Move, Look (after F4), Turn, Look Up/Down, Sprint (and from Tier 2b Sneak), every frame in On Foot and Build; Move, Sprint and Sneak also in Run Pack. In: ClearToggle(action) calls to end a toggled sprint (R8) | Input owns the action values and the toggle; Player Controller owns speeds, sensitivity tuning (`look_sens`, `key_turn`) and feel |
 | Session & Authority | In / Out | In: the published frozen flag (its R3, to pick Frozen), the session state (to know where Paused is allowed, its R9) and pause. Out: Pause / Back; gameplay actions become requests through each owner's Presentation code | Session & Authority owns the flag, requests and pause; Input owns contexts |
 | Building, Tools & Gear, Mining, Gathering, Stash, Crafting, Pack, Oxygen, Run Flow | Out | Their actions (R2), and hold progress for deliberate holds (F2) | Each owner decides what its action does and when it is refused |
 | Home HUD & Panels, Run HUD | In / Out | In: panel open or closed, build mode. Out: the active context, the display name of each action's current binding, for control hints, and busy events (R5) | HUD owns layout and how refusals and the busy cue are shown (to R5's floor); Input owns binding names and the busy trigger |
@@ -387,7 +450,11 @@ not reuse "F1" for something else.
 
 The `hold_progress` formula is defined as:
 
-`hold_progress = clamp((now_s − pressed_at_s) / hold_duration_s, 0, 1)`
+`hold_progress = clamp((now_s − pressed_at_s) / hold_eff_s, 0, 1)`
+
+where `hold_eff_s = clamp(hold_duration_s × hold_mult, hold_min_s, hold_max_s)`
+(Accessibility & Options F1, the owner of that formula; in the MVP
+`hold_mult` is 1, so `hold_eff_s = hold_duration_s`).
 
 The action fires once when `hold_progress` reaches 1, while the control is
 held; releasing (or R5) before then cancels it with no effect. **Release
@@ -399,19 +466,23 @@ grace or not.
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| hold_duration_s | float | 0.2–1.0 | data file (owner's tuning set, e.g. Building's remove hold) | How long the deliberate hold lasts; capped at 1.0 s in the MVP |
+| hold_duration_s | float | 0.2–1.0 | data file (owner's tuning set, e.g. Building's remove hold) | The designed hold; an owner's value is capped at 1.0 s |
+| hold_mult | float | 0.5–3 | player setting (Accessibility & Options, Alpha; 1 before) | The player's hold-time multiplier |
+| hold_min_s, hold_max_s | float | 0.2; 3.0 | data file (`tuning.access`) | Bounds on the effective hold |
+| hold_eff_s | float | 0.2–3.0 | calculated (Accessibility & Options F1) | The hold Input actually times |
 | hold_release_grace_s | float | 0–0.2 | data file (`tuning.input`) | Longest release that a re-press can bridge without cancelling |
 | now_s, pressed_at_s | double | — | calculated | Real time now and when the button went down (real time, so a pause cannot stretch a hold; a pause also changes context, which cancels it, R5) |
 
 **Output Range:** 0 to 1, rising linearly; fires exactly once per hold.
-**Boundaries:** `hold_duration_s` cannot be 0 (range starts at 0.2), so the
-division is defined. Holding past 1 does not fire again; a new press is needed.
+**Boundaries:** `hold_eff_s` cannot be below 0.2 (the clamp), so the
+division is defined; with `hold_mult` 3 a 1.0 s hold is 3.0 s, the longest. Holding past 1 does not fire again; a new press is needed.
 A grace of 0 means any release cancels. If progress reaches 1 during a bridged
 release, the action fires on the re-press.
 **Example:** Remove Piece with a 0.6 s hold and a 0.1 s grace: at 0.3 s
 progress is 0.5 (the HUD ring is half full); released at 0.4 s and not pressed
 again, nothing is removed; released at 0.3 s for 0.05 s and pressed again, the
-hold continues and fires at 0.6 s.
+hold continues and fires at 0.6 s. With `hold_mult` 2 (Alpha) the same hold
+is 1.2 s: progress 0.5 at 0.6 s.
 
 ### F3. Movement direction
 
@@ -440,11 +511,15 @@ output starts from 0, not from `dz`, so there is no jump. `dz` is below 1, so
 
 The `look_input` formula is defined as:
 
-`look_input = (dx × m, dy × m × (invert ? −1 : 1))`
+`look_input = (dx × m_x, dy × m_y × (invert ? −1 : 1))`
 
 where `dx`, `dy` are the mouse movement this frame in the device's raw counts
-(the engine's mouse delta, which does not depend on screen resolution or
-desktop scaling). Player Controller then multiplies by its `look_sens` tuning
+(the engine's mouse delta, expected not to depend on screen resolution or
+desktop scaling; unverified until the Open Questions 5 spike). `m_x = m_y = m`
+(Mouse sensitivity) unless the player splits them (Alpha, Accessibility &
+Options R1). Look is a per-frame movement and is never multiplied by the frame
+time. Mouse Look is not applied while the cursor is not captured (R11).
+Player Controller then multiplies by its `look_sens` tuning
 (radians per count). The browser prototype's `look_sens` (0.0022 per CSS
 pixel) does not carry over and must be retuned at the first input story. The
 first delta after the cursor is captured again is discarded (R11).
@@ -453,7 +528,7 @@ first delta after the cursor is captured again is discarded (R11).
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | dx, dy | float | any | calculated | Raw mouse movement since the last frame, in device counts |
-| m | float | 0.1–5 | setting (Mouse sensitivity) | Player's multiplier, default 1 |
+| m_x, m_y | float | 0.1–5 | setting (Mouse sensitivity; split from Alpha) | Player's horizontal and vertical multipliers, default 1, linked to one value `m` unless split |
 | invert | bool | — | setting (Invert vertical look) | Default off |
 
 **Output Range:** proportional to mouse movement, never smoothed or
@@ -544,6 +619,17 @@ any step leaves the index 0.
   (danger is readable) and checked by a playtest (AC 39).
 - **If Interact is pressed in Build while facing a stash**: build mode ends; no
   panel opens until Interact is pressed again (R2).
+- **If the player opens the pack on a run while sneaking** (Tier 2b): Sneak
+  stays on, held or toggled (Locomotion group); no footstep noise starts
+  because of the panel.
+- **If Sneak is held and Sprint is pressed, then Sprint is released**: the
+  player sprints, then returns to sneaking while Ctrl is still held (Later-tier
+  additions).
+- **If a removal is armed (arm then confirm, Alpha) and the player presses
+  another action, a context changes or the window loses focus**: it disarms
+  with no effect (R9).
+- **If Escape is pressed in a menu**: it goes back one screen once, through
+  Pause / Back only (R7).
 
 **Bindings**
 
@@ -621,18 +707,25 @@ The systems index lists no upstream system for row 3; see Open Questions.
 
 | System | Hard / soft | What it needs | Design doc |
 |---|---|---|---|
-| Player Controller (6) | Hard | Move, Look, Turn, Look Up/Down, Sprint (R3, F3, F4); the ClearToggle(action) call to end a toggled sprint (R8); `look_sens` must be retuned for raw mouse counts (F4) | [player-controller.md](player-controller.md) |
+| Player Controller (6) | Hard | Move, Look, Turn, Look Up/Down, Sprint, Sneak (R3, F3, F4); the ClearToggle(action) call (R8); `look_sens` must be retuned for raw mouse counts (F4) | [player-controller.md](player-controller.md) |
 | Pack (8) | Hard | Open Pack, Drop Item, Interact, Alternate Click; the Run Pack and Panel contexts (R2, R4) | [pack.md](pack.md) |
-| Menus & Settings (27) | Hard | Rebinding rules and data (R7), the R8 settings, Menu context | Not written |
-| Accessibility & Options (29) | Hard | Rebinding, toggle modes, gamepad layout (R10) | Not written |
-| Building, Tools & Gear, Mining, Gathering, Stash, Crafting, Oxygen, Run Flow | Hard | Their actions (R2); hold progress (F2) | Not written |
-| Home HUD & Panels, Run HUD | Soft | Active context; binding display names for control hints; busy events and R5's presentation floor | Not written |
-| First-Run Guidance (28) | Soft | Binding names in hints | Not written |
+| Menus & Settings (27) | Hard | Rebinding rules and data (R7), the R8 settings (Mouse sensitivity on the MVP Options page, its R4), Menu context | [menus-and-settings.md](menus-and-settings.md) |
+| Accessibility & Options (29) | Hard | Rebinding, toggle modes, hold multiplier and arm then confirm (F2, R9), split sensitivity (F4), restore toggles (R5), one-handed sets (R7), gamepad layout (R10) | [accessibility-and-options.md](accessibility-and-options.md) |
+| Building | Hard | Build Mode, Place, Rotate, Cycle / Next / Previous Piece, Remove Piece and its hold progress (R2, F2, R9) | [building.md](building.md) |
+| Tools & Gear, Mining | Hard | Use Tool, Select Tool, Cycle Tool (R2, F5) | [tools-and-gear.md](tools-and-gear.md), [mining.md](mining.md) |
+| Gathering, Stash, Crafting | Hard | Interact and its held state (R2), panel actions | [gathering.md](gathering.md), [stash.md](stash.md), [crafting.md](crafting.md) |
+| Oxygen, Run Flow | Hard | Use Canister; Interact at exits (R2) | [oxygen.md](oxygen.md), [run-flow.md](run-flow.md) |
+| Home HUD & Panels, Run HUD | Soft | Active context; binding display names for control hints; busy events and R5's presentation floor; hold progress and the armed flag | [home-hud-and-panels.md](home-hud-and-panels.md), [run-hud.md](run-hud.md) |
+| First-Run Guidance (28) | Soft | Binding names in hints | [first-run-guidance.md](first-run-guidance.md) |
+| Stealth & Guard AI (Tier 2b) | Hard | Sneak (Later-tier additions) | [stealth-and-guard-ai.md](stealth-and-guard-ai.md) |
+| Melee Combat & Bosses (Tier 3) | Hard | Block, Dodge, Use Tool as a charge action (Later-tier additions, R9) | [melee-combat-and-bosses.md](melee-combat-and-bosses.md) |
 
-**Bidirectional check.** The systems index lists Input under rows 6, 27 and 29.
-Player Controller and Pack are written, and both list Input in their own
-Dependencies; the index's row 8 (Pack) does not yet list Input (for the
-producer, as Open Questions 3). The rest are not written.
+**Bidirectional check (2026-11-29).** Every downstream system above is now
+written. Player Controller, Pack, Tools & Gear, Accessibility & Options,
+Stealth & Guard AI and Melee Combat & Bosses list Input in their own
+Dependencies or Interactions; the other rows' back-references are for the
+next `/consistency-check`. The index's row 8 (Pack) does not yet list Input
+(for the producer, as Open Questions 3).
 
 ## Tuning Knobs
 
@@ -686,7 +779,8 @@ can own:
 3. **Rebinding screen** (Menus & Settings, Vertical Slice): every action in R2
    by context, its binding, "press a key" listening state, the swap-or-cancel
    conflict prompt (R7), reset one or all, and the R8 settings. Not in the MVP
-   (Open Questions 6).
+   (Open Questions 6); the MVP has only Mouse sensitivity on the pause menu's
+   Options page (Menus & Settings R4).
 4. **Bindings-reset notice** when saved bindings could not be used (Edge Cases).
 5. **"Click or press any key to look" hint** before the cursor is first
    captured (R11).
@@ -710,6 +804,10 @@ can own:
 | `design/gdd/session-and-authority.md` | R3 ("The frozen flag"), R5, R9 | The published frozen flag is Frozen; refusals for wrong place; where Paused is allowed; pause and auto-pause |
 | `design/gdd/pack.md` | R5, R9 | Drop Item and Alternate Click drops; the pack panel's actions; no second container on a run |
 | `design/gdd/player-controller.md` | R4, Open Questions 9 | ClearToggle(action) for the sprint toggle; no jump in the MVP |
+| `design/gdd/menus-and-settings.md` | R4, tensions a and b | MVP Options page with Mouse sensitivity; rebinding at Vertical Slice |
+| `design/gdd/accessibility-and-options.md` | R1, R6, R7, R8, R9, F1 | Hold multiplier, arm then confirm, gather repeat, split sensitivity, restore toggles, one-handed sets, gamepad layout |
+| `design/gdd/melee-combat-and-bosses.md` | R3, R4, R5 | Block, Dodge, the heavy strike as a charge action |
+| `design/gdd/stealth-and-guard-ai.md` | Sneak | Sneak as a held action |
 | `design/gdd/game-concept.md` | Pillar 2 | Readable danger needs controls that disappear |
 | `prototypes/star-haul/index.html` | Controls text and handlers | The proven defaults: WASD, mouse or arrows to look, hold left click or Space to drill, Shift to sprint, E to interact, P or Escape to pause, release on blur |
 | `docs/engine-reference/unity/modules/input.md` | Overview, Rebinding | Input System package; rebinding and saved overrides |
@@ -720,8 +818,9 @@ can own:
 input devices (the Input System's test fixture) and an injected clock, no scene
 where possible; *Integration* criteria need a PlayMode test or a documented
 check; *UI* criteria need a retained screenshot in `production/qa/evidence/`.
-Criteria marked **(provisional on X)** cannot be finished until X's design doc
-exists; their Logic part is written now against fakes. The traceability table
+Criteria marked **(provisional on X)** cannot be finished until X exists (a
+UX spec or a spike result); criteria marked with a tier (Tier 2b, Tier 3,
+Alpha) are tested when that tier is built; their Logic part is written now against fakes. The traceability table
 at the end maps every rule, formula, state and edge case to its criteria.
 
 **Actions and contexts**
@@ -736,8 +835,12 @@ at the end maps every rule, formula, state and edge case to its criteria.
    `Mouse.current`, `Gamepad.current`, `Joystick.current`, `Pointer.current`,
    `Touchscreen.current`, `InputSystem.devices` or `InputSystem.GetDevice`,
    `InputSystem.onEvent` or `InputSystem.onAnyButtonPress`, the legacy
-   `UnityEngine.Input.*`, or `Event.current`. The search skips Input's own
-   assembly and the test folders. *(Integration, CI lint; R1)*
+   `UnityEngine.Input.*`, or `Event.current`, and no reference to the engine's
+   `InputAction` type or its `started`, `performed` or `canceled` callbacks
+   (listeners read Input's snapshot, R1). The search skips Input's own
+   assembly and the test folders, reports how many files it scanned (more than
+   0), and flags a seeded `Keyboard.current` fixture when the skip is removed.
+   *(Integration, CI lint; R1)*
 3. **GIVEN** On Foot at home, **WHEN** a stash panel opens, **THEN** the
    context is Panel, the cursor is free, and Move and Use Tool no longer fire;
    closing it with Pause / Back or with the action that opened it returns to On
@@ -746,23 +849,27 @@ at the end maps every rule, formula, state and edge case to its criteria.
    Pack, Move, Sprint and Use Canister still fire, Look and Use Tool do not, and
    a toggled sprint stays on. *(Logic; R4)*
 5. **GIVEN** Session & Authority enters Ending Run (frozen flag set) with the
-   pack open and W and E held, **WHEN** Use Tool and Interact are pressed during
-   the wait, **THEN** neither fires, the pack panel is closed, Pause / Back
-   still opens the menu (Ending Run allows Paused, its R9), and after the wait neither press is replayed, the context is On
-   Foot, and Move resumes at once from the held W. *(Logic; R4, R5)*
+   pack open and W and E held, **WHEN** E is released and pressed again and the
+   left mouse button is pressed during the wait, **THEN** neither Interact nor
+   Use Tool fires and the pack panel is closed; **WHEN** the flag clears, **THEN**
+   neither press is replayed, the context is On Foot, and Move resumes the same
+   frame from the held W. **GIVEN** instead Pause / Back pressed during Ending
+   Run, **THEN** the context is Menu (Ending Run allows Paused, its R9).
+   *(Logic; R4, R5)*
 6. **GIVEN** each priority pair of R4 (a menu open during Frozen; a panel open
    when Frozen starts), **THEN** the active
    context is the higher one in R4's order. *(Logic; R4)*
 7. **GIVEN** Use Tool held and drilling, **WHEN** the window loses focus and
    comes back with the button still down, **THEN** Use Tool was released at the
    focus loss and does not fire again until released and pressed again; with
-   auto-pause on, the Menu context opened at the focus loss. *(Integration;
-   R5; provisional on Menus & Settings for the auto-pause setting)*
+   auto-pause on, the Menu context opened at the focus loss. Driven through
+   the injected focus provider (AC 26), with the real-window version as a
+   documented manual check. *(Integration; R5)*
 8. **GIVEN** a fake Oxygen request handler that refuses at home, **WHEN** Use
    Canister is pressed at home, **THEN** the request is raised (not hidden) and
-   its refusal reaches the HUD feedback model; **GIVEN** B pressed on a run,
-   **THEN** Building's fake refuses and the context stays On Foot.
-   *(Logic; R2; provisional on Oxygen and Building)*
+   Input does not disable the action; **GIVEN** B pressed on a run with a fake
+   Building that refuses, **THEN** Input raised the request once and the
+   context stays On Foot. *(Logic; R2)*
 9. **GIVEN** Build, **WHEN** Pause / Back is pressed, **THEN** the
    context is On Foot with no menu; a second press opens the pause menu.
    *(Logic; R2, States)*
@@ -778,17 +885,18 @@ at the end maps every rule, formula, state and edge case to its criteria.
 12. **GIVEN** Interact bound to E, **WHEN** Interact is rebound to H through
     the rebinding rules, **THEN** H triggers Interact, E does nothing in On
     Foot, the binding display name is "H", the stash panel closes on H, and the
-    saved overrides reload with H after a simulated restart. *(Logic; R2, R7;
-    provisional on Menus & Settings for storage)*
+    saved overrides reload with H after a simulated restart. *(Logic; R2, R7)*
 13. **GIVEN** the player binds Sprint to E in On Foot (used by Interact),
     **WHEN** confirming, **THEN** the rule returns a conflict naming Interact
     and the stored bindings never hold two actions on one key in one context;
     binding the W part of Move to E conflicts the same way; **GIVEN** E is bound
     in Panel only, **THEN** binding it in On Foot raises no conflict; binding
-    Click to Left Shift in Panel conflicts with Quick Move's chord. **GIVEN**
-    Run Pack, **WHEN** Left Shift and the left mouse button are pressed
-    together, **THEN** Sprint and Click fire and Quick Move never does.
-    *(Logic; R2, R7)*
+    the forward part of Move to the Up arrow conflicts with Navigate in Run
+    Pack (a rebind is checked in every context that has the action). **GIVEN**
+    a Panel, **WHEN** the left mouse button is clicked with Left Shift held,
+    **THEN** the panel receives one Quick Move and no plain Click; **GIVEN** Run
+    Pack, **WHEN** the same is done, **THEN** Sprint and Click fire and Quick
+    Move never does. *(Logic; R2, R7)*
 14. **GIVEN** an attempt to bind any action to Escape or the main Enter key,
     **THEN** it is refused, and numpad Enter can be bound; **GIVEN** Pause / Back rebound to F1 and P removed, **THEN** F1 and
     Escape both work as Pause / Back and P does nothing. *(Logic; R7)*
@@ -799,14 +907,16 @@ at the end maps every rule, formula, state and edge case to its criteria.
 16. **GIVEN** Sprint mode toggle, **WHEN** Shift is pressed, **THEN** sprint
     starts; pressed again, it stops; a home panel opening while sprinting ends
     it. **GIVEN** Use Tool mode toggle, **THEN** one press starts drilling, the
-    next stops, and a context change turns it off. *(Logic; R5, R8;
-    provisional on Stash for the home panel)*
+    next stops, and a context change or focus loss turns it off. *(Logic; R5,
+    R8)*
 17. **GIVEN** the settings schema, **THEN** it offers a toggle for exactly
-    Sprint and Use Tool, and Remove Piece has none. *(Logic; R8; provisional
-    on Menus & Settings for the schema)*
+    Sprint, Use Tool and (Tier 2b) Sneak, and Remove Piece and Block have none;
+    **GIVEN** Use Tool mode toggle and a weapon equipped (a charge action),
+    **THEN** Use Tool behaves as held. *(Logic; R8, R9)*
 18. **GIVEN** mouse sensitivity set to 0.05 or 6, **THEN** it is clamped to 0.1
     and 5; **GIVEN** keyboard look speed 2 and invert on, **THEN** Turn values
-    double and Up arrow looks down. *(Logic; R8)*
+    double and Up arrow looks down; **GIVEN** (Alpha) split sensitivity with
+    `m_x` 2 and `m_y` 0.5, **THEN** dx 10, dy 10 gives (20, 5). *(Logic; R8, F4)*
 
 **Formulas and holds**
 
@@ -815,9 +925,13 @@ at the end maps every rule, formula, state and edge case to its criteria.
     fires; held 0.6 s, **THEN** it fires once and not again while still held;
     **GIVEN** a context change at 0.4 s, **THEN** it is cancelled. **GIVEN** a
     0.1 s grace, **WHEN** released at 0.3 s for 0.05 s and pressed again,
-    **THEN** it fires once at 0.6 s; released for 0.15 s, **THEN** it is
-    cancelled. **GIVEN** a test catalog with `hold_duration_s` 1.2, **THEN** it
-    is out of range (max 1.0). *(Logic; F2, R9, R5)*
+    **THEN** it fires once at 0.6 s; released for 0.15 s, or for exactly 0.1 s,
+    **THEN** it is cancelled; a context change during the grace cancels at
+    once. **GIVEN** a test catalog with `hold_duration_s` 1.2, **THEN** Game Data
+    & Tuning's validation rejects the value (max 1.0) and Input times the
+    default. **GIVEN** (Alpha) `hold_mult` 2, **THEN** progress is 0.5 at 0.6 s
+    and it fires at 1.2 s; `hold_mult` 3 with a 1.0 s hold fires at 3.0 s.
+    *(Logic; F2, R9, R5)*
 20. **GIVEN** the R2 action list, **THEN** no key is bound to an action with a
     tap meaning and another with a hold meaning in the same context, and no
     action in the actions asset has a Tap, SlowTap, MultiTap or Hold
@@ -828,8 +942,9 @@ at the end maps every rule, formula, state and edge case to its criteria.
     **THEN** length 0.5 ±0.001; at 1.0, **THEN** length 1. *(Logic; F3)*
 22. **GIVEN** dx 40, dy −10, sensitivity 1.5, invert off, **THEN** look_input
     is (60, −15); with invert on, **THEN** (60, 15); the same input twice in a
-    row gives the same output (no smoothing); the first delta after the cursor
-    is captured again is 0. *(Logic; F4, R11)*
+    row gives the same output (no smoothing), at any frame time (no frame-time
+    factor); the first delta after the cursor is captured again is 0; mouse
+    movement before the cursor is captured gives (0, 0). *(Logic; F4, R11)*
 23. **GIVEN** 3 tools at index 2 and one notch down, **THEN** index 0;
     **GIVEN** index 0 and one notch up, **THEN** index 2; **GIVEN** `count` 1,
     **THEN** index 0 always; **GIVEN** 0.25 notch per frame (exact in binary),
@@ -848,10 +963,10 @@ at the end maps every rule, formula, state and edge case to its criteria.
     unchanged, and the log has 0 warnings or errors. *(Integration; R10)*
 25. **GIVEN** the mouse device removed in a PlayMode test, **WHEN** the player
     uses the arrow keys, F, G, `[`, `]`, Navigate, Confirm and Quick Move,
-    **THEN** they can look around, drill, enter build mode, cycle and place a
-    piece, move a stack from the pack to a stash, and drop a chosen stack from
-    the open pack on a run. *(Integration; R2, Edge Cases; provisional on
-    Building and Stash)*
+    **THEN** the view's yaw and pitch change, Use Tool is performed, Build Mode
+    and Place are requested, Next and Previous Piece are performed, a Quick
+    Move is raised in a stash panel, and in Run Pack a Drop for the selected
+    slot is raised. *(Integration; R2, Edge Cases)*
 26. **GIVEN** the cursor not yet captured, **WHEN** a key is pressed, **THEN**
     the cursor is captured and that key fires no action until released;
     **WHEN** instead the left mouse button captures it with a drill equipped,
@@ -874,7 +989,8 @@ at the end maps every rule, formula, state and edge case to its criteria.
     provisional on the Home HUD & Panels and Run HUD UX specs)*
 30. **GIVEN** the rebinding screen, **THEN** screenshots show the listening
     state, the swap-or-cancel prompt and the bindings-reset notice. *(UI; UI
-    Requirements 3 and 4; provisional on Menus & Settings, Vertical Slice)*
+    Requirements 3 and 4; Vertical Slice, when Menus & Settings' rebinding
+    screen arrives)*
 
 **Added in revision 2**
 
@@ -905,63 +1021,115 @@ at the end maps every rule, formula, state and edge case to its criteria.
     raised; **WHEN** the window loses focus with auto-pause on, **THEN** no
     menu opens. **GIVEN** Frozen in Launching Run, solo, **THEN** Pause / Back
     opens the pause menu. *(Logic; R2, R4, States)*
-36. **GIVEN** Build with 4 pieces at index 0, **WHEN** `]` is pressed once,
-    **THEN** index 1; **WHEN** `[` is held for 60 frames, **THEN** index 0
-    after one step only; **WHEN** an arrow key is held 60 frames in a panel,
-    **THEN** Navigate moves one step. *(Logic; R2)*
+36. **GIVEN** Build, **WHEN** `]` is pressed once, **THEN** Next Piece is
+    performed once; **WHEN** `[` is held for 60 frames, **THEN** Previous Piece
+    is performed exactly once; **WHEN** an arrow key is held 60 frames in a
+    panel, **THEN** Navigate moves one step (the UI's own repeat is off);
+    **WHEN** E is held 60 frames On Foot, **THEN** Interact is pressed once and
+    reported held for all 60 frames (the held state Gathering's repeat reads,
+    Accessibility & Options R7). *(Logic; R2)*
 37. **GIVEN** Run Pack, **WHEN** Tab is pressed, **THEN** the pack closes;
     **GIVEN** a stash panel open, **WHEN** E or Tab is pressed, **THEN** it
     closes; **GIVEN** Quick Move rebound to E in Panel, **THEN** the rule
     returns a conflict naming Interact. *(Logic; R2, R4, R7)*
 38. **GIVEN** a fake Pack on a run, **WHEN** G is pressed On Foot, **THEN**
-    Drop is requested for the last filled slot; **WHEN** G is pressed in Run
-    Pack with slot 3 selected, **THEN** Drop is requested for slot 3; **GIVEN**
-    a home Panel, **THEN** G fires Alternate Click. *(Logic; R2; provisional on
-    Stash for the home panel)*
+    Drop Item is performed once with no slot passed (Pack picks the last filled
+    slot, its R5); **WHEN** G is pressed in Run Pack with slot 3 selected,
+    **THEN** Drop Item is performed once with slot 3 passed; **GIVEN** a home
+    Panel, **THEN** G fires Alternate Click; **GIVEN** On Foot at home, **THEN**
+    the Drop Item request is still raised (Pack refuses). *(Logic; R2)*
 39. **GIVEN** a keyboard-only player on a run with the pack open and a
-    creature attacking, **WHEN** a playtester tries to escape, **THEN** they
-    can flee (Move, Sprint) and close the pack with one key, and the check is
-    documented. *(Integration, documented playtest; R4, Edge Cases)*
+    debug-spawned creature attacking, **WHEN** a playtester tries to escape,
+    **THEN** they move at least 5 m with Move and Sprint while the pack is open
+    and close it with one key press (Tab or Escape); notes and a screenshot go
+    in `production/qa/evidence/`. *(Integration, documented playtest; R4, Edge
+    Cases)*
+
+**Added in revision 3**
+
+40. **GIVEN** Sprint bound to Left Shift and Interact to E in On Foot, **WHEN**
+    Sprint is rebound to E and the player chooses swap, **THEN** Sprint is on E
+    and Interact on Left Shift; **WHEN** "Reset all" is used, **THEN** every
+    action has its default and the saved overrides are empty. **GIVEN**
+    Interact rebound to H and Rotate Piece to T, **WHEN** "Reset" is used for
+    Interact alone, **THEN** Interact is on E and Rotate Piece stays on T.
+    *(Logic; R7)*
+41. **GIVEN** hold mode with Left Shift held when Frozen begins, **WHEN** the
+    flag clears, **THEN** Sprint is held that frame with no re-press; the same
+    after a menu closes. **GIVEN** Use Tool held through the same wait, **THEN**
+    it does not fire until released and pressed again. *(Logic; R5)*
+42. **(Tier 2b)** **GIVEN** On Foot on a run with Left Ctrl held, **THEN**
+    Sneak is held; **WHEN** Left Shift is pressed, **THEN** Sprint is active and
+    Sneak is not; **WHEN** Left Shift is released with Ctrl still held, **THEN**
+    Sneak is active again; **WHEN** both are released, **THEN** neither. **GIVEN**
+    Sneak toggled on, **WHEN** Sprint is pressed, **THEN** the Sneak toggle is
+    off. **GIVEN** Sneak held or toggled, **WHEN** the pack is opened (Run Pack)
+    or build mode entered, **THEN** Sneak stays active; **WHEN** Frozen begins,
+    **THEN** a toggled Sneak is off; ClearToggle(Sneak) clears it. *(Logic; R4,
+    R5, R8, Later-tier additions)*
+43. **(Tier 3)** **GIVEN** On Foot, **WHEN** the right mouse button is held
+    without a weapon equipped, **THEN** Block is reported held every frame and
+    the request reaches Melee's fake (which refuses); **WHEN** Space is
+    pressed, **THEN** Dodge fires once; **GIVEN** Run Pack or Build, **THEN**
+    Space and the right mouse button fire neither Dodge nor Block. *(Logic;
+    Later-tier additions)*
+44. **(Tier 3)** **GIVEN** a weapon equipped and an injected clock, **WHEN**
+    the left mouse button goes down, **THEN** Use Tool's press is delivered
+    that frame with its frame time (not on release); held 0.7 s, **THEN** the
+    snapshot reports held for 0.7 s; no Tap, Hold or SlowTap interaction is
+    involved. *(Logic; R9)*
+45. **(Alpha)** **GIVEN** Holds set to arm then confirm, `arm_window_s` 3 and
+    an injected clock, **WHEN** X is pressed, **THEN** Remove Piece reports
+    progress 1 with the armed flag and does not fire; pressed again at 2 s,
+    **THEN** it fires once; **GIVEN** armed, **WHEN** 3.1 s pass, or Rotate
+    Piece is pressed, or the context changes, or focus is lost, **THEN** it
+    disarms and a later X arms again without firing. *(Logic; R9, R5)*
+46. **GIVEN** the Menu context on a sub-screen of the pause menu, **WHEN**
+    Escape is pressed once, **THEN** the menu goes back exactly one screen.
+    *(Logic; R7)*
 
 **Traceability**
 
 | Rule, formula, state or edge case | Criteria |
 |---|---|
-| R1 Actions, not keys | 2 |
-| R2 Action list, Pause / Back table, closing panels, no auto-repeat | 1, 3, 8, 9, 12, 13, 25, 35, 36, 37, 38 |
+| R1 Actions, not keys, the snapshot | 2 |
+| R2 Action list, Pause / Back table, closing panels, no auto-repeat, Quick Move shift-click, held Interact | 1, 3, 8, 9, 12, 13, 25, 35, 36, 37, 38 |
 | R3 Delivery | 10 |
-| R4 Contexts, Run Pack, Locomotion group, close only, priority | 1, 3, 4, 5, 6, 34, 35, 37, 39 |
-| R5 Releasing buttons, latch, axes resume, busy cue | 5, 7, 16, 19, 26, 31, 32, 34 |
-| R6 Keys by position | 11, 29 (hint refresh on a live layout change: not covered) |
-| R7 Rebinding, composite and close-only conflicts, reserved keys | 12, 13, 14, 37 |
-| R8 Settings, ClearToggle | 16, 17, 18, 33 |
-| R9 Deliberate holds, no tap-or-hold keys | 19, 20 |
+| R4 Contexts, Run Pack, Locomotion group, close only, priority | 1, 3, 4, 5, 6, 34, 35, 37, 39, 42 |
+| R5 Releasing buttons, latch, axes and hold-mode Sprint resume, busy cue | 5, 7, 16, 19, 26, 31, 32, 34, 41, 45 |
+| R6 Keys by position | 11, 29 (29 includes the hint refresh after a live layout switch) |
+| R7 Rebinding, conflicts in every context, reserved keys, swap and reset, Escape in menus | 12, 13, 14, 37, 40, 46 |
+| R8 Settings, ClearToggle | 16, 17, 18, 33, 42 |
+| R9 Deliberate holds, hold multiplier, arm then confirm, charge actions, no tap-or-hold keys | 17, 19, 20, 44, 45 |
 | R10 Devices | 24 |
 | R11 Cursor capture, focus | 22, 26, 32 |
-| F2, F3, F4, F5 | 19; 21; 22; 23 |
-| States and transitions | 3, 4, 5, 9, 34, 35 |
-| Edge cases: focus, Frozen, panels, bindings, devices, simultaneous input, Turn in Run Pack | 5, 7, 15, 25, 26, 27, 31, 36, 39 |
+| F2, F3, F4, F5 | 19; 21; 18, 22; 23 |
+| States and transitions | 3, 4, 5, 9, 34, 35, 41 (Menu → previous context, Frozen → Build: not yet covered) |
+| Edge cases: focus, Frozen, panels, bindings, devices, simultaneous input, Turn in Run Pack, Sneak, arming, Escape in menus | 5, 7, 15, 25, 26, 27, 31, 36, 39, 42, 45, 46 |
+| Later-tier additions (Sneak, Block, Dodge, weapon Use Tool) | 42, 43, 44 |
 | UI Requirements 1, 2, 4, 5 | 29, 19 (ring model), 30, 29 |
-| UI Requirement 3 | Not covered in the MVP (Vertical Slice screen; 30 shows only the listening state and conflict prompt) |
+| UI Requirement 3 | Partly: 30 shows the listening state, conflict prompt and reset notice (Vertical Slice); the full screen is Menus & Settings' |
 | UI Requirement 6 | 8 and 31 (the events reach the HUD); how they look is the HUD specs' |
 
 ## Open Questions
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | **Closed (revision 2).** Jump and Crouch: Player Controller decided no jump in the MVP; Space stays unbound and reserved (R2) | Player Controller design doc | Closed |
+| 1 | **Closed (revision 2; updated revision 3).** Jump and Crouch: Player Controller decided no jump; Space is unbound in the MVP and is Dodge from Tier 3 (R2, Later-tier additions) | Player Controller design doc | Closed |
 | 2 | Gamepad default layout and stick feel; Steam Input support **Answered 2026-11-29 by Accessibility & Options R9 (gamepad layout); Steam Input support stays a platform decision.** | Accessibility & Options, with Player Controller | Done |
 | 3 | The systems index lists no upstream system for row 3; this document reads `tuning.input` (Game Data & Tuning) and the session state (Session & Authority, soft). Add Game Data & Tuning to row 3's "Depends On" | producer, at the next `/consistency-check` or `/map-systems` update | Before stories |
 | 4 | **Answered by Pack R9 (revision 2)** for the pack panel: Pack owns its panel actions; Alternate Click (and G) drops on a run; the pack panel makes no slot moves. The stash and workbench panels' moves stay with Stash and Crafting | Stash, Crafting design docs | When designed |
 | 5 | **Input spike, before the first input story** (gameplay-programmer): (a) confirm the scroll delta behaviour set in the InputSettings asset and record the chosen `notch_size` in the engine reference (F5); (b) F4's delta units: whether "raw counts" holds outside Windows players; (c) whether the cursor lock state reports a real loss on Windows without a focus change. If it does not, Input keeps relying on focus only (R11) | gameplay-programmer | **Before** the first input story |
-| 6 | **No control settings or rebinding screen in the MVP.** Remappable input and the R8 settings are part of the accessibility floor, but Menus & Settings arrives at Vertical Slice. Until then players get the defaults: Mouse sensitivity 1.0, Keyboard look speed 1.0, Invert vertical look off, Sprint mode hold, Use Tool mode hold, and the default bindings (R2); development builds can set all of them. Accepted as a recorded gap, not an accident. **Recommended, awaiting the designer's decision (scope change):** a small Controls page in the MVP pause menu with the five R8 settings and no rebinding UI | Designer (scope); Menus & Settings, accessibility | Designer decision now; screens at Vertical Slice |
+| 6 | **Answered by Menus & Settings R4 (its tensions a and b).** The MVP pause menu has an Options page with Mouse sensitivity (and field of view, Reduce motion, master volume, auto-pause); the rebinding screen and the other four R8 settings arrive at Vertical Slice. Until then players get Keyboard look speed 1.0, Invert vertical look off, Sprint mode hold, Use Tool mode hold and the default bindings (R2); development builds can set all of them. Remaining gap, accepted and recorded: no rebinding and no invert or toggles for MVP players. **Advisory request to Menus & Settings:** add Invert vertical look and the Sprint and Use Tool toggles to the MVP Options page (its Open Questions 2) | Menus & Settings, accessibility | Rebinding and the rest at Vertical Slice |
 | 7 | **Ping** (co-op): reserve an action and a default key when co-op is designed | Co-op Sessions | Before Tier 2a |
 | 8 | Hammer repair (Use Tool on foot) versus build mode: how the two relate | Building design doc | When Building is designed |
 | 9 | Further assistive options: a player multiplier for deliberate-hold durations or an arm-then-confirm alternative, split horizontal and vertical mouse sensitivity, restoring a toggle after a context change, a one-handed preset **Answered 2026-11-29 by Accessibility & Options R1, R6 to R8 (hold multiplier, arm then confirm, split sensitivity, restored toggles, one-handed layouts).** | Accessibility & Options | Done |
 | 10 | **Rebinding mechanics** (deferred to the rebinding story): Escape cancels listening; Enter, mouse position, delta and scroll cannot be bound; listening starts after the opening click is released; after loading saved overrides, each binding's resolved controls are checked to find unresolvable paths (Edge Cases) | ui-programmer, gameplay-programmer | Rebinding story |
 | 11 | **Implementation details of R6 and R10** (deferred to the story): the binding mask and the two default action sources (the UI input module's actions asset and the project-wide actions); positional binding paths and display strings | gameplay-programmer | First input story |
 | 12 | A "press again" cue for a held button the latch ignores (R5) | ux-designer, HUD design docs | HUD UX specs |
-| 13 | **Sibling drift, reported to owners** (not edited here): Pack's "Close Panel" name (its R9) and its R5 drop wording need a note matching R2 (G in Run Pack drops the selected slot); Player Controller's pixel units (`rad_per_px`) versus F4's raw counts; Session & Authority's Dependencies row for Player Controller still says "Not written" | Pack, Player Controller, Session & Authority owners | Their next revisions |
+| 13 | **Sibling drift, reported to owners** (not edited here): Pack's "Close Panel" name (its R9, line "Closing: Open Pack again, Escape, or Close Panel (Input)") and its R5 drop wording need a note matching R2 (G in Run Pack drops the selected slot); Player Controller's pixel units (`rad_per_px`) versus F4's raw counts; Session & Authority's Dependencies row for Player Controller still says "Not written". Still open on 2026-11-29 for Pack and Player Controller | Pack, Player Controller, Session & Authority owners | Their next revisions |
+| 14 | **Requests from the third review** (not edited here): **Melee Combat & Bosses**: restate R3 so the strike's wind-up starts on press and is heavy if still held at `heavy_hold_s` (a charge action, R9); confirm a toggled Use Tool does not apply to weapons; own any press buffering during recovery. **Accessibility & Options**: its R9 gamepad layout collides with the later-tier actions (Dodge vs B as Back in On Foot; Sneak vs left stick click as Sprint); narrow "Restore toggles" (R1) to Sprint and Sneak, never Use Tool (R5); add Sneak, Block and Dodge to the one-handed sets (R8) and give Block a keyboard alternate there; correct F1's tremor example (the release grace, not a longer hold, protects against slips) and consider exposing `hold_release_grace_s` as a player setting. **Player Controller**: Sneak's speed and noise states persist across Build and Run Pack (Later-tier additions); `look_sens` unit. **Pack**: line 227's "Close Panel" | Melee, Accessibility & Options, Player Controller, Pack owners | Their next revisions |
+| 15 | **Implementation notes for the input ADR or first input story** (from the third review's engine check; behaviour is fixed above, mechanism is not): action maps grouped so the Locomotion group stays enabled across On Foot, Build and Run Pack and hold-mode Sprint and Sneak read the key as it is after a map change (R5); the UI input module given this project's UI map with Navigate repeat off and no cancel action (R2, R7, R10); restricting the actions asset to keyboard and mouse (R10); background behaviour, Editor play-mode input behaviour, dynamic update and Input running before its listeners (R3, R5); scroll read once per frame (F5); stable binding IDs for saved overrides and Escape/Enter excluded from rebinding (R7); the package version installed with 6.3 | gameplay-programmer, technical-director | Input ADR / first input story |
 
 ### Decisions taken on the designer's behalf (2026-11-27, autonomous mode)
 
@@ -996,7 +1164,8 @@ first `/design-review`; also logged in the decision log:
 12. **Fresh presses only for buttons**; Move and Look resume from the keys as
     they are; a toggled Sprint resets (R5).
 13. **Space is unbound**, kept for a future Jump; the keyboard "do it" key is
-    F (Use Tool, Place, Quick Move) (R2).
+    F (Use Tool, Place, Quick Move) (R2). (Revision 3: Space is Dodge from
+    Tier 3; no jump is planned.)
 14. **The tap-or-hold timer is cut** (F1, `hold_threshold_s`); no key carries
     both a tap and a hold meaning unless the tap fires on press (R9).
 15. **The whole MVP is playable from the keyboard**: Place on F, Cycle Piece on
@@ -1017,7 +1186,8 @@ second `/design-review`; also logged in the decision log:
 
 19. **(a) Quick Move leaves Run Pack**, with its Shift chord; in Panel the chord
     suppresses Click; every key of a composite binding counts in the conflict
-    check (R2, R7).
+    check (R2, R7). (Revision 3: the chord became a shift-click the panel
+    reads, decision 41.)
 20. **(b) Close-only actions**: Open Pack in Run Pack and Panel, Interact in
     Panel; both count in conflict checks (R2, R4, R7).
 21. **(c) No panels from Build**: Interact in Build leaves build mode; a second
@@ -1050,6 +1220,39 @@ second `/design-review`; also logged in the decision log:
 32. **(n) Turn is unavailable in Run Pack**: accepted as a pillar tension,
     checked by a playtest (R4, Edge Cases, AC 39).
 
-Ruling (h)'s recommended Controls page in the MVP pause menu (the five R8
-settings, no rebinding UI) is a scope change and awaits the designer's decision
-(Open Questions 6).
+Ruling (h)'s recommended Controls page in the MVP pause menu was answered by
+Menus & Settings R4 (an Options page with Mouse sensitivity; Open Questions 6).
+
+Added in revision 3 (2026-11-29), from the creative-director's rulings in the
+third `/design-review`; taken under the designer's standing approval:
+
+33. **(a) Sneak is a full Locomotion member** (On Foot, Build, Run Pack), so
+    opening the pack never ends a sneak (Later-tier additions, R4).
+34. **(b) Sprint and Sneak are mutually exclusive modes**: the latest press
+    sets the mode, releasing the active key hands over to the other if held,
+    each press clears the other's toggle; Sneak gets a toggle setting, R5's
+    reset and ClearToggle (R8).
+35. **(c) Charge actions** are R9's one allowed tap-and-hold shape: the press
+    acts at once and the hold only changes the result; a toggled Use Tool does
+    not apply; Melee owns the threshold (request in Open Questions 14).
+36. **(d) Gamepad defaults** leave the later-tier table; Accessibility &
+    Options R9 owns them.
+37. **(e) Block's context is On Foot**; "weapon equipped" is Melee's refusal.
+38. **(f) Space** is unbound in the MVP and Dodge from Tier 3.
+39. **(g) Accessibility & Options sync**: F2 times `hold_eff_s`; Input owns
+    the armed state and its timer; Input never repeats a press but reports
+    Interact held for gather repeat; F4 takes `m_x`, `m_y`; restore toggles
+    cover Sprint and Sneak only (request in Open Questions 14).
+40. **(h) Menus & Settings R4** answers Open Questions 6: Mouse sensitivity is
+    player-facing in the MVP; the rest at Vertical Slice.
+41. **(i) Behaviour guarantees**: listeners read Input's snapshot only (R1);
+    hold-mode Sprint and Sneak resume after Frozen or a menu without a
+    re-press (R5); Quick Move's mouse shortcut is a shift-click the panel reads
+    (R2). Action-map structure and package settings go to the input ADR or
+    first story (Open Questions 15).
+42. **(j) Acceptance criteria**: AC5 rewritten; 40 to 46 added (swap and
+    reset, held Sprint after a wait, Sneak, Block and Dodge, charge actions,
+    arm then confirm, Escape in menus); provisional marks removed where the
+    design doc now exists; traceability extended.
+43. **(k) Housekeeping**: Downstream table and bidirectional check refreshed;
+    Last Verified 2026-11-29.

@@ -172,3 +172,75 @@ Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 
 
 ### Revision 3 — 2026-11-28 (not a review)
 Every blocking and recommended item applied in the same session, at the designer's standing approval: D1, D2 and R3 on int64 scaled integers, with decimals counted from the authored text, a 2^53 magnitude bound and integer nearest-index; field-limits records `limits.<kind>` plus a shared `limits.holdable` (Ore & Item Economy), with `limits` added as a kind; check 9 split into 9a (well formed) and 9b (holds, including in-definition constraints); R5 gains `deg`, `deg_per_s`, `deg_per_px` and `m_per_s2` in place of the radian units; budgets and cross-set rules are owner CI tests outside the catalog; `live_tuning_enabled` and `catalog_load_budget_s` leave the catalog; bootstrap scene loaded by a `BeforeSceneLoad` hook; R12 batches checked against accepted-so-far, `next_run` re-check, held changes discarded on join, reset follows apply; downstream table and Player Fantasy fixed; an "Open conflicts flagged to owners" list (Player Controller, Home Valley, Save & Load, Input). Acceptance criteria 56 to 60 added (63 in all). The CD rulings are decisions 28 to 38. Status In Review; a fresh-session `/design-review` decides Approved. Note: the hashes above stamp the document as reviewed (before this revision).
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: game-designer, systems-designer, qa-lead, unity-specialist, creative-director (senior)
+Blocking items: 17 | Recommended: 22
+Summary: Fourth review (revision 3). The design holds (scaled-integer grid, fail-hard validation, per-system sets, fingerprinted joins), but five problems remain, none needing new architecture. D1's overflow guard ran too late (at the rescale and while parsing). The BeforeSceneLoad additive bootstrap arrives after the first scene's Awake and is unloaded by the next Single-mode load. The editor save check and AC32 only fit ScriptableObjects. The catalog's boundary with written siblings broke twice: id kinds R2 forbids, and a layout record five GDDs depend on that this doc said does not exist. And there are AC gaps. Rulings: G1 (live-tunable numeric definition fields) and G3 (a fingerprinted `layout` record class) are designer decisions, recommended yes, reported not applied; `boss` gets its own kind because Save & Load v3 already stores `boss.titan`, guards become `creature.guard.*`, seeds/crops/meals `item.*`; "run with errors" stays deferred (decision 12); slimming into ADR-0004 waits for the ADR.
+Prior verdict resolved: Partly (revision 3's integer arithmetic, limits records, checks 9a/9b, units, budgets out of the catalog, bootstrap intent and batch checks resolved; overflow, bootstrap timing and sibling drift not)
+Findings:
+- [BLOCKING] Formulas D1/D2: rescaling Lo/Hi to d_v overflows int64 after the 2^53 check passed at d; D2 positions at d' can exceed 2^53
+- [BLOCKING] Formulas D1: scaled integers built from text overflow before the magnitude check (`1e20`, 1.7e308); needs checked arithmetic and one check-8 record
+- [BLOCKING] Core Rules R12 step 4: two `next_run` keys joined by a constraint cannot move together
+- [BLOCKING] Core Rules R8/R11/States: the additive bootstrap load from BeforeSceneLoad is queued; scene objects run before Ready and read tuning
+- [BLOCKING] Core Rules R11: a later Single-mode scene load unloads the additive bootstrap (catalog owner, error screen); no double-load guard
+- [BLOCKING] Core Rules R8: "checked when saved" fits ScriptableObjects only; text assets are checked on import, late or never
+- [BLOCKING] Acceptance Criteria 32: tests nothing for a TextAsset; split by format
+- [BLOCKING] Core Rules R2: the closed kind list rejects `good`, `boss`, `dest`, `upgrade`, `guard`, `seed`, `crop`, `meal` used by written GDDs; `seed.*` with `kind: item` breaks the first-segment rule
+- [BLOCKING] Core Rules R2 / Dependencies: five GDDs depend on a layout record loaded with the catalog that this doc called scene content (designer decision, Open Question 10)
+- [BLOCKING] Acceptance Criteria 21: last clause reads committed data, so it is not Logic
+- [BLOCKING] Traceability: R1 budgets traced to 21, 33, 42, which do not test it
+- [BLOCKING] Acceptance Criteria 2: `limits.*` ids uncovered
+- [BLOCKING] Core Rules R12: "limits records never change live" has no criterion
+- [BLOCKING] Acceptance Criteria 52/59: contradict R12 step 7 unless the keys are `live`
+- [BLOCKING] Acceptance Criteria 47: "same frame as Pack" is not in R10
+- [BLOCKING] Acceptance Criteria: provisional marks missing (24 on ADR-0004; 26, 26b, 34, 36, 39, 53 on Session & Authority; 47 on Player Controller; 44/45 now on Storms approval)
+- [BLOCKING] Acceptance Criteria 44 / D1: 44 cannot detect D3 rounding (Storms rounds to whole ms); `decimals(value) ≤ 11` uncovered
+- [RECOMMENDED] Core Rules R1/R12 (game-designer G1): numeric definition fields outside live tuning, about 25 of 75 prototype values (designer decision, Open Question 9)
+- [RECOMMENDED] Core Rules R12 step 7: a reset can break a constraint for a moment
+- [RECOMMENDED] Core Rules R12 step 1 / D1: a stepped panel value has no text token; "keep" text undefined
+- [RECOMMENDED] Formulas D1: 100,000 cap off by one (steps vs positions); default step up to 11 decimals; int tokens with trailing zeros; step missing from the 32-bit clause; R5 checks against min and max
+- [RECOMMENDED] Formulas D4: set constraints not covered; type carried only by tags; sort on raw name bytes
+- [RECOMMENDED] Formulas D2: AwayFromZero equals "up" only for non-negative quantities
+- [RECOMMENDED] Core Rules R12 step 6: "keep" should run full R9 and re-import text
+- [RECOMMENDED] Core Rules R3: `restart` will spread; require a reason and report the count
+- [RECOMMENDED] Player Fantasy: "felt on the next tick" overpromises for next_run, restart, limits and definitions
+- [RECOMMENDED] Core Rules R11: no gated type serialized in a scene; bootstrap scene in every build profile; SubsystemRegistration reset for bootstrap statics
+- [RECOMMENDED] Dependencies: managed SHA-256 under IL2CPP; asmdef Define Constraints for the panel; BuildFailedException and an RC define in the release profile
+- [RECOMMENDED] Acceptance Criteria 42: compile release player scripts and inspect metadata; "assembly absent"; toggle-off case split out
+- [RECOMMENDED] Acceptance Criteria 50: an implicit dependency is duplication; content-update builds carry no data asset
+- [RECOMMENDED] Acceptance Criteria 33: time from the BeforeSceneLoad hook; define cold start; fail when exceeded
+- [RECOMMENDED] Acceptance Criteria 48: assert the error screen's model/GameObject, not "shown"; scene objects wait for Ready
+- [RECOMMENDED] Acceptance Criteria: R8 editor check, R10 one process, R11 remote content and R12 refused-request logging uncovered
+- [RECOMMENDED] Acceptance Criteria 25, 35, 37, 40, 46, 28: vague wording; 12, 13, 19, 23, 36, 37, 39, 56 bundle cases; AC23's live-switch case inexpressible
+- [RECOMMENDED] Acceptance Criteria 56, 57, 37, 60, 58, 53: missing cases inside the criteria
+- [RECOMMENDED] Dependencies: downstream table, bidirectional check and Cross-References stale; Mining, Stash, Market & Trading, Melee Combat & Bosses do not name this system
+- [RECOMMENDED] Dependencies: doc size (130 KB) slows reviews; move implementation detail to ADR-0004 once it exists
+- [RECOMMENDED] Open Questions: development-only "run with errors" stays deferred (decision 12)
+- [RECOMMENDED] Tuning Knobs: `mine_range` is `mine_range_m` in the registry
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md c87d8953fb9f88dfd04b36cbf0a617daf35cf3f4
+Reviewed-Content-Hash: design/registry/entities.yaml 78ce07e231c7e6536b4f1bd7ef35c8ccf71ffadd
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/systems-index.md 13fb02c957001c954f3e85ba963d1a9bddac896a
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 6b7f10ffd5912d67e864adf5052f950f27261136
+Reviewed-Content-Hash: design/gdd/input.md c248bb4725be3ec34eda9bfa11cfa1cebe99b495
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 1277b36767d9520f5a46ad44c128c044f4abf899
+Reviewed-Content-Hash: design/gdd/home-valley.md e4caf9234689b89d5fa10a44b92a586b5962294f
+Reviewed-Content-Hash: design/gdd/player-controller.md f0389aa6d0cff3f9c2e41f9125e9e074afd49dd0
+Reviewed-Content-Hash: design/gdd/save-and-load.md e08fe079a909e59b75cf1a7a9777674df6823b16
+Reviewed-Content-Hash: design/gdd/pack.md 8ee2e24194f02e0bff80ff7dcf83fb9c2bd8020a
+Reviewed-Content-Hash: design/gdd/storms.md cd6a047cefb4a3b73048012a4eaabc654f21afe5
+Reviewed-Content-Hash: design/gdd/farming.md e0f6d8ec03567ac75bbae4a8d0b1582e5c1d8846
+Reviewed-Content-Hash: design/gdd/stealth-and-guard-ai.md 41916bd4f9b7670e837723c2e2182239544d9db6
+Reviewed-Content-Hash: design/gdd/melee-combat-and-bosses.md 781dc09378dd6119b44fcd3aff14ce7ed9ce3338
+Reviewed-Content-Hash: design/gdd/ship-and-destination-map.md 7ad696a4a6840fd007074ccb02eb43737d3892e6
+Reviewed-Content-Hash: design/gdd/asteroid-world.md 6cc2c86269342fa637b64add2b07b8ab19642174
+Reviewed-Content-Hash: docs/architecture/adr-0001-network-model.md cc84170cdb537f0c15976dd57743b457eb7a5897
+Reviewed-Content-Hash: docs/architecture/adr-0002-persistence.md fcc09078ab3cf8ce67a91af226183714eb5d29a8
+Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 220319fd90d8516040a3bcfbd1ab39f474ae1ea0
+
+### Revision 4 — 2026-11-29 (not a review)
+Every blocking item and most recommended items were applied in the same session, under the designer's standing approval; the creative-director's rulings are decisions 39 to 46 in the GDD. D1 uses checked arithmetic, with the magnitude bound applied at the value's own scale (chosen over the suggested d + 2 decimal cap, to keep the 11-decimal rule), and D2's grid stays at the range's scale. Scene objects read no tuning before Ready and register for their values; bootstrap roots go in DontDestroyOnLoad with a double-load guard and a SubsystemRegistration reset. The editor check runs per format and "keep" runs the full R9. R2 gains `good`, `boss`, `dest` and `upgrade` (guards are `creature.guard.*`, seeds/crops/meals `item.*`). Held `next_run` changes are checked together, a reset is never refused, stepped values carry scaled integers, and set constraints are fingerprinted. The downstream table, Cross-References and open conflicts were refreshed. Acceptance criteria 21b, 42b and 61 to 66 were added; 2, 11, 12, 23, 24, 25, 32, 33, 36, 42, 44, 45, 47, 48, 50, 52, 54 and 59 were rewritten, and the traceability table was updated. Not applied, reported to the designer: live-tunable numeric definition fields (Open Question 9) and a layout record class (Open Question 10). Deferred: "run with errors" (Open Question 11) and slimming into ADR-0004. Not done: splitting the bundled criteria (12, 13, 19, 23, 36, 37, 39, 56), the remaining vague-wording rewrites (35, 37, 40, 46, 28), and the small missing cases inside 37, 53, 56, 57, 58 and 60. The target hash above stamps revision 3 as reviewed, so the next review sees the document as CHANGED.

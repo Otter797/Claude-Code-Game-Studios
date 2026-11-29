@@ -148,3 +148,74 @@ Every blocking item revised in the same side session, at the designer's standing
 - Stale rows fixed; ACs corrected; criteria 36 to 48 added; a traceability table.
 
 The CD rulings are decisions 26 to 39. For designer review: the limits alignment (26), `TakeSlot` (31), and no explicit `conversion` tag (38). Status In Review; a fresh-session `/design-review` decides Approved.
+
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: economy-designer, systems-designer, game-designer, qa-lead, creative-director (senior)
+Blocking items: 11 | Recommended: 19
+Summary: Third review, of revision 2 plus the later-tier additions, run in a fresh side session. The core design holds (pillars, families, F1 to F5, the slot and stack rules, every worked number), but the checks no longer fitted the docs written since: teal failed its own coverage rule because no MVP one-off cost is teal-main, F4's yield price ignored refine-down and priced every real recipe far outside its band, `ceiling_runs` summed one of each piece type (about 1.6 runs against 15 to 30), the later-tier goods and item worth broke R1 and R13, and R6's operations named no container or destination. Rulings: a recipe's first craft counts as a first build for coverage; removal refund becomes a faucet; F4 yields through refine-down with H 622 from Asteroid World; `ceiling_runs` over Building's reference home and the one-off band per structure; later tiers tier-gated; refine-down dominance accepted and framing 3 restated as depth against risk; best haul solo or crew deferred (save schema); at risk at launch and death only, the "home needs" cue and tier-3 re-costing reported, not applied.
+Prior verdict resolved: Yes for every revision-2 blocker; the new blockers come from the docs written since and the later-tier additions
+Findings:
+- [BLOCKING] Core Rules R10: teal has no MVP `one_off` main cost, so the coverage CI test fails the MVP build
+- [BLOCKING] Core Rules R10: Building's removal refund is a faucet missing from the closed table
+- [BLOCKING] Formulas F4: `yield_price` ignores refine-down (canister 2.72 runs, drill 5.44 against their bands); F4 still says Asteroid World and Storms are not designed
+- [BLOCKING] Formulas F4 / Tuning Knobs: `ceiling_runs` and the one-off band priced per piece type; needs a reference home and a per-structure band
+- [BLOCKING] Core Rules R1 / R9 / R13 / Later-tier additions: goods, item worth and goods refining break rule 1 and rule 5; "changes no MVP rule" was false; the sale row missed ore, crops and meals
+- [BLOCKING] Core Rules R6: `Add`, `AddAll` and `Take` name no container; takes have no destination, so the ledger cannot tell sinks apart
+- [BLOCKING] Core Rules R6: a refused `Move`'s result and requests made of several operations (Stash's unpack) undefined
+- [BLOCKING] Edge Cases / AC45: stash removal auto-move contradicts Stash R9 (refused while not empty)
+- [BLOCKING] Acceptance Criteria 22: expects a surplus line F4 does not produce and asserts display text
+- [BLOCKING] Acceptance Criteria 21, 27, 34: teal fixtures missing, AC27's slot order ambiguous, AC34's ledger capacity overrun and allocation measurement unpinned
+- [BLOCKING] Acceptance Criteria 2, 37: fail on the later-tier catalog (item worth, goods, goods refining)
+- [RECOMMENDED] Dependencies: nine downstream docs listed as "Not written"; bidirectional note stale
+- [RECOMMENDED] Player Fantasy / R2: refine-down makes the highest tier always best per slot (accepted, framing 3 restated); two-step loss is 25%
+- [RECOMMENDED] Core Rules R2: no MVP cost names tier 3 (Building and Crafting re-cost; pacing report flags unused tiers)
+- [RECOMMENDED] Core Rules R10: both families pile up after build-out (186 amber, 102 teal per attempt); Open Question 1 moved before Milestone B
+- [RECOMMENDED] Core Rules R9 / UI: at risk on screen all run works against Pillar 5 (Pack and Run HUD decide; Open Question 16)
+- [RECOMMENDED] Core Rules R9: valley-made tools read as free; label "re-make at home"; replacement-worth rounding
+- [RECOMMENDED] Player Fantasy: chits from Full Vision need a note
+- [RECOMMENDED] Core Rules R10: canister share exactly a fifth needs an integer test; "a fifth" duplicated Crafting's knob
+- [RECOMMENDED] Core Rules R10 / F4: refine recipes tagged `one_off` would count in the ceiling
+- [RECOMMENDED] Formulas F4: the surplus counts every `per_death` cost per death; `per_run` weighted by uses; reference repair
+- [RECOMMENDED] Formulas F5: overflow slots not clearly counted
+- [RECOMMENDED] Core Rules R7: ledger lifetime and row granularity; load-time placement outside R6
+- [RECOMMENDED] Core Rules R8: an abandoned run is resolved by Session & Authority at the next start
+- [RECOMMENDED] Core Rules R9: best haul solo or crew not stored by Run Flow or Save & Load (deferred to the co-op ADR: save schema)
+- [RECOMMENDED] Acceptance Criteria: provisional marks on 20, 31, 36 dropped; 30, 33, 35, 40, 46, 47 rewritten; traceability gaps
+- [RECOMMENDED] Cross-doc: Run Flow haul worth from extraction only; Pack's dropped units and pickup pitch; Save & Load's sink and carried gear; "credits" unit in Run Flow and Stash; Crafting's amber blade and over-band recipes
+- [RECOMMENDED] Goods are ore under another name (Crafting: give each a unique use)
+- [RECOMMENDED] Refining at home is a chore (Crafting: one-action refine)
+Note: the target is stamped at the reviewed version (HEAD blob, revision 2 plus later-tier additions), before revision 3; the other files are stamped as read.
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 508dc0265ecceefc6852efac1d9d29986550465a
+Reviewed-Content-Hash: design/registry/entities.yaml 78ce07e231c7e6536b4f1bd7ef35c8ccf71ffadd
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/crafting.md 6955747dd182c29dd8b8b33ec2b7fa40bd1b0c70
+Reviewed-Content-Hash: design/gdd/building.md 70732ad6557a0fd58b5af8e9666413580ba21298
+Reviewed-Content-Hash: design/gdd/asteroid-world.md 6cc2c86269342fa637b64add2b07b8ab19642174
+Reviewed-Content-Hash: design/gdd/storms.md cd6a047cefb4a3b73048012a4eaabc654f21afe5
+Reviewed-Content-Hash: design/gdd/oxygen.md f4f03a67dfbe5260599e664821be26c00bcb3e6f
+Reviewed-Content-Hash: design/gdd/market-and-trading.md cbcca13c0898a44ed58b7a4ba9a50f4d4ba9d7fc
+Reviewed-Content-Hash: design/gdd/mining.md a07f8b5322f1eec8848e0470d4fa479d11e88391
+Reviewed-Content-Hash: design/gdd/stash.md 52c3ea4b6da5f0a3be82253312b5a40108e06db2
+Reviewed-Content-Hash: design/gdd/run-flow.md 7844b6e031bd5275fc28d17434d83eee93f31e6b
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md ee731d0830a49d67bf7f40795b66671d0971bab2
+Reviewed-Content-Hash: design/gdd/pack.md 8ee2e24194f02e0bff80ff7dcf83fb9c2bd8020a
+Reviewed-Content-Hash: design/gdd/save-and-load.md 0f6f2eaa59e48d227fa19a1294e865cdd2b68f40
+Reviewed-Content-Hash: design/gdd/run-hud.md 0e80ff8c561259a366a7e8a1619e4736a74c75a1
+
+### Revision 3 — 2026-11-29 (not a review)
+Every blocking item revised in the same side session, at the designer's standing approval (decisions 40 to 48):
+- R10: a recipe's first craft counts as a first build for coverage (teal's is the better drill); the share tested in integers against Crafting's `min_amber_share`; removal refund added as a faucet; Session & Authority owns the abandoned-run clear.
+- F4: yield price through refine-down (supply from the top of each family down), `H` 622 from Asteroid World's `H_ref`, real yields, shares and `storm_rate`, statuses (`computed`, `not_computed`, `unreachable`), `ceiling_runs` over Building's reference home with refine recipes left out, the one-off band per structure; worked example 0.832 runs; surplus 186.3 amber and 101.6 teal per attempt.
+- R1, R2, R9, R13: later tiers tier-gated (goods follow ore's rule from Tier 2b, items may have worth from Full Vision, rule 5b for goods refining); the sale row covers every sellable.
+- R6, R7: every operation names its container; takes need a world or sink destination and post their own ledger rows; results, requests of several operations and load placement defined; the ledger is per session, opening with loaded rows.
+- Edge Cases: stash removal refused while not empty (Stash R9); abandoned run; highest-tier dominance accepted; place-and-remove laundering closed.
+- Player Fantasy framing 3 restated as depth against risk; a Full Vision note on chits.
+- Dependencies and Interactions brought up to date with the written docs; F5 counts overflow slots.
+- Acceptance Criteria 2, 20, 21, 22, 27, 30, 31, 33 to 37, 40, 45 to 47 corrected; 49 to 54 added; traceability updated.
+- Reported, not applied: at risk at launch and death only (Open Questions 16), tier-3 re-costing (19), Building's reference home (20), the cross-doc contract fixes (21), the "home needs" cue (22, scope), the best haul solo or crew tag (10, save schema).
+
+Status In Review; a fresh-session `/design-review` decides Approved.

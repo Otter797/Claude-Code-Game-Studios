@@ -88,3 +88,82 @@ Reviewed-Content-Hash: docs/engine-reference/unity/modules/networking.md ab0ada4
 
 ### Revision 2 — 2026-11-28 (not a review)
 Every blocking item and every recommended item applied in the same session, at the designer's standing approval: the quit rule (Stopping drains whatever can still decide the next start, confirmation only when a waited write is unconfirmed, one row per state, Resolving capped, Loading at once); one published frozen flag; the full check order with per-connection sequence numbers; live tuning batched at the tick with R3 reworded; auto-pause on in release and off in editor and development builds; "Saving…" at once on a refusal; physics and tick-source rules with OQ1 narrowed; `waited_write_timeout_s` minimum 5; Save & Load owns the abandoned-run notice; downstream table updated; an "Open conflicts flagged to owners" list (Player Controller frozen flag and focus loss, Save & Load retry ranges and notice owner, Game Data & Tuning batching wording). Acceptance criteria rewritten (61, renumbered, one per quit path and per transition row). The CD rulings are decisions 17 to 25. Status In Review; a fresh-session `/design-review` decides Approved. Note: the hashes above stamp the document as reviewed (before this revision).
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: network-programmer, systems-designer, qa-lead, unity-specialist, game-designer, creative-director (senior)
+Blocking items: 21 | Recommended: 29
+Summary: Third review (revision 2 plus the 2026-11-29 later-tier additions). The formulas (F1 to F5 recomputed at the knob extremes) and the request model hold, but cross-document drift came back: the Refused screens no longer matched Save & Load R4, the downstream table called 15 existing docs "Not written", Player Controller reads a frozen-flag reason this doc did not publish, and Run Flow's same-tick rule was contradicted. Engine checks found that NGO shutdown is deferred, players move per frame (not in the tick), and Run In Background was missing. Network checks found that the resync ask had no place in R5, that the model revision was mixed with continuous values, and that a same-drain launch could leak the marker in a non-waited snapshot. The quit and modal paths showed two conflicting prompts, left the tick running behind dialogs, and had no way out of the blocking notice. CD rulings: movement is allowed at home during a waited-write retry (amends decision 18); no time scale for pause, even for Presentation; Start a new game goes to Loading; this doc owns the unbanked-run disclosure. A fresh-session re-review decides Approved, scoped to the changed rules, the Refused, quit and modal paths, the downstream table and the AC milestone tags.
+Prior verdict resolved: Yes for revision 2's ten blockers. New blockers come from drift and from engine and network contracts not examined before.
+Findings:
+- [BLOCKING] Later-tier additions / States / UI Requirements 6 / AC6, AC7: Refused screens out of step with save-and-load.md R4 (newer version also has Open save folder; Start a new game goes to Loading; Open save folder stays in Refused)
+- [BLOCKING] States: Starting → Refused (host could not start) has no screen
+- [BLOCKING] Dependencies: downstream table lists ~15 written docs as "Not written"; bidirectional check stale
+- [BLOCKING] Core Rules R3: frozen flag has no reason, but player-controller.md R10 reads one
+- [BLOCKING] Edge Cases: same-tick death and extraction contradicts run-flow.md ("the one Session & Authority processed first wins")
+- [BLOCKING] Core Rules R13: NetworkManager.Shutdown is deferred, so Application.Quit in the same frame skips it; Quit is a no-op in the editor
+- [BLOCKING] Core Rules R9: "everything that moves is driven by the tick" contradicts Player Controller's per-frame CharacterController; no SyncTransforms order
+- [BLOCKING] Core Rules R9: Run In Background not required; auto-pause source not named
+- [BLOCKING] Core Rules R4 / R5: full-state resync ask is refused as Saving during the scene load
+- [BLOCKING] Core Rules R4 / R8: model revision raised by continuous replicated values, so resyncs never stop
+- [BLOCKING] Core Rules R4 / R10 / R12: home action and launch in one drain leave a non-waited snapshot holding the marker
+- [BLOCKING] Core Rules R13 / UI Requirements 5: two conflicting prompts on an Ending Run quit; a confirmation after a death
+- [BLOCKING] Core Rules R9 / R10: system modals leave the tick running behind them
+- [BLOCKING] Core Rules R10 / UI Requirements 3: blocking failed-save notice can be "dismissed" but has no dismiss action
+- [BLOCKING] Player Fantasy / Later-tier additions: MVP crash disclosure ownership circular with first-run-guidance.md OQ5
+- [BLOCKING] Formulas F5: refusals during the scene-load phase are silent (waited_write_pending false)
+- [BLOCKING] Core Rules R13: quit wait limits inconsistent (At Home pending capped at quit_drain_timeout_s, Launching Run unbounded)
+- [BLOCKING] Dependencies: game-data-and-tuning.md queues live tuning "during a loading state" against R5's Not now (flagged to its owner)
+- [BLOCKING] Acceptance Criteria: milestone tags wrong (waited writes and Resolving cannot occur in Milestone A)
+- [BLOCKING] Acceptance Criteria: UI Requirements 1 has no UI criterion
+- [BLOCKING] Acceptance Criteria: AC54 row count changes with the Refused rows
+- [RECOMMENDED] Core Rules R3: host binds playerId to the connection; requests reliable and ordered, clients never resend
+- [RECOMMENDED] Core Rules R13: quit to the main menu must also shut the network down before Play is offered
+- [RECOMMENDED] Core Rules R3: host reads latest received position; frozen flag advisory for remote clients
+- [RECOMMENDED] Core Rules R9: time scale 0 is global (dropped; decision 27)
+- [RECOMMENDED] Formulas F1: frame time from realtimeSinceStartupAsDouble; portable below(x)
+- [RECOMMENDED] Core Rules R9: simulationMode Script, PhysicsScene.Simulate, no Presentation Rigidbodies, NavMeshAgent as path helper only
+- [RECOMMENDED] Core Rules R12: scene loads through NetworkSceneManager / OnLoadEventCompleted (left to the ADR-0001 amendment; not applied)
+- [RECOMMENDED] Core Rules R6: NGO receives in EarlyUpdate, so Update may qualify (to verify)
+- [RECOMMENDED] Core Rules R13: closes that never reach wantsToQuit count as a kill
+- [RECOMMENDED] Core Rules R5: shown-reasons list omitted Wrong place
+- [RECOMMENDED] Dependencies: menus-and-settings.md quit rules conflict with R13 (flagged)
+- [RECOMMENDED] Open Questions 3 and 5: answered by storms.md and run-flow.md
+- [RECOMMENDED] Player Fantasy: crash just after extracting is a second loss case
+- [RECOMMENDED] UI Requirements 1: cite Home HUD's repeat_merge_s
+- [RECOMMENDED] Game Feel: "one tick plus a frame" stale against the per-frame drain
+- [RECOMMENDED] Dependencies: open conflict 2 margin (delay cap 0.5 s), Save & Load's stale timeout range and AC23
+- [RECOMMENDED] States: Launching Run self-loop for the marker-free write
+- [RECOMMENDED] Core Rules R12: F3's k for scene-load retries
+- [RECOMMENDED] Formulas F5: "Saving…" during the start-up load read
+- [RECOMMENDED] Formulas F4: note slip wording (not applied)
+- [RECOMMENDED] Tuning Knobs: max_frame_dt_s minimum 0.1
+- [RECOMMENDED] Acceptance Criteria: AC38 exact 0.3 s with a stepped clock
+- [RECOMMENDED] Acceptance Criteria: stale provisional markers (AC12, AC30, AC35); AC28 stays provisional on Creature AI
+- [RECOMMENDED] Acceptance Criteria: AC47 setup; AC14 numbering; split AC15; AC36 scene-load hold; AC49 never-returns case
+- [RECOMMENDED] Acceptance Criteria: uncovered rules (pause held after a waited write, focus latch in Starting, held-knob apply, Retry action)
+- [RECOMMENDED] Acceptance Criteria: AC2 cannot prove absence with one screenshot
+- [RECOMMENDED] Acceptance Criteria: traceability under-claims
+- [RECOMMENDED] Acceptance Criteria: AC23 "release build" in EditMode (not applied)
+- [RECOMMENDED] UI Requirements 3: waited-write failure notice outside run end has no screenshot criterion (not applied)
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 8ade5b936965b2986eae1ebe080a25be78b0c678
+Reviewed-Content-Hash: design/registry/entities.yaml 78ce07e231c7e6536b4f1bd7ef35c8ccf71ffadd
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/save-and-load.md 4fe60a93103a074c388f338b6e9c438718e8c534
+Reviewed-Content-Hash: design/gdd/player-controller.md 76dfa39e1b98f2a09e862a504c578f2dc5fc75b7
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 13d7bc0c2e95ec02e97cfff9475e1f0f0bd7940b
+Reviewed-Content-Hash: design/gdd/run-flow.md 7844b6e031bd5275fc28d17434d83eee93f31e6b
+Reviewed-Content-Hash: design/gdd/storms.md cd6a047cefb4a3b73048012a4eaabc654f21afe5
+Reviewed-Content-Hash: design/gdd/stash.md 52c3ea4b6da5f0a3be82253312b5a40108e06db2
+Reviewed-Content-Hash: design/gdd/menus-and-settings.md a4737320124ed50f1c1e86eaa4f27e5b79f15c49
+Reviewed-Content-Hash: design/gdd/first-run-guidance.md b55b24445146559a9708db11c33951d442d4c138
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md 08531e2c8175021401b5468060182876b1c39337
+Reviewed-Content-Hash: design/gdd/creature-ai.md d4d36f1271cab701f2bd736de3c66dac0ca84240
+Reviewed-Content-Hash: docs/architecture/adr-0001-network-model.md cc84170cdb537f0c15976dd57743b457eb7a5897
+Reviewed-Content-Hash: docs/architecture/adr-0002-persistence.md fcc09078ab3cf8ce67a91af226183714eb5d29a8
+Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 220319fd90d8516040a3bcfbd1ab39f474ae1ea0
+Note: the target's hash stamps the document as reviewed (commit bf63bd1, before revision 3).
+
+### Revision 3 — 2026-11-29 (not a review)
+Every blocking item applied in the same side session, at the designer's standing approval, plus most recommended items: the Refused screens follow Save & Load R4 (three Refused rows, a "could not start" screen); the downstream table and bidirectional check are rebuilt from the 22 written dependents; the frozen flag carries a reason, and At Home with a waited write pending no longer freezes the player (decision 26); the same-tick order matches Run Flow; R9 rewritten (players per frame, SyncTransforms order, simulationMode Script, Run In Background, focus callbacks, no time scale for pause, system modals pause); R13 has one wait rule, network shutdown with a wait on every path to Off, one prompt per state and none after a death; the R4 network contract (resync ask not an intent, discrete-only model revision, a same-drain launch drops the home save point, host-bound player id, reliable channel); F5 now covers the scene-load phase; the blocking notice gains Keep playing; this doc owns the unbanked-run disclosure; OQ3 and OQ5 closed; `max_frame_dt_s` minimum 0.1. Open conflicts 1 to 7 are flagged to other owners, not applied. Acceptance criteria: milestone tags corrected, AC15 split (15b, 15c), new AC62 to AC71; 73 in all. CD rulings are decisions 26 to 33 (not yet in production/session-logs/decision-log.md). Status In Review.
