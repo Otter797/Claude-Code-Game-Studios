@@ -623,8 +623,8 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 |---|---|---|---|
 | 1 | The concept says the first run is "a short asteroid mining trip with one tool and one hazard". Guidance does not change the world; should Asteroid World or Run Flow make the first run's landing area gentler (no den near the ship, a short `max_run_s`)? | Asteroid World, Run Flow | Their next revision; first playtest |
 | 2 | `k_new` (4) and the step times in F6 are guesses; the first playtest measures them. | game-designer | First Vertical Slice playtest |
-| 3 | The systems index row 28 should add Home HUD & Panels, Building's peers (Crafting, Tools & Gear, Stash), Input and Menus & Settings. | producer | Next systems-index update |
-| 4 | Menus & Settings' Comfort page table should list Show guidance and Show tips again, and its pause menu the Tips page. | Menus & Settings | Its next revision |
+| 3 | The systems index row 28 should add Home HUD & Panels, Building's peers (Crafting, Tools & Gear, Stash), Input and Menus & Settings. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
+| 4 | Menus & Settings' Comfort page table should list Show guidance and Show tips again, and its pause menu the Tips page. **Resolved 2026-11-29: Menus & Settings lists Show guidance, Show tips again and the Tips page.** | Menus & Settings | Done |
 | 5 | Should the MVP (before this system ships) show the Session & Authority unbanked-run tip some other way? | Session & Authority | Milestone B |
 | 6 | Tip words need writer review and localisation keys (Game Data & Tuning OQ7). | writer, localization | Vertical Slice |
 

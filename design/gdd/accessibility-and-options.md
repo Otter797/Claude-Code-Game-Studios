@@ -643,8 +643,8 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 | 2 | Language selection and localised captions (Game Data & Tuning OQ7; First-Run Guidance OQ6). | localization | Alpha |
 | 3 | Unity 6.3's desktop screen reader API is not in `docs/engine-reference/unity/`; verify it and its platform coverage before the R11 story. | unity-ui-specialist | R11 story |
 | 4 | The one-handed layouts' exact keys (R8) need an authoring pass with Input's conflict check and keyboard layouts other than QWERTY. | ux-designer, gameplay-programmer | Alpha |
-| 5 | The systems index row 29 should add Audio, Player Controller, Visual Feedback & Lighting, Gathering and Health & Damage. | producer | Next systems-index update |
-| 6 | Menus & Settings' Comfort page table (its R3) should point to this doc's groups. | Menus & Settings | Its next revision |
+| 5 | The systems index row 29 should add Audio, Player Controller, Visual Feedback & Lighting, Gathering and Health & Damage. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
+| 6 | Menus & Settings' Comfort page table (its R3) should point to this doc's groups. **Resolved 2026-11-29: Menus & Settings' Comfort page uses this doc's groups.** | Menus & Settings | Done |
 | 7 | Run the art bible's colour pairs through a colour-blindness simulator (art bible, Section 4 note) with the outline option on and off. | art-director | First HUD build |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)

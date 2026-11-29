@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-26
-> **Last Updated**: 2026-11-29 (dependency rows 30, 31, 33, 34 and 35 completed; Market & Trading, Melee Combat & Bosses, Stealth & Guard AI, Farming, Ship & Destination Map, Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
+> **Last Updated**: 2026-11-29 (dependency rows 25 to 31 and 33 to 35 completed; Market & Trading, Melee Combat & Bosses, Stealth & Guard AI, Farming, Ship & Destination Map, Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -87,11 +87,11 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 22 | Run Flow | Core | MVP | Designed | [run-flow.md](run-flow.md) | Save & Load, Health & Damage, Asteroid World, Pack, Tools & Gear, Stash |
 | 23 | Hunter Escalation | Gameplay | MVP | Designed | [hunter-escalation.md](hunter-escalation.md) | Creature AI, Run Flow |
 | 24 | Run HUD | UI | MVP | Designed | [run-hud.md](run-hud.md) | Pack, Oxygen, Mining, Health & Damage, Run Flow, Storms |
-| 25 | Visual Feedback & Lighting (inferred) | UI | Vertical Slice | Designed | [visual-feedback-and-lighting.md](visual-feedback-and-lighting.md) | Pack, Creature AI, Hunter Escalation, Asteroid World, Home Valley, Storms, Run Flow |
-| 26 | Audio | Audio | Vertical Slice | Designed | [audio.md](audio.md) | Mining, Creature AI, Oxygen, Perception, Hunter Escalation, Storms, Run Flow |
-| 27 | Menus & Settings (inferred) | UI | Vertical Slice | Designed | [menus-and-settings.md](menus-and-settings.md) | Input, Save & Load |
-| 28 | First-Run Guidance (inferred) | Meta | Vertical Slice | Designed | [first-run-guidance.md](first-run-guidance.md) | Gathering, Building, Storms, Run Flow, Mining, Run HUD, Oxygen |
-| 29 | Accessibility & Options (inferred) | Meta | Alpha | Designed | [accessibility-and-options.md](accessibility-and-options.md) | Run HUD, Home HUD & Panels, Menus & Settings, Input |
+| 25 | Visual Feedback & Lighting (inferred) | UI | Vertical Slice | Designed | [visual-feedback-and-lighting.md](visual-feedback-and-lighting.md) | Pack, Creature AI, Hunter Escalation, Asteroid World, Home Valley, Storms, Run Flow, Building, Health & Damage, Player Controller, Run HUD, Oxygen |
+| 26 | Audio | Audio | Vertical Slice | Designed | [audio.md](audio.md) | Mining, Creature AI, Oxygen, Perception, Hunter Escalation, Storms, Run Flow, Health & Damage, Building, Visual Feedback & Lighting, Home HUD & Panels, Run HUD |
+| 27 | Menus & Settings (inferred) | UI | Vertical Slice | Designed | [menus-and-settings.md](menus-and-settings.md) | Input, Save & Load, Session & Authority, Player Controller, Audio, Home HUD & Panels, Run HUD |
+| 28 | First-Run Guidance (inferred) | Meta | Vertical Slice | Designed | [first-run-guidance.md](first-run-guidance.md) | Gathering, Building, Storms, Run Flow, Mining, Run HUD, Oxygen, Home HUD & Panels, Crafting, Tools & Gear, Stash, Input, Menus & Settings |
+| 29 | Accessibility & Options (inferred) | Meta | Alpha | Designed | [accessibility-and-options.md](accessibility-and-options.md) | Run HUD, Home HUD & Panels, Menus & Settings, Input, Audio, Player Controller, Visual Feedback & Lighting, Gathering, Health & Damage |
 | 30 | Ship & Destination Map | Progression | Alpha | Designed | [ship-and-destination-map.md](ship-and-destination-map.md) | Run Flow, Tools & Gear, Asteroid World, Ore & Item Economy, Crafting, Save & Load |
 | 31 | Farming | Progression | Alpha | Designed | [farming.md](farming.md) | Building, Stash, Save & Load, Crafting, Gathering, Home Valley, Storms, Health & Damage |
 | 32 | Co-op Sessions | Core | Full Vision | Not Started | — | Session & Authority, Save & Load |

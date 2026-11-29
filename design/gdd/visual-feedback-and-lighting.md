@@ -528,8 +528,8 @@ they notice the storm sky before checking the countdown?
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | The per-level dim, the storm weather and the interior volumes each need a 60 fps check on the development PC; fallbacks are written (R2, R7, R10). | technical-artist | First asteroid and valley grey-box |
-| 2 | Interior volumes per enclosed space need Building's shelter cells exposed to Presentation (a read of the piece model); confirm the interface with Building's first story. | Building, technical-artist | First storm story |
-| 3 | The systems index row 25 should add Building, Health & Damage, Player Controller, Run HUD and Oxygen to its dependencies. | producer | Next systems-index update |
+| 2 | Interior volumes per enclosed space need Building's shelter cells exposed to Presentation (a read of the piece model); confirm the interface with Building's first story. **Resolved 2026-11-29: Building publishes `CoveredCells` for Presentation; the first storm story confirms it.** | Building, technical-artist | Done |
+| 3 | The systems index row 25 should add Building, Health & Damage, Player Controller, Run HUD and Oxygen to its dependencies. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 | 4 | Whether the asteroid gets a slow day cycle of its own: no; the art bible ties light changes there to depth and escalation only. | art-director | Closed unless reopened |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)

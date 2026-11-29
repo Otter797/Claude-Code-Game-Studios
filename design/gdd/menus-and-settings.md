@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29
+> **Last Updated**: 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: the title opens on the player's own live valley (R1). Pillar 2 by a pause that stops every clock and by run-ending choices that always name the cost (R2, R8). Pillar 3 respected: no reload, restart or keep-your-gear option (R2, R10). No anti-pillar touched. Note: R4 adds a small Options page to the MVP build to meet Player Controller's comfort floor.
@@ -136,7 +136,7 @@ the video ones in R5:
 | **Controls** | Mouse sensitivity, keyboard look speed, invert vertical look, sprint mode, Use Tool mode (Input R8); **rebinding** (R6) |
 | **Video** | Resolution, window mode, display, vertical sync, frame-rate cap, quality preset (low / medium / high: Visual Feedback & Lighting's fallbacks), field of view (Player Controller) |
 | **Audio** | Master, Effects, Ambience, Music, Interface volumes (Audio R1; F3) |
-| **Comfort** | Reduce motion (Player Controller), auto-pause on focus loss (Session & Authority), UI scale (the HUDs' F1), reduced weather effects (Visual Feedback & Lighting, Audio); Accessibility & Options (Alpha) adds its own here |
+| **Comfort** | Reduce motion (Player Controller), auto-pause on focus loss (Session & Authority), UI scale (the HUDs' F1), reduced weather effects (Visual Feedback & Lighting, Audio); **Show guidance** and **Show tips again** (First-Run Guidance, Vertical Slice); from Alpha the page is grouped as Accessibility & Options' R1 lists (Motion, Seeing, Hearing, Controls, Reading), with its presets |
 
 Every setting has a **Reset to default** and each page a **Reset page**.
 
@@ -192,6 +192,19 @@ ten with a modifier.
 offer a reload or undo of a death; change game data or tuning values (a player
 setting is never game data, Game Data & Tuning R1); hide a quit confirmation
 during a run.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the Vertical Slice and Alpha design
+docs. None of this changes an MVP rule above unless it says so.
+
+- **Tips page (Vertical Slice; First-Run Guidance R7).** The pause menu gains
+  **Tips**, listing every tip already shown with its text, in the order seen.
+- **Accessibility groups (Alpha; Accessibility & Options R1 to R3).** The
+  Comfort page (R3) is laid out in Accessibility & Options' five groups, with
+  its three presets at the top and the first-launch "Before you start" screen
+  (its R2) before the title on a new installation.
 
 ### States and Transitions
 
@@ -472,9 +485,9 @@ under 30 s?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Session & Authority's refused screen says its one action is Quit; Save & Load's R8 says the unreadable-save screen also offers Start a new game. This doc follows Save & Load (R8 here); Session & Authority should match. | Session & Authority | Its next revision |
+| 1 | Session & Authority's refused screen says its one action is Quit; Save & Load's R8 says the unreadable-save screen also offers Start a new game. This doc follows Save & Load (R8 here); Session & Authority should match. **Resolved 2026-11-29: Session & Authority now lists the unreadable-save screen's extra actions.** | Session & Authority | Done |
 | 2 | Is mouse sensitivity enough in the MVP Options page, or should the full Controls page (without rebinding) come early too? | ux-designer | First playtest |
-| 3 | The systems index row 27 should add Session & Authority, Player Controller, Audio and the HUDs. | producer | Next systems-index update |
+| 3 | The systems index row 27 should add Session & Authority, Player Controller, Audio and the HUDs. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 | 4 | Localisation: menu text keys and language selection are not designed (Game Data & Tuning OQ7). | localization | Vertical Slice |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)

@@ -667,7 +667,7 @@ criteria 8 to 13, 16 and 17 cross into dependencies.
 | 3 | Should strong storms be rarer in the first hours (a weight that grows with storms weathered)? Out of the MVP; check at the first playtest. | Designer | First playable |
 | 4 | Does the storm horizon (Home Valley) vary per storm or stay fixed? Presentation only. | art-director, Home Valley | `/asset-spec` |
 | 5 | `pacing_cycle_s` (1,200 s) is an estimate; Economy's `storm_rate` should be re-measured at the first Milestone B playtest. | economy-designer | First Milestone B playtest |
-| 6 | An option to reduce weather effects for comfort or performance, which never hides the forecast. | Accessibility & Options | Alpha |
+| 6 | An option to reduce weather effects for comfort or performance, which never hides the forecast. **Answered 2026-11-29 by Accessibility & Options R1 (Seeing: reduced weather) and Visual Feedback & Lighting; it never hides the forecast (A&O R10).** | Accessibility & Options | Done |
 | 7 | Co-op: whether a host can pause (ADR-0003, Decision 4: for the co-op ADR). | network-programmer | Before Tier 2a |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)

@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 2, 2026-11-28, after the second `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-28 (revision 2)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Menus & Settings and First-Run Guidance)
 > **Last Verified**: 2026-11-27
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
@@ -456,6 +456,24 @@ Loading → (Resolving, only if a save holds a run marker, which Milestone A
 cannot write) → At Home → Stopping. Everything else in this document applies
 unchanged.
 
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the Vertical Slice and Alpha design
+docs. None of this changes an MVP rule above unless it says so.
+
+- **The unreadable-save screen (Menus & Settings OQ1; Save & Load R4, R8).**
+  The Refused state's screens keep Quit as their action, except **Refused:
+  unreadable**, which also offers **Open save folder** and **Start a new game**
+  (Save & Load's R8: the unreadable files are archived first, then a New
+  profile starts). This changes the Refused row below: "Quit" becomes "the
+  screen's actions as Save & Load's R4 lists them".
+- **The unbanked-run tip (First-Run Guidance T5).** The first-run explanation
+  this doc's UI Requirements ask for is First-Run Guidance's T5 from the
+  Vertical Slice. In the MVP build (before guidance ships) the launch prompt's
+  "At risk" line (Run Flow R2) is the only statement; First-Run Guidance's Open
+  Questions 5 keeps whether the MVP needs more.
+
 ### States and Transitions
 
 | State | Meaning | Tick and clock | Requests |
@@ -500,7 +518,7 @@ while a failed marker-free write is retried (R12).
 | Launching Run | Stopping | Player quits (after the confirmation while the marker write is unconfirmed); the launch is cancelled and the marker-free snapshot is queued behind the marker write and drained (R13) |
 | Ending Run | Stopping | Player quits (after the confirmation while the run-end write is unconfirmed); Stopping waits for that write up to `waited_write_timeout_s` (R13) |
 | Stopping | Off | Drain and note done, or the time limit for the path reached (R13); then to the main menu, or the application quits (to desktop) |
-| Refused | Off | Player chooses the screen's one action, Quit (Save & Load's Refused screens) |
+| Refused | Off | Player chooses one of the screen's actions (Save & Load's R4: Quit; the unreadable-save screen also Open save folder and Start a new game) |
 
 A cancelled quit confirmation is not a transition: the session stays in the
 state it was in.

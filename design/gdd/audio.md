@@ -515,8 +515,8 @@ Do they notice the drone dropping?
 |---|---|---|---|
 | 1 | No music on runs is a strong choice; confirm after the first Vertical Slice playtest that the asteroid does not feel empty. | audio-director, designer | First Vertical Slice playtest |
 | 2 | The home theme's style (instrumentation, length, loop) is not chosen. | audio-director | Before the audio asset spec |
-| 3 | Systems index row 26 should add Health & Damage, Building, Visual Feedback & Lighting and the HUDs. | producer | Next systems-index update |
-| 4 | Captions (Accessibility & Options) need a text per cue and a direction; the cue list is R4 plus the stir steps. | Accessibility & Options (29), writer | Alpha |
+| 3 | Systems index row 26 should add Health & Damage, Building, Visual Feedback & Lighting and the HUDs. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
+| 4 | Captions (Accessibility & Options) need a text per cue and a direction; the cue list is R4 plus the stir steps. **Answered 2026-11-29 by Accessibility & Options R4 and F2 (captions with direction, the cue list, `caption_floor_db`).** | Accessibility & Options (29), writer | Done |
 | 5 | Middleware (Unity's mixer alone, or FMOD/Wwise) is a technical decision; this doc assumes Unity's Audio Mixer. | technical-director | Before the first audio story |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)

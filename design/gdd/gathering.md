@@ -580,7 +580,7 @@ boundary; criteria 6, 9, 10, 11, 18 and 19 cross into dependencies.
 | 1 | Home Valley's F4 lists `t_pick` as "Gathering's tuning; provisional 1.0". F2 now defines it as `gather_lock_s + aim_s` = 1.0; Home Valley's variable table should point to F2. | Home Valley owner | Next Home Valley revision |
 | 2 | The systems index's Depends On for Gathering omits Input (and Session & Authority, implicit for every Simulation system). | `/map-systems` (producer) | Next systems-index update |
 | 3 | Should later destinations have gatherables (loose rubble on asteroids, plants on planets)? Out of the MVP; the request shape already allows other spot owners. | Designer | Tier 1a planning |
-| 4 | Accessibility: an option to gather repeatedly while E is held (one gather per lock), for players who find repeated presses hard. | Accessibility & Options | Alpha |
+| 4 | Accessibility: an option to gather repeatedly while E is held (one gather per lock), for players who find repeated presses hard. **Answered 2026-11-29 by Accessibility & Options R7 (repeat gather while held).** | Accessibility & Options | Done |
 | 5 | The shared interaction prompt and nearest-hit priority (R2) across Gathering, Pack, Stash and Crafting belong in one interaction-patterns spec. | ux-designer | `/ux-design` for the Home HUD |
 | 6 | Co-op: two players on one spot already resolve by arrival order; per-player packs need Economy's ADR-0003 amendment (Economy, Open Questions 10). | network-programmer | Before Tier 2a |
 
