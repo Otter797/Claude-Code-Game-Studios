@@ -184,3 +184,88 @@ Not applied, because they belong to other docs (in the session report):
 - Menus & Settings storing the field of view in degrees
 - Session & Authority closing its open conflict 1
 - Perception's systems-index row
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: game-designer, systems-designer, qa-lead, unity-specialist, ux-designer, creative-director (senior)
+Blocking items: 14 | Recommended: 22
+Summary: Fourth review, of the committed revision 2 text. The systems designer recomputed every worked number and all hold; review 3's twelve blockers are fixed. What failed is local: stale text from Pack's gait split, Building's foundation drop now 0.40, a mismatch with Session & Authority's frozen-flag reason, a few undefined terms (eye smoothing time, crease normals, snap probe, downhill exit speed) and test indexing. The creative director ruled on ten choices and judged that, once applied, the remaining items are other docs' handoffs, Tier 3 gated or implementation notes, and should not block approval.
+Prior verdict resolved: Yes. Review 3's twelve blocking items were applied in revision 2 and hold; this review's items are new.
+Rulings (creative director):
+1. Eye smoothing applies only to the one-frame step-up and snap-down offsets; falls and slides are followed exactly. `eye_smooth_s` is the smooth-damp smoothing time (ω = 2 ÷ it).
+2. Only Move held at zero for 0.25 s clears a toggled sprint, eligible or not; turning aside only suspends it.
+3. The full-pack sprint is dominated; the claim that it stays the choice when chased is removed (a rationale correction, the designer to confirm).
+4. Crease acceleration is g × (−d.y); no grace when leaving a slide.
+5. Player Controller reads an on-a-run flag beside the frozen flag, and is Inactive while the flag's reason is *Not in play*.
+6. Every notice-bearing placement fades through 0.2 s of black for every player.
+Findings:
+- [BLOCKING] Detailed Rules R5, F1, Dependencies, Tuning Knobs, Open Questions, AC3: stale "both gaits use `full_pack_slow`" text after Pack's split; the stub lacked `WalkSlow`; duplicated sentence.
+- [BLOCKING] Tuning Knobs `step_offset`, Open Questions 2, AC50: Building's `foundation_max_drop_m` is 0.40 in the registry, not 0.45; AC50 tested exactly the step limit.
+- [BLOCKING] Core Rules R10 / AC31: Session & Authority sets the frozen flag with reason *Not in play* for Starting to Stopping and says Player Controller never reads the session state; R10 read the state; AC31 froze the player during a waited save at home, against R10.
+- [BLOCKING] Core Rules R5: no defined source for home versus run once the session state is not read.
+- [BLOCKING] Core Rules R3: the dt < 1e-6 step ran mouse look before the Frozen check.
+- [BLOCKING] Formulas F4: slide entry from the ground added the ground stick (walk onto 50° gave 3.97 clamped to 3.0, AC21 expects 2.44).
+- [BLOCKING] Formulas F4: the second normal of a V had no source; parallel normals undefined; the crease slid at the face's g sin θ and jumped to 0 at the 0.05 cutoff.
+- [BLOCKING] Formulas F4: the downhill-exit `vy` read an unspecified frame's displacement ÷ `dt` (the ground stick's own fall, or a spike on a tiny `dt`).
+- [BLOCKING] Core Rules R11: eye smoothing in every state made the camera hang up to 0.45 m above the eye in a fall (above the capsule top) and drop on landing; `eye_smooth_s` undefined (at ω = 10 AC50 fails).
+- [BLOCKING] Core Rules R4: a stick arcing more than 53° aside for 0.25 s cleared a toggled sprint mid-chase; a toggle switched on while strafing waited unseen.
+- [BLOCKING] Core Rules R2: the snap-down needed ground within `step_offset` but the cast reached only `ground_snap_m` + 2 × skin; the grace's timing and whether it applies leaving a slide were undefined.
+- [BLOCKING] Core Rules R9: an overlap query gives no depth; what 0.05 m is measured against and whether Frozen frames count were unstated.
+- [BLOCKING] Acceptance Criteria: frame indexing (AC19, 20, 25, 28, 49); AC35 and AC56 start points; AC52 continuous-time value and an unsampled peak; AC53 without `w` = 1; Logic fixture missing inputs.
+- [BLOCKING] Detailed Rules (tension table): the claim that a full-pack sprint stays the choice when chased is false (caught from 6 m in 4.6 s against 3.45 s walking).
+- [RECOMMENDED] Later-tier additions (Dodge): 5.53 m/s inconsistent with no sprint in the cooldown (4.22); dash uses `s_walk`; full-fill gate dodged by one slot; backward dodge. Tier 3 gated.
+- [RECOMMENDED] Edge Cases: drop-and-reclaim is a free escape (Pack, Creature AI).
+- [RECOMMENDED] Formulas F1: the real escape edge is fill 0.70 (11.2 slots), not the 9.3-slot crossover; sprint-over-walk at every fill needs a Pack-side inequality.
+- [RECOMMENDED] Formulas F4: slide plus sideways walk can reach 5.64 m/s inside the ranges; the across part's ramp rate.
+- [RECOMMENDED] Formulas F2: `air_control` with an instant ramp time is a discontinuity.
+- [RECOMMENDED] Formulas F3: yaw wrap method for large inputs. F5: "never more than 5" holds only at the MVP value.
+- [RECOMMENDED] Core Rules R2 / R3 / R9: ground tolerance, layer mask, execution order mechanism, the first move's collision flags (engine notes, unverified against the 6.3 reference).
+- [RECOMMENDED] Engine notes: SyncTransforms on placement, controller centre, yaw/pitch split, maximum allowed timestep, captureDeltaTime teardown, a 60° wedge AC, AC46 marker scope.
+- [RECOMMENDED] Core Rules R11: placement was a hard cut without Reduce motion.
+- [RECOMMENDED] UI Requirements: the crosshair in Run Pack, size with resolution, an owner for hiding it; the notice's caption, screen-reader event and sound.
+- [RECOMMENDED] Core Rules R6: gamepad look curve and deadzone have no owner.
+- [RECOMMENDED] Core Rules R9: a run softlock in a pit if Run Flow offers no return.
+- [RECOMMENDED] Later-tier additions (Sneak): it only matters where `walk_noise` exists.
+- [RECOMMENDED] Visual/Audio: weight cues thin with the bob off; scale sway with fill.
+- [RECOMMENDED] Tuning Knobs: `fov_vertical_deg` minimum 55 is below the player setting's 60.
+- [RECOMMENDED] Acceptance Criteria: AC5, 6, 9 (file I/O), 16, 23, 24, 29, 41, 43, 45, 48, 54 rewrites; missing ACs (downhill exit, placement fade, Inactive on unload, 44° exit, dead while sliding, execution order, Look in Build, slow clamp).
+Reviewed-Content-Hash: design/gdd/player-controller.md 17b836e41cf0e84922d218d803965efeff47c24c
+Reviewed-Content-Hash: design/registry/entities.yaml 13644555b7386b780beda16d9c62ec4c91ea1b2f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/pack.md 3e658e313b9a1a05659153ec8ed70588ebba7986
+Reviewed-Content-Hash: design/gdd/session-and-authority.md bbada129d122c4c6b118afba79b2dd75655b4a0d
+Reviewed-Content-Hash: design/gdd/input.md 82f87971d6c90c60a050e5f510633edd1019c4c3
+Reviewed-Content-Hash: design/gdd/building.md 62361c5e2582f8abd94e18c4dfac756baa4e4650
+Reviewed-Content-Hash: design/gdd/accessibility-and-options.md 1d2619789af9121115726fff6b25d27a79276f11
+Reviewed-Content-Hash: design/gdd/creature-ai.md 5acc6753e075d983506018f32681238c6a37716d
+Reviewed-Content-Hash: design/gdd/asteroid-world.md 34be58e2d0c0b75c058d3c7c308fb2d853df054d
+Reviewed-Content-Hash: design/gdd/home-valley.md a74bada785b566666db6657e6b7441930a63b4b5
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md fdd1c85fdd6b18be2d8d71dc8045dec81a61d55d
+Reviewed-Content-Hash: design/gdd/menus-and-settings.md 60d0a8745a191b9e9137656c51591f164c3bb762
+Reviewed-Content-Hash: design/gdd/oxygen.md f4f03a67dfbe5260599e664821be26c00bcb3e6f
+Reviewed-Content-Hash: design/gdd/perception.md c72a6807d09cc481e71e15cc356c2670c9cd0b66
+
+## Revision 3 — 2026-11-29 — status In Review (awaiting re-review)
+Applied in the same session as review 4, under the designer's standing approval, taking the creative director's rulings and the recommended option at each choice. All 14 blocking items are addressed in player-controller.md; the recommended items are applied where cheap and in-doc, and the rest are listed in Open Questions 21 and 23 to 28. Nothing else was edited.
+- R2: the grace and slide dwell timed (0 in the first frame, Falling once greater); no grace leaving a slide; a snap probe over `step_offset` + 2 × skin, accepted only on a collision from below and a walkable ray; the ground tolerance (0.065 m), layer mask and triggers.
+- R3: the Frozen check is step 1, the dt step is step 2 (only a debug time scale of 0 causes it); the first move's collision flags are kept; step 11 reads this frame's flags; the execution order mechanism is named.
+- R4: only zero Move for 0.25 s clears the toggle, eligible or not; turning aside suspends.
+- R5: Pack's `Fill`, `SprintSlow` and `WalkSlow`; the on-a-run flag; slows clamped to 0 to 0.6; the stub supplies both slows.
+- R9: overlap depth by a penetration computation on the real capsule; Frozen and dt-skipped frames do not count; every notice-bearing placement fades through 0.2 s of black.
+- R10: Inactive while no session or the flag's reason is *Not in play*, and on place unload; Frozen for every other reason.
+- R11: eye smoothing on one-frame steps only, smooth-damp with ω = 2 ÷ `eye_smooth_s`; Reduce motion no longer owns the placement fade.
+- F1: the gait split everywhere; the 0.70 (11.2-slot) escape edge; the full-pack-sprint rationale; the sprint-over-walk inequality.
+- F3: yaw wrapped by `Repeat`. F5: the rate cap reads `bob_max_rate`.
+- F4: slide entry from the ground leaves out the ground stick; the downhill exit uses the last ground plane, `vy = min(0, −(v_h · n_g) ÷ n_g.y)` (the systems designer's proposed displacement form was rejected: subtracting the ground stick cancels the whole drop); the V's second normal from the move's contacts, parallel normals as one plane, crease acceleration `g × −d.y`, `vy = v_s × d.y` on leaving.
+- Tension table, States, Interactions, Dependencies, Tuning Knobs (`step_offset`, `sprint_clear_s`, `eye_smooth_s`), Visual/Audio, Game Feel and Edge Cases updated to match.
+- ACs: the Logic fixture lists every injected input; a frame convention; AC3, 5, 9, 16, 31, 35, 49, 50, 52, 53, 54, 56 rewritten; AC57 to 63 added.
+- Open Questions 2, 20 answered and closed; 10, 11, 21 updated; 23 to 28 added. Decisions 40 to 46.
+
+Not applied, because they belong to other docs (in the session report):
+- the registry's `move_target_speed` expression and notes (still one `full_pack_slow`, full walk 1.9)
+- Session & Authority publishing the on-a-run flag and confirming no flag in Off and Refused (Open Questions 24)
+- Pack or Creature AI closing drop-and-reclaim (Open Questions 25)
+- the HUD, Accessibility & Options, Audio, Input and Run Flow items (Open Questions 28)
+- Melee Combat & Bosses' dodge values at Tier 3 entry (Open Questions 21)
+- the designer's confirmation of the full-pack-sprint rationale (Open Questions 23)

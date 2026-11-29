@@ -1,8 +1,8 @@
 # Player Controller
 
-> **Status**: In Review (revision 2 applied 2026-11-29 after the third design review's NEEDS REVISION; awaiting re-review)
+> **Status**: In Review (revision 3 applied 2026-11-29 after the fourth design review's NEEDS REVISION; awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (revision 2: review 2 and 3 findings; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (revision 3: review 4 findings and the creative director's rulings; revision 2 earlier the same day: review 2 and 3 findings; later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-11-28 — run in-session as a checklist (no agent spawned). Pillars 1, 2 and 3 are served by rules, not only the fantasy text: F1 (the pack slows the body; full-pack sprint below burrower speed), R4 (sprint forward only), R6 (unsmoothed look), R12 (no rescue mobility). One concern: R5 applies the pack's slow at home too, so walking a full haul to the stash could make the home payoff (Pillar 5, the concept's "unpacking the haul at home is satisfying") feel sluggish. Accepted for now as one consistent body; recorded as Open Question 8 for the first playable. Pillar 4 does not apply. No anti-pillar is crossed. **Revision 1:** the concern is resolved: the slow now applies on a run only (R5, Open Question 8).
@@ -137,9 +137,9 @@ option, logged; the designer reviews at the first playable):
 | *Revision 1.* How the slow grows with fill (game-designer: weight bands · systems-designer: linear is simplest to tune) | A: linear in fill, plus a second cue · B: weight bands | **A**, with the hands lowering and footsteps getting heavier as fill grows (Visual/Audio); bands left to Pack and playtest (Open Questions, 14) |
 | *Revision 1.* Sprint threshold (systems-designer, game-designer: near-sideways and light-push sprints) | A: any forward part · B: forward part at least 0.7 | **B.** Allows a keyboard diagonal, refuses strafing and a light push slower than a walk |
 | *Revision 1.* Ramp and fill (game-designer) | A: the ramp ignores fill · B: speeding up takes longer with a full pack | **B**, `full_pack_accel_mult` 1.5 on a run; stopping is unchanged |
-| *Revision 2.* One slow for both gaits (game-designer: a full walk of 1.9 m/s is below `walk_speed`'s own minimum and a full sprint, 3.1, is slower than an empty walk, so players hold Sprint all the way home) | A: one `full_pack_slow` · B: split by gait, walk 0.3 and sprint 0.5 | **B** (creative director). A full walk of 2.66 m/s is a walk someone chooses and is still caught; sprinting stays the choice made when chased. Pack owns the values: until it splits its key, both gaits use `full_pack_slow` (R5, Open Questions 18) |
+| *Revision 2.* One slow for both gaits (game-designer: a full walk of 1.9 m/s is below `walk_speed`'s own minimum and a full sprint, 3.1, is slower than an empty walk, so players hold Sprint all the way home) | A: one `full_pack_slow` · B: split by gait, walk 0.3 and sprint 0.5 | **B** (creative director). A full walk of 2.66 m/s is a walk someone chooses and is still caught. Pack owns both values, `full_pack_walk_slow` 0.3 and `full_pack_slow` 0.5 (R5, Open Questions 18, answered). *Revision 3:* with a full pack, running cannot outpace a creature (caught from 6 m in 3.45 s walking, 4.6 s sprinting); the full-pack escape is dropping ore, and sprinting saves the player only below a fill of about 0.70 (F1). This is a rationale correction, not a mechanic change (designer to confirm, Open Questions 23) |
 | *Revision 2.* What the sprint costs against a wall (game-designer: oxygen and noise were charged at 0 m/s) | A: charge while sprint is eligible · B: charge only while eligible and moving | **B.** Speed selection still uses eligibility, so there is no loop (R4) |
-| *Revision 2.* Toggle sprint clearing (game-designer, ux-designer: stick drift or a one-frame W release killed the sprint mid-chase; a toggle pressed at rest was cleared at once) | A: clear whenever Move stops or turns aside · B: suspend, and clear only when a sprint ends and stays ended for 0.25 s | **B**, with hysteresis: forward 0.7 to start, below 0.6 to stop (R4) |
+| *Revision 2.* Toggle sprint clearing (game-designer, ux-designer: stick drift or a one-frame W release killed the sprint mid-chase; a toggle pressed at rest was cleared at once) | A: clear whenever Move stops or turns aside · B: suspend, and clear only when a sprint ends and stays ended for 0.25 s | **B**, with hysteresis: forward 0.7 to start, below 0.6 to stop (R4). *Revision 3 (creative director):* only Move held at zero for 0.25 s clears the toggle; turning aside suspends it and never clears it, so a stick arcing round a boulder keeps the sprint |
 
 ---
 
@@ -174,44 +174,65 @@ the slope is **confirmed** with a ray straight down from 0.05 m above the
 contact point, nudged 0.01 m towards the capsule's axis, over 0.15 m. The
 ray's face normal is the ground's slope. If the ray misses (the contact is on
 a ledge's rim), or its normal is walkable, the ground counts as walkable. The
+cast and rays use a layer mask of the world and built pieces and ignore
+triggers. Because the capsule floats `skin_width_m` above the ground and the
+cast starts raised, the ground counts as found when it is within
+`ground_snap_m` − `skin_width_m` (0.065 m) below the capsule's base. The
 controller's own grounded flag is not used: it reads true on steep slopes and
 flickers on bumps. *(The cast and ray calls are to be verified against
 `docs/engine-reference/unity` at implementation: a sphere cast may ignore
 colliders its start sphere already overlaps, which the raised start
 avoids.)*
 
-*Snapping down.* While on the ground and moving, if the cast finds no ground
-within `ground_snap_m` but finds walkable ground within `step_offset` below,
-the capsule is moved down onto it in the same frame by a second
-`CharacterController.Move` straight down (never a transform write, which the
-next move can undo), and stays on the ground. Walking down a step or a slope
-never counts as a fall.
+*Snapping down.* While on the ground (Grounded the previous frame, not
+Sliding) and moving, if the ground check finds no ground, a second, longer
+**snap probe** runs: the same sphere cast from the same start, over
+`step_offset` + 2 × `skin_width_m`, then the same confirming ray. If it finds
+walkable ground, the capsule is moved down onto it in the same frame by a
+second `CharacterController.Move` straight down by the probe's distance less
+`skin_width_m` (never a transform write, which the next move can undo). The
+snap is accepted only if that move reports a collision from below and the
+confirming ray under the new position reads walkable; otherwise the body is
+airborne. The collision flags step 8 reads are the ones the **first** move
+returned (R3), never the snap's. Walking down a step or a slope never counts
+as a fall.
 
 *Airborne.* The body is **airborne** in any frame where the ground check found
 no ground and there was nothing to snap to. Being airborne is physical: it
 starts gravity at once (F4), turns the ground stick off and puts F2 at
 `air_control`, whatever the state.
 
-*Grace.* The *state* becomes Falling only after `coyote_time_s` 0.1 s of being
-airborne. During that grace the Grounded flags hold (sprinting, bob,
-footsteps), so the sprinting flag, and the oxygen and noise it costs, never
-flicker on rough ground. The grace delays only those flags, never the body.
+*Grace.* From Grounded, the *state* becomes Falling only after
+`coyote_time_s` 0.1 s of being airborne. During that grace the Grounded flags
+hold (sprinting, bob, footsteps), so the sprinting flag, and the oxygen and
+noise it costs, never flicker on rough ground. The grace delays only those
+flags, never the body. *Timing (revision 3):* the grace timer is 0 in the frame
+whose ground check first finds no ground and adds `dt` in each later airborne
+frame; the state becomes Falling once it is **greater than** `coyote_time_s`.
+There is **no grace when leaving a slide**: Sliding becomes Falling in the
+first frame without ground (a slide is already off walkable ground, so there
+is nothing to forgive).
 
 *Entering a slide.* The state goes from Grounded to Sliding only after the
 confirmed ground has been steeper than `slope_limit_deg` for `slide_enter_s`
-0.1 s; leaving a slide is immediate. The rim of a step or a foundation edge
-never starts a slide.
+0.1 s, timed like the grace (0 in the first steep frame, then adding `dt`,
+Sliding once greater than `slide_enter_s`); leaving a slide is immediate. The
+rim of a step or a foundation edge never starts a slide.
 
 **R3. Each frame, in this order.** Player Controller runs in the frame update
 (never the fixed update), after Input has updated its actions (Input, R3):
 
-1. **Step.** `dt` from F6. If `dt` is below 1e-6 (the engine's scaled frame
-   time is 0, as at a time scale of 0), only step 3's mouse look and step 12
-   run, step 12 republishing the previous frame's flags; steps 4 to 11 are
-   skipped and every velocity is kept. Nothing divides by `dt`.
-2. **Frozen?** If Frozen (R10), only step 12 runs, publishing the sprinting
+1. **Frozen?** If Frozen (R10), only step 12 runs, publishing the sprinting
    and moving flags as **false** and the unchanged position; no look, no
-   movement, and the velocities are kept for when the freeze ends.
+   movement, and the velocities are kept for when the freeze ends. This is
+   checked first, so nothing below runs while Frozen.
+2. **Step.** `dt` from F6. If `dt` is below 1e-6 (the engine's scaled frame
+   time is 0, which only a debug or tool time scale of 0 causes: pause never
+   changes the time scale, Session & Authority decision 27), only step 3's
+   mouse look (under step 3's rules) and step 12 run, step 12 republishing
+   the previous frame's flags; steps 4 to 11 are skipped, every velocity and
+   timer is kept, and the frame does not count towards any timer. Nothing
+   divides by `dt`.
 3. **Look.** Yaw and pitch from F3 (skipped while dead, R10). Mouse look uses
    this frame's mouse movement and is never clamped by F6; keyboard look uses
    `dt`. Looking before moving means this frame's movement uses this frame's
@@ -226,7 +247,8 @@ never starts a slide.
 6. **Vertical.** The ground stick, the fall or the slide (F4).
 7. **Move.** One `CharacterController.Move` with the combined velocity × `dt`;
    it sweeps the capsule and slides it along what it hits. The position
-   before and after is recorded.
+   before and after, and the collision flags this call returns, are recorded
+   (the snap-down's later move must not overwrite them, R2).
 8. **What happened.** The actual displacement ÷ `dt` gives the *actual
    velocity*, used only for the moving flag (R4), the bob (F5), the stuck
    timer (R9) and the position report (R8). **It never feeds back into
@@ -248,7 +270,10 @@ never starts a slide.
 `v_h` is changed only by F2, by placement (R9), by the Dead ramp (R10) and by
 F4's slide rules; no momentum is carried beyond them. Player Controller runs
 after Input in the frame and before any system that casts the view ray in the
-same frame (an explicit execution order).
+same frame (an explicit execution order, set with the engine's script
+execution order; the value is the implementation's, recorded in the
+controller's story). Step 11 reads this frame's sprinting and moving flags,
+computed from step 8; step 12 publishes the same values.
 
 **R4. Sprinting.** The player's sprint is **eligible** while all of these
 hold: Sprint is active (held, or toggled on: Input's setting); the Move axis's
@@ -265,13 +290,17 @@ and Run Pack (Input's action table).
 *The toggle belongs to Input.* In toggle mode Input holds the toggle (its
 settings; its context table resets it on Panel and Menu, not Frozen). Player
 Controller keeps no toggle of its own. A sprint that stops being eligible is
-**suspended**, not cleared: it resumes if the player pushes forward again.
-Player Controller calls Input's `ClearToggle(Sprint)` only when a sprint that
-was eligible ends (Move at zero, or forward below `sprint_exit_forward`) and
-stays ended for `sprint_clear_s` 0.25 s, and when the player is placed (R9).
-A toggle switched on while standing still stays on until the player moves
-and stops again; a one-frame release of W to steer round a boulder keeps the
-sprint.
+**suspended**, not cleared: turning aside (forward below
+`sprint_exit_forward`) never clears it, however long it lasts, and pushing
+forward again resumes it. *Revision 3 (creative director):* Player
+Controller calls Input's `ClearToggle(Sprint)` only when Move has been at
+zero for `sprint_clear_s` 0.25 s, counted only after Move has been non-zero
+at least once since the toggle was switched on, and when the player is placed
+(R9). The rule does not ask whether the sprint was ever eligible, so a toggle
+switched on at rest or while strafing ends at the player's next stop instead
+of waiting unseen. A toggle switched on while standing still stays on until
+the player moves and stops again; a one-frame release of W to steer round a
+boulder, or a stick arcing well aside, keeps the sprint.
 
 *Sprinting*, the flag published every frame, is **eligible and moving**;
 *moving* is the actual horizontal speed (R3, step 8) at or above
@@ -291,15 +320,20 @@ when it is built. *Revision 2:* the slow is **split by gait**: a walking slow
 (0.3) and a sprinting slow (0.5), so a full walk is 2.66 m/s (a pace someone
 chooses, and still caught) and a full sprint 3.1 m/s. Pack owns both values,
 `full_pack_walk_slow` and `full_pack_slow` (its R6; Open Questions 18,
-answered). Pack owns both (Game Data & Tuning: "Pack owns
-`full_pack_slow`, passed to Player Controller"). **The slow applies only on a
+answered); the interface gives `Fill`, `SprintSlow` (`full_pack_slow`) and
+`WalkSlow` (`full_pack_walk_slow`) (Pack R6). **The slow applies only on a
 run** (Session & Authority's Launching Run, In Run and Ending Run states): at
 home F1 and F2 use fill 0, so carrying a haul from the landing spot to the
-stash is at full speed (revision 1; Open Question 8 resolved). On a run the
-fill slows walking and sprinting, each by its gait's slow (F1), and makes
-speeding up slower (F2).
-Until Pack exists, a stub supplies fill 0 and `full_pack_slow` from Game Data
-& Tuning's record, so the tuning loader never fails and tests use a fake.
+stash is at full speed (revision 1; Open Question 8 resolved). Player
+Controller learns home or run from one read-only **on-a-run** flag Session &
+Authority publishes beside the frozen flag (true in Launching Run, In Run and
+Ending Run); it never reads the session state itself (revision 3, creative
+director; asked of Session & Authority, Open Questions 24). On a run the fill
+slows walking and sprinting, each by its gait's slow (F1), and makes speeding
+up slower (F2). A slow reported outside 0 to 0.6 (a bug) is clamped to that
+range and logged once per distinct bad value, as the fill is (Edge Cases).
+Until Pack exists, a stub supplies fill 0 and both slows from Game Data &
+Tuning's records, so the tuning loader never fails and tests use a fake.
 
 *Escape targets.* The run's escape test, which Pack's `full_pack_slow` and
 Creature AI's `burrower_speed` must meet together with this system's speeds:
@@ -307,7 +341,7 @@ with a **full pack**, a burrower 10 m behind catches a forward-sprinting
 player in **at most 8 s**; with an **empty pack**, the player gains 10 m on it
 in **at most 6 s**. With `sprint_speed` 6.2 and `burrower_speed` 4.4, the empty
 target is met (1.8 m/s, 5.6 s). The full target needs the sprinting slow
-(today `full_pack_slow`) ≥ 0.492:
+(`full_pack_slow`) ≥ 0.492:
 the prototype's 0.35 failed (caught after 27 s), so Pack now sets 0.5,
 provisional (Pack F5's escape check: caught after 7.7 s). A chase really
 starts when a burrower wakes, at Creature AI's `aggro_m` (6 m) or closer, and
@@ -384,29 +418,40 @@ whether it is offered, Open Questions 11).
 *Deep overlap.* The controller's overlap recovery is on. After each move a
 capsule overlap query (the controller's sphere centres, radius minus 0.01 m,
 world and pieces only, triggers and the player's own collider skipped)
-measures how deep the capsule sits in anything; if it is still deeper than
-`overlap_place_depth_m` 0.05 m after `overlap_grace_s` 0.25 s of moves, the
-player is placed by the place as above. *(Query names to be verified
-against `docs/engine-reference/unity` at implementation.)*
+finds what the capsule touches; an overlap query gives no depth, so for each
+collider found the penetration depth of the **real** capsule (full radius)
+into it is computed, and the largest is the depth. If that depth stays above
+`overlap_place_depth_m` 0.05 m for `overlap_grace_s` 0.25 s of counted frames
+(Frozen frames and `dt`-skipped frames do not count), the player is placed by
+the place as above. *(The query and penetration calls, and whether the
+penetration call takes the controller itself or needs a matching capsule
+shape, are to be verified against `docs/engine-reference/unity` at
+implementation; the pinned reference does not cover them, Open Questions 27.)*
 
-*The notice.* Every placement by the stuck rule, out of bounds, the kill
-height or deep overlap raises a notice for the HUD in play: **"Unstuck: moved
-to a safe spot"**, shown for 3 s. Arrival, load and run-start placements
-raise none.
+*The notice and the fade.* Every placement by the stuck rule, out of bounds,
+the kill height or deep overlap raises a notice for the HUD in play:
+**"Unstuck: moved to a safe spot"**, shown for 3 s, and fades the view
+through 0.2 s of black around the move, for every player (revision 3,
+creative director: a hard-cut teleport disorients anyone). Arrival, load and
+run-start placements raise no notice and no fade of their own (the scene
+change covers them).
 
 **R10. When it does not move the player.** Movement and look follow Session &
-Authority's session check for movement (its R5). Not in a session (Off,
-Starting, Loading, Resolving, Stopping, Refused) the body is Inactive.
-Otherwise the player is **Frozen** exactly while Session & Authority's one
-published **frozen flag** is set (its R3: pause, Launching Run, Ending Run,
-and the session's own transitions). At home a waited save that is pending or
+Authority's one published **frozen flag** and its **reason** (its R3).
+*Revision 3:* the body is **Inactive** while no session exists (Off or
+Refused: no flag is published) or while the flag is set with the reason
+*Not in play* (Starting, Loading, Resolving, Stopping), and while the place
+is unloaded (the scene change between home and run). Otherwise the player is
+**Frozen** exactly while the flag is set with any other reason (*Paused*,
+*Saving*, *Launching Run*, *Ending Run*). At home a waited save that is pending or
 retrying does **not** freeze the player (Session & Authority decision 26): they
 walk and look while its requests are refused "Saving…". Player
-Controller reads only that flag, never the session state or the paused flag,
-and keeps no reasons of its own: Session & Authority decides when the flag
-clears, so unpausing during Launching Run leaves the player frozen because the
-flag stays set. While Frozen there is no movement, no look, no gravity and no
-ground check, the sprinting and moving flags are published false (R3, step 2),
+Controller reads only that flag, its reason and the on-a-run flag (R5), never
+the session state or the paused flag, and keeps no reasons of its own: Session
+& Authority decides when the flag clears, so unpausing during Launching Run
+leaves the player frozen because the flag stays set. While Frozen there is no
+movement, no look, no gravity and no ground check, the sprinting and moving
+flags are published false (R3, step 1),
 and the velocities are **kept, not zeroed**, so a fall paused mid-air resumes
 at the same speed.
 
@@ -430,15 +475,25 @@ while Grounded and moving; it never moves the view ray, so aiming is
 unaffected. There is no camera roll, no field of view change on sprint and no
 camera shake from this system.
 
-*Eye smoothing (revision 2).* Snap-down and the controller's step-up move the
-capsule up to `step_offset` (0.45 m) in one frame; the camera must not jump
-with it. The camera's height follows the capsule base + `eye_height` through a
-critically damped smoothing of the **vertical offset only**, time
-`eye_smooth_s` 0.1 s, frame-rate independent and without overshoot, with the
-lag clamped to ±`step_offset`. It runs in every state, Falling included. It
-snaps (no smoothing) only on a placement (R9), arrival and load. Yaw and pitch
-are never smoothed (R6). It stays on under Reduce motion, because it removes
-motion. The view ray starts at this smoothed eye (R7).
+*Eye smoothing (revision 2; narrowed in revision 3).* Snap-down and the
+controller's step-up move the capsule up to `step_offset` (0.45 m) in one
+frame; the camera must not jump with it. Only those **one-frame steps** are
+smoothed: the camera height is the capsule base + `eye_height` + a lag `o`.
+In a frame where the snap-down moves the capsule, its drop is added to `o`;
+in a frame where the first move rises more than the horizontal distance it
+moved × tan(`slope_limit_deg`) + 0.01 m (a step-up: no walkable slope rises
+that fast), the rise beyond that allowance is subtracted from `o`. Either
+way the camera stays where it was; `o` is clamped to ±`step_offset`. Each frame `o` decays to 0 with
+critical damping in the form of the engine's smooth-damp, `eye_smooth_s`
+0.1 s being its smoothing time (angular frequency ω = 2 ÷ `eye_smooth_s` =
+20 per second): frame-rate independent, without overshoot, a 0.40 m step
+settling within 0.01 m in about 0.28 s. Falling, sliding and walking a slope
+add nothing to `o`, so the camera follows the capsule exactly and is never
+above the capsule's top (revision 3, creative director: smoothing continuous
+motion made the camera hang up to 0.45 m above the eye in a fall and drop on
+landing). `o` is set to 0 (a snap) on a placement (R9), arrival and load.
+Yaw and pitch are never smoothed (R6). It stays on under Reduce motion,
+because it removes motion. The view ray starts at this smoothed eye (R7).
 
 *Comfort floor (MVP).* Two player settings are in the MVP build, on the pause
 menu's Options page (Menus & Settings R4; Open Questions 12 answered):
@@ -447,10 +502,10 @@ menu's Options page (Menus & Settings R4; Open Questions 12 answered):
   designer default. Menus & Settings owns the setting's range and shows the
   horizontal value beside it.
 - **Reduce motion**: on or off, default off. On sets head bob, hand sway and
-  the landing dip to 0 (F5) and fades every placement (R9) through 0.2 s of
-  black; the sprint and fill hand-lowering stay (they carry information) and
-  so does the eye smoothing. Every other system's camera shake (a storm, a
-  hit) must read it and do the same.
+  the landing dip to 0 (F5); the sprint and fill hand-lowering stay (they
+  carry information) and so does the eye smoothing. The placement fade (R9)
+  plays for every player, Reduce motion or not. Every other system's camera
+  shake (a storm, a hit) must read it and do the same.
 
 *Head bob is off by default (revision 2).* The bob plays only while the
 player's **Head bob** setting is on (default off), at
@@ -501,7 +556,9 @@ this changes an MVP rule above; each item applies from the tier named.
   `(1 − s_walk × f)` like any other movement. **Not implementable until the
   sustained speed of a dodge cycle meets R5's escape targets**: today a dodge
   chained with sprinting averages 5.53 m/s at 15 of 16 slots, faster than a
-  burrower (Open Questions, 21). R12's "no dodge in the MVP" is unchanged for
+  burrower (Open Questions, 21; the 5.53 figure, the slow used for the dash,
+  the full-fill gate and the backward dodge are to be re-checked at Tier 3
+  entry, as Open Questions 21 lists). R12's "no dodge in the MVP" is unchanged for
   the MVP; in the MVP build Left Ctrl and Space change neither speed nor
   state.
 
@@ -509,11 +566,11 @@ this changes an MVP rule above; each item applies from the tier named.
 
 | State | Moves and looks | Vertical motion | Typical cause |
 |---|---|---|---|
-| **Inactive** | No body: the capsule and camera are disabled; no flags, no reports | — | No session, loading, the scene change between home and run |
+| **Inactive** | No body: the capsule and camera are disabled; no flags, no reports | — | No session, the frozen flag's reason *Not in play* (starting, loading, resolving, stopping), the scene change between home and run (R10) |
 | **Grounded** | Yes; sprint allowed | Ground stick while on the ground; gravity once airborne, during the grace (F4) | Normal play, including the grace after losing the ground (R2) |
 | **Falling** | Look; Move steers at `air_control` of the ramp rate (F2); no sprint | Gravity, continuing from the grace (F4) | Walking off an edge higher than `step_offset`, standing on a piece that is destroyed, placed above empty ground |
 | **Sliding** | Look; Move steers only across the slope, never up it; no sprint | Along the slope, capped at `slide_speed_max` (F4) | Ground steeper than `slope_limit_deg` for `slide_enter_s` |
-| **Frozen** | No; velocities kept, not zeroed; flags published false | None | Session & Authority's frozen flag set (R10) |
+| **Frozen** | No; velocities kept, not zeroed; flags published false | None | Session & Authority's frozen flag set with a reason other than *Not in play* (R10) |
 | *Dodging (Tier 3)* | Look; the dash replaces F2; no sprint | Gravity and snap-down as Grounded | A dodge from Grounded (Later-tier additions) |
 
 **Dead** is a flag on top of Grounded, Falling or Sliding, not a state of its
@@ -527,20 +584,20 @@ own: input is ignored but the body keeps falling and colliding (R10).
 | Falling | Grounded | The ground check finds walkable ground within `ground_snap_m` |
 | Falling | Sliding | Lands on confirmed ground steeper than `slope_limit_deg` (no dwell: a landing has no rim to misread) |
 | Sliding | Grounded | The confirmed ground is at or below `slope_limit_deg` |
-| Sliding | Falling | No ground within `ground_snap_m` (slid off an edge) |
+| Sliding | Falling | No ground within `ground_snap_m` (slid off an edge), in that first frame: no grace (R2) |
 | Grounded, Falling, Sliding | Frozen | The frozen flag is set (R10) |
 | Frozen | The state it froze in | The frozen flag clears; the ground is checked again that frame |
 | Grounded, Falling, Sliding, Frozen | The same state, at the new place | Placed by the place (R9), including out of bounds, the stuck rule and deep overlap; the frozen flag is not touched |
-| Any | Inactive | The session stops, or the place unloads (the scene change between home and run) |
+| Any | Inactive | The session stops, the frozen flag's reason becomes *Not in play*, or the place unloads (the scene change between home and run) |
 
 ### Interactions with Other Systems
 
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
 | Input (3) | In | Move, Look (after Input's F4), Turn, Look Up/Down, Sprint, and the sprint hold or toggle setting | Input |
-| Session & Authority (2) | Both | In: the one published frozen flag (its R3) and whether a session is running (Inactive), the tick rate. Out: position, yaw, pitch, sprinting and moving flags each tick (R8) | Session & Authority |
+| Session & Authority (2) | Both | In: the one published frozen flag and its reason (its R3; *Not in play* and no session mean Inactive), the on-a-run flag (R5; asked of it, Open Questions 24), the tick rate. Out: position, yaw, pitch, sprinting and moving flags each tick (R8) | Session & Authority |
 | Game Data & Tuning (1) | In | `tuning.player_controller`, read on every peer | Game Data & Tuning (format) |
-| Pack (8) | In | Fill (0 to 1) and the slow per gait (today `full_pack_slow` for both), through a read-only pack-load interface; used on a run only (R5) | Pack |
+| Pack (8) | In | `Fill` (0 to 1), `SprintSlow` (`full_pack_slow`) and `WalkSlow` (`full_pack_walk_slow`), through a read-only pack-load interface; used on a run only (R5) | Pack |
 | Home Valley (5), Asteroid World (16) | In | Arrival points (home) or the landing point and recovery points with Asteroid World's F4 choice (run), bounds, kill height; walkable ground (scene colliders) | The place |
 | Building (11) | Both | In: built pieces' colliders (walls, floors, stairs). Out: the view ray for placement; the capsule, so Building can refuse a piece that would overlap the player | Building |
 | Mining (21), Gathering (10), Stash (12), Crafting (13), Run Flow (22) | Out | The view ray; position for their range checks (host side, from R8) | Each owner (reach and targets) |
@@ -573,7 +630,7 @@ The `move_target_speed` formula is defined as:
 | walk_speed | float, m/s | 2 to 8 (the range applies to this base value, not the slowed speed) | data file (`tuning.player_controller`) | Walking speed |
 | sprint_speed | float, m/s | 3 to 12, and at least `walk_speed` | data file | Sprinting speed (R4) |
 | eligible | bool | — | calculated (R4) | Sprint active, forward part past the hysteresis (0.7 to start, 0.6 to stop), Grounded, not dead, sneaking or blocking |
-| s_walk, s_sprint | float, share | 0 to 0.6 | Pack (walk 0.3 and sprint 0.5 once Pack splits its key; today both are `full_pack_slow` 0.5, R5) | Share of speed lost with a full pack, per gait |
+| s_walk, s_sprint | float, share | 0 to 0.6 (clamped, R5) | Pack: `WalkSlow` (`full_pack_walk_slow` 0.3) and `SprintSlow` (`full_pack_slow` 0.5) (R5) | Share of speed lost with a full pack, per gait |
 | g | float, share | above 0 to 1 | calculated from the later-tier shares (Stealth & Guard AI, Melee Combat & Bosses); 1 in the MVP | Gait share for Sneak and Block |
 | f | float, share | 0 to 1 | calculated (Pack's fill on a run, clamped to 0 to 1; 0 at home, R5) | How full the pack is |
 | \|move\| | float | 0 to 1 | calculated (Input, F3) | How far the Move axis is pushed |
@@ -583,8 +640,10 @@ The `move_target_speed` formula is defined as:
 MVP values on a run: empty walk 3.8, empty sprint 6.2, full sprint 3.1; full
 walk 2.66 with the split slow (a single 0.5 slow would give 1.9, below
 `walk_speed`'s own minimum of 2, which is why the slow is split); at home
-always the empty values. At the same push a sprint is always faster than a
-walk. With a full pack and the split slow, a sprint at the lowest forward
+always the empty values. At the same push a sprint is faster than a walk at
+every fill only while `sprint_speed × (1 − s_sprint)` ≥ `walk_speed × (1 −
+s_walk)` (3.1 ≥ 2.66 with MVP values); `walk_speed ≤ sprint_speed` alone does
+not guarantee it, so AC 9 checks it. With a full pack and the split slow, a sprint at the lowest forward
 push, `move.y` 0.7 and `|move|` 0.7 (a stick, not a keyboard diagonal, which
 is `|move|` 1), is 2.17 m/s, slower than a full-push walk (2.66); pushing
 fully matters more than Sprint at that fill. Accepted: Perception and Oxygen
@@ -602,8 +661,15 @@ make sprinting slower than walking; Game Data & Tuning's constraint
 caught from `aggro_m` 6 m in 11.4 s, but from 10 m it would take 19 s, past
 the burrower's `chase_time_s` of 16 s, so from 10 m that is an escape (R5's
 mid-fill target is set from `aggro_m` for this reason). Full: **3.1 m/s**,
-caught from 10 m in 7.7 s. The crossover sits at about 9.3 of 16 slots, and
-past it each extra slot shortens the time to be caught noticeably. With the
+caught from 10 m in 7.7 s. The crossover (sprint equal to burrower) sits at
+about 9.3 of 16 slots, but the burrower gives up after `chase_time_s`, so a
+chase from `aggro_m` is only lost once the gap closes faster than
+6 ÷ 16 = 0.375 m/s: sprint below 4.025 m/s, a fill above about **0.70
+(11.2 slots)**. That is the design's real escape edge (revision 3); between
+9.3 and 11.2 slots the burrower gains slowly and gives up first. With a full
+pack running cannot outpace a creature: from 6 m a full walk is caught in
+3.45 s and a full sprint in 4.6 s, so the full-pack escape is dropping ore
+(Edge Cases), not the sprint. With the
 prototype's 0.35 the crossover sat at about 13 slots but the gap near it
 changed by only centimetres a second (100 s to be caught from 10 m at 14
 slots), too little to feel; that is why R5 sets escape targets.
@@ -683,7 +749,7 @@ The `look_angles` formula is defined as:
 | turn, updown | float | −4 to 4 | calculated (Input's Turn and Look Up/Down, after its keyboard look speed setting, 0.25 to 4, and invert) | Keyboard look axes; updown positive is up |
 | key_turn | float, `deg_per_s` | 29 to 229 | data file | Keyboard turn rate |
 | pitch_max | float, `deg` | 57 to 88 | data file | Up and down limit |
-| yaw | float, `deg` | wrapped to −180 to 180 | calculated | Facing left and right |
+| yaw | float, `deg` | wrapped to −180 (inclusive) to 180 by `Repeat(yaw + 180, 360) − 180`, so any single input, however large, lands in range | calculated | Facing left and right |
 | pitch | float, `deg` | −pitch_max to pitch_max | calculated | Facing up and down; 0 is level, positive is up |
 
 Angles are authored and stored in degrees (Game Data & Tuning R5); code may
@@ -709,28 +775,49 @@ name, so the grace never changes how the body falls.
 
 `on the ground, not Sliding: vy = −ground_stick` (a small downward move each
 frame that keeps the capsule in contact; it is never carried into a fall)
-`on becoming airborne from flat ground: vy = 0`;
-`from a walkable downhill: vy = min(0, Move's own vertical displacement ÷ dt)`,
-measured before any snap-down (a snap is not speed)
-`airborne: vy ← max(vy − gravity × dt, −terminal_fall_speed)`, in any state
+`on becoming airborne from the ground: vy = max(min(0, −(v_h · n_g) ÷ n_g.y), −terminal_fall_speed)`,
+where `n_g` is the confirmed ground normal of the **last frame the body was
+on the ground**: the vertical speed of walking along that ground at the
+intended velocity. On flat ground (`n_g` = up) this is 0; walking downhill
+off an edge keeps the downhill's own drop (3.8 m/s on 30°: −2.19 m/s);
+walking uphill gives 0. It is set in the frame whose ground check first finds
+no ground, and gravity integrates from the next frame (revision 3: one rule
+for flat and downhill, never the ground stick's own fall or a snap, and no
+division by `dt`; `n_g.y` ≥ cos(`slope_limit_deg`) since that ground was
+walkable)
+`airborne: vy ← max(vy − gravity × dt, −terminal_fall_speed)`, in any state,
+from the frame after the ground was lost
 `on landing: vy_impact = vy` (R3, step 8), then `vy = −ground_stick`
 
 *Sliding.* The downhill direction is `d = normalize(−up + cos(θ) × n)`, where
-`n` is the confirmed ground normal and θ its angle from up. Where two steep
-surfaces meet in a V, `d` is along their crease, `c = normalize(n1 × n2)`,
-taken pointing down; **if the crease is nearly level (`|c.y|` < 0.05), `v_s`
-is 0**, the state stays Sliding and the stuck timer runs (R9). (Averaging the
-two normals is wrong: in a symmetric V it points straight up and reads as
-flat ground.) The slide's velocity is `v_s × d` plus the across-slope part
-of `v_h`; F2 ramps only the across-slope part towards the across-slope part
-of the target, and the slide replaces both the downhill and the uphill
-parts, so Move can never push uphill. `vy` is not integrated separately.
+`n` is the confirmed ground normal and θ its angle from up. *Where `n1` and
+`n2` come from (revision 3):* `n1` is the confirmed ground normal (R2); `n2`
+is the normal of any other steep contact the frame's first move reported
+(the controller's per-contact hits), steeper than `slope_limit_deg` and not a
+wall (θ below 85°). The two make a **V** when they differ by more than 5° and
+their horizontal parts point towards each other (their dot product is
+negative); otherwise, including two nearly parallel normals, the ground is
+treated as one plane with `n1`. In a V, `d` is along their crease,
+`c = normalize(n1 × n2)`, taken pointing down; **if the crease is nearly
+level (`|c.y|` < 0.05), `v_s` is 0**, the state stays Sliding and the stuck
+timer runs (R9). (Averaging the two normals is wrong: in a symmetric V it
+points straight up and reads as flat ground.) The slide's velocity is
+`v_s × d` plus the across-slope part of `v_h`, the part perpendicular to `d`
+in the ground plane (in a V, none: the across part is 0, since across points
+into a face). F2 ramps the across part towards the across part of the
+target at `a_up` while it grows and `a_down` while it shrinks, and the slide
+replaces both the downhill and the uphill parts, so Move can never push
+uphill. `vy` is not integrated separately.
 
-`on entering Sliding: v_s = clamp((v_h + vy × up) · d, 0, slide_speed_max)`
-(walking or landing onto a slope never dead-stops)
-`Sliding: v_s ← min(v_s + gravity × sin(θ) × dt, slide_speed_max)`
+`on entering Sliding from the ground: v_s = clamp(v_h · d, 0, slide_speed_max)`
+(the ground stick is not speed and is left out; walking onto a slope never
+dead-stops)
+`on landing onto a slope: v_s = clamp((v_h + vy × up) · d, 0, slide_speed_max)`
+`Sliding: v_s ← min(v_s + gravity × (−d.y) × dt, slide_speed_max)` (on one
+plane `−d.y` = sin θ; in a V it is the crease's own pitch, so speed falls
+smoothly towards 0 as the crease levels)
 `on leaving Sliding to the ground: v_h = horizontal part of (v_s × d) + the across part`
-`on leaving Sliding into the air: vy = −v_s × sin(θ)`, `v_h` as above
+`on leaving Sliding into the air: vy = v_s × d.y` (= −v_s × sin θ on a plane), `v_h` as above
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -753,9 +840,13 @@ A fall reaches `terminal_fall_speed` (50 m/s) after 5.1 s, about 127 m: no
 planned fall comes close.
 **Boundaries:** `gravity` = 0 is outside the range (the player would float off
 an edge forever). θ near 90° (a wall) is not walkable ground: the cast hits it
-side-on and the body is airborne. A slide never exceeds `slide_speed_max`
-however long the slope. A level crease gives `v_s` = 0 rather than an
-undefined direction.
+side-on and the body is airborne. θ is above `slope_limit_deg` by range, so
+`d` is always defined (θ = 0 would need a guard only). A slide never exceeds
+`slide_speed_max` down the slope however long it is; the across part can add
+up to walking speed sideways (at 50° with a 3.8 m/s sideways walk, 4.26 m/s
+horizontal, under `burrower_speed`; Open Questions 26 asks whether to cap the
+total). A level crease gives `v_s` = 0 rather than an undefined direction,
+and two parallel normals are one plane, never a zero-length cross product.
 **Example:** walking off a 2 m foundation edge: `vy` starts at 0, the player
 falls 2 m in 0.639 s and lands at 6.26 m/s. A 50° slope: the slide gains
 9.81 × 0.766 = 7.51 m/s² and reaches its 3 m/s cap after 0.40 s. Leaving that
@@ -808,7 +899,8 @@ where:
 | bob_y, sway_x, hands_y | float, `m` | ±A, ±S, 0 to −0.3 | calculated | Offsets; never applied to the view ray (R11) |
 
 **Output Range:** with the Head bob setting on, ±2 cm of bob with MVP values,
-about 2.4 bobs per second at walk speed and 3.9 at sprint, never more than 5;
+about 2.4 bobs per second at walk speed and 3.9 at sprint, never more than
+`bob_max_rate` (5);
 with it off (the default), none. `d` advances with the actual distance moved
 (R3, step 8).
 **Boundaries:** `A` = 0 turns bob off. The rate cap stops the buzz a short
@@ -836,7 +928,7 @@ jumps a long way in one frame. It is not about tunnelling:
 `CharacterController.Move` sweeps the capsule, so a long step still stops at a
 wall. At 30 fps (0.033 s) and above the clamp never acts.
 **Boundaries:** `dt` below 1e-6 (including `frame_time` = 0) runs only mouse
-look and Publish (R3, step 1): it moves nothing, keeps every velocity,
+look and Publish (R3, step 2): it moves nothing, keeps every velocity,
 divides by nothing and publishes finite values. Below
 10 fps the player moves slower than real time while the Simulation (oxygen,
 creatures) keeps real time: an accepted disadvantage on very slow machines in
@@ -857,13 +949,19 @@ found is included. Revised after the 2026-11-28 design review.
   or with a light push** (`move.y` below `sprint_min_forward`): walk speed; the
   sprinting flag stays off, so Oxygen and Perception charge nothing, and the
   hands stay up, which is the sign that no sprint is happening.
-- **If Sprint is toggled on and the player stops or turns aside**: the sprint
-  is suspended; pushing forward again within `sprint_clear_s` (0.25 s)
-  resumes it. After 0.25 s stopped or turned aside, Player Controller calls
-  Input's `ClearToggle(Sprint)` (R4), and moving forward again is at walk
-  speed until Sprint is pressed again.
+- **If Sprint is toggled on and the player turns aside**: the sprint is
+  suspended for as long as they move aside, and pushing forward again
+  resumes it; turning aside never clears the toggle (R4, revision 3).
+- **If Sprint is toggled on and the player stops**: pushing forward again
+  within `sprint_clear_s` (0.25 s) resumes it. After 0.25 s with Move at
+  zero, Player Controller calls Input's `ClearToggle(Sprint)` (R4), and
+  moving forward again is at walk speed until Sprint is pressed again.
 - **If Sprint is toggled on while standing still**: it stays on; the first
-  forward push sprints.
+  forward push sprints. **If it is toggled on while strafing or backing up**
+  (never eligible): it does not sprint, and the player's next 0.25 s stop
+  clears it, so it never waits unseen for minutes (R4).
+- **If Pack reports a slow outside 0 to 0.6** (a bug): it is clamped and
+  logged once per distinct bad value (R5).
 - **If a stick drifts around the 0.7 threshold**: the hysteresis (on at 0.7,
   off below 0.6) keeps the sprint steady.
 - **If the pack's fill changes mid-stride on a run** (picking up ore while
@@ -917,9 +1015,12 @@ found is included. Revised after the 2026-11-28 design review.
   whether it is offered, Open Questions 11). Asteroid World keeps such pits
   out of walkable ground (its R6), and Mining must not dig one.
 - **If the player steps up or snaps down a 0.45 m step**: the capsule moves
-  in one frame, the camera follows through the eye smoothing (R11) over about
-  0.1 s, and the view ray starts at the smoothed eye, so the crosshair stays
-  on what it points at.
+  in one frame, the camera eases to the new height through the eye smoothing
+  (R11), settling in about 0.3 s, and the view ray starts at the smoothed
+  eye, so the crosshair stays on what it points at.
+- **If the player falls or slides**: the eye smoothing adds nothing; the
+  camera follows the capsule exactly and is never above its top, so landing
+  never drops the camera (R11).
 - **If the player stands on a piece that a storm destroys**: the piece's
   collider is gone the next frame; after the grace the player falls to
   whatever is below. No damage.
@@ -938,7 +1039,7 @@ found is included. Revised after the 2026-11-28 design review.
   and its colliders must be taller than `step_offset` so the step-up never
   lifts the player onto one (R12).
 - **If the frame time is 0** (a time scale of 0): only mouse look and Publish
-  run; nothing moves and nothing divides by zero (R3, step 1).
+  run; nothing moves and nothing divides by zero (R3, step 2).
 
 **Placement and bounds**
 
@@ -964,7 +1065,7 @@ found is included. Revised after the 2026-11-28 design review.
 - **If the game is paused mid-fall**: the player freezes in the air (R10);
   falling resumes from the same speed on unpause.
 - **If the player is sprinting when the game freezes**: the sprinting and
-  moving flags go false in the first frozen frame (R3, step 2), so no oxygen
+  moving flags go false in the first frozen frame (R3, step 1), so no oxygen
   or noise is charged while frozen. Input keeps a toggled sprint through
   Frozen (Input R5; Open Questions 22, answered), so a toggle user does not
   re-press Sprint after an autosave.
@@ -1003,9 +1104,14 @@ found is included. Revised after the 2026-11-28 design review.
   possible (R4: forward part at least 0.7).
 - **Walking along the rim wall to see over it**: the wall stops the capsule;
   nothing beyond is reachable.
-- **Dropping ore to outrun a creature**: allowed and intended. Lightening the
-  pack is a real choice (Pack decides whether dropping exists); it costs the
-  haul.
+- **Dropping ore to outrun a creature**: allowed and intended; with a full
+  pack it is the only escape (F1). Lightening the pack is a real choice (Pack
+  decides whether dropping exists). It costs the haul only if the dropped ore
+  cannot simply be picked up again once the burrower gives up: five drops
+  take a full pack to 11 slots, under the 11.2-slot escape edge, so
+  drop-and-reclaim is a free escape unless Pack or Creature AI prevents it
+  (Open Questions 25). The drop changes `f` when the host confirms it, a tick
+  later.
 - **Standing on a built roof to escape storms or reach the rim**: no jump, so
   only stairs reach a roof; the rim wall still holds (Home Valley, Edge
   Cases).
@@ -1031,21 +1137,21 @@ found is included. Revised after the 2026-11-28 design review.
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
 | Input (3) | Hard | Move, Look, Turn, Look Up/Down, Sprint (later Sneak); contexts On Foot, Build, Run Pack (Move and Sprint only), Frozen; the sprint hold or toggle setting and its keyboard look speed setting (its R2 to R5, F3, F4); `ClearToggle(Sprint)` | In Review. Space carries no jump; Input binds Dodge to it (Tier 3) and Sneak to Left Ctrl (Tier 2b) |
-| Session & Authority (2) | Hard | The one published frozen flag (its R3), the only thing read to stop movement; whether a session runs (Inactive); auto-pause on focus loss (its R9); the tick for position reports (R8) | In Review. Its open conflict 1 (read only the frozen flag) is applied by revision 2 |
+| Session & Authority (2) | Hard | The one published frozen flag and its reason (its R3), the only thing read to stop movement (reason *Not in play*, or no session, means Inactive); the on-a-run flag (R5); auto-pause on focus loss (its R9); the tick for position reports (R8) | In Review. Its open conflict 1 (read only the frozen flag) is applied by revision 2; the on-a-run flag is asked of it (Open Questions 24) |
 | Game Data & Tuning (1) | Hard | `tuning.player_controller`, read on every peer; the constraints `walk_speed ≤ sprint_speed` and `eye_height < capsule_height`; its units (R5: degrees only, `m_per_s2`) | In Review. Revision 2 stores every angle in degrees |
-| Pack (8) | Hard | A read-only pack-load interface: fill (0 to 1, exactly defined by Pack) and the slow per gait (today `full_pack_slow` for both); the escape targets (R5) | Designed (Pack R6 provides this interface, F1 the fill, F5 the escape check). Until Pack is built, a stub supplies fill 0. The gait split and mid-fill target are asked of it (Open Questions, 18). Not in this row's Depends On in the systems index (Open Questions, 3) |
+| Pack (8) | Hard | A read-only pack-load interface: `Fill` (0 to 1, exactly defined by Pack), `SprintSlow` (`full_pack_slow`) and `WalkSlow` (`full_pack_walk_slow`); the escape targets (R5) | Designed (Pack R6 provides this interface, F1 the fill, F5 the escape check, F6 the full-walk check). Until Pack is built, a stub supplies fill 0 and both slows. The gait split and mid-fill target are in Pack (Open Questions 18, answered). Not in this row's Depends On in the systems index (Open Questions, 3) |
 | Home Valley (5) | Hard | Arrival points, bounds (a box), kill height, the pause menu's return to an arrival point | Designed. Not in this row's Depends On in the systems index (Open Questions, 3) |
 | Asteroid World (16) | Hard (Milestone B) | Landing point, recovery points and their choice (its R7, F4), bounds, kill height; no V-crevices or deep pits in walkable areas (its R6); gravity 9.81 | Designed |
 | Health & Damage (17), Run Flow (22) | Soft | Death (input stops, the body still falls), run states that freeze movement (through the frozen flag), whether a return is offered on a run | Designed |
 | Menus & Settings (27) | Hard (comfort floor) | Field of view and Reduce motion, in the MVP pause menu's Options page (its R4), and the field of view range | Designed |
-| Accessibility & Options (29) | Soft (Alpha) | The Head bob setting (default off here), crosshair style | Designed. Its Head bob default and Reduce motion precedence are asked of it (Open Questions, 19) |
+| Accessibility & Options (29) | Soft (Alpha) | The Head bob setting (default off here), crosshair style | Designed. Its R1 defaults Head bob off and forces it off under Reduce motion (Open Questions 19, answered) |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
 | Gathering (10) | Hard | View ray, position | Designed |
-| Building (11) | Hard | View ray for placement; the capsule, to refuse a piece over the player; the step height (`foundation_max_drop_m` ≤ `step_offset`) and the doorway width (1.2 m) its pieces must respect; stairs of 27° with 0.3 m steps (within the limits) | Designed |
+| Building (11) | Hard | View ray for placement; the capsule, to refuse a piece over the player; the step height (`foundation_max_drop_m` 0.40 ≤ `step_offset` − `skin_width_m`) and the doorway width (1.2 m) its pieces must respect; stairs of 27° with one smooth ramp collider per flight (within the limits) | Designed |
 | Oxygen (19) | Hard | Sprinting flag (eligible and moving) | Designed |
 | Creature AI (20) | Hard | Position; walk and sprint speeds for the escape targets (R5); a directional chase sound from behind (Open Questions, 15); colliders taller than `step_offset` (Open Questions, 20) | Designed |
 | Mining (21) | Hard | View ray, position; no pits deeper than `step_offset` without a way out (Open Questions, 11) | Designed |
@@ -1060,7 +1166,9 @@ Bidirectional check: Input lists Player Controller for Move, Look, Turn, Look
 Up/Down, Sprint and Sneak, matching. Game Data & Tuning lists Player
 Controller as reading `tuning.player_controller` on every peer in degrees and
 `m_per_s2`, matching revision 2. Session & Authority lists Player Controller
-as reading only its frozen flag, matching R10. Home Valley and Asteroid World
+as reading only its frozen flag and its reason, matching R10; it does not yet
+publish the on-a-run flag R5 reads (Open Questions 24). Pack lists Player
+Controller as applying `full_pack_slow` and `full_pack_walk_slow`, matching R5. Home Valley and Asteroid World
 list Player Controller as the reader of their placement points, bounds and
 kill height, matching this doc's upstream rows. Perception's systems-index row
 still omits Player Controller (Open Questions, 3).
@@ -1084,7 +1192,7 @@ angle units); code converts once, at load (its R6), where it needs radians.
 | `sprint_speed` | float | 6.2 | 3 | 12 | 0.1 | `m_per_s` | live | An empty pack cannot escape (fails R5's empty target) | A full pack escapes (fails R5's full target) | *Prototype.* With burrower 4.4, an empty pack gains 10 m in 5.6 s |
 | `sprint_min_forward` | float | 0.7 | 0.3 | 1 | 0.05 | `share` | live | Near-sideways sprints; below 0.61 a light-push sprint is slower than a walk | Above 0.707 a keyboard diagonal cannot sprint | Allows a keyboard diagonal (0.707), refuses strafing and light pushes. The forward part needed to *start* a sprint |
 | `sprint_exit_forward` | float | 0.6 | 0.3 | 1 | 0.05 | `share` | live | A sprint survives turning well aside | Stick drift around the start value flickers the sprint | The forward part below which an eligible sprint stops (hysteresis, R4); at most `sprint_min_forward` |
-| `sprint_clear_s` | float | 0.25 | 0 | 1 | 0.05 | `s` | live | A one-frame release of W ends a toggled sprint | A stopped player starts sprinting again by surprise | How long a sprint must stay ended before the toggle is cleared (R4) |
+| `sprint_clear_s` | float | 0.25 | 0 | 1 | 0.05 | `s` | live | A one-frame release of W ends a toggled sprint | A stopped player starts sprinting again by surprise | How long Move must stay at zero before the toggle is cleared (R4); turning aside never clears it |
 | `look_sens` | float | 0.126 | 0.029 | 0.344 | 0.001 | `deg_per_px` | live | Sluggish turning | Twitchy aim | *Prototype* 0.0022 rad/px converted (0.12605) and rounded. Players scale it with Input's mouse sensitivity |
 | `key_turn` | float | 109 | 29 | 229 | 1 | `deg_per_s` | live | Keyboard-only players cannot turn in time | Overshoot | *Prototype* 1.9 rad/s converted (108.9) and rounded. Players scale it with Input's keyboard look speed (0.25 to 4) |
 | `pitch_max` | float | 77 | 57 | 88 | 1 | `deg` | live | Cannot look at the ceiling or floor seams | Near-vertical views feel odd (90 flips the view) | *Prototype's* clamp, 1.35 rad converted (77.3) and rounded. A live decrease clamps pitch at once, a one-frame snap in development builds only |
@@ -1101,11 +1209,11 @@ angle units); code converts once, at load (its R6), where it needs radians.
 | `slide_enter_s` | float | 0.1 | 0 | 0.3 | 0.01 | `s` | live | 0: step rims start slides | Steep ground walkable for a moment | Confirmed steep ground needed before Grounded becomes Sliding (R2) |
 | `coyote_time_s` | float | 0.1 | 0 | 0.3 | 0.01 | `s` | live | 0: sprint and footsteps flicker on rough ground | Flags lag a real fall | Holds the Grounded flags over small gaps; the body falls at once |
 | `moving_threshold` | float | 0.1 | 0.01 | 0.5 | 0.01 | `m_per_s` | live | Tiny drift counts as moving (noise) | Slow walking counts as still | Actual speed at or above it publishes *moving* |
-| `eye_smooth_s` | float | 0.1 | 0.05 | 0.2 | 0.01 | `s` | live | Step-ups pop the camera | The view lags behind the body on stairs | Critically damped vertical eye smoothing (R11); not turned off by Reduce motion |
+| `eye_smooth_s` | float | 0.1 | 0.05 | 0.2 | 0.01 | `s` | live | Step-ups pop the camera | The view lags behind the body on stairs | The smooth-damp smoothing time of the one-frame step offsets (ω = 2 ÷ it; R11); falls and slopes are not smoothed; not turned off by Reduce motion |
 | `eye_height` | float | 1.6 | 1.4 | 1.6 | 0.05 | `m` | live | Feels like crouching | (max 1.6 keeps the camera at least 0.15 m below the lowest capsule top, so it never clips a ceiling) | Average standing eye height; a change moves the camera the next frame |
 | `capsule_height` | float | 1.8 | 1.75 | 2.0 | 0.05 | `m` | restart | Fits under low ceilings it should not | Blocked by low cave ceilings | Standing adult. **Restart:** a live resize can embed the capsule in a ceiling or a built piece, and Building's clearance checks read it when they are built |
 | `capsule_radius` | float | 0.35 | 0.25 | 0.4 | 0.01 | `m` | restart | Slips through gaps between pieces | Snags on door frames | At its max, 0.8 m plus skin still fits well inside Building's 1.2 m doorway (Open Questions, 2). **Restart:** as `capsule_height` |
-| `step_offset` | float | 0.45 | 0.1 | 0.6 | 0.05 | `m` | live | Stuck on small ledges and foundations | Walks up waist-high blocks | Lets the player step onto a low foundation; Building keeps edges at or below it (its `foundation_max_drop_m` 0.45 sits exactly on it; tests use 0.40, Open Questions 2). Below the capsule height by range, as the engine requires |
+| `step_offset` | float | 0.45 | 0.1 | 0.6 | 0.05 | `m` | live | Stuck on small ledges and foundations | Walks up waist-high blocks | Lets the player step onto a low foundation; Building keeps edges at or below it less the skin width (its `foundation_max_drop_m` is 0.40, so a foundation edge never sits exactly on the limit; Open Questions 2, answered). Well inside the engine's limit (`capsule_height` + 2 × `capsule_radius`) by range |
 | `slope_limit_deg` | float | 45 | 20 | 60 | 1 | `deg` | live | Cannot climb the valley's gentle slopes | Climbs out of the valley | Home Valley and Asteroid World author their walls steeper than this. Passed straight to the controller's slope limit, which takes degrees. Was `slope_limit_rad` 0.785 (registry rename, Open Questions 13) |
 | `fov_vertical_deg` | float | 70 | 55 | 90 | 1 | `deg` | live | Cramped, motion sickness risk | Fish-eye; distant seams too small | About 102° horizontal at 16:9. The designer default; the player's field of view setting (Menus & Settings owns its 60° to 90° range) overrides it (R11). Was `fov_vertical_rad` 1.222 |
 | `head_bob_amplitude_m` | float | 0.02 | 0 | 0.06 | 0.005 | `m` | live | 0: off | Nausea | Subtle. Plays only while the player's Head bob setting is on (default off); Reduce motion forces it off (R11) |
@@ -1136,7 +1244,7 @@ data test checks them instead (Acceptance Criteria, 9).
 
 **Knobs that interact:**
 
-- `walk_speed`, `sprint_speed`, Pack's slow per gait (today `full_pack_slow`)
+- `walk_speed`, `sprint_speed`, Pack's two slows (`full_pack_slow`, `full_pack_walk_slow`)
   and Creature AI's `burrower_speed`, `aggro_m` and `chase_time_s` together
   decide who escapes (F1, R5's escape targets). Name them all in any balance
   pass; AC 9 checks them. From Tier 3, Melee Combat & Bosses' dodge values
@@ -1152,7 +1260,7 @@ data test checks them instead (Acceptance Criteria, 9).
 
 | Knob | Owner | Used here in |
 |---|---|---|
-| `full_pack_slow` (0.5, provisional; was 0.35), to be split into a walking slow (0.3) and a sprinting slow (0.5); the fill (slots used ÷ `pack_slots`) | Pack | F1, F2, R5 |
+| `full_pack_slow` (0.5, the sprint slow, provisional; was 0.35), `full_pack_walk_slow` (0.3, the walk slow); the fill (slots used ÷ `pack_slots`) | Pack | F1, F2, R5 |
 | `aggro_m` (6), `chase_time_s` (16) | Creature AI | R5's escape targets |
 | `sneak_speed_share`, `block_move_share`, `dodge_m`, `dodge_s`, `dodge_cooldown_s` | Stealth & Guard AI, Melee Combat & Bosses | F1's `g`, Later-tier additions |
 | Mouse sensitivity multiplier, invert, sprint hold or toggle | Input (player settings) | F3, R4 |
@@ -1186,7 +1294,7 @@ bible Sections 1 to 5 read by heading). Required for this `Gameplay` system.
 | Sprinting | Hands and tool lower by `sprint_hand_lower_m` and swing faster, **only while the sprinting flag is on**, so Shift held while strafing visibly does nothing; field of view does **not** change (no FOV kick: comfort) | Player Controller |
 | Full pack (on a run) | Slower stride and slower starts; the hands sit lower by up to `fill_hand_lower_m` as the pack fills. Speed is not the only cue | Player Controller |
 | Landing from a fall | A short dip of the hands (`land_dip_m`, `land_dip_s`, F5); no camera shake | Player Controller |
-| Unstuck (R9) | A notice on the HUD, "Unstuck: moved to a safe spot", for 3 s after the stuck rule, out of bounds, the kill height or deep overlap places the player; with Reduce motion the placement fades through 0.2 s of black | The HUD in play |
+| Unstuck (R9) | A notice on the HUD, "Unstuck: moved to a safe spot", for 3 s after the stuck rule, out of bounds, the kill height or deep overlap places the player; the placement fades through 0.2 s of black for every player | The HUD in play (notice); Player Controller (fade) |
 | Teammate (co-op later) | Walk and sprint animations on the suit, the pack bouncing with stride; sprint reads by a forward lean | Player Controller (animation set) |
 | Helmet lamp | Not in the valley's daylight; on the asteroid its cone follows the view ray | Visual Feedback & Lighting |
 
@@ -1235,14 +1343,15 @@ the target PC:
   within 8 s (R5, AC 9, AC 44).
 - **Comfort.** No forced camera motion from this system: the bob is off by
   default (a 2 cm bob only with the Head bob setting on, and never with
-  Reduce motion); step-ups and snap-downs reach the camera through 0.1 s of
-  eye smoothing, never as a jump; no FOV change on sprint; horizon always
+  Reduce motion); step-ups and snap-downs reach the camera through the eye
+  smoothing (about 0.3 s), never as a jump, and falls never lag or drop the
+  camera; an Unstuck placement fades through black; no FOV change on sprint; horizon always
   level (no camera roll); field of view adjustable from 60° to 90° (R11).
   Discomfort is measured per tester, with motion-sensitive testers reported
   separately, at home and on a run (AC 45).
 - **No snags.** Walking along a built wall, through Building's 1.2 m doorway,
-  up its 27° stairs, up foundation edges at or below 0.45 m and down any step
-  at or below it never stops the player or drops them into a fall (AC 23,
+  up its 27° stairs, up foundation edges (at most 0.40 m, Building) and down
+  any step up to `step_offset` never stops the player or drops them into a fall (AC 23,
   AC 24).
 
 ## UI Requirements
@@ -1303,15 +1412,24 @@ transition has at least one criterion.
 
 **Story types** (project testing standards): **Logic**, an EditMode test of
 the plain movement class (F1 to F6, R2's grace and slide dwell, R4, R10),
-which takes `dt`, the input values, the pack-load interface, the frozen flag
-and the ground contact (and, for wall cases, a fake collision that returns the
-displacement the controller would allow) as injected inputs, so it runs
-without a scene or a `CharacterController`; **Integration**, a PlayMode test
+which takes as injected inputs `dt`, the input values, the pack-load
+interface (`Fill`, `SprintSlow`, `WalkSlow`), the frozen flag and its reason,
+the on-a-run flag, the dead flag, the Head bob and Reduce motion settings, a
+fake place (placement calls and the points it returns), a logger, and the
+ground contact (one confirmed normal, or two for a V; and, for wall cases, a
+fake collision that returns the displacement the controller would allow), so
+it runs without a scene or a `CharacterController`; **Integration**, a PlayMode test
 with the frame step pinned by `Time.captureDeltaTime`, or a documented
 playtest where marked; **Visual**, a retained screenshot in
 `production/qa/evidence/` with lead sign-off. Logic tests drive a fixed `dt`
 (1/60 unless stated) and count frames with an integer, so frame counts are
-exact; no criterion sits exactly on a threshold.
+exact; no criterion sits exactly on a threshold. *Frame convention (revision
+3):* frame 1 is the first frame run after the GIVEN state; "the frame the
+ground is lost" is the frame whose ground check (R3, step 9) first finds no
+ground, and "frame k without ground" counts the frames after it (k = 1 is
+the next frame, the first in which gravity acts, F4). Integration tests pin
+the capture step (1/60 unless stated) and reset `Time.captureDeltaTime` to 0
+in teardown.
 
 **Speed and sprint (R3, R4, R5, F1)**
 
@@ -1325,19 +1443,26 @@ exact; no criterion sits exactly on a threshold.
    `move.y` 0.72, **WHEN** it drops to 0.62, **THEN** still eligible, and at
    0.58, not. The published *sprinting* flag is on only while eligible and
    *moving*. *(Logic)*
-3. **GIVEN** a fake pack-load with both gait slows 0.5, sprinting forward,
-   **WHEN** in In Run, Launching Run and Ending Run with fill 1.0, 0.75 and 0,
-   **THEN** speed is 3.10, 3.875 and 6.20 ± 0.005; **AND GIVEN** At Home with
-   fill 1.0, **THEN** 6.20 ± 0.005; **AND GIVEN** a walking slow of 0.3 and
-   fill 1.0 In Run, walking, **THEN** 2.66 ± 0.005. *(Logic)*
+3. **GIVEN** a fake pack-load with `SprintSlow` 0.5 and `WalkSlow` 0.3,
+   sprinting forward, **WHEN** on a run In Run at fill 1.0, Launching Run at
+   fill 0.75 and Ending Run at fill 1.0, **THEN** speed is 3.10, 3.875 and
+   3.10 ± 0.005; **AND GIVEN** At Home (on-a-run false) at fill 1.0, **THEN**
+   6.20 ± 0.005; **AND GIVEN** walking In Run at fill 1.0, **THEN** 2.66 ±
+   0.005 (a test that swaps the two slows fails); **AND GIVEN** `SprintSlow`
+   0.9 and `WalkSlow` −0.1, **THEN** F1 uses 0.6 and 0, with one log line
+   each. *(Logic)*
 4. **GIVEN** walking, fill 0, **WHEN** `|move|` is 0.5, **THEN** speed is
    1.90 ± 0.01; **WHEN** `|move|` is 0, **THEN** 0. *(Logic)*
 5. **GIVEN** toggle mode with a toggled sprint at 6.2 and a fake Input,
    **WHEN** `move` goes to (0, 0) for 12 frames (0.2 s) and back to (0, 1),
    **THEN** `ClearToggle` is not called and the sprint resumes; **WHEN** it
-   goes to (0, 0) for 18 frames (0.3 s), **THEN** `ClearToggle(Sprint)` is
-   called exactly once and, back at (0, 1) with no new Sprint press, speed
-   settles at 3.8; **AND GIVEN** the toggle switched on while standing still,
+   goes to (1, 0) for 120 frames and back to (0, 1), **THEN** `ClearToggle`
+   is not called and the sprint resumes; **WHEN** it goes to (0, 0) for 18
+   frames (0.3 s), **THEN** `ClearToggle(Sprint)` is called exactly once
+   (the fake Input then reports Sprint inactive) and, back at (0, 1) with no
+   new Sprint press, speed settles at 3.8; **AND GIVEN** the toggle switched
+   on while `move` is (1, 0), **WHEN** `move` goes to (0, 0) for 18 frames,
+   **THEN** `ClearToggle(Sprint)` is called once; **AND GIVEN** the toggle switched on while standing still,
    **WHEN** 60 frames pass and then `move` goes to (0, 1), **THEN**
    `ClearToggle` was never called and speed settles at 6.2. *(Logic)*
 6. **GIVEN** airborne and Falling with Sprint held and `move` (0, 1),
@@ -1354,9 +1479,11 @@ exact; no criterion sits exactly on a threshold.
    `burrower_speed`; `10 / (sprint_speed − burrower_speed)` ≤ 6 s;
    `10 / (burrower_speed − sprint_speed × (1 − s))` ≤ 8 s; and
    `aggro_m / (burrower_speed − sprint_speed × (1 − 0.75 × s))` ≤
-   `chase_time_s`, each with a positive divisor. *(Logic, EditMode data test;
-   with today's data: 5.6 s, 7.7 s and 11.4 s; failed with the prototype
-   0.35. From Tier 3 the dodge cycle's sustained speed joins it, Later-tier
+   `chase_time_s`, each with a positive divisor; and `sprint_speed × (1 −
+   s)` ≥ `walk_speed × (1 − s_walk)` (Pack's walking slow). *(Config/Data
+   validation test: the data is loaded through Game Data & Tuning's injected
+   source, not read from disk by the unit test; with today's data: 5.6 s,
+   7.7 s, 11.4 s and 3.1 ≥ 2.66; failed with the prototype 0.35. From Tier 3 the dodge cycle's sustained speed joins it, Later-tier
    additions)*
 
 **Ramp (F2)**
@@ -1391,7 +1518,9 @@ exact; no criterion sits exactly on a threshold.
     12.6° ± 0.01 in the same frame, also in a 0.4 s frame (mouse look is not
     clamped by F6); **AND GIVEN** 10,000 px down or up, **THEN** pitch stops
     at −77 or +77; **AND GIVEN** yaw at 178 and 20 px right, **THEN** yaw
-    wraps to −179.48 ± 0.01. *(Logic)*
+    wraps to −179.48 ± 0.01; **AND GIVEN** yaw 0 and 10,010 px right, **THEN**
+    yaw is −178.74 ± 0.01 (one input of 1,261.26°). Fixture: `look_sens`
+    0.126, Input's sensitivity multiplier 1. *(Logic)*
 17. **GIVEN** Turn at 1, **WHEN** 30 frames of `dt` 1/30 run, and separately
     144 frames of `dt` 1/144, **THEN** yaw changes by 109° ± 0.01 in both;
     **AND GIVEN** a frame with a look input and Move (0, 1), **THEN** that
@@ -1461,11 +1590,13 @@ exact; no criterion sits exactly on a threshold.
     **THEN** the position did not change while frozen, `vy` is −5.000 at the
     start of the first unfrozen frame and −5.164 ± 0.001 after it, and the
     ground is checked that frame. *(Logic)*
-31. **GIVEN** Session & Authority in Starting, Loading or Stopping, **THEN**
+31. **GIVEN** no session (Off, Refused) or the frozen flag set with the
+    reason *Not in play* (Starting, Loading, Resolving, Stopping), **THEN**
     the body is Inactive: capsule and camera disabled, no flags, no report;
-    **AND GIVEN** a waited save at home, Launching Run or Ending Run, **WHEN**
-    Move and Look are held, **THEN** position and view do not change.
-    *(Integration with Session & Authority)*
+    **AND GIVEN** Launching Run or Ending Run, **WHEN** Move and Look are
+    held, **THEN** position and view do not change; **AND GIVEN** a waited
+    save pending at home, **WHEN** Move and Look are held, **THEN** position
+    and view change. *(Integration with Session & Authority)*
 32. **GIVEN** the player dies while Grounded and sprinting at 6.2, **THEN**
     the sprinting flag is off that frame and `v_h` is 0 after frame 5;
     **AND GIVEN** the player dies while airborne at `vy` −5, **THEN** Move
@@ -1482,8 +1613,9 @@ exact; no criterion sits exactly on a threshold.
     ground beneath it in a test scene, **THEN** Falling. *(Integration)*
 35. **GIVEN** a test scene at home with a V between two 60° slopes meeting in
     a level crease, **WHEN** the player slides into it, **THEN** they are
-    placed by Home Valley on frame 180 of Sliding without net movement
-    (integer counter) and the notice is raised; **AND GIVEN** a 20 m slope at
+    placed by Home Valley after 180 to 182 frames of counted stuck time (the
+    count starting in the first frame whose last-1-s net movement is under
+    `stuck_net_m`), with the 0.2 s fade, and the notice is raised; **AND GIVEN** a 20 m slope at
     50°, **WHEN** the player slides its whole length, **THEN** no placement
     happens. *(Integration)*
 36. **GIVEN** a session that stops, **THEN** the capsule and camera are
@@ -1574,46 +1706,85 @@ exact; no criterion sits exactly on a threshold.
     steep ground, **THEN** Sliding in the landing frame; **AND GIVEN** Sliding
     onto walkable ground, **THEN** Grounded that frame with `v_h` equal to the
     slide's horizontal part ± 0.01; **AND GIVEN** sliding off an edge at
-    3.0 m/s on 50°, **THEN** Falling with `vy` −2.30 ± 0.01; **AND GIVEN** a
-    V with a level crease, **THEN** `v_s` is 0 and the state stays Sliding.
+    3.0 m/s on 50°, **THEN** Falling in the first frame without ground (no
+    grace) with `vy` −2.30 ± 0.01; **AND GIVEN** a V with a level crease,
+    **THEN** `v_s` is 0 and the state stays Sliding; **AND GIVEN** a V of two
+    60° faces whose crease falls at 10°, **THEN** `v_s` rises by
+    9.81 × sin 10° ÷ 60 = 0.0284 m/s ± 0.001 per frame; **AND GIVEN** two
+    steep normals 3° apart, **THEN** it slides as one plane; **AND GIVEN**
+    Sliding onto ground at 44°, **THEN** Grounded that frame.
     *(Logic)* **AND GIVEN** sprinting across the edge of a 0.40 m foundation,
     **THEN** the state never becomes Sliding and the sprinting flag never
     drops. *(Integration)*
-50. **GIVEN** walking up a 0.45 m step at a capture step of 1/60, **THEN** the
+50. **GIVEN** walking up a 0.40 m step at a capture step of 1/60, **THEN** the
     camera's vertical change is at most 0.1 m in any frame, it reaches within
     0.01 m of the new eye height within 0.5 s, and yaw and pitch do not
-    change; **AND GIVEN** a placement, **THEN** the camera is at the new eye
+    change; **AND GIVEN** a fall from 5 m and a 3 s slide down a 50° slope,
+    **THEN** in every frame the camera is at the capsule base + `eye_height`
+    ± 0.001 (never above the capsule's top), so landing moves the camera no
+    more than it moves the capsule; **AND GIVEN** a placement, **THEN** the camera is at the new eye
     height in that frame. *(Integration)*
 51. **GIVEN** a run with a fake Asteroid World, **WHEN** the player leaves the
     bounds, falls below the kill height or meets the stuck rule, **THEN** they
     are placed at the point Asteroid World's F4 returns (never the landing
     point unless F4 returns it), the pack contents and the frozen flag are
     unchanged, and the notice is raised. *(Integration with Asteroid World)*
-52. **GIVEN** a fall from 2 m, **THEN** the landing dip uses `vy_impact`
-    −6.26, reaching 0.025 m ± 0.001; **AND GIVEN** a 0.40 m snap-down,
+52. **GIVEN** `vy_impact` injected as −6.26, **THEN** the dip's largest
+    sampled value at 1/60 is within [0.0240, 0.0251] m (the 0.03 s peak falls
+    between frames); **AND GIVEN** a 0.40 m snap-down,
     **THEN** no dip. *(Logic)*
 53. **GIVEN** a run at fill 0.5, **THEN** `hands_y` includes −0.015 m from the
-    fill lowering; **AND GIVEN** home at fill 1, **THEN** none. **GIVEN** the
-    sprint starting, **THEN** the sprint lowering is 0.0067 m ± 0.0005 after
-    the first frame and complete by frame 10. *(Logic)*
-54. **GIVEN** the capsule placed 0.2 m deep inside a piece, **WHEN** the
-    controller's recovery cannot clear it, **THEN** the player is placed by
+    fill lowering; **AND GIVEN** home at fill 1, **THEN** none. **GIVEN**
+    walking for at least 10 frames (`w` = 1) and the sprint starting, **THEN**
+    the sprint lowering is 0.0067 m ± 0.0005 after the first frame in which
+    the sprinting flag is on (step 11 reads this frame's flag, R3) and
+    complete by frame 10. *(Logic)*
+54. **GIVEN** a capture step of 1/60 and the capsule placed 0.2 m deep inside
+    a solid box that encloses it on every side, so the controller's recovery
+    cannot clear it, **THEN** the player is placed by
     the place by frame 17 and not before frame 14; **AND GIVEN** a 0.02 m
     overlap, **THEN** recovery clears it and no placement happens.
     *(Integration)*
 55. **GIVEN** the MVP build, **WHEN** Left Ctrl or Space is pressed while
     moving, **THEN** neither speed nor state changes (R12). *(Integration
     with Input)*
-56. **GIVEN** 2 s of stuck Sliding, **WHEN** the frozen flag is set for 5 s
-    and cleared, **THEN** the stuck placement happens 60 ± 1 frames after the freeze
-    ends, not during it. *(Logic)*
+56. **GIVEN** the stuck timer at 120 counted frames, **WHEN** the frozen flag
+    is set for 5 s and cleared, **THEN** the stuck placement happens 60 ± 1
+    frames after the freeze ends, not during it. *(Logic)*
+
+**Added in revision 3**
+
+57. **GIVEN** walking at 3.8 m/s straight down an injected 30° walkable
+    slope, **WHEN** the ground ends, **THEN** `vy` in the frame the ground is
+    lost is −2.19 ± 0.01 (the downhill's own drop, not the ground stick);
+    **AND GIVEN** walking off flat ground or off the top of an uphill,
+    **THEN** 0. *(Logic)*
+58. **GIVEN** walking straight downhill at 3.8 from flat ground onto an
+    injected 50° slope, **THEN** `v_s` on entering is 2.44 ± 0.01 (the ground
+    stick is not added); **AND GIVEN** standing still when the ground turns
+    steep, **THEN** `v_s` is 0 at entry. *(Logic)*
+59. **GIVEN** an out-of-bounds placement at home, with Reduce motion off and
+    then on, **THEN** the view fades through 0.2 s ± one frame of black both
+    times; **AND GIVEN** an arrival or load placement, **THEN** no fade from
+    this system. *(Integration)*
+60. **GIVEN** the place unloading for the scene change between home and run,
+    **THEN** the body is Inactive that frame: capsule and camera disabled, no
+    flags, no report. *(Integration)*
+61. **GIVEN** the player dies while Sliding on 50°, **THEN** Move and Look are
+    ignored, the slide continues down the slope and the body comes to rest
+    Grounded at the bottom. *(Logic)*
+62. **GIVEN** a frame in which Mining casts the view ray, **THEN** its origin
+    and direction equal the ray Player Controller published that frame,
+    within 1e-5 (execution order, R3). *(Integration)*
+63. **GIVEN** the Build context, **WHEN** the mouse moves, **THEN** yaw and
+    pitch change as in AC 16. *(Integration with Input)*
 
 ## Open Questions
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | No jump in the MVP is a decision taken on the designer's behalf. A hop adds no horizontal speed, so it would not break the escape bracket; the reasons are collision scope and keeping Building's pieces simple. If the designer wants it, Jump takes Space (Input, R2), and the stuck cases (pits, enclosures) mostly go away. | Designer | First playable |
-| 2 | Building must keep any piece edge the player walks onto at or below `step_offset` (0.45 m) or provide stairs, keep doorways at least 0.9 m wide for the capsule (radius at most 0.4), and refuse a piece that would overlap the player's capsule. **Revision 2:** Building's doorway is 1.2 m, its stairs 27° with 0.3 m steps (inside the slope and step limits), and its `foundation_max_drop_m` 0.45 sits exactly on `step_offset`; tests use 0.40 m. Asked of Building: one ramp collider per stair flight (visual steps, sloped collider), which removes per-step pops and edge normals. | Building (11) | Building revision |
+| 2 | Building must keep any piece edge the player walks onto at or below `step_offset` (0.45 m) or provide stairs, keep doorways at least 0.9 m wide for the capsule (radius at most 0.4), and refuse a piece that would overlap the player's capsule. **Revision 2:** Building's doorway is 1.2 m, its stairs 27° with 0.3 m steps (inside the slope and step limits), and its `foundation_max_drop_m` 0.45 sits exactly on `step_offset`; tests use 0.40 m. **Answered (revision 3):** Building now sets `foundation_max_drop_m` 0.40 (at most `step_offset` less the skin width, so no edge sits exactly on the limit) and one smooth ramp collider per stair flight. | Building (11) | Done |
 | 3 | The systems index's Depends On for this row lists Session & Authority, Game Data & Tuning and Input, but not Pack, Home Valley or Asteroid World. Perception's row does not list Player Controller. Home Valley's Dependencies still calls Player Controller "Not written". Add them, or record why not. **Revision 2:** Home Valley's and the downstream rows now exist; Perception's index row still omits Player Controller. | `/map-systems` (producer) | Next systems-index update |
 | 4 | **Answered by Asteroid World (its R6 and decision 6):** gravity 9.81 on the asteroid, as in the valley. | Asteroid World (16) | Done |
 | 5 | **Co-op networking (deferred, not blocking the solo MVP).** For an ADR-0001 amendment before Tier 2a: (a) placement as a host-to-owner call carrying a placement number, applied with the network transform's teleport so other peers snap; reports older than the current number are ignored; (b) the player object persists across scene loads with its body disabled while Inactive, or is despawned and respawned; (c) the network tick set equal to `tick_rate_hz`, position and yaw on the network transform, pitch and both flags in one owner-writable network variable; the host reads the latest report, not the interpolated one; (d) a range-check tolerance band, so a request racing the position stream is not refused; (e) the host ignores reports while a player is frozen or dead; (f) Oxygen and Perception read sprinting through a host-side motion interface, so a later speed check can replace the reported flag; (g) a speed sanity check exempt across a placement; (h) network tuning (interpolation buffer, tolerances) in Session & Authority's set. | network-programmer, technical-director | Before Tier 2a co-op |
@@ -1621,8 +1792,8 @@ exact; no criterion sits exactly on a threshold.
 | 7 | All feel values are provisional: the browser prototype could not test first-person feel in Unity. The first playable must re-tune walk, sprint, ramps, field of view and bob. | Designer, game-designer | First Unity playable |
 | 8 | **Resolved in revision 1 (2026-11-28):** the full-pack slow applies on a run only (R5). At home there is no threat and no oxygen cost, so the slow would be a tax with no choice, and unpacking the haul (Pillar 5) stays brisk. Taken on the designer's behalf on the creative director's recommendation. | Designer (to confirm) | First playable that has runs |
 | 9 | **Answered by Input:** `ClearToggle(action)` exists (its settings section). Player Controller calls it as R4 says. | Input (3) | Done |
-| 10 | **Escape targets (R5).** A full pack is caught from 10 m in at most 8 s; an empty pack gains 10 m in at most 6 s. With `sprint_speed` 6.2 and `burrower_speed` 4.4, Pack's `full_pack_slow` must be at least 0.492. The prototype's 0.35 failed (caught after 27 s); Pack now sets 0.5, provisional (caught after 7.7 s; a full-pack walk becomes 1.9 m/s, 2.66 once the slow is split by gait, Open Questions 18), and its F5 warns outside the targets. Remaining: Creature AI must keep `burrower_speed` within the targets, and Game Data & Tuning's starting-values table still says 0.35 (Pack's Open Question 7). The targets themselves are the designer's, provisional until playtest. | Creature AI (20), Game Data & Tuning (1), designer | Creature AI design doc; playtest |
-| 11 | **Getting unstuck on a run, and not making traps.** Asteroid World and Run Flow decide the run's "return to an arrival point" (it must not be a free trip to the ship: never the landing area while a creature hunts the player). Mining must not leave a pit deeper than `step_offset` without a way out, and Asteroid World keeps V-crevices of slopes over `slope_limit_rad` out of walkable areas. **Revision 2:** the place half is answered by Asteroid World R6 (no V-crevices or deep pits in walkable ground, validated) and R7/F4 (recovery points every 30 m or less, the nearest clear of awake creatures); R9 uses it by reference. **Answered by Asteroid World (2026-11-29): while a creature chases the player, its R7 and F4 pick the nearest point not closer to the ship by walking distance, ignoring the clearance.** Was open, for Asteroid World: F4's fallback (the point furthest from the nearest creature) can pick the landing point, a free trip home while hunted, against its own edge case; and leaving the bounds while chased places the player at least `recovery_clear_m` from the pursuer, which can shake it. Recommended: while any creature is chasing, take the nearest point that is not closer to the ship by walking distance, ignoring the clearance. Whether the pause menu offers a return on a run stays with Run Flow. | Asteroid World (16), Run Flow (22), Mining (21) | Asteroid World revision |
+| 10 | **Escape targets (R5).** A full pack is caught from 10 m in at most 8 s; an empty pack gains 10 m in at most 6 s. With `sprint_speed` 6.2 and `burrower_speed` 4.4, Pack's `full_pack_slow` must be at least 0.492. The prototype's 0.35 failed (caught after 27 s); Pack now sets 0.5, provisional (caught after 7.7 s; with Pack's walking slow 0.3 a full-pack walk is 2.66 m/s, Open Questions 18), and its F5 warns outside the targets. Remaining: Creature AI must keep `burrower_speed` within the targets, and Game Data & Tuning's starting-values table still says 0.35 (Pack's Open Question 7). The targets themselves are the designer's, provisional until playtest. | Creature AI (20), Game Data & Tuning (1), designer | Creature AI design doc; playtest |
+| 11 | **Getting unstuck on a run, and not making traps.** Asteroid World and Run Flow decide the run's "return to an arrival point" (it must not be a free trip to the ship: never the landing area while a creature hunts the player). Mining must not leave a pit deeper than `step_offset` without a way out, and Asteroid World keeps V-crevices of slopes over `slope_limit_deg` out of walkable areas. **Revision 2:** the place half is answered by Asteroid World R6 (no V-crevices or deep pits in walkable ground, validated) and R7/F4 (recovery points every 30 m or less, the nearest clear of awake creatures); R9 uses it by reference. **Answered by Asteroid World (2026-11-29): while a creature chases the player, its R7 and F4 pick the nearest point not closer to the ship by walking distance, ignoring the clearance.** Was open, for Asteroid World: F4's fallback (the point furthest from the nearest creature) can pick the landing point, a free trip home while hunted, against its own edge case; and leaving the bounds while chased places the player at least `recovery_clear_m` from the pursuer, which can shake it. Recommended: while any creature is chasing, take the nearest point that is not closer to the ship by walking distance, ignoring the clearance. Whether the pause menu offers a return on a run stays with Run Flow. | Asteroid World (16), Run Flow (22), Mining (21) | Asteroid World revision |
 | 12 | **Comfort floor in the MVP build.** Field of view (60° to 90°) and Reduce motion (R11) must ship in the MVP, but Menus & Settings is Vertical Slice in the systems index. Put them in the pause menu's options for the MVP, or move Menus & Settings into the MVP. Every system with camera shake must read Reduce motion. Until they exist, head bob ships at 0. **Answered 2026-11-29 by Menus & Settings R4: field of view and Reduce motion ship in the MVP pause menu's Options page.** | producer, Menus & Settings (27), Accessibility & Options (29) | Done |
 | 13 | **Answered by Game Data & Tuning R5:** `m_per_s2` exists, and degrees are the only angle unit. Revision 2 converts `look_sens` (`deg_per_px`), `key_turn` (`deg_per_s`), `pitch_max`, `slope_limit_deg` and `fov_vertical_deg` (`deg`). The registry entry is now `slope_limit_deg` (45 deg), and Home Valley and Asteroid World name it (2026-11-29). Closed. | producer | Registry update |
 | 14 | How the slow grows with fill: linear (chosen for now) or weight bands (Light, Laden, Overloaded) with a cue at each band edge. What fill counts is settled: slots used ÷ `pack_slots` (Pack F1). | Pack (8), designer | Playtest |
@@ -1631,9 +1802,15 @@ exact; no criterion sits exactly on a threshold.
 | 17 | Below 10 fps the long-frame clamp (F6) slows the player while the Simulation keeps real time. Accepted for the MVP; sub-step movement if playtests on minimum hardware show it matters. | performance-analyst | First performance pass |
 | 18 | **Answered (Pack revision, 2026-11-29).** Pack now owns a walking slow `full_pack_walk_slow` (0.3) and a sprinting slow `full_pack_slow` (0.5): a full walk is 2.66 m/s, a full sprint 3.1 m/s. R5's mid-fill target (fill 0.75 caught from `aggro_m` within `chase_time_s`) is checked in Pack F5 (11.4 s). | Pack (8), Creature AI (20), producer | Pack revision |
 | 19 | **Answered (2026-11-29):** Accessibility & Options R1 now defaults Head bob off, and Reduce motion forces Head bob and Hit shake off (greyed out). | Accessibility & Options (29) | Its revision |
-| 20 | Creature colliders must be taller than `step_offset` (0.45 m), or the controller's step-up lets the player stand on a small creature, against R12. | Creature AI (20) | Its revision |
-| 21 | **Dodge versus the escape targets (Tier 3).** With `dodge_m` 3, `dodge_s` 0.3 and `dodge_cooldown_s` 0.6, a dodge chained with sprinting averages 5.53 m/s at 15 of 16 slots and 7.47 m/s empty, faster than a burrower and than a sprint. Asked of Melee Combat & Bosses: dodge distance scaled by the pack slow, a cooldown that keeps the cycle's sustained speed under R5's targets at the crossover fill, and no sprint during the dash or the cooldown. Dodge is not implementable until AC 9's escape check includes the cycle. | Melee Combat & Bosses (34) | Before Tier 3 |
+| 20 | **Answered (Creature AI, 2026-11-29):** every creature's collider is taller than `step_offset` (0.45 m), and a validation check refuses one of 0.45 m or less, so the step-up never lifts the player onto a creature (R12). | Creature AI (20) | Done |
+| 21 | **Dodge versus the escape targets (Tier 3).** With `dodge_m` 3, `dodge_s` 0.3 and `dodge_cooldown_s` 0.6, a dodge chained with sprinting averages 5.53 m/s at 15 of 16 slots and 7.47 m/s empty, faster than a burrower and than a sprint. Asked of Melee Combat & Bosses: dodge distance scaled by the pack slow, a cooldown that keeps the cycle's sustained speed under R5's targets at the crossover fill, and no sprint during the dash or the cooldown. Dodge is not implementable until AC 9's escape check includes the cycle. **Review 4 (re-check at Tier 3 entry):** under the rule "no sprint during the dash or its cooldown" the cycle at 15 of 16 slots is 4.22 m/s, not 5.53, so the figure or the rule is wrong; the dash is faster than a sprint, so it should take the sprinting slow, not `s_walk`; "not at full fill" is dodged by keeping one slot free (gate by a fill share such as 0.75); a backward dodge with no Move is the backward escape R12 forbids. | Melee Combat & Bosses (34) | Before Tier 3 |
 | 22 | **Answered (2026-11-29):** Input now keeps a toggled sprint (and sneak) through Frozen; only Panel and Menu reset it (Input R5). Was: Input's Frozen context reset a toggled sprint on every save or launch freeze. | Input (3) | Input revision |
+| 23 | **Full-pack sprint (revision 3, creative director's rationale correction).** With a full pack, sprinting no longer saves the player (caught from 6 m in 4.6 s against 3.45 s walking, for 2.4× oxygen and sprint noise); the full-pack escape is dropping ore, and the sprint's escape edge is a fill of about 0.70 (11.2 slots, F1). No mechanic changed; the tension table's claim that sprinting stays the choice when chased was removed. If the designer wants a full-pack sprint to be worth something, that is a new target (what being caught costs, Run Flow and Health & Damage). | Designer | First playable that has runs |
+| 24 | **The on-a-run flag and *Not in play*.** R5 reads one on-a-run flag that Session & Authority publishes beside the frozen flag (true in Launching Run, In Run and Ending Run); R10 makes the body Inactive while the frozen flag's reason is *Not in play* or no session exists. Session & Authority's R3 must add the on-a-run flag and confirm that no flag is published in Off and Refused. | Session & Authority (2) | Its revision |
+| 25 | **Drop-and-reclaim.** Five drops take a full pack to 11 slots, below the 11.2-slot escape edge; once the burrower gives up after `chase_time_s`, the player walks back and picks the ore up, so dropping costs nothing. Pack or Creature AI decides: a burrower that gave up stays near dropped ore, dropped stacks are lost, or another cost. | Pack (8), Creature AI (20) | Their revisions |
+| 26 | **Recommended, not yet applied:** cap a slide's total horizontal speed (at `slide_speed_max` 6 and 46°, slide plus sideways walk reaches 5.64 m/s, above `burrower_speed`); a floor on the airborne ramp time so `air_control` scales smoothly when `accel_time` or `decel_time` is 0; scale hand sway with fill as a third weight cue now that the bob is off by default; `fov_vertical_deg`'s minimum (55) is below the player setting's 60; Sneak only silences footsteps where `walk_noise` exists (outposts), so it should say so; AC 45 should add 60° field of view, Reduce motion, at least three motion-sensitive testers and a forced Unstuck placement. | game-designer, systems-designer, ux-designer | Next revision or first playable |
+| 27 | **Engine calls to verify at implementation** (the pinned `docs/engine-reference/unity` does not cover them; these are training-data judgements): the penetration call for overlap depth and whether it takes the `CharacterController`; `SphereCast` ignoring colliders its start overlaps; the snap's collision flags; a step-offset larger than the radius hopping up short steep wedges (add an Integration AC with a 0.4 m, 60° wedge); `Physics.SyncTransforms` after re-enabling the controller on placement; the controller's centre fixed at (0, height ÷ 2, 0); yaw on the body and pitch on the camera child; the project's maximum allowed timestep at least 0.2 s so F6's clamp, not the engine's, acts; AC 46's profiler marker scope (with `Move`, the casts and the overlap query) after 60 warm-up frames in a development build. Record in the controller's ADR or story. | unity-specialist, lead-programmer | Controller story |
+| 28 | **Other docs' presentation items from review 4:** a HUD pip showing a latched sprint toggle (Run HUD); the crosshair in Run Pack, where the cursor is free (hide or dim it); the crosshair's size scaling with resolution (6 px × screen height ÷ 1080 × UI scale); an owner for hiding the dot (Accessibility & Options has no Off value); the Unstuck notice as a caption and screen-reader event with a soft sound (Accessibility & Options, Audio); a gamepad look curve, deadzone and sensitivity (Input F4); a run softlock in a pit or a ring of pieces if Run Flow offers no return. | Run HUD (24), Accessibility & Options (29), Audio (26), Input (3), Run Flow (22) | Their revisions |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -1720,3 +1897,25 @@ director's rulings, each the recommended option):**
     within `chase_time_s`); 10 m stays the worst case for the full target.
 39. Dodge (Tier 3) gets a Dodging state and may not be built until its cycle
     meets the escape targets (Open Questions, 21).
+
+**Revision 3 (after the fourth design review, 2026-11-29; the creative
+director's rulings, each the recommended option):**
+
+40. Eye smoothing applies only to one-frame step-ups and snap-downs; falls,
+    slides and slopes are followed exactly (replaces part of decision 30).
+    `eye_smooth_s` is the smooth-damp smoothing time (ω = 2 ÷ it).
+41. Only Move held at zero for 0.25 s clears a toggled sprint, whether or
+    not it was ever eligible; turning aside only suspends it (replaces
+    decision 36's clearing rule).
+42. **A full-pack sprint is not an escape**: the tension table's claim was
+    removed; the full-pack escape is dropping ore (Open Questions 23).
+    *Rationale only; the designer confirms.*
+43. Crease slides accelerate by the crease's own pitch (`g × −d.y`); two
+    nearly parallel normals are one plane; no grace when leaving a slide.
+44. Player Controller learns home or run from an on-a-run flag beside the
+    frozen flag, and is Inactive while the flag's reason is *Not in play*
+    (asked of Session & Authority, Open Questions 24).
+45. Every notice-bearing placement fades through 0.2 s of black for every
+    player, not only under Reduce motion.
+46. Slide entry from the ground leaves out the ground stick; walking off a
+    downhill keeps the ground plane's own drop.

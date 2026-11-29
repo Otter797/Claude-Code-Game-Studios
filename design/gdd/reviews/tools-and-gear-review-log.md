@@ -51,3 +51,60 @@ Reviewed-Content-Hash: design/gdd/run-flow.md 92ee59d5f3c9a28125fbbf903f18e91def
 Reviewed-Content-Hash: design/gdd/oxygen.md f4f03a67dfbe5260599e664821be26c00bcb3e6f
 Reviewed-Content-Hash: design/gdd/player-controller.md dcb8b6eff049d9e5ccaeb0fe1b730a8b9441c6cc
 Reviewed-Content-Hash: design/gdd/stash.md 52c3ea4b6da5f0a3be82253312b5a40108e06db2
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: M
+Specialists: game-designer, systems-designer, economy-designer, gameplay-programmer, qa-lead, creative-director (senior)
+Blocking items: 9 | Recommended: 16
+Summary: The first review's 12 blocking items are fixed and nothing reopens the vision, but a programmer still could not build R6, R9 or R13 as written. An early press that "waits" had no mechanism under Session & Authority's one-answer requests. The host held a re-press flag it cannot observe in toggle mode, and two stow reasons it cannot see. A tool leaving the equipped slot through the new hammer rack had no timer rule. The rack's id filter is not in Economy's contract. On the economy side, the stockpile edge case overstated the death cost after the ceiling. The game designer found no new blocking items; the creative director overruled that on implementation grounds. Fixes that belong in this doc were applied the same session under the designer's standing approval (decisions 30 to 41). Scope additions and fixes in other docs are reported, not applied.
+Prior verdict resolved: Yes (all 12 prior blocking items addressed; OQ2's price mismatch closed by Crafting's re-price, OQ6 by Mining's range)
+Findings:
+- [BLOCKING] Core Rules R6 / F3: a begin before `ready_tick` "waits", but Session & Authority answers every request at once; nothing cancels or promotes it (programmer, creative director)
+- [BLOCKING] Core Rules R9 / States: the host-side `repressFlag` cannot see a release in toggle mode; nothing tells the client to call ClearToggle (programmer)
+- [BLOCKING] R13 / States: a tool arriving in or leaving the equipped slot with no index change had no `readyTick` rule or transition; "R6 applies" did nothing; arrival during Equipping undefined (systems, programmer, main)
+- [BLOCKING] F3 / R6 / R7: F3's "+2 and up" contradicts R7's instant equips; `change_tick` undefined for changes applied in the drain; R7's "bare hands" named no index; an end before a waiting begin undefined (systems, programmer)
+- [BLOCKING] Core Rules R9: no host-side source for the panel and sprinting stow reasons (programmer)
+- [BLOCKING] R13: "a tool other than the hammer is refused cant_go_there" needs an id filter that Economy's `accepts` (kinds only) does not have (main, QA)
+- [BLOCKING] Edge Cases, stockpile: "teal that could have gone elsewhere" is false after the ceiling; dead pointer to OQ2 (economy)
+- [BLOCKING] Acceptance Criteria: AC23 expects an end intent on death; AC11 and AC12 lack starting slots; AC42 assumes a sound rack; no test doubles named for AC14, 15, 23, 35, 41; R13 and R11 hint cases uncovered (QA)
+- [BLOCKING] Mining (cross-doc): a refusal ends the use in Mining's States (Refused → Idle) but not here; Mining R1 says "Ready" where a use runs in Using (programmer) — reported, not applied
+- [RECOMMENDED] Core Rules R4: "three ways" listed four; Save & Load's removal of an unknown id missing
+- [RECOMMENDED] Dependencies: Session & Authority paragraph, OQ4, OQ5, OQ6, OQ13 stale; Pack labelled (5); statuses stale
+- [RECOMMENDED] Open Questions 2: mixed "Closed / Still open"; close the at-risk question as no
+- [RECOMMENDED] Player Fantasy: moment 1's "presses 2" contradicts R7; moment 2 and "whether to bring a spare" overstate the carry decision (game-designer)
+- [RECOMMENDED] Formulas F4: compares raw seconds, not the rounded swap; which attacks count unnamed (systems)
+- [RECOMMENDED] Core Rules R8: ending a use idempotent with one reason; per-tick order unstated (programmer)
+- [RECOMMENDED] Core Rules R8: the hammer's use is really a single press (systems, programmer)
+- [RECOMMENDED] Core Rules R5: select payload and predicted-vs-confirmed checks unstated; keys above `tool_slots`; overflow slots in Cycle and R13 (programmer, systems)
+- [RECOMMENDED] Core Rules R11: "cheapest recipe" ties at worth 0; Pack's at-risk line is one number; the club needs a hint too (economy, QA, game-designer)
+- [RECOMMENDED] R13: Interact targeting beside a stash; Interact while sprinting or Equipping; rack in a storm missing from Edge Cases; rack costs more than the hammer (game-designer, systems, economy)
+- [RECOMMENDED] R13 / R7: Take hammer lands drawn or not depending on slot layout — designer question 1, recommended option (equips it) taken
+- [RECOMMENDED] Visual/Audio: no rack row (game-designer)
+- [RECOMMENDED] Formulas F2: `min_power` over an empty set for unmineable ores (systems)
+- [RECOMMENDED] Acceptance Criteria: AC8 mixed; AC20, 22, 27, 30, 36, 37, 43, 44 need the cases QA listed; AC39 retag; AC40 API (QA)
+- [RECOMMENDED] Open Questions 12: the rack changes the slot premise; the blade is teal-main despite its name (economy) — cross-doc
+- [RECOMMENDED] Registry (cross-doc): `tool_slots` range 1 to 6, `equip_time_s` 0.1 to 1.0 and `equip_ready` [2, 60] are stale against 1 to 3, 0.1 to 0.5 and 0 to 30; no `swap_check` or `piece.rack.hammer` entry
+- [RECOMMENDED] Cross-doc back-references: Oxygen R5.3 and Creature AI do not name Tools & Gear; Economy's container table has no rack row; Pack and Run HUD must place the hint line
+Revision applied 2026-11-29 (same session, uncommitted): R5 select payload, prediction and keys above `tool_slots`; R6 rewritten (change tick after the drain, contents rule with the max, host-side `pendingBegin`); R7 slot 0, Take hammer exception, unsaved fields; R8 held drill vs single-press repair, refusal keeps the use, idempotent ends with one "use ended" event, per-tick order; R9 host-source table and a client-side re-press flag; R11 tie-break, any worth-0 tool, Pack line; R13 route-based hammer rule, look-ray targeting, Take equips, overflow, storm, cost note; States table rebuilt with host and client fields and new transitions; F2 unmineable ores excluded; F3 three branches; F4 in ticks with attacks named; Interactions and Dependencies updated (Pack 8, rack, Storms, statuses, the bidirectional paragraph); Edge Cases extended and the stockpile case restated; Visual/Audio rack row; fantasy moments recast; ACs 8b, 11, 12, 14, 19, 20, 22, 23, 23b, 27, 30, 36, 37, 39 to 44, 44b revised and 45 to 56 added; OQ2, OQ4, OQ5, OQ6, OQ13 closed, OQ12 restated, OQ14 added (scope, not applied); decisions 30 to 41 logged. A re-review in a fresh session decides Approved.
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md 38a06bc68980bfbc10ae12294841710fe00ddc05
+Reviewed-Content-Hash: design/registry/entities.yaml 13644555b7386b780beda16d9c62ec4c91ea1b2f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/game-brief.md 3ded7adb7a1f925fc10ece4a62db19cab7cdf937
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 8664f4f4dbdbd727b4352c77dae3bbba2c14239e
+Reviewed-Content-Hash: design/gdd/mining.md 11415bd26ad515fe303276879d2c956d74490704
+Reviewed-Content-Hash: design/gdd/crafting.md 02b5585f29d47b4ad172dd108ea4a5ca26d7dc8e
+Reviewed-Content-Hash: design/gdd/session-and-authority.md bbada129d122c4c6b118afba79b2dd75655b4a0d
+Reviewed-Content-Hash: design/gdd/input.md 82f87971d6c90c60a050e5f510633edd1019c4c3
+Reviewed-Content-Hash: design/gdd/creature-ai.md 5acc6753e075d983506018f32681238c6a37716d
+Reviewed-Content-Hash: design/gdd/building.md 62361c5e2582f8abd94e18c4dfac756baa4e4650
+Reviewed-Content-Hash: design/gdd/run-flow.md 409820afad4301bd05b04406a1bdb794569bfeff
+Reviewed-Content-Hash: design/gdd/oxygen.md f4f03a67dfbe5260599e664821be26c00bcb3e6f
+Reviewed-Content-Hash: design/gdd/player-controller.md 0f85e7494d31467a284d6b812ab01953d8bb14f5
+Reviewed-Content-Hash: design/gdd/stash.md f792abfdd3ea568c45e5366be760c5c3aa98beb7
+Reviewed-Content-Hash: design/gdd/storms.md 7455822f41b6a2ef0c6e8cbb7fb4ee9c48aa78b7
+Reviewed-Content-Hash: design/gdd/save-and-load.md fa35404162336568123f4dc346ff9332a5914a26
+Reviewed-Content-Hash: design/gdd/pack.md 3e658e313b9a1a05659153ec8ed70588ebba7986
+Reviewed-Content-Hash: design/gdd/home-valley.md a74bada785b566666db6657e6b7441930a63b4b5
+Reviewed-Content-Hash: design/gdd/systems-index.md 86121883ae03e483277576a6e736adf874a14832
