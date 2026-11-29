@@ -1,8 +1,8 @@
 # Home Valley
 
-> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; revisions applied, re-review pending)
+> **Status**: In Review (re-review 2026-11-29: NEEDS REVISION; its revisions applied, a further re-review decides Approved)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (revisions from the first design review: see `reviews/home-valley-review-log.md`)
+> **Last Updated**: 2026-11-29 (revisions from the first design review and from the re-review: see `reviews/home-valley-review-log.md`)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: R5 let a Partial spot never regrow, so a player whose pack was always nearly full could leave the valley holding less than a rebuild needs, weakening the concept's "never ends a save" that Pillar 3's sting relies on (R5, States, F5, Edge Cases, AC 11). Revised: the regrow timer now starts at the first take from a Full spot. Pillars 2 and 5 are served by rules (R3 and R7 storm horizon and arrival framing, AC 22, now AC 25; R1 and R10 a plain valley, AC 30, now AC 4 and 35); Pillar 1 is kept with the haul by the valley holding only worth-0 materials (R4); Pillar 4 does not apply to the valley; no anti-pillar is crossed (regrowth comes due for nobody). Not re-run after revision.
@@ -214,26 +214,54 @@ Decision 6), never has to ask the ground.
 points; the first is the **primary**. Each arrival point has:
 
 - a **clearance**: a vertical cylinder of radius `arrival_clearance_radius_m`
-  from the ground to the top of the valley's bounds (R6), lying wholly outside
-  the building ground plus one 3 m cell (Building's longest overhang), so no
-  piece can ever stand in it; no gather spot or tree stands in it either;
-- a **player spawn**: a position inside the clearance and a facing.
+  from the ground to the top of the valley's bounds (R6), every point of which
+  is at least 3 m (one Building cell, its longest overhang) from the building
+  ground's outline, measured horizontally (so the margin is rounded at the
+  ground's corners), so no piece can ever stand in it; no gather spot or tree
+  stands in it either. "Outside the building ground plus one 3 m cell"
+  elsewhere in this doc means this;
+- a **player spawn**: a position inside the clearance and a facing (a yaw and
+  a pitch).
 
 **The primary arrival point is the landing pocket.** It sits in a widened part
-of the wild margin at a corner of the building ground, on a rise 2 to 3 m
-above the floor. **The ship stands in it** (Run Flow, R1: not a building piece,
-never damaged by storms; using its ramp opens the launch prompt). Its player
-spawn is at the foot of the ship's ramp, 5 to 10 m from the building ground's
-corner, with the ship behind the player. Its facing looks along the building
-ground's diagonal, so that **every point of the building ground's outline and
-the storm horizon bearing lie within ±40° of the facing horizontally**. That
-fits inside the default field of view (Player Controller: 70° vertical, about
-102° horizontal at 16:9) and its 60° minimum, so any home on the ground is in
-frame and the ship is not. The clearance's radius is sized from Run Flow's
-ship footprint plus its ramp plus 2 m (Open Questions, 11).
+of the wild margin at a corner of the building ground, on a rise 1 to 2 m
+above the floor (within the wild margin's 10° slope limit over the distance
+below). **The ship stands in it** (Run Flow, R1: not a building piece, never
+damaged by storms; using its ramp opens the launch prompt). Its player spawn is
+at the foot of the ship's ramp, 12 to 16 m horizontally from the building
+ground's corner, with the ship behind the player.
+
+**Arrival framing.** The spawn's yaw faces the middle of the horizontal angle
+spanned by the building ground's outline and the storm horizon point (R7),
+computed when the layout is baked (not the ground's diagonal, which is off that
+middle for a non-square ground). Its pitch is set at bake, between 0° and
+−12°. From the eye (spawn height plus Player Controller's eye height):
+
+- every point of the outline and the storm horizon point lies within ±40° of
+  the yaw horizontally, which fits the horizontal field of view at 16:9 for
+  every vertical field of view Player Controller allows (60° to 90°: about
+  ±45.8° at 60°) and at 4:3 for the default 70° (about ±43°);
+- every outline point lies within the vertical half field of view of the
+  pitch at 60° (±30°), with 5° kept clear at the bottom for the hands and the
+  held tool.
+
+So the whole **ground's outline** is in frame and the ship is not. A home the
+player builds may rise above the frame or hide part of the ground behind it,
+most of all one built at the near corner; the framing promises the ground, not
+every home. With the target 81 × 60 m ground and the spawn on the corner's
+bisector, a spawn 12 m out sees the outline span about 77.5° (±38.8°) and one
+16 m out about 74° (±37°), so 12 to 16 m leaves about 1° to 3° either side;
+the storm horizon point should lie inside the outline's span. Closer than about
+10 m no facing fits ±40°. The clearance's radius is sized from Run Flow's ship
+footprint plus its ramp plus 2 m (Open Questions, 11); with the provisional
+10 m and the 3 m margin above, the clearance centre lies at least 13 m from the
+corner, and with the ship behind the spawn about 18 to 22 m, so the widened
+pocket must reach about 30 m out from the corner.
 
 Every other arrival point is on a different side of the building ground from
-the primary, so one patch or one storm view cannot block both.
+the primary, so one patch or one storm view cannot block both. A clearance's
+*side* is the outline edge nearest its centre; the primary, at a corner,
+counts as on both edges that meet there.
 
 **Where the player is placed.** Home Valley answers one placement query,
 `PlacementFor(position, reason)`, and Player Controller never picks an arrival
@@ -267,6 +295,9 @@ appear **only** at spots: scenery rocks elsewhere are boulders 1 m across or
 larger, so anything that looks pick-up-able is. A full spot reads as a small
 pile from 25 m.
 
+The layout has 8 to 100 spots of each material (validated, F1); the MVP's
+authored count is 24 of each.
+
 Each `gatherable` definition holds (Game Data & Tuning, R1: one thing's numbers
 live on its definition):
 
@@ -292,24 +323,27 @@ limit.
 Rock spots lie at the foot of the slopes; stick spots lie under the trees at
 the edge of the wild margin. **Coverage:** every point of the building
 ground's edge is within 25 m of at least one rock spot and at least one stick
-spot (checked by validation, R7).
+spot, and every point of the building ground is within 45 m of at least one of
+each (both checked by validation, R7).
 
 **R5. Taking from a spot, and regrowth.** A spot holds `remaining` units,
 0 to `yield`. All changes happen on the host, inside Gathering's accepted
 request (Session & Authority, R4):
 
-1. Gathering asks for up to `n` units from a spot: `TakeFromSpot(spotId, n)`.
-   Home Valley returns `p = min(n, remaining)` and lowers `remaining` by `p`.
-   Gathering decides `n` (how much the pack has room for: Gathering F1, Ore &
-   Item Economy F3) and places the `p` units. `n` is at least 1: Gathering
-   refuses No room before calling when the pack has no room. A call with
-   `n` < 1 is a fault: it changes nothing, returns 0 and is logged.
+1. Gathering asks for up to `n` units from a spot:
+   `TakeFromSpot(spotId, n, clockMs)`, where `clockMs` is the play-time clock
+   the Authority layer passes in (Dependencies). Home Valley returns
+   `p = min(n, remaining)` and lowers `remaining` by `p`. Gathering decides `n`
+   (how much the pack has room for: Gathering F1, Ore & Item Economy F3) and
+   places the `p` units. `n` is at least 1: Gathering refuses No room before
+   calling when the pack has no room. A call with `n` < 1 is a fault, checked
+   before anything else: it changes nothing, returns 0 and is logged.
 2. If `remaining` was already 0, the take is refused: **Already taken**. This
    is Home Valley's only refusal reason; Gathering shows it.
 3. When a take lowers a **Full** spot, the spot starts regrowing:
-   `regrow_at = clock + regrow_ms(spot)` (formula F5: `regrow_s` × 1000,
-   shortened by the spot's fixed jitter), where `clock` is the play-time clock
-   in milliseconds (ADR-0003, Decision 4).
+   `regrow_at = clockMs + regrow_ms(spot)` (formula F5: `regrow_s` × 1000,
+   shortened by the spot's fixed jitter), where `clockMs` is the play-time
+   clock in milliseconds (ADR-0003, Decision 4).
 4. Further takes from a spot that is already regrowing (Partial or Empty) do
    not move its `regrow_at`. A Partial spot keeps what is left for the player
    until either they take it or `regrow_at` comes, whichever is first; a
@@ -323,6 +357,9 @@ request (Session & Authority, R4):
    full `yield`, and its `regrow_at` is cleared. Filling is not a request and
    needs no save point of its own: it follows from the saved `regrow_at` and
    the saved clock, so a reload gives the same result.
+6. During a run the valley is not ticked, but the clock still runs. When the
+   home is shown again, `RegrowTo(clock)` runs before the first frame, so every
+   spot whose time passed during the run is full on arrival.
 
 **Invariant:** a spot is Full exactly when `remaining = yield` and it has no
 `regrow_at`; otherwise `0 ≤ remaining < yield` and `regrow_at` is set. Loading
@@ -331,9 +368,6 @@ restores this invariant (Edge Cases, Regrowth and the clock).
 Requests reach Home Valley only At home: Session & Authority's session check
 (its R5) refuses a gather or a placement outside At Home, so a request still
 in flight when a run launches never reaches a Dormant valley.
-6. During a run the valley is not ticked, but the clock still runs. When the
-   home is shown again, `RegrowTo(clock)` runs before the first frame, so every
-   spot whose time passed during the run is full on arrival.
 
 The valley never runs out: every spot always comes back, and nothing destroys a
 spot. Storms do not touch gather spots or the valley's ground.
@@ -345,7 +379,10 @@ separate collider). The **bounds** handed to Player Controller are an
 axis-aligned box (its R9's shape): the rim crest's extent plus 5 m on each
 side, from the kill height up to the highest point of the rim crest plus 10 m.
 The *kill height* is at least 10 m below the lowest walkable ground, so a
-player standing in a hollow can never trigger it. A player found outside the
+player standing in a hollow can never trigger it. Inside the bounds box but
+outside the rim crest there is no walkable surface: the terrain beyond the
+crest falls away below the kill height or is steeper than 55°, so a player who
+got past the rim wall cannot stand outside the valley. A player found outside the
 bounds or below the kill height is placed by `PlacementFor` (R3). Because movement belongs to the player's own client (Session &
 Authority, R3), Player Controller applies this; Home Valley supplies the
 bounds, the kill height and the arrival points.
@@ -357,7 +394,9 @@ loaded with the catalog: the building ground's outline, its reference height
 points (clearance centre, player spawn and facing), the gather spots (id,
 gatherable, position), the bounds box, the kill height, the lowest walkable
 ground height, slope samples above the tree line, the storm horizon (the
-bearing of the rim section the storm rises over, for Presentation), the menu
+bearing of the rim section the storm rises over, for Presentation, and the
+**storm horizon point**: the rim crest's highest point at that bearing, which
+the framing checks in R3 and R9 project), the menu
 view (R9), the footstep ground-type tags (Audio), and the two distances F4
 measures. The host never reads the scene. A validation step checks the record
 against R1 to R6 and R9, and F3 and F6, and refuses to ship a layout that
@@ -375,11 +414,17 @@ saved later; deciding now avoids it). The layout itself is never saved; it
 comes from the build. The arrival point the player was placed at is not saved:
 loading always places the player by R3.
 
-**R9. The menu view.** The layout names one fixed camera position and facing:
-on the slope opposite the storm horizon, 15 to 25 m above the floor, pitched
-down 10° to 15°, with the whole building ground and the storm horizon bearing
-in frame at 16:9 and 4:3, and the ship in frame but not in the front third of
-the view. The title screen (once a profile is loaded) and the pause and
+**R9. The menu view.** The layout names one fixed camera position and facing,
+with its own fixed field of view of 60° vertical (the player's field-of-view
+setting does not apply to it): on the slope roughly opposite the storm
+horizon, 15 to 25 m above the floor, pitched down 10° to 15°, and at least 30°
+of bearing away from the primary player spawn as seen from the building
+ground's centre (so the ship, which stands behind the spawn, never lies on the
+line of sight to the near corner). At 16:9 and at 4:3, every outline point and
+the storm horizon point (R7) are in frame, the ship is in frame but not in the
+front third of the view, and rays from the camera to a 5 m grid of ground
+samples hit no terrain, tree or the ship (trees are kept out of that view when
+the scene is authored). The title screen (once a profile is loaded) and the pause and
 settings screens at home show the player's own valley from it, live, with any
 damage and any approaching storm visible (art bible, Section 2, Menus row).
 Before any profile exists, the title screen shows the empty valley from the
@@ -403,11 +448,9 @@ this changes an MVP rule above; each item applies from the tier named.
   the tree line), with R4 and R5 (regrowth) and R8 (saving non-full spots)
   unchanged; `gives` names Farming's seed items (R4). Seed spots are not part
   of F1 to F4 or F6, which cover rock and stick only. Farming places the root
-  spots "along the stream banks", but the valley has no water (R10): before
-  Alpha either R1 gains a stream, routed out of the primary arrival view and
-  the menu view, or the root spots move to damp ground in the wild margin
-  (Open Questions, 12). R10's list of what the valley lacks is unchanged for
-  the MVP.
+  spots along the meadow edges of the wild margin (Farming R2; the valley has
+  no water, R10, and gains none: Open Questions, 12). Seed spots get their
+  acceptance criteria with Farming's Alpha stories, not in this doc's MVP set.
 
 ### States and Transitions
 
@@ -564,10 +607,15 @@ is false for any material: the rebuild guarantee is a release condition, not a
 report.
 **Boundaries:** `need` = 0 is always true. A margin of 100% means a rebuild
 needs every spot full; below 100% the check would pass a valley that cannot
-cover the rebuild, so 100 is the floor. A need above the maximum stock (over
-2,000) fails at any layout: Crafting and Building must price the rebuild set
-lower. F3 checks a full valley; F6 covers a valley the player has just spent
-from.
+cover the rebuild, so 100 is the floor. Since the stock is at most 2,000, a
+need above 2,000 × 100 / `rebuild_margin_pct` fails at any layout (1,600 at
+125%, 666 at 300%): Crafting and Building must price the rebuild set lower.
+F3 checks a full valley; F6 covers a valley the player has just spent from.
+**F6 is the stricter check:** the onboarding set contains the whole rebuild
+set, so F6's reserve check needs `stock ≥ 2 × need + stash`, which is stricter
+than F3 at any margin up to 200%. F3 is kept because it states the guarantee
+on its own and still binds if the onboarding set ever stops containing the
+rebuild set, or the margin is raised above 200%.
 **Example:** margin 125%: rock ceil(24 × 1.25) = **30** ≤ 72, stick
 ceil(47 × 1.25) = ceil(58.75) = **59** ≤ 120, both **true**. With 3 sticks per
 spot (stock 72) the stick check would still pass at 59, but F6 would fail.
@@ -587,10 +635,11 @@ The `rebuild_gather_time` formula is defined as:
 | d_hop | float, `m` | 2 to 30 | measured by validation from the layout record | Mean distance from each spot to its nearest neighbouring spot of the same material |
 | d_home | float, `m` | 5 to 150 | measured by validation from the layout record | Mean distance from each rock or stick spot to the primary arrival point's player spawn |
 | v_walk | float, m/s | 2 to 8 (Player Controller's `walk_speed` range; 3.8) | data file (Player Controller) | Walking speed |
-| T | float, `seconds` | 0 to 3,850 | calculated | Time to gather the rebuild's rocks and sticks from a full valley, walking, one trip out and back |
+| T | float, `seconds` | 0, or 1.25 to 3,850 | calculated | Time to gather the rebuild's rocks and sticks from a full valley, walking, one trip out and back |
 
-**Output Range:** 0 (no need) to 3,850 s (F3 caps the pickups per material at
-the spot count, at most 100: 200 × (3.5 + 30 / 2) + 2 × 150 / 2); about 115 s
+**Output Range:** 0 when the need is 0 (no trip is made, so T is defined as 0;
+otherwise the round trip alone is at least 2 × 5 / 8 = 1.25 s) to 3,850 s (F3 caps the pickups per material at
+the spot count, at most 100: 200 × (3.5 + 30 / 2) + 2 × 150 / 2); about 128 s
 with MVP values. Must be at most `valley_gather_time_max_s` (300 s): half of
 the concept's suggested 10-minute rebuild, leaving the other half for building
 and crafting, which Gathering and Crafting own (concept: "Owners: ...
@@ -599,8 +648,12 @@ warning, not a refusal, because its inputs belong to three systems and are
 estimates.
 **T is an optimistic lower bound.** It charges one hop per pickup but no hop
 between the rock and stick groups, uses the mean nearest-neighbour distance as
-if it were the route, and assumes a full valley. The playtest in Acceptance
-Criteria (32) is the real check.
+if it were the route, and assumes a full valley. Gathering calls its own
+`t_pick` conservative because a player can start walking during the gather
+lock; F4 counts the whole lock and the whole hop, so that overlap makes the
+real time shorter, while the route effects above make it longer; on balance F4
+is read as a lower bound. The playtest in Acceptance Criteria (32) is the real
+check.
 **Boundaries:** `v_walk` ≥ 2 keeps the division safe. `yield` = 0 cannot pass
 F1's validation. A pack too small to hold the rebuild in one trip would add
 trips that this formula leaves out; with MVP values the rebuild picks 24 rocks
@@ -608,14 +661,18 @@ and 50 sticks (whole spots), which fill 2 + 3 = 5 of the pack's 16 slots at 20
 per slot (Ore & Item Economy, F2), so it does not arise.
 **Example:** need 24 rocks and 47 sticks; yields 3 and 5 → 8 + 10 = 18
 pickups. t_pick 1.0, d_hop 15 m (24 spots of one material around an 81 × 60 m
-ground, spread evenly), v_walk 3.8 → 1.0 + 3.95 = 4.95 s per pickup → 89.1 s.
-d_home 50 m → 2 × 50 / 3.8 = 26.3 s. **T ≈ 115.4 s**, under 300 s.
+ground, spread evenly), v_walk 3.8 → 1.0 + 3.947 = 4.947 s per pickup →
+89.05 s. d_home 75 m (spots in a ring about 10 m outside the ground, measured
+from a corner spawn) → 2 × 75 / 3.8 = 39.47 s. **T ≈ 128.5 s**, under 300 s.
 
 ### F5. Regrow time
 
 The `spot_regrow_at` formula is defined as:
 
-`regrow_ms(s) = regrow_s × 1000 × (1 − regrow_jitter_max_pct / 100 × u(s))`
+`regrow_ms(s) = regrow_s × 1000 × (100 − regrow_jitter_max_pct × u(s)) / 100`
+
+computed in double precision throughout (written this way so no integer
+division can turn the percent into 0).
 
 `regrow_at = clock_at_first_take + regrow_ms(s)`
 
@@ -626,12 +683,22 @@ The `spot_regrow_at` formula is defined as:
 | regrow_s | float, `seconds` | 60 to 3,600 | data file (`gatherable` definition) | Regrow duration |
 | 1000 | int | — | constant | Milliseconds per second (Game Data & Tuning, D3) |
 | regrow_jitter_max_pct | int, percent | 0 to 25 | data file (`tuning.home_valley`) | Largest shortening of one spot's regrow time |
-| u(s) | double, share | 0 to just under 1 | calculated, fixed per spot | The spot's jitter: the 32-bit FNV-1a hash of the spot id's UTF-8 bytes, divided by 2³² |
-| regrow_ms(s) | double, `ms` | 45,000 to 3,600,000 | calculated | The spot's regrow time |
-| regrow_at | double, `ms` | clock_at_first_take + 45,000 to + 3,600,000 | calculated | The clock time at which the spot fills |
+| u(s) | double, share | 0 to just under 1 | calculated, fixed per spot | The spot's jitter: the 32-bit FNV-1a hash of the spot id's UTF-8 bytes, passed through murmur3's 32-bit finalizer `fmix32`, divided by 2³² |
+| regrow_ms(s) | double, `ms` | over 45,000, up to 3,600,000 | calculated | The spot's regrow time |
+| regrow_at | double, `ms` | clock_at_first_take + (45,000, 3,600,000] | calculated | The clock time at which the spot fills |
 
-**Output Range:** 45 seconds (60 s shortened by 25%) to one hour of play after
-the first take; 7.5 to 10 minutes with MVP values. Jitter only ever shortens a
+**Why the finalizer.** FNV-1a alone spreads ids that differ only in their last
+character over a narrow band: the last byte changes only the low bits before
+one multiply by about 2²⁴, so `valley.spot.rock.00` to `.09` would land within
+about 0.06 of each other in u and regrow within about 9 s of each other at
+600 s, making a stripped valley come back in a few bursts (re-review,
+2026-11-29). `fmix32` (xor-shift 16, multiply 0x85EBCA6B, xor-shift 13,
+multiply 0xC2B2AE35, xor-shift 16, all in unsigned 32-bit) mixes every input
+bit into every output bit.
+
+**Output Range:** just over 45 seconds (60 s shortened by almost 25%) to one
+hour of play after the first take; just over 7.5 to 10 minutes with MVP values
+(the half-open band (450,000, 600,000] ms). Jitter only ever shortens a
 wait, so no spot takes longer than `regrow_s`. It is fixed per spot id, so a
 reload, a second machine or a co-op guest computes the same value, and nothing
 new is saved (`regrow_at` is already an absolute time). The conversion is Game
@@ -643,7 +710,7 @@ an already saved `regrow_at` (Edge Cases).
 **Example:** a Full stick spot first taken from at clock 1,234,500 ms with
 `regrow_s` 600 and jitter off (0%): regrow_at = 1,234,500 + 600,000 =
 **1,834,500 ms**. With jitter 25% and a spot whose u = 0.5: regrow_ms =
-600,000 × (1 − 0.125) = 525,000, regrow_at = **1,759,500 ms**. It fills on the
+600,000 × (100 − 12.5) / 100 = 525,000, regrow_at = **1,759,500 ms**. It fills on the
 first home tick at or after that clock, or on arrival home if the player was
 on a run.
 
@@ -664,9 +731,9 @@ The `valley_reserve_ok` formula is defined as:
 
 **Why:** F3 assumes a full valley, but the likely disaster is a storm that
 flattens a home the player has just spent the valley on. The first check
-covers that case: a valley that has just paid for a first home, and then lost
-it, still holds a rebuild once the spots spent on the home have come back,
-without waiting on the ones spent on the rebuild. The second keeps the first
+covers that case: a rebuild paid entirely from what is left in the valley
+right after the first home was built, with no spot back yet, so the player
+never has to wait on regrowth to rebuild a first home. The second keeps the first
 session from stripping the valley, so the player meets "it always comes back"
 before they meet scarcity.
 
@@ -720,8 +787,10 @@ zero, maximum, simultaneous and degenerate cases; every case found is included.
   the save still has the spot as it was before the take, and the pack without
   the units; both come back together (ADR-0003, verification item 5). The
   player can take it again.
-- **Loading restores the invariant** (R5). Each saved entry is checked in
-  this order, and each case that changes anything writes one log line:
+- **Loading restores the invariant** (R5). If the save holds more than one
+  entry for the same spot id (an edited or corrupted save), the first is kept
+  and the rest are dropped, with one log line. Each kept entry is then checked
+  in this order, and each case that changes anything writes one log line:
   - a `regrow_at` that is missing, not a number, or negative: the spot is
     treated as Full;
   - a `remaining` below 0: set to 0;
@@ -897,17 +966,25 @@ needed.
 ### Layout facts (authored, validated, not tuned)
 
 These are properties of the hand-made scene, checked by validation (R7), not
-values a designer changes in data: 24 rock and 24 stick spots, unique ids;
-building ground 3,600 to 6,000 m², at least 30 m wide, every height within
-±0.10 m of its reference height; every spot at least 5 m outside the building
-ground and inside the wild margin, within 30 m of the ground; every point of
-the ground's edge within 25 m of a rock spot and a stick spot; no
-gatherable-size loose props outside spots; at least two arrival points, each
-clearance wholly outside the building ground plus 3 m with no spot or tree in
-it, the secondary on another side; the primary's framing within ±40°; the
-kill height at least 10 m below the lowest walkable ground; slope at least 55°
-above the tree line; the bounds box enclosing the rim crest; the menu view's
-framing (R9). Changing them means editing the scene and re-baking.
+values a designer changes in data: 8 to 100 spots of each material (the MVP
+authors 24 of each), unique ids; building ground 3,600 to 6,000 m², at least
+30 m wide, every height within ±0.10 m of its reference height, height samples
+at most 1 m apart; wild margin at most 10° and no step above 0.45 m where it
+meets the ground; rim crest 25 to 40 m above the floor; every spot at least
+5 m outside the building ground and inside the wild margin, within 30 m of the
+ground; every point of the ground's edge within 25 m of a rock spot and a
+stick spot, and every point of the ground within 45 m of each; nearest rock
+and stick spot each within 57 m of the primary spawn; no gatherable-size loose
+props outside spots; at least two arrival points, every point of each
+clearance at least 3 m from the outline, with no spot or tree in it, each
+spawn inside its clearance, the secondary on another side (the outline edge
+nearest a clearance's centre is its *side*; the primary, at a corner, counts
+as on both edges that meet there); the primary's spawn 12 to 16 m from the
+corner and its framing (R3); the kill height at least 10 m below the lowest
+walkable ground; slope at least 55° above the tree line; the bounds box
+enclosing the rim crest plus 5 m with no walkable surface outside the crest
+above the kill height; the menu view's position and framing (R9). Changing them
+means editing the scene and re-baking.
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
@@ -980,11 +1057,13 @@ belong to Storms and Audio (art bible, Section 4, storm sound cue).
 Required for this `Gameplay` system. The valley is walked, not operated, so its
 feel targets are about space and reading, measured in the built game:
 
-- **Arrival frames the home.** From the primary arrival point's player spawn
-  and facing, every point of the building ground's outline and the storm
-  horizon bearing are within ±40° of the facing, with no hill or tree in the
-  way, at the default field of view and at the 60° minimum. The ship is behind
-  the player. The first thing seen after a run is the home.
+- **Arrival frames the home ground.** From the primary arrival point's player
+  spawn, yaw and pitch, every point of the building ground's outline and the
+  storm horizon point are in frame (R3: within ±40° horizontally, and inside
+  the vertical frame at the 60° minimum), with no hill or tree in the way. The
+  ship is behind the player. The first thing seen after a run is the ground
+  the home stands on, and the home on it; a tall home may run off the top of
+  the frame, which is the player's own doing.
 - **Open floor invites building.** The building ground has no props and is
   level to ±0.10 m, so a foundation placed anywhere on it fits and looks
   level.
@@ -992,8 +1071,9 @@ feel targets are about space and reading, measured in the built game:
   from the building ground's edge, every point of the edge is within 25 m of a
   rock spot and a stick spot, and the nearest rock spot and nearest stick spot
   are each within 15 s of walking (57 m at `walk_speed`) of the primary player
-  spawn. From anywhere on the building ground at least one full spot of each
-  material can be picked out by eye.
+  spawn. Every point of the building ground is within 45 m of a spot of each
+  material (R4), so one is never far, though a pile reads as a pile only from
+  about 25 m (R4).
 - **The world's edge feels like terrain, not a wall.** In normal play the
   player meets steep slopes and trees long before the invisible rim wall; the
   wall is a backstop the player should almost never touch.
@@ -1044,7 +1124,7 @@ The valley adds little UI of its own:
 | Overview, Player Fantasy, F3, F4 | Game concept | Pillars 2, 3 and 5; Recovery from failure (rocks and sticks always come back; rebuild in 10 minutes or less); Long-Term Progression | [game-concept.md](game-concept.md) |
 | R1, R9, R10, Visual/Audio | Art bible | Sections 2 (valley rows, menus), 3 (shape), 4 (palette), 5 (no creatures), 6 (environment, prop density, the open ship question) | [art-bible.md](../art/art-bible.md) |
 | Interactions | Input | Interact (E) is the gather action Gathering binds | [input.md](input.md) |
-| R1, R2, F3, F6, Edge Cases | Building | Per-structure grid (R1), piece costs and the reference shelter (R3, F3), removal without the hammer (R6), foundation ground fit (F5), Fallen pieces (States) | [building.md](building.md) |
+| R1, R2, F3, F6, Edge Cases | Building | World-aligned 3 m lattice (R2), piece costs and the reference shelter (R3, F3), removal without the hammer (R6), foundation ground fit (F5), Fallen pieces (States) | [building.md](building.md) |
 | F3, F6 | Crafting | `recipe.hammer`, `recipe.drill.basic` costs | [crafting.md](crafting.md) |
 | R3, R6, F4 | Player Controller | Stuck and out-of-bounds placement (R9), `walk_speed`, `step_offset`, slope limit, field of view | [player-controller.md](player-controller.md) |
 | R3, R5, F4 | Run Flow, Gathering | The ship on the primary arrival point (Run Flow R1); `TakeFromSpot` request size and `t_pick` (Gathering F1, F2) | [run-flow.md](run-flow.md), [gathering.md](gathering.md) |
@@ -1067,40 +1147,63 @@ value from the tuning set, never a literal.
 
 **Layout validation (R1 to R7, F3, F6)**
 
-1. **GIVEN** a valid fixture layout record and catalog, **WHEN** validation
-   runs, **THEN** it accepts them. **AND**, each of the following fixtures,
-   changed in one way only, is refused with a message naming the rule and the
-   offending id or field: building ground area 3,599 m² and 6,001 m²; a
-   ground height 0.11 m off the reference height; a part of the ground
-   narrower than 30 m; 23 rock spots; 101 stick spots; a duplicate spot id; a
-   spot 4.9 m outside the ground (and 5.0 m is accepted); a spot 30.1 m out;
-   an edge point more than 25 m from any stick spot; one arrival point; a
-   clearance reaching within 3 m of the ground; a spot inside a clearance; the
-   secondary arrival point on the primary's side; an outline point 41° from
-   the primary facing (and 40° accepted); kill height 9.9 m below the lowest
-   walkable ground; a slope sample of 54° above the tree line; a missing menu
-   view or storm bearing; a spot whose gatherable or `gives` is retired; a
-   `gives` naming an id that is not a holdable. *(Logic)*
+1. **GIVEN** a valid fixture layout record and a fixture catalog whose rebuild
+   and onboarding needs are 0 (so F3 and F6 cannot mask another rule),
+   **WHEN** validation runs, **THEN** it accepts them. **AND** each of the
+   following fixtures, changed in one way only, is refused with a message
+   naming the rule and the offending id or field (one parameterised test per
+   group):
+   - *1a, ground (R1):* area 3,599 m² and 6,001 m²; a ground height 0.11 m off
+     the reference height; a part of the ground narrower than 30 m; height
+     samples 1.1 m apart; a wild-margin slope sample of 11°; a 0.46 m step
+     where the margin meets the ground; a rim crest 24 m or 41 m above the
+     floor; a slope sample of 54° above the tree line.
+   - *1b, spots (R4):* 7 rock spots and 101 stick spots (8 and 100 accepted);
+     a duplicate spot id; a spot 4.9 m outside the ground (5.0 m accepted); a
+     spot 30.1 m out; an edge point more than 25 m from any rock spot; an edge
+     point more than 25 m from any stick spot; a ground point more than 45 m
+     from any rock spot; the nearest stick spot 58 m from the primary spawn.
+   - *1c, arrivals (R3):* one arrival point; a clearance point 2.9 m from the
+     outline (3.0 m accepted); a spot inside a clearance; a tree inside a
+     clearance; a spawn outside its clearance; the secondary on the primary's
+     side; the primary spawn 11.9 m or 16.1 m from the corner; an outline
+     point 40.1° from the primary yaw (40.0° accepted); a pitch of −13°.
+   - *1d, bounds (R6):* kill height 9.9 m below the lowest walkable ground; a
+     bounds box less than the rim crest plus 5 m on one side; a walkable
+     sample outside the crest inside the box above the kill height.
+   - *1e, menu view (R9):* a missing menu view; a menu camera 14 m or 26 m
+     above the floor; a menu camera 29° of bearing from the primary spawn.
+   - *1f, references (R7):* a missing storm bearing or storm horizon point; a
+     spot whose gatherable or `gives` is retired; a `gives` naming an id that
+     is not a holdable. *(Logic)*
 2. **GIVEN** a test catalog with `gatherable.rock.yield` 0 or 21, or
    `regrow_s` 59 or 3,601, **WHEN** validation runs, **THEN** it refuses the
    definition naming the field and its range; yield 1 and 20 and `regrow_s` 60
    and 3,600 are accepted. *(Logic)*
 3. **GIVEN** the shipped layout record and catalog, **WHEN** validation runs in
    CI, **THEN** it passes with no errors and prints the measured area, the
-   flatness, the spot counts, `d_hop`, `d_home` and F3 to F6's results.
+   flatness, the spot counts, `d_hop`, `d_home` and F3 to F6's results, with
+   F3's need at 24 rock and 47 stick and F6's onboarding set at 28 rock and
+   55 stick for the MVP catalog; **AND** rays from the primary spawn's eye and
+   from the menu camera to a 5 m grid of building-ground samples hit no
+   terrain or tree collider in the baked scene, and none from the menu camera
+   hits the ship (R3, R9).
    *(Config/Data; cannot pass until the valley is baked, and does not block
    the validator's Logic story)*
 4. **GIVEN** a build of the valley, **WHEN** the level designer walks it
    against a checklist (no water, caves, creatures, pre-placed structures,
-   choppable trees or changeable terrain; no gatherable-size loose rocks or
-   sticks outside spots; both kinds of spot on every side), **THEN** every
-   item is ticked and the signed checklist is kept in
-   `production/qa/evidence/`. *(Config/Data, review sign-off)*
+   choppable trees or changeable terrain; no trees, rocks or other props on
+   the building ground; no gatherable-size loose rocks or sticks outside
+   spots; the spot coverage AC 3 printed matches what is seen on the ground),
+   **THEN** every item is ticked, the signed checklist and one screenshot
+   from each of the building ground's four edges are kept in
+   `production/qa/evidence/`. *(Visual/Feel, level-designer sign-off)*
 
 **Building ground and arrival (R2, R3)**
 
 5. **GIVEN** a ground-touching footprint of boxes wholly inside the building
    ground, **WHEN** `CheckFootprint` is called, **THEN** it returns Ok; **AND
+   GIVEN** a box with one corner exactly on the outline, **THEN** Ok; **AND
    GIVEN** one box 0.1 m past the edge, **THEN** Outside building ground.
    *(Logic)*
 6. **GIVEN** a footprint that does not touch the ground, outside the building
@@ -1120,8 +1223,10 @@ value from the tuning set, never a literal.
    with Out of bounds, Stuck and Return to arrival point from a position
    nearer the secondary, **THEN** each returns the secondary's; **AND GIVEN**
    the secondary's clearance holds a piece, **THEN** Return to arrival point
-   from there returns the primary; **AND GIVEN** both hold pieces, **THEN** the
-   primary, with one log line naming the case. *(Logic)*
+   from there returns the primary; **AND GIVEN** only the primary's clearance
+   holds a piece, **THEN** Run end returns the secondary; **AND GIVEN** both
+   hold pieces, **THEN** the primary, with one log line naming the case.
+   *(Logic)*
 9. **GIVEN** a new profile, a save loaded at home, a run ended by extraction
    and a run ended by death, **WHEN** the home is shown, **THEN** in each case
    the player stands at the primary's player spawn with its facing, the ship
@@ -1129,19 +1234,21 @@ value from the tuning set, never a literal.
 
 **Gather spots and regrowth (R4, R5, F5)**
 
-10. **GIVEN** a Full rock spot (`remaining` 3), **WHEN** `TakeFromSpot(spot, 3)`
-    runs at clock 1,234,500 ms, **THEN** it returns 3, the spot is Empty and
+10. **GIVEN** a Full rock spot (`remaining` 3), **WHEN**
+    `TakeFromSpot(spot, 3, 1,234,500)` runs, **THEN** it returns 3, the spot is Empty and
     `regrow_at` = 1,834,500 ms. *(Logic)*
-11. **GIVEN** a Full rock spot, **WHEN** `TakeFromSpot(spot, 2)` runs at clock
-    1,000,000 ms, **THEN** it returns 2 and the spot is Partial with
+11. **GIVEN** a Full rock spot, **WHEN** `TakeFromSpot(spot, 2, 1,000,000)`
+    runs, **THEN** it returns 2 and the spot is Partial with
     `remaining` 1 and `regrow_at` 1,600,000 ms; **AND WHEN** the last rock is
     taken at 1,300,000 ms, **THEN** `regrow_at` stays 1,600,000 ms; **AND
     WHEN** `RegrowTo` runs at 1,600,000 ms, **THEN** the spot is Full with 3
     and no `regrow_at`. *(Logic)*
 12. **GIVEN** an Empty spot, **WHEN** `TakeFromSpot` runs, **THEN** it is
     refused with Already taken and nothing changes; **AND GIVEN** a Full spot,
-    **WHEN** `TakeFromSpot(spot, 0)` or `(spot, −1)` runs, **THEN** it returns
-    0, the spot is unchanged and one fault is logged. *(Logic)*
+    **WHEN** `TakeFromSpot` runs with `n` 0 or −1, **THEN** it returns 0, the
+    spot is unchanged and one fault is logged; **AND GIVEN** an Empty spot and
+    `n` 0, **THEN** it returns 0 with the fault logged, not Already taken (the
+    fault is checked first). *(Logic)*
 13. **GIVEN** an Empty spot with `regrow_at` 1,834,500 ms, **WHEN** `RegrowTo`
     runs at 1,834,499 ms, **THEN** it stays Empty; **WHEN** it runs at
     1,834,500 ms, **THEN** it is Full with `remaining` 3 and no `regrow_at`.
@@ -1153,11 +1260,17 @@ value from the tuning set, never a literal.
     before that tick, **THEN** the take is refused Already taken and the spot
     is Full after the tick (requests drain before ticks).
     *(Logic)*
-15. **GIVEN** `regrow_jitter_max_pct` 25 and the MVP layout, **WHEN** each
-    spot's `regrow_ms` is computed twice in separate runs, **THEN** both runs
-    give identical values, every value lies in [450,000, 600,000] ms, and at
-    least 10 of the 48 spots differ from 600,000 ms; **AND** a spot whose id
-    hashes to u = 0.5 gets 525,000 ms. *(Logic)*
+15. **GIVEN** `regrow_jitter_max_pct` 25, `regrow_s` 600 and a fixture layout
+    whose 48 spot ids follow the MVP pattern (`valley.spot.rock.00` to `.23`,
+    `valley.spot.stick.00` to `.23`), **WHEN** each spot's `regrow_ms` is
+    computed in two separate process launches, **THEN** both give identical
+    values; every value lies in (450,000, 600,000] ms; at least 30 of the 48
+    values are distinct to the millisecond; the largest minus the smallest is
+    at least 100,000 ms; and for three fixture ids the value equals
+    600,000 × (100 − 25 × h / 2³²) / 100, with h the FNV-1a-then-`fmix32`
+    value precomputed in the test; **AND GIVEN** u injected as 0.5, **THEN**
+    `regrow_ms` is exactly 525,000; **AND GIVEN** u injected as 0 or pct 0,
+    **THEN** exactly 600,000. *(Logic)*
 16. **GIVEN** a pack of 15 full slots and one slot holding 4 of 20 sticks,
     and a Full stick spot (yield 5) at clock C, **WHEN** the player gathers it,
     **THEN** the pack's slot holds 9, the spot shows no sticks and is Empty
@@ -1177,7 +1290,8 @@ value from the tuning set, never a literal.
     *(Logic; the clock's own pause test belongs to ADR-0003)*
 19. **GIVEN** a session At home with a gather request queued, **WHEN** a run
     launches before the request is handled, **THEN** the request is refused by
-    the session check and no spot changes. *(Logic, with Session & Authority)*
+    the session check and no spot changes. *(Integration, with Session &
+    Authority, whose session check gives the refusal)*
 
 **Saving and loading (R8, Edge Cases)**
 
@@ -1186,24 +1300,31 @@ value from the tuning set, never a literal.
     `remaining` and `regrow_at`), none for Full spots and no player position
     field; **AND WHEN** it is loaded, **THEN** all 48 spots are in the same
     state. *(Logic)*
-21. **GIVEN** clock 1,000,000 ms, `regrow_s` 600, and a save holding: an
-    unknown spot id; a spot with `remaining` above its `yield`; a spot with
-    `remaining` equal to its `yield` and a `regrow_at`; a spot with
-    `remaining` −1; a not-Full spot with no `regrow_at`; a spot with
-    `regrow_at` 4,700,000; and a spot with `regrow_at` 4,600,000, **WHEN** it is
-    loaded, **THEN** in order: the unknown entry is dropped; the next two are
-    Full with no `regrow_at`; the fourth has `remaining` 0; the fifth is Full;
-    the sixth has `regrow_at` 1,600,000; the seventh keeps 4,600,000; each
-    change writes one log line; and the next save holds no entry for the Full
-    ones. *(Logic)*
+21. **GIVEN** clock 1,000,000 ms, `regrow_s` 600, and a save holding, each for
+    a different spot unless stated: (a) an unknown spot id; (b) `remaining`
+    above its `yield`; (c) `remaining` equal to its `yield` and a `regrow_at`;
+    (d) `remaining` −1 with `regrow_at` 1,300,000; (e) a not-Full spot with no
+    `regrow_at`; (f) `regrow_at` NaN; (g) `regrow_at` −5; (h) `regrow_at`
+    4,700,000; (i) `regrow_at` 4,600,000; (j) two entries for one spot id,
+    `remaining` 1 then 2, both with `regrow_at` 1,300,000; (k) `remaining` 1
+    with `regrow_at` 900,000 (already due), **WHEN** it is loaded, **THEN**:
+    (a) is dropped; (b) and (c) are Full with no `regrow_at`; (d) has
+    `remaining` 0 and keeps 1,300,000; (e), (f) and (g) are Full; (h) has
+    `regrow_at` 1,600,000; (i) keeps 4,600,000; (j) keeps the first entry
+    (`remaining` 1) and drops the second; (k) is Full after the load's
+    `RegrowTo`; each change writes one log line; and the next save holds no
+    entry for the Full ones. *(Logic)*
 22. **GIVEN** a take at home, **WHEN** the process is killed before the save
     point's write completes and the game is restarted, **THEN** either both the
     spot change and the pack gain are present, or neither is. *(Integration,
     with ADR-0003 verification item 5)*
-23. **GIVEN** a save made at home, **WHEN** the player takes from 3 spots and
-    then reloads without a new save point, **THEN** the 3 spots and the pack
-    are as saved; **AND WHEN** they take and a save point follows, then
-    reload, **THEN** the spots stay taken. *(Integration)*
+23. **GIVEN** a save made at home and a test save writer that records save
+    points without writing them, **WHEN** the player takes from 3 spots and
+    the session is reloaded from the save on disk, **THEN** the 3 spots and
+    the pack are as they were in that save; **AND GIVEN** the real save
+    writer, **WHEN** they take from 3 spots (a save point follows each take:
+    Session & Authority, R10) and reload, **THEN** the spots stay taken and
+    the pack holds the units. *(Integration)*
 
 **Bounds, menu and arrival framing (R6, R9, R3)**
 
@@ -1211,26 +1332,39 @@ value from the tuning set, never a literal.
     height, or leaves the bounds box, or they choose *Return to arrival point*
     from the pause menu, **THEN** within one frame they stand at the player
     spawn `PlacementFor` returns, and the pack, stash and session state equal
-    their values before. *(Integration)* **AND** a screenshot of the pause menu
-    at home shows *Return to arrival point*, and one during a run does not.
-    *(UI)*
-25. **GIVEN** the layout record, **WHEN** the primary's outline points and the
-    storm bearing are projected through a camera at the player spawn with the
-    default field of view and with 60°, at 16:9, **THEN** every point lands
-    inside the viewport and rays to a 5 m grid of ground samples hit no
-    terrain or tree. *(Logic)* **AND** screenshots from the spawn with an empty
-    valley and with a test home on the ground show the whole ground or the
-    whole home in frame and the ship out of frame. *(Visual/Feel)*
-26. **GIVEN** the title screen with a loaded profile, a damaged test home and a
-    storm on the way, and the pause and settings screens at home, **WHEN** each
-    is shown, **THEN** each shows the valley from the menu view with the damage
-    and the cloud wall visible, and a piece removed while the pause screen is
-    open disappears from it; **AND GIVEN** no profile, **THEN** the title screen
-    shows the empty valley. *(UI)*
+    their values before. *(Integration)*
+24b. **GIVEN** the pause menu, **WHEN** it is opened at home and during a run,
+    **THEN** a retained screenshot at home shows *Return to arrival point* and
+    one during a run does not. *(UI)*
+25. **GIVEN** the layout record and a pure-math pinhole camera (no Unity
+    camera) at the primary spawn's eye with its yaw and pitch, **WHEN** the
+    outline points and the storm horizon point are projected at 16:9 with
+    vertical fields of view 60°, 70° and 90°, and at 4:3 with 70°, **THEN**
+    every point lands inside the viewport, and every outline point lies above
+    the bottom 5° of the frame. *(Logic; the occlusion rays are AC 3's)* **AND**
+    retained screenshots from the spawn at 70°, 16:9, with an empty valley and
+    with the reference shelter (Building F3) built at the far corner, show the
+    whole ground outline and the shelter in frame and the ship out of frame.
+    *(Visual/Feel)*
+26. **GIVEN** the layout record and a pure-math camera at the menu view with
+    its 60° vertical field of view, **WHEN** the outline points, the storm
+    horizon point and the ship's bounding box corners are projected at 16:9
+    and 4:3, **THEN** every outline point and the storm point land inside the
+    viewport, the ship's box lands inside it and wholly outside the front
+    (lowest) third, and the camera is 15 to 25 m above the floor, pitched 10°
+    to 15° down, at least 30° of bearing from the primary spawn. *(Logic)*
+    **AND GIVEN** the title screen with a loaded profile, a damaged test home
+    and a storm on the way, and the pause and settings screens at home,
+    **WHEN** each is shown, **THEN** retained screenshots show the valley from
+    the menu view with the damage and the cloud wall visible, and a piece
+    removed while the pause screen is open disappears from it; **AND GIVEN**
+    no profile, **THEN** the title screen shows the empty valley. *(UI)*
 27. **GIVEN** a debug log of rim-wall contacts and 20 points around the rim
     foot, one every 18° of bearing from the valley's centre, **WHEN** a tester
-    tries to walk out at each, and once more from the highest built roof a
-    test home allows, **THEN** they never leave the valley and the log shows
+    tries to walk out at each, and once more from the roof of a test home
+    stacked as high as Building allows (four storeys if it sets no cap) at the
+    building ground's edge nearest the rim,
+    **THEN** they never leave the valley and the log shows
     rim-wall contact at no more than 2 of the 21 tries. *(Integration,
     documented playtest)*
 
@@ -1241,27 +1375,36 @@ value from the tuning set, never a literal.
     minute. *(Logic)*
 29. **GIVEN** fixture needs (not the catalog) and margin 125%, **WHEN** F3 runs,
     **THEN** rock need 57 against stock 72 passes (72 ≤ 72), need 58 fails
-    (73 > 72) and validation refuses the catalog naming `material.rock`, and
-    need 0 passes; **AND GIVEN** the MVP catalog, **THEN** need is 24 rock and
-    47 stick and both pass (30 ≤ 72, 59 ≤ 120). *(Logic)*
-30. **GIVEN** the MVP catalog, **WHEN** F6 runs, **THEN** onboard is 28 rock and
-    55 stick and both checks pass; **AND GIVEN** stick yield 3, **THEN** the
-    stick reserve and share checks both fail and validation names them.
-    *(Logic)*
+    (73 > 72) and validation refuses the catalog naming `material.rock` and
+    F3 (F6 not run, or its onboarding need set to 0, so it cannot mask F3),
+    and need 0 passes; **AND GIVEN** a fixture catalog costed like the MVP
+    catalog, **THEN** need is 24 rock and 47 stick and both pass (30 ≤ 72,
+    59 ≤ 120). *(Logic)*
+30. **GIVEN** a fixture catalog costed like the MVP catalog, **WHEN** F6 runs,
+    **THEN** onboard is 28 rock and 55 stick and both checks pass; **AND
+    GIVEN** stick yield 3, **THEN** the stick reserve and share checks both
+    fail and validation names them; **AND GIVEN** fixture needs with rock
+    need + onboard = 72 against stock 72, **THEN** the reserve passes, and
+    with 73 it fails; **AND GIVEN** onboard 43 against stock 72 at 60%,
+    **THEN** the share passes (4,300 ≤ 4,320), and with 44 it fails
+    (4,400 > 4,320). *(Logic)*
 31. **GIVEN** needs 24 and 47, yields 3 and 5, `t_pick` 1.0, `d_hop` 15,
-    `d_home` 50, `walk_speed` 3.8, **WHEN** F4 runs, **THEN** T = 115.4 s ± 0.1
-    and no warning; **AND GIVEN** fixture needs 40 and 40, yields 3 and 3,
+    `d_home` 75, `walk_speed` 3.8, **WHEN** F4 runs, **THEN** T = 128.5 s ± 0.1
+    and no warning; **AND GIVEN** need 0 for both, **THEN** T = 0; **AND GIVEN** fixture needs 40 and 40, yields 3 and 3,
     `t_pick` 3.0, `d_hop` 30, `d_home` 30, **THEN** T = 320.8 s ± 0.1 and
     validation raises a warning (not a refusal) naming F4. *(Logic)*
 32. **GIVEN** an empty pack, an empty stash, no tools and no home, at a full
     valley, starting at the primary player spawn, **WHEN** a tester gathers
     the rebuild set's 24 rocks and 47 sticks, **THEN** it takes at most 300 s of
     play, timed. *(Integration, documented playtest)*
-33. **GIVEN** three first-time testers who play one home session each with no
-    instructions about regrowth, **WHEN** asked afterwards whether the rocks
-    and sticks come back, **THEN** at least two say yes, and none stood idle
-    at home for more than 60 s waiting for spots. *(Integration, documented
-    playtest)*
+33. **GIVEN** three first-time testers who each play at least 15 minutes at
+    home with no instructions about regrowth, recorded with timestamps, and in
+    which at least one spot refills in view, **WHEN** each is asked
+    afterwards the open question "what happens to a spot after you take from
+    it?", **THEN** at least two describe it coming back, and the recordings
+    show no idle period at home over 60 s spent waiting for spots.
+    *(Integration, documented playtest; **advisory**: it is design validation
+    that feeds Open Questions 13, not a gate on any story's Done)*
 
 **Visual (Visual/Audio)**
 
@@ -1274,18 +1417,36 @@ value from the tuning set, never a literal.
 35. **GIVEN** the valley's terrain, grass, leaf, trunk, stick and rock
     materials, **WHEN** their albedo colours are read, **THEN** grass and
     leaves are at or below 25% HSV saturation, rock at or below 20%, and none
-    is within ΔE 10 of Threat Magenta (art bible, Section 4) *(Config/Data)*;
+    is within CIEDE2000 ΔE 10 of Threat Magenta (art bible, Section 4)
+    *(Config/Data)*;
     **AND** a calm screenshot with no home built is kept as supporting
     evidence. *(Visual/Feel)*
-36. **GIVEN** a spot filling in view, **WHEN** it is recorded, **THEN** the
-    pieces settle over about 0.5 s with the settle sound and no glow, and no
-    HUD message appears. *(Visual/Feel)*
+36. **GIVEN** a spot filling in view, **WHEN** it is recorded at 60 fps,
+    **THEN** the pieces settle over 0.4 to 0.6 s with the spot-settle sound
+    event (Audio names the asset) and no glow, and no HUD message appears; a
+    spot filling while the player stands on it neither moves the player
+    capsule nor blocks it. *(Visual/Feel)*
 
-**Performance (Logic, performance test):** in a player build on the minimum
-spec, the median of 1,000 calls after warm-up is under 0.05 ms for `RegrowTo`
-with all 48 spots due, and for `CheckFootprint` with 8 boxes against the
-shipped outline. The harness is to be chosen against the installed Unity 6.3
-docs (the Performance Testing package is not in `docs/engine-reference/`).
+**Remaining rules (R1, Edge Cases)**
+
+37. **GIVEN** a fixture height grid with samples 1 m apart and a fixture
+    datum corner, **WHEN** the ground height is asked at a point between four
+    samples, **THEN** it equals their bilinear interpolation, and at a sample
+    it equals the sample; **AND** the lattice origin `CheckFootprint` and
+    Building use is the stored datum corner (the minimum-x, minimum-z corner
+    of the ground's bounding rectangle). *(Logic)*
+38. **GIVEN** a home with a piece 2 m inside the building ground's edge,
+    **WHEN** the layout is replaced by one whose outline no longer contains
+    that piece and the save is loaded, **THEN** the piece is still there and
+    undamaged, and a new placement at the same spot is refused Outside
+    building ground. *(Integration, with Building, which owns the pieces)*
+
+**Performance (Integration, performance test; pending):** in a player build
+on the minimum spec, the median of 1,000 calls after warm-up is under 0.05 ms
+for `RegrowTo` with all 48 spots due, and for `CheckFootprint` with 8 boxes
+against the shipped outline. It stays pending until the minimum spec is
+written down and the harness is chosen against the installed Unity 6.3 docs
+(the Performance Testing package is not in `docs/engine-reference/`).
 The valley's render cost (grass, trees, storm weather) is set by the art
 bible's Section 8 budgets after the test-valley measurement, not here.
 
@@ -1298,7 +1459,7 @@ bible's Section 8 budgets after the test-valley measurement, not here.
 | 3 | **Answered (2026-11-29):** the systems index's Depends On for Player Controller (6), Save & Load (7) and Run Flow (22) now list Home Valley. | `/map-systems` (producer) | Done |
 | 4 | How is the layout record (R7) baked from the scene and stored: building ground outline, height grid, spots, arrival points, bounds? Its format must let the host decide placement with no scene loaded. → ADR (could fold into ADR-0004, the data ADR due before the first data story). | technical-director, lead-programmer | Before the first Home Valley story |
 | 5 | **Answered by Building (its R6):** removal needs no hammer, so a player who lost the hammer and walled themselves in is not trapped (Edge Cases). | Building (11) | Done |
-| 6 | **Answered in this doc (design review, 2026-11-29):** F3 now computes the rebuild set from catalog costs: the reference shelter rebuilt from Fallen, a workbench, a hammer and a basic drill (24 rock, 47 stick). Building's F6 still defines its share as a workbench plus *one repair* (6 rock, 14 stick) and says it replaces this doc's provisional need; it should be changed to match or retired as superseded. | Building (11); Crafting (13) confirms its F2 share | Building's next revision |
+| 6 | **Answered (2026-11-29):** F3 computes the rebuild set from catalog costs: the reference shelter rebuilt from Fallen, a workbench, a hammer and a basic drill (24 rock, 47 stick). Building's F6 now publishes the shelter and workbench (18 rock, 39 stick) with no repair term, and Crafting's F2 the hammer and drill (6 rock, 8 stick), matching. | Building (11); Crafting (13) | Done |
 | 7 | Is 3,600 to 6,000 m² of level building ground right for a 2,000-piece home (ADR-0003's test size) and for the art bible's budgets? To be checked in the test valley. | level-designer, technical-artist | Test-valley measurement, early Milestone A |
 | 8 | NOT SOURCEABLE — Unity Terrain in 6.3 LTS (heightmaps, tree and detail placement, grass wind, how they cost at 60 fps) is not covered by `docs/engine-reference/unity/modules/`. Whether the valley uses Unity Terrain or authored meshes is open until checked against Unity's docs for the installed version. | unity-specialist, technical-artist | Before the first valley art story |
 | 9 | Does the valley's ambience stay without birdsong (no creatures in the valley, art bible Section 5)? A calm valley with no life sound may feel empty. | audio-director, designer | First playable |
@@ -1307,6 +1468,8 @@ bible's Section 8 budgets after the test-valley measurement, not here.
 | 12 | **Answered (2026-11-29):** Farming now puts root spots along the meadow edges; the valley stays without water. | Farming (31), level-designer | Done |
 | 13 | If testers strip the valley and then wait (AC 33's idle signal), add faster regrowth while the valley is nearly bare? That is a new rule (scope), deferred and not designed here. **Decided 2026-11-29 by the designer: not now. AC 33's idle signal stays the playtest signal to watch.** | Designer | Done |
 | 14 | **Answered (2026-11-29):** Player Controller R9 calls `PlacementFor(position, reason)` (R3) and takes the bounds box from R6. | Player Controller (6) | Done |
+| 15 | Should the rebuild set (F3) include `piece.stash.stick`? A flattened home loses its stash, and a rebuilt home without one cannot store a haul. Adding it makes need 28 rock, 55 stick; every check still passes with MVP values (F3 at 125%: 35 ≤ 72, 69 ≤ 120; F6: 56 ≤ 72, 110 ≤ 120; F4 about 143 s with d_home 75 m). The re-review's creative director recommends adding it; it changes F3's need, AC 29 to 32, the registry and Building's and Crafting's notes, so it is the designer's decision and is not applied here. | Designer; then Building (11), Crafting (13), registry | Before the first Home Valley validation story |
+| 16 | The rebuild and onboarding sets are named in docs (Building F6, F3, F6 here), so a validator would hardcode the shelter's six piece ids. They should be data: `{id, count}` lists in `tuning.home_valley` or Building's data, which validation sums. Needs Building and Game Data & Tuning to agree the home. | Building (11), Game Data & Tuning (1) | Before the first Home Valley validation story |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -1369,3 +1532,32 @@ designer reviews them at the first playable.
 26. **Decided by the designer (2026-11-29):** no faster regrowth when the
     valley is stripped bare, for now; AC 33's idle signal is still watched
     in playtests (Open Questions, 13).
+
+### Decisions taken in the re-review revision (2026-11-29, autonomous mode)
+
+Each the creative director's endorsed fix under the designer's standing
+approval; findings in `reviews/home-valley-review-log.md`.
+
+27. The primary spawn moves to 12 to 16 m from the corner on a 1 to 2 m rise;
+    its yaw faces the middle of the outline-plus-storm-point span (computed at
+    bake), with a pitch of 0° to −12° and a vertical framing check. Framing is
+    guaranteed at 16:9 for every allowed field of view and at 4:3 for the
+    default. The arrival promises the ground's outline in frame, not every
+    home.
+28. "Building ground plus one 3 m cell" is every point at least 3 m from the
+    outline (rounded corners).
+29. The menu view has a fixed 60° field of view and sits at least 30° of
+    bearing from the primary spawn, so the ship never hides the near corner;
+    trees are kept out of its view.
+30. Jitter's hash gains murmur3's `fmix32` finalizer, so spots with
+    neighbouring ids no longer regrow in clusters; F5 is written so no
+    integer division can drop the percent.
+31. `TakeFromSpot` takes the clock (`TakeFromSpot(spotId, n, clockMs)`); the
+    `n` < 1 fault is checked before Already taken.
+32. The spot-count rule is 8 to 100 per material; 24 is the authored MVP
+    count. Every ground point is within 45 m of a spot of each material.
+33. Duplicate spot entries in a save: the first is kept.
+34. No walkable land beyond the rim crest inside the bounds box.
+35. Not taken, left to the designer: adding the stash to the rebuild set
+    (Open Questions, 15); moving the rebuild and onboarding sets into data
+    (Open Questions, 16).

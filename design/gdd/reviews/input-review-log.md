@@ -160,3 +160,64 @@ Every blocking item was revised in the same side session, under the designer's s
 - The Downstream table and the bidirectional check were refreshed.
 
 Requests to other owners are in OQ14 and implementation notes in OQ15. Status In Review; a fresh-session `/design-review` decides Approved.
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: M
+Specialists: game-designer, ux-designer (accessibility lens), unity-specialist, qa-lead, creative-director (senior)
+Blocking items: 13 | Recommended: 28
+Summary: Fourth review, of revision 3. Nothing structural is left: the context model, the latch, the snapshot and the charge-action shape held up, and the registry values (hold_time, msg_min_s, tool_slots, setting_value) match. Three groups remained: stale cross-doc facts (AC42 against R5 on Sneak through Frozen, AC38's drop slot against Pack R5, F4 in radians while Player Controller uses degrees per count, the MVP Options list behind Menus & Settings R4); edge rules at the engine and UI boundary (UI actions outside the snapshot, a capture press that ate Escape, co-op focus loss, multi-party swaps, the arm-then-confirm tremor and disarm); and untestable or wrong criteria. The CD recommends a lean fifth pass (main review plus qa-lead).
+Prior verdict resolved: Yes for the third review's 11 blockers (no regressions); the new blockers come from sibling docs revised since (Pack, Player Controller, Menus & Settings, Accessibility & Options) and from edges the earlier reviews did not reach
+Findings:
+- [BLOCKING] Acceptance Criteria 42: a toggled Sneak "off" when Frozen begins, against R5 and Later-tier additions
+- [BLOCKING] Acceptance Criteria 38: "the last filled slot", against R2 and pack.md R5 (cheapest slot)
+- [BLOCKING] Formulas F4: `look_sens` in radians per count and "must be retuned"; Player Controller defines 0.126 degrees per raw count
+- [BLOCKING] Overview / Player Fantasy / R8 / UI Requirements 3 / OQ6: MVP Options list stale against Menus & Settings R4 (invert and the Sprint and Use Tool modes are now in the MVP)
+- [BLOCKING] Core Rules R1: UI actions are read by the engine's UI module, not the snapshot; gating and the latch for UI undefined; a held arrow could step Navigate on entering Run Pack
+- [BLOCKING] Core Rules R11: the capturing press swallowed Escape; re-capture after Panel, Menu or Frozen undefined
+- [BLOCKING] Core Rules R5: focus loss with no menu (co-op) left a toggled Sprint or Sneak running and axes undefined
+- [BLOCKING] Core Rules R7: swap undefined when a key conflicts with more than one action, or the displaced action then conflicts
+- [BLOCKING] Core Rules R2 / AC13: Quick Move's shift-click read Shift outside Input (R1, AC2); AC13 contradicted "nothing suppressed" and named an impossible setup and the wrong conflict
+- [BLOCKING] Core Rules R9: under arm then confirm a tremor's double press confirms a removal
+- [BLOCKING] Core Rules R9: no way for an owner to disarm; contradicts Accessibility & Options R6 on aim leaving the target
+- [BLOCKING] Core Rules R7: one-handed sets "authored to pass" the conflict check, yet Accessibility & Options R8 fails it
+- [BLOCKING] Acceptance Criteria 17, 19, 44: tiers mixed; an undefined "default"; a held-duration field the snapshot lacks
+- [RECOMMENDED] Core Rules R5: a held Shift on leaving a home panel launches a sprint (latched on Panel exit)
+- [RECOMMENDED] Later-tier additions: Sprint/Sneak resume with no fresh press undefined (the mode in force resumes)
+- [RECOMMENDED] Edge Cases: tool change while drilling; covered by Tools & Gear's re-press flag, cross-referenced
+- [RECOMMENDED] Later-tier additions: Block has no keyboard default; Dodge and Block not live in Run Pack (recorded as tensions; requests to Melee)
+- [RECOMMENDED] R8 / Interactions: ClearToggle's stop and turn triggers must spare Sneak (request to Player Controller)
+- [RECOMMENDED] Formulas F4: dy sign undefined (set, confirmed by the spike); F5: remainder after the cap (dropped)
+- [RECOMMENDED] Edge Cases / Tuning / Dependencies: the "Saving…" wait, "2 tools", stale upstream note (fixed)
+- [RECOMMENDED] Interactions: Tools & Gear's ClearToggle and charge flag flow In (fixed)
+- [RECOMMENDED] Core Rules R3: a press and release in one frame (not applied; for the first input story)
+- [RECOMMENDED] Core Rules R9: one clock for press frame time and holds, shared with Melee's `heavy_hold_s` (requested, OQ17)
+- [RECOMMENDED] UI Requirements: toggle state shown, busy cue timer restarts, Frozen state shown on its own, hint strip floor and overflow (requested of the HUDs, OQ17)
+- [RECOMMENDED] Core Rules R2: no UI scroll action for long panel lists (asked of Stash and Crafting, OQ17)
+- [RECOMMENDED] Open Questions 5: spike items for the dy sign, UI Toolkit routing, cursor re-lock on refocus (added)
+- [RECOMMENDED] Acceptance Criteria: split AC5, AC13, AC19 further; AC6 has no WHEN; AC20 machine-checkable button kinds; AC21 stick Alpha mark; AC24 N and log filter; AC26 provisional on OQ5; AC29 hint refresh timing; AC39 provisional and 5 m measure; AC40 cancel branch; keyboard look clamp and hold-mode ClearToggle tests (partly applied: AC2, AC13, AC19, AC23, AC45, AC46; the rest open)
+- [RECOMMENDED] Traceability: Menu → previous, Frozen → Build, Interact in Build, co-op focus loss, default sets (applied: AC46, 47 to 52); unpacking-sequence latch, restore toggles, same-frame delivery of two actions, hint refresh after a rebind (open)
+Reviewed-Content-Hash: design/gdd/input.md 14c0a7056683a6434872fd1fe6d40940712d18b7
+Reviewed-Content-Hash: design/registry/entities.yaml 13644555b7386b780beda16d9c62ec4c91ea1b2f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/session-and-authority.md a5ac6275e60bddbdd02efc8ce87f497c62757ff1
+Reviewed-Content-Hash: design/gdd/pack.md bb9e23502ab5fdaae484b2cd3d74c95821d50b7e
+Reviewed-Content-Hash: design/gdd/player-controller.md 17b836e41cf0e84922d218d803965efeff47c24c
+Reviewed-Content-Hash: design/gdd/accessibility-and-options.md 1d2619789af9121115726fff6b25d27a79276f11
+Reviewed-Content-Hash: design/gdd/menus-and-settings.md 60d0a8745a191b9e9137656c51591f164c3bb762
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md 1e2b35bac7a142b7c7ab05fc4084d81f5025d92b
+Reviewed-Content-Hash: design/gdd/melee-combat-and-bosses.md f3eefd23d4b107088351bb28a2fea8252f3437fe
+Reviewed-Content-Hash: design/gdd/stealth-and-guard-ai.md 784b3164c58653dabeb4d0fbdb2b2398afa5cb5c
+Note: the input.md hash stamps the version that was reviewed (revision 3), not revision 4. Sibling docs are stamped at their working copies on 2026-11-29; other review sessions were running in the same folder.
+
+### Revision 4 — 2026-11-29 (not a review)
+Every blocking item was revised in the same side session, under the designer's standing approval (CD rulings a to m, decisions 44 to 56):
+- AC42 and AC38 corrected. F4 is now in Player Controller's degrees per count, with a sign. The MVP Options list matches Menus & Settings R4.
+- UI actions are R1's exception, gated by context, and a held Navigate is latched. Pause / Back never captures the cursor. Returning from a panel, menu or wait re-captures it.
+- Focus loss with no menu clears the Sprint and Sneak toggles and zeroes axes. A swap needs exactly one conflict. Quick Move's modifier comes from the snapshot.
+- New: `arm_min_gap_s` (a knob in `tuning.input`) and Disarm(action). Every shipped default set must pass R7.
+- AC17, AC19, AC44 and AC13 rewritten; AC 47 to 52 added; traceability updated.
+- Recommended items applied: Panel exit latches a held Sprint; mode resume; F5 remainder dropped at the cap; the tool-change edge case; Tier 3 tensions; stale lines.
+
+Requests to other owners are in OQ17 (Accessibility & Options' one-handed clashes and R6 wording, Player Controller's ClearToggle triggers, Melee's Block key and Dodge in Run Pack, HUD presentation, Stash and Crafting scrolling). Status In Review; a fresh-session `/design-review` decides Approved.

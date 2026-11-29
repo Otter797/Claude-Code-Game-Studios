@@ -52,3 +52,51 @@ Reviewed-Content-Hash: design/gdd/run-flow.md 7844b6e031bd5275fc28d17434d83eee93
 Reviewed-Content-Hash: design/gdd/player-controller.md dd111f4519cb64e1b06fd5e82495a51a33982695
 Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
 Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 220319fd90d8516040a3bcfbd1ab39f474ae1ea0
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: game-designer, systems-designer, level-designer, qa-lead, creative-director (senior)
+Blocking items: 8 | Recommended: 15
+Summary: Re-review. The first review's fixes hold (×1000 and load clamp, n ≤ 0 fault, request-then-regrow order, ±0.10 m flatness, 5 m spots, F4 range and examples, catalog sums 24/47 and 28/55 all verified). Eight blocking items, all fixable in this doc: the landing-pocket fix made the arrival framing unbuildable (spawn 5–10 m out facing the diagonal cannot hold the 81 × 60 m outline within ±40°, no pitch, the rise breaks the 10° margin) and the menu view put the ship in front of the near corner; FNV-1a jitter clumps neighbouring ids into ~6 refill bursts; the spot-count rule contradicted itself; `TakeFromSpot` lacked its clock; AC 15, 23 and 33 could not be run as written. The stash-in-rebuild-set question goes to the designer (OQ 15); data-driven rebuild sets are reported to Building and the registry (OQ 16). Revisions applied in the same session (status In Review); a further re-review in a fresh session decides Approved.
+Prior verdict resolved: Yes (all first-review items hold), with new defects introduced by the R3 landing-pocket fix
+Findings:
+- [BLOCKING] Core Rules R3 / Game Feel / AC 25: spawn 5–10 m out facing the diagonal cannot frame the outline within ±40° (84° span at 5 m); 2–3 m rise breaks the 10° margin; no pitch; 4:3 fails at 60°; "plus one 3 m cell" shape undefined; "any home in frame" false
+- [BLOCKING] Core Rules R9 / AC 26: menu view opposite the storm lines camera, ship and near corner up (ship hides the corner); menu FOV undefined; no geometry criterion
+- [BLOCKING] Formulas F5 / AC 15: FNV-1a gives ids differing in the last character u within ~0.06, so spots regrow in clusters (bursty refill the Tensions table rejected); AC 15 could not catch it
+- [BLOCKING] Formulas F1 / Tuning Knobs Layout facts / AC 1: validator range 8–100 vs "24 validated" vs AC 1 refusing 23
+- [BLOCKING] Core Rules R5: `TakeFromSpot(spotId, n)` had no clock argument though rule 3 and Dependencies need it; n<1 vs Empty precedence undefined
+- [BLOCKING] Acceptance Criteria AC 15: needed an id hashing to u = 0.5 and the unbaked layout
+- [BLOCKING] Acceptance Criteria AC 23: "reload without a new save point" impossible when a save point follows each take
+- [BLOCKING] Acceptance Criteria AC 33: leading question, no session length (refill needs ≥ 7.5 min); not usable as a gate
+- [RECOMMENDED] Later-tier additions: root spots "along the stream banks" stale (Farming R2: meadow edges)
+- [RECOMMENDED] Open Questions 6 / Cross-References: Building F6 now matches (18/39); Building uses a world-aligned lattice (R2), not a per-structure grid
+- [RECOMMENDED] Core Rules R5: numbered list broken by the Invariant and session-check paragraphs
+- [RECOMMENDED] Formulas F5: `pct / 100` integer-division risk
+- [RECOMMENDED] Formulas F3: F6 dominates F3 below 200% margin (unstated); boundary text "need over 2,000" vs need range
+- [RECOMMENDED] Formulas F6: "Why" described the wrong case
+- [RECOMMENDED] Formulas F4: minimum 1.25 s not 0; d_home 50 m example low (~75 m, T ≈ 128.5 s); reconcile with Gathering's conservative t_pick
+- [RECOMMENDED] Formulas F3 / F6: rebuild and onboarding sets fixed in docs, not data (cross-doc, OQ 16)
+- [RECOMMENDED] Edge Cases: duplicate spot ids in a save unhandled
+- [RECOMMENDED] Game Feel: "a full spot visible from anywhere on the ground" contradicts 25 m pile readability; 57 m target unvalidated
+- [RECOMMENDED] Core Rules R7: the storm bearing is not a projectable point
+- [RECOMMENDED] Core Rules R6: walkable land beyond the crest inside the bounds box
+- [RECOMMENDED] Acceptance Criteria AC 4: "both kinds on every side" undefined; wrong story type; props-free ground uncovered
+- [RECOMMENDED] Acceptance Criteria: split AC 1 by rule, rock coverage, "side"; fixture catalogs and F6 boundaries for AC 29–30; AC 21 regrow_at for remaining −1, NaN/negative, already due; AC 19 Integration; split AC 24; AC 27, 35, 36 precision; Performance line Integration and pending
+- [RECOMMENDED] Acceptance Criteria: rules without criteria (bilinear height and datum, margin slope and step, rim height, R6 box, R9 geometry, patch shrinking the ground, a spot filling under the player)
+Specialist disagreements and rulings (creative-director):
+- AC 15 band: lower bound unreachable (systems-designer) vs inclusive band still correct (qa-lead). Both right; half-open (450,000, 600,000] adopted.
+- Add `piece.stash.stick` to the rebuild set (game-designer; need 28/55, all checks pass): recommended by the creative director but a designer decision touching F3, AC 29–32, the registry, Building and Crafting. Logged as OQ 15, not applied.
+- Severity: `TakeFromSpot` clock BLOCKING (interface contract contradicts Dependencies and AC 11); stream-banks wording RECOMMENDED (already routed to OQ 12).
+Revisions applied 2026-11-29 (same session, autonomous): every item above except OQ 15 (stash in the rebuild set, designer) and OQ 16 (data-driven sets, cross-doc). Cross-doc follow-ups: the registry's rebuild_gather_time and Crafting's notes quote "about 115 s" (now about 128 s with d_home 75 m).
+Reviewed-Content-Hash: design/gdd/home-valley.md 4704ac6d1e02aa60dfc744e2f8d9dc80125f7aa3
+Reviewed-Content-Hash: design/registry/entities.yaml 13644555b7386b780beda16d9c62ec4c91ea1b2f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/building.md 62361c5e2582f8abd94e18c4dfac756baa4e4650
+Reviewed-Content-Hash: design/gdd/crafting.md 02b5585f29d47b4ad172dd108ea4a5ca26d7dc8e
+Reviewed-Content-Hash: design/gdd/gathering.md dfa6dfab38ca0e60004bbed9ebff284cc79e5623
+Reviewed-Content-Hash: design/gdd/farming.md f5e36fb976c39bd72619b4e91ad6cad5196c91ab
+Reviewed-Content-Hash: design/gdd/run-flow.md 409820afad4301bd05b04406a1bdb794569bfeff
+Reviewed-Content-Hash: design/gdd/player-controller.md cc684ebc90920283df166ede8dccfc5d68951370
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 220319fd90d8516040a3bcfbd1ab39f474ae1ea0

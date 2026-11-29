@@ -244,3 +244,76 @@ Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 
 
 ### Revision 4 — 2026-11-29 (not a review)
 Every blocking item and most recommended items were applied in the same session, under the designer's standing approval; the creative-director's rulings are decisions 39 to 46 in the GDD. D1 uses checked arithmetic, with the magnitude bound applied at the value's own scale (chosen over the suggested d + 2 decimal cap, to keep the 11-decimal rule), and D2's grid stays at the range's scale. Scene objects read no tuning before Ready and register for their values; bootstrap roots go in DontDestroyOnLoad with a double-load guard and a SubsystemRegistration reset. The editor check runs per format and "keep" runs the full R9. R2 gains `good`, `boss`, `dest` and `upgrade` (guards are `creature.guard.*`, seeds/crops/meals `item.*`). Held `next_run` changes are checked together, a reset is never refused, stepped values carry scaled integers, and set constraints are fingerprinted. The downstream table, Cross-References and open conflicts were refreshed. Acceptance criteria 21b, 42b and 61 to 66 were added; 2, 11, 12, 23, 24, 25, 32, 33, 36, 42, 44, 45, 47, 48, 50, 52, 54 and 59 were rewritten, and the traceability table was updated. Not applied, reported to the designer: live-tunable numeric definition fields (Open Question 9) and a layout record class (Open Question 10). Deferred: "run with errors" (Open Question 11) and slimming into ADR-0004. Not done: splitting the bundled criteria (12, 13, 19, 23, 36, 37, 39, 56), the remaining vague-wording rewrites (35, 37, 40, 46, 28), and the small missing cases inside 37, 53, 56, 57, 58 and 60. The target hash above stamps revision 3 as reviewed, so the next review sees the document as CHANGED.
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: game-designer, systems-designer, qa-lead, unity-specialist, creative-director (senior)
+Blocking items: 16 | Recommended: 24
+Summary: Fifth review (revision 4 plus designer decisions 47 and 48). The data model and formulas hold: the systems-designer's boundary sweep of D1 to D4 found no overflow, wrap or division by zero. Every blocking item comes from decisions 47 (live definition fields) and 48 (layout records) being written into one paragraph and not carried through the rest of the document: limits fields had no `apply`, live changes had no rule for actions under way or the forecast storm, layout numbers were never checked, a false "never strands it" claim, AC38 contradicting R12, and no reset for definitions. Plus three Unity feasibility gaps (gated assembly direction, panel prefab route, registration hub). Not MAJOR: no new architecture is needed.
+Prior verdict resolved: Yes for revision 4's items (checked arithmetic, bootstrap timing and DontDestroyOnLoad, per-format editor check, R2 kinds, held next_run checks, provisional marks); the new blockers come from decisions 47 and 48
+Findings:
+- [BLOCKING] Acceptance Criteria 38: refuses definition changes, contradicting R12 "What can change live"; no criterion for a live definition-field change
+- [BLOCKING] Core Rules R12: "a recipe's counts" live vs "lists and records frozen"; no limits addressing for numbers inside list items
+- [BLOCKING] Core Rules R1/R9/D4: R12 reads a definition field's `apply` from its limits record, which holds no `apply` (unchecked, unfingerprinted, rejected by check 4)
+- [BLOCKING] Core Rules R1 (game-designer): `apply` defaulting to `live` lets a field go live unchosen; make it required
+- [BLOCKING] Edge Cases (game-designer): no rule for actions already under way when a definition changes live; `storm` fields changed live falsify the forecast
+- [BLOCKING] Core Rules R12 "never strands it" (game-designer): false for a lowered `stack_max` with a saved stack
+- [BLOCKING] Core Rules R12 step 7 (systems-designer): no reset for definitions, so one creature tweak locks co-op joins until restart
+- [BLOCKING] Core Rules R12 steps 2-3 (systems-designer): constraint scope written only for sets
+- [BLOCKING] Core Rules R1/R9/D4 (systems-designer): layout numbers never pass D1; NaN can reach Ready; D4's "NaN cannot occur" false for layouts
+- [BLOCKING] Core Rules R12 step 1 / UI Requirements 2 / Interactions: request and panel cover tuning keys only
+- [BLOCKING] Acceptance Criteria: no criteria for limits `apply`, definition reset, layout ids, layout refusal, layout numbers; AC23 does not cover definition fields or layouts and read as a file-reading Logic test
+- [BLOCKING] Acceptance Criteria traceability: R12 row cited AC38; R1/R2/D4 omit layouts; AC37 and AC61 refusals assert no log event
+- [BLOCKING] Dependencies (main review): Pack's cross-set checks described as runtime warnings at catalog load, against R3
+- [BLOCKING] Core Rules R11 / Dependencies (unity-specialist): change queue placed in the gated assembly while Authority ships; a release assembly cannot reference it
+- [BLOCKING] Core Rules R11 (unity-specialist): the panel "from a prefab" has no legal route into a development build
+- [BLOCKING] Core Rules R8 (unity-specialist): registration hub unspecified (static, late registrants, unregister, Failed)
+- [RECOMMENDED] Header and Open conflicts: stale status line, Player Controller row self-contradictory, Home Valley row stale (`rebuild_margin_pct` unit `percent`, `valley.spot.*`)
+- [RECOMMENDED] Player Fantasy (game-designer): name the restart-only trade-off for layouts
+- [RECOMMENDED] R14 (game-designer, systems-designer): spot ids a save holds need retirement; spot ids use up R2's six segments
+- [RECOMMENDED] Formulas D1 (systems-designer): 100,000-step cap fails start-up for a panel concern; coarsen the panel grid
+- [RECOMMENDED] Formulas D1: pinned float min = max fails "range too narrow"
+- [RECOMMENDED] Formulas D1: too-many-decimals value reported as "magnitude too large"
+- [RECOMMENDED] Formulas D1: text-token grammar undefined
+- [RECOMMENDED] Formulas D1: a ScriptableObject double loses the token D1 counts
+- [RECOMMENDED] Formulas D4: absent optional definition field encoding unstated
+- [RECOMMENDED] Core Rules (systems-designer): `stack_max` should be `restart`; check-8 records need a list index
+- [RECOMMENDED] Core Rules R11 (unity-specialist): double-load guard must scan all loaded scenes; unload the emptied bootstrap scene; no scene loads before Ready
+- [RECOMMENDED] Core Rules R8 (unity-specialist): ScriptableObject inspector edits checked in `OnValidate`
+- [RECOMMENDED] Core Rules R1 (unity-specialist): layout bake staleness CI check; layout scenes out of content updates
+- [RECOMMENDED] Acceptance Criteria 50 (unity-specialist): per-profile scene list API unverified on 6.3
+- [RECOMMENDED] Acceptance Criteria 48: multi-scene start, Enter Play Mode Options restored in TearDown
+- [RECOMMENDED] Acceptance Criteria 42: assert the release compile succeeds
+- [RECOMMENDED] Acceptance Criteria 35, 40: vague wording
+- [RECOMMENDED] Acceptance Criteria (qa-lead): split 37 into four, 39 into three, 36's logging into 36b, 13's read-only case out
+- [RECOMMENDED] Acceptance Criteria 46, 28: one test type, full-R9 keep case; name the Addressables stub
+- [RECOMMENDED] Acceptance Criteria 53, 56, 57, 58, 60, 41: small missing cases
+- [RECOMMENDED] Edge Cases (game-designer): Building and Crafting refunds after a live cost change (owner item)
+- [RECOMMENDED] Acceptance Criteria (game-designer): experiential check that the forecast storm arrives as forecast
+- [RECOMMENDED] Dependencies (creative-director): split live tuning into its own development-tools design doc after approval (scope change, reported)
+- [RECOMMENDED] Dependencies: the 158 KB size is not blocking; its problems were unfinished changes
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 920bc8f0f6c165eeaf691f8ae47196a0828ba2e9
+Reviewed-Content-Hash: design/registry/entities.yaml 13644555b7386b780beda16d9c62ec4c91ea1b2f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/systems-index.md 86121883ae03e483277576a6e736adf874a14832
+Reviewed-Content-Hash: design/gdd/session-and-authority.md bbada129d122c4c6b118afba79b2dd75655b4a0d
+Reviewed-Content-Hash: design/gdd/input.md 82f87971d6c90c60a050e5f510633edd1019c4c3
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 8e18bba70f6f741a393c61f0cc3d1de18cfa6535
+Reviewed-Content-Hash: design/gdd/home-valley.md a74bada785b566666db6657e6b7441930a63b4b5
+Reviewed-Content-Hash: design/gdd/player-controller.md db71f3e14c1d61c3ec963b9336bdc1ea7ceebab6
+Reviewed-Content-Hash: design/gdd/save-and-load.md fa35404162336568123f4dc346ff9332a5914a26
+Reviewed-Content-Hash: design/gdd/pack.md b2d0692a98f99783b9208599af1b32268cc87214
+Reviewed-Content-Hash: design/gdd/storms.md 7455822f41b6a2ef0c6e8cbb7fb4ee9c48aa78b7
+Reviewed-Content-Hash: design/gdd/farming.md f5e36fb976c39bd72619b4e91ad6cad5196c91ab
+Reviewed-Content-Hash: design/gdd/stealth-and-guard-ai.md 784b3164c58653dabeb4d0fbdb2b2398afa5cb5c
+Reviewed-Content-Hash: design/gdd/melee-combat-and-bosses.md f3eefd23d4b107088351bb28a2fea8252f3437fe
+Reviewed-Content-Hash: design/gdd/ship-and-destination-map.md 89a0270dc675ff534caacbf76383a551f3ab227b
+Reviewed-Content-Hash: design/gdd/asteroid-world.md 34be58e2d0c0b75c058d3c7c308fb2d853df054d
+Reviewed-Content-Hash: docs/architecture/adr-0001-network-model.md cc84170cdb537f0c15976dd57743b457eb7a5897
+Reviewed-Content-Hash: docs/architecture/adr-0002-persistence.md fcc09078ab3cf8ce67a91af226183714eb5d29a8
+Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 220319fd90d8516040a3bcfbd1ab39f474ae1ea0
+
+### Revision 5 — 2026-11-29 (not a review)
+Every blocking item was applied in the same session, under the designer's standing approval; the creative-director's rulings are decisions 49 to 57 in the GDD. Limits fields carry a required `apply` (no default; `storm` fields never `live`), checked by check 4 and fingerprinted. A list's shape is frozen and the numbers in its items are live, limited per kind, field and part (`inputs[].count`) and addressed by index. An action already started keeps its start values unless the owner says otherwise. Definitions reset per definition and per kind. Layout numbers are `m`/`deg`, at most 3 decimals, checked by D1 against `limits.layout`, and encoded by D4's rules (field list ADR-0004's). The false "never strands it" sentence is gone; R14 requires an owner overflow rule, never a silent clamp, for lowered count limits. The gated assembly references the core only, the panel is built in code, and the registration hub is a static registry. Pack's cross-set checks are CI tests. Also applied: the D1 cap moved to D2 panel coarsening, the pinned-value and too-many-decimals fixes, the token grammar, tokens stored as text, absent optional fields omitted in D4, layout ADR-0004 items, the bootstrap scene unload and multi-scene guard, OnValidate, and the stale header and conflict rows. Criteria: AC38 replaced by 38 to 38d; AC23 split into 23, 23b and 23c; 67 to 74 added; 2, 35, 37, 40, 42, 48, 59 and 61 amended; traceability updated. Reported, not applied: the Save & Load overflow rule (save format, Open Question 12) and splitting live tuning into its own doc (scope, Open Question 13). Not done (recommended): splitting 37, 39, 36 and 13, the AC46/AC28 rewrites, the small missing cases in 41, 53, 56, 57, 58 and 60, and `stack_max` `restart` (Ore & Item Economy's limits record). The target hash above stamps revision 4 as reviewed, so the next review sees the document as CHANGED. The creative-director suggested the sixth review check only the changes; the skill requires a full re-review of a changed document, so it does not adopt that.

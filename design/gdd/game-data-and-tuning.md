@@ -1,9 +1,9 @@
 # Game Data & Tuning
 
-> **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review and two designer decisions, Open Questions 9 and 10)
+> **Status**: In Review (revision 5, 2026-11-29, after the fifth `/design-review`, verdict NEEDS REVISION; awaiting re-review. Open Questions 9 and 10 were decided by the designer on 2026-11-29 and are now carried through the whole document)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27, 2026-11-28 and 2026-11-29, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-29 (retirement needs a migration, per Save & Load; revision 4) (earlier: revision 3 and consistency fixes 2026-11-28)
+> **Last Updated**: 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
 > **Last Verified**: 2026-11-29 (downstream design docs and their id kinds checked against this document)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes); serves every pillar indirectly
 
@@ -73,7 +73,12 @@ Two supporting lines follow from the same guarantee:
   launch or return home, a `restart` value only after keeping it and
   restarting, and field-limits records are never live. Numeric definition
   fields (a creature's speed, an ore's toughness) are live too (decided
-  2026-11-29 by the designer, Open Question 9; R12).
+  2026-11-29 by the designer, Open Question 9; R12), except where the
+  guarantee above forbids it: a storm strength's fields are never `live`,
+  because the forecast storm must arrive as forecast. Layouts (where spots
+  and dens sit) are restart-only, so they are iterated in the editor scene
+  and baked, not changed from the panel: the trade-off is deliberate,
+  because a layout is part of what a co-op join compares.
 
 What this asks of the rest of the design: no system may hide a number in code
 or in a scene, and no system may treat a tuning value as something the player
@@ -125,11 +130,20 @@ numeric shared holdable fields (`stack_max`, `worth`, `tier`, R2) are limited
 once, in the shared record `limits.holdable`, owned by Ore & Item Economy, and
 apply to every holdable kind; `limits.<kind>` holds only that kind's other
 numeric fields, so no field is limited twice. For each field a limits record
-holds `type`, `min`, `max`, optional `step` and `unit`, with the same rules as
-R3, and **no `value`**: the default shown to authors is an editor hint in the
-owner's schema, never data. Limits records are rules data: they are checked by
-R9 and fingerprinted (D4). They are **restart-only**: never live-tunable, never
-changed by R12, never shown as editable on the panel. Each definition holds
+holds `type`, `min`, `max`, optional `step`, `unit` and a **required
+`apply`** (`live`, `next_run` or `restart`, as R3), with the same rules as R3,
+and **no `value`**: the default shown to authors is an editor hint in the
+owner's schema, never data. Unlike a tuning value's, a limits field's `apply`
+has **no default**: check 4 rejects a field that omits it, so every owner
+decides, field by field, whether a live change is safe. A kind whose
+instances are scheduled ahead or saved by id with their numbers in force
+(today `storm`) may not mark any field `live` (check 4). A numeric part of a
+record inside a list (a recipe input's `count`, a piece cost's `count`) is
+limited once per kind, field and part, written `inputs[].count`, not once per
+list index. Limits records are rules data: they are checked by
+R9 and fingerprinted (D4). They are **restart-only** themselves: never
+live-tunable, never changed by R12, never shown as editable on the panel (the
+`apply` they hold governs the definition fields they limit, not the record). Each definition holds
 only its numbers, so no single ore can widen its own range.
 
 **Layout records** *(decided 2026-11-29 by the designer, Open Question 10)*.
@@ -142,6 +156,16 @@ it (such as `layout.valley.spot.rock.07`) are ids under R2 and R14. Layout
 records are checked by R9, **restart-only** like limits records (never
 changed by R12, never editable on the panel) and **fingerprinted** (D4), so a
 layout mismatch blocks a co-op join (R13). Their baked format is ADR-0004's.
+**Every number in a layout record is checked** (R9 check 8): positions and
+sizes are distances in `m` and rotations are angles in `deg` (R5), each
+written as a decimal text token with at most 3 decimals and passed through D1
+against the place's bounds, which the place's owner declares in
+`limits.layout` (min and max per axis, `apply: restart`); so no NaN, infinity
+or out-of-bounds spot can reach Ready, and every layout number is exact as a
+scaled integer for the fingerprint (D4). The scene a layout is baked from, and
+the scene's geometry, never ship in a remote content update (R11), so a
+content update cannot move rocks the layout does not know about. Who bakes,
+when, and the CI check that a bake matches its scene are ADR-0004's.
 
 A tuning value that a player may adjust (look sensitivity, a stick dead
 zone) is the **designer's default**. Menus & Settings stores the player's own
@@ -196,7 +220,12 @@ Question 10; reverses revision 3's "layout spots are scene content"). Home
 Valley, Asteroid World, Gathering, Ship & Destination Map and Stealth & Guard
 AI depend on a layout record loaded with the catalog (R1, kind `layout`),
 restart-only and fingerprinted. A spot is named inside its layout
-(`layout.valley.spot.*`), never as a kind of its own.
+(`layout.valley.spot.*`), never as a kind of its own. Spot ids count toward
+R2's six segments (`layout.valley.spot.rock.07` uses five; an asteroid
+world's `layout.asteroid.<world>.spot.<type>.<nn>` would use all six, so
+owners keep spot names flat) and are unique across the whole catalog like
+any id (check 2). A spot id a save can hold is covered by R14's retirement
+rules.
 
 **Fields shared across kinds.** The *holdable* kinds (`ore`, `material`,
 `item`, `tool`, `gear`, `good`) all carry four common fields, `stack_max`, `worth`,
@@ -351,6 +380,18 @@ reset by a `RuntimeInitializeOnLoadMethod(SubsystemRegistration)` hook, the
 same as any other static. The bootstrap's shape is fixed in R11; ADR-0004
 records the implementation.
 
+**The registration hub.** A scene object cannot hold a serialized reference
+to the start-up object, which lives in another scene (`DontDestroyOnLoad`,
+R11), and no lookup by name is allowed, so the hub is a **static registry**,
+reset at `SubsystemRegistration` like the bootstrap's other statics. An
+object registers in `Awake` and unregisters in `OnDestroy`. One that
+registers before Ready is handed its values at Ready; one that registers
+after Ready (a scene loaded later, an object spawned later) is handed the
+current revision at once; one that registers after Failed is never handed
+values. No scene object loads another scene before Ready: every scene change
+goes through the start-up object, so a splash scene cannot race the
+bootstrap's load.
+
 **Nothing in a scene reads tuning before Ready.** Unity runs the first scene's
 `Awake`, `OnEnable` and usually `Start` before an additively loaded bootstrap
 scene has finished loading, and a start-up hook cannot wait. So no scene
@@ -368,7 +409,9 @@ failure records at once, so fail-hard start-up (R9) rarely surprises the
 designer. It is a convenience: it never blocks the save, and start-up and CI
 still run the full check. When it runs depends on the format ADR-0004
 chooses: a ScriptableObject asset is checked as the editor saves it (in the
-save callback, which hands the save on unchanged); a text asset, edited
+save callback, which hands the save on unchanged, and also on inspector
+edits in an editor-only `OnValidate`, since an inspector edit is not saved
+until the asset is); a text asset, edited
 outside Unity, is checked when Unity imports it, which happens when the
 editor regains focus and not at all while automatic refresh is off, so for
 text the check can be late.
@@ -420,7 +463,9 @@ wrongly reusing that id was already reported at check 3:
    (`type`; `min`, `max` and `unit` for numbers; an inherited `owner`; an
    `apply` that is one of the three; a non-empty `rationale` once
    `provisional` is false); every limits record field has `type`, `min`,
-   `max` and `unit` and no `value`; each schema field's type equals its
+   `max`, `unit` and an `apply` that is one of the three (no default) and no
+   `value`, and no field of a `storm` limits record (R1: a kind scheduled
+   ahead or saved by id) is `live`; each schema field's type equals its
    limits record's `type`; an enum value is one of its list. **A number is of
    its type here**: an `int` value, min, max or step that is not a whole
    number (2.5) fails check 4, for tuning values and definition fields alike.
@@ -431,17 +476,22 @@ wrongly reusing that id was already reported at check 3:
    does not declare (an unknown key is an error, not a warning: a misspelt key
    is the commonest data bug and would otherwise leave the real value at its
    old number), and no tuning key name appears in two tuning sets (R4); every
-   numeric definition field has exactly one limits entry (in `limits.<kind>`,
-   or in `limits.holdable` for a shared holdable field), and no limits record
+   numeric definition field, and every numeric part of a record inside a
+   list field (`inputs[].count`, R1), has exactly one limits entry (in
+   `limits.<kind>`, or in `limits.holdable` for a shared holdable field),
+   every numeric field of a layout record has one in `limits.layout`, and no
+   limits record
    holds a field its kind's schema does not declare. A shared holdable field
    is limited only in `limits.holdable`, so it is never reported as a
    duplicate.
 7. **Units**: every unit is one of R5's and allowed for the value's type.
-8. **Values**: every tuning value and numeric definition field passes formula
-   D1 (range, unit sign, step and the 32-bit and magnitude bounds), including
-   its effective step (R3); a definition field is checked against its limits
-   record, and the record names the definition and the field. Type (whole
-   number or not) is already settled by check 4.
+8. **Values**: every tuning value, numeric definition field (including each
+   numeric part of a record inside a list) and numeric layout field passes
+   formula D1 (range, unit sign, step and the 32-bit and magnitude bounds),
+   including its effective step (R3); a definition or layout field is checked
+   against its limits record, and the record names the definition or layout,
+   the field and, for an item inside a list, its index. Type (whole number or
+   not) is already settled by check 4.
 9. **Constraints**, in two parts:
    - **9a Well formed**: every set constraint names two keys that exist in
      that set, are numeric and share a unit, and uses `=` only between `int`
@@ -503,7 +553,8 @@ the catalog is built only from data that shipped as part of the build. The game
 never reads a tuning or definition file from anywhere else: not a loose file
 beside the executable, not the user's folders, not a download. Remote content
 updates (for example an Addressables content update) never carry rules data,
-so the fingerprint (R13) always identifies the build. This removes any
+nor a scene a layout record is baked from (R1), so the fingerprint (R13)
+always identifies the build. This removes any
 supported way for a player to change tuning (anti-pillar: no gear granted
 outside play) and lets co-op peers compare catalogs. Live tuning (R12) is
 gated at compile time (`#if UNITY_EDITOR || DEVELOPMENT_BUILD`): its panel and
@@ -525,16 +576,28 @@ a loading failure can always be shown. The bootstrap is a
 hook that additively loads a *bootstrap scene*, which is in the build's scene
 list; that scene holds direct references to the catalog loader's data asset
 list and to the data error screen. So the same path runs whichever scene the
-game or Play Mode starts in. If Play Mode starts in the bootstrap scene
-itself, the hook does not load a second copy. The bootstrap scene's root
+game or Play Mode starts in. If Play Mode starts with the bootstrap scene
+already open (alone, or beside other scenes in multi-scene editing), the hook
+does not load a second copy: it checks every loaded scene by path, not only
+the active one, and the start-up object's `Awake` destroys a duplicate of
+itself as a second guard. The bootstrap scene's root
 objects (the start-up object that owns the catalog, and the data error
 screen) are moved to `DontDestroyOnLoad` as soon as they load, so a later
 scene change in Single mode cannot unload them; the catalog stays Ready until
-the application quits (States). The bootstrap scene must be in the scene list
+the application quits (States). The emptied bootstrap scene is then
+unloaded, and a gameplay scene is made active, so objects created at run
+time never land in it. The bootstrap scene must be in the scene list
 of every build profile; the CI manifest check (below) fails otherwise. No
 type compiled only into development builds (R11's gate) is serialized in the
 bootstrap scene or any other scene, so a release build never meets a missing
-script: gated code creates the tuning panel from a prefab at run time.
+script: gated code builds the tuning panel entirely in code at run time (no
+prefab, since gated code could reach one only through a serialized
+reference, `Resources` or Addressables). **References point one way**: the
+gated live-tuning assembly references the core assemblies, never the
+reverse, and starts itself through its own start-up hook; the Authority
+layer, which ships in every build, exposes only an interface for applying a
+revision and holds no type of the gated assembly, so a release build compiles
+without it (AC42).
 There is no `Resources` exception. The error screen's text
 is fixed English in code, since localisation also loads through Addressables.
 Addressables may serve the display view's icons, meshes and sounds, loaded
@@ -544,13 +607,20 @@ when needed; the catalog becomes Ready without waiting for any display asset.
 solo session (one-player host), the designer can change a tuning value while
 playing, from the development tuning panel:
 
-1. the panel (Presentation) sends a request: tuning set, key, new value. A
-   typed value is sent as its text token; a stepped value (D2) is sent as its
+1. the panel (Presentation) sends a request: tuning set and key, or
+   definition id and field (with the list index for a numeric part of a
+   record inside a list, such as a recipe input's count), and the new value.
+   A typed value is sent as its text token; a stepped value (D2) is sent as its
    exact scaled integer and its scale d, so the request always has the
    decimals D1 needs and "keep" can write the value back as exact decimal
    text (no shortest-round-trip formatting);
 2. the Authority layer checks it against D1 and the set's constraints (R3)
-   and refuses an invalid value with the reason shown on the panel;
+   (for a definition field: D1 against the kind's limits record, and the
+   kind schema's in-definition constraints on that definition, R9) and
+   refuses an invalid value with the reason shown on the panel. Throughout
+   steps 2 to 7, "the set's constraints" means these in-definition
+   constraints when the request names a definition field, and a reset or a
+   held change for a definition works per definition as it works per set;
 3. valid requests wait in the Authority layer's single **change queue**
    (Session & Authority's request queue), taken in arrival order with every
    other request. At the start of the first Simulation tick in At Home or In
@@ -591,8 +661,10 @@ playing, from the development tuning panel:
    and the game restarts. Limits records (R1) are never changed live: a
    request naming one is refused with a limits-are-fixed result and the
    revision is unchanged;
-5. every change is written to the log as a structured event: set, key, old
-   value, new value, revision;
+5. every change is written to the log as a structured event: set and key
+   (or definition id, field and list index), old value, new value, revision;
+   every refused request, at whichever step it is refused, is logged the
+   same way with the failure record;
 6. **a save carries no tuning values and no revision.** A fingerprint may
    appear in the save's `writtenBy` as a diagnostic and is never read by any
    rule, so loading a save never depends on what was tuned live. Live values are lost on restart, unless the designer uses the
@@ -619,6 +691,11 @@ playing, from the development tuning panel:
    a `next_run` key of the same set that has not reverted yet (sprint, `live`,
    back to 6 while walk, `next_run`, is still 7), those `live` keys wait and
    revert together with it at the next run launch or return home.
+   **Definitions reset too**: the panel resets one definition, or every
+   definition of a kind, to revision 1's values, following each field's
+   `apply` the same way and never refused. So a session whose live changes
+   (to tuning or definitions) are all reset has revision 1's fingerprint
+   again and accepts joins.
 
 **What can change live** (revised 2026-11-29 by the designer, Open Question
 9). Tuning values, and the **numeric fields of definitions** (a creature's
@@ -626,12 +703,18 @@ speed, bite and windup, an ore's toughness, a drill's power, a recipe's
 counts, and the like), change live in development builds under steps 1 to 7
 exactly as a tuning value does: the request names the definition id and the
 field, D1 checks it against that kind's limits record, and check 9b and the
-change queue apply. Each such field applies `live` unless its limits record
-marks it `next_run` or `restart`. Everything else in a definition stays
-frozen for the session: ids, references to other ids, enums, lists, which
-fields exist, and the definition set itself (none added or removed). A saved
-item or piece holds only an id and counts, so a changed number never strands
-it. Limits records and layout records (R1) are never changed live. Live tuning is not available in release
+change queue apply. Each such field applies as its limits record's
+**required** `apply` says (R1: no default, and never `live` for a `storm`
+field). A list's **shape** is frozen: its length, order, ids and references;
+the numbers inside its items (a recipe input's count, a piece cost's count)
+are live like any numeric field, addressed by definition id, field and list
+index, and limited once per kind, field and part (R1). Everything else in a
+definition stays frozen for the session: ids, references to other ids,
+enums, a list's shape, which fields exist, and the definition set itself
+(none added or removed). What happens to things already in the world when a
+number changes is set out in Edge Cases (an action already started keeps the
+values it started with, and a lowered count limit is the owner's case).
+Limits records and layout records (R1) are never changed live. Live tuning is not available in release
 builds, or in any session with more than one player. A join request goes
 through the same queue, so a join and a live change in the same tick are
 handled in arrival order: the join is refused if the session's current
@@ -654,7 +737,16 @@ the old id to its replacement or removes it; the old id then goes on the
 retired list. Renames live only in migrations, never as aliases in the catalog.
 The data validation test fails a build that adds an id a save can hold to the
 retired list without a Save & Load migration step that maps or removes it
-(Save & Load R5, decided 2026-11-29).
+(Save & Load R5, decided 2026-11-29). The same holds for a layout spot id
+that a save can hold (R2).
+
+**Lowering a number a save depends on.** A save holds counts (a stack of 40,
+a container's contents), so lowering a count limit that saved state depends
+on (`stack_max`, a container's capacity), whether live (then kept) or in a
+patch, needs the owning system's overflow rule, agreed with Save & Load,
+before the change ships: never a silent clamp, which would destroy items
+the player earned. This system flags it; the rule is the owner's and Save &
+Load's, and its criterion lives in their design docs.
 
 Two committed files make this checkable, both plain text with one id per line,
 kept in the repository beside the data:
@@ -737,7 +829,7 @@ versions.
 | Asteroid World, Health & Damage, Perception, Oxygen, Creature AI, Mining, Run Flow, Hunter Escalation | Out | Their definitions and tuning sets | Owners |
 | Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses, Market & Trading (Alpha and later) | Out | `dest`, `upgrade`, `boss` definitions; `item.seed.*`, `item.crop.*`, `item.meal.*`, `creature.guard.*` and `good` content (R2); their tuning sets | Owners |
 | Home HUD & Panels, Run HUD, Menus & Settings | Out | Display view (names, descriptions, icons by id) | This system owns the display view's keying by id; the UI systems own layout |
-| Development tuning panel (Presentation, development builds only) | In | Live tuning requests: set, key, value | This system owns the request's rules (R12) |
+| Development tuning panel (Presentation, development builds only) | In | Live tuning requests: set and key, or definition id, field and list index; value (R12 step 1) | This system owns the request's rules (R12) |
 
 This system calls no other system. Everything flows out of it, apart from live
 tuning requests, which come in through the Authority layer.
@@ -755,7 +847,7 @@ The `is_valid_value` formula is defined as:
 
 For `type = int` or `float`:
 
-`is_valid_value = finite(value, min, max) ∧ decimals(min), decimals(max), decimals(step) ≤ 9 ∧ decimals(value) ≤ 11 ∧ |V|, |Lo_v|, |Hi_v| ≤ 2⁵³ ∧ (Lo ≤ Hi) ∧ (Lo_v ≤ V ≤ Hi_v) ∧ unit_allows(unit, type, min, max) ∧ (type = int ⇒ value, min, max, step within the 32-bit range) ∧ (Lo < Hi ⇒ E ≥ 10^(d − 9) ∧ E ≤ Hi − Lo ∧ E ≥ ceil((Hi − Lo) / 100,000)) ∧ (Lo = Hi ⇒ step absent)`
+`is_valid_value = finite(value, min, max) ∧ decimals(min), decimals(max), decimals(step) ≤ 9 ∧ decimals(value) ≤ 11 ∧ |V|, |Lo_v|, |Hi_v| ≤ 2⁵³ ∧ (Lo ≤ Hi) ∧ (Lo_v ≤ V ≤ Hi_v) ∧ unit_allows(unit, type, min, max) ∧ (type = int ⇒ value, min, max, step within the 32-bit range) ∧ (Lo < Hi ⇒ E ≥ 10^(d − 9) ∧ E ≤ Hi − Lo) ∧ (Lo = Hi ⇒ step absent)`
 
 **Everything runs on scaled integers, never on multiplied doubles.**
 
@@ -788,28 +880,41 @@ For `type = int` or `float`:
   where d_v = max(d, decimals(value)), and Lo_v and Hi_v are Lo and Hi
   rescaled to 10^d_v (checked, as above) for the comparison `Lo_v ≤ V ≤
   Hi_v`. When d_v = d, Lo_v = Lo and Hi_v = Hi.
-- `E ≥ ceil((Hi − Lo) / 100,000)` is the 100,000-step cap (at most 100,000
-  steps, so at most 100,001 positions, plus max if it is off the grid),
-  computed by integer division (q = (Hi − Lo) div 100,000, plus 1 if there is
-  a remainder), so no product can overflow. `E ≥ 10^(d − 9)` is "step at
-  least 10⁻⁹" (for d < 9 it always holds once E ≥ 1).
+- **No step-count cap in D1** (revision 5). A range with many steps (worth 0
+  to 1,000,000 credits with step 1) is valid data; the panel coarsens its own
+  grid to at most 100,000 steps (D2), since a display limit must never stop
+  the game from starting. `E ≥ 10^(d − 9)` is "step at least 10⁻⁹" (for
+  d < 9 it always holds once E ≥ 1).
+- **Token grammar.** A number's text token matches
+  `^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$` (so `.5`, `5.`, `+5`
+  and `0x10` fail check 4 as malformed); an `int` token also has no exponent
+  and any fractional digits are zero. Exponents may be written in either
+  case. In every format ADR-0004 may choose, rules-data numbers are stored as
+  this text token (a ScriptableObject holds them as strings), because a
+  serialized double has lost the digits D1 counts.
 - **Magnitude bound**: every scaled integer (Lo, Hi, E at scale d; V, Lo_v,
   Hi_v at scale d_v) is at most 2⁵³ in size. Then it is exact as a double,
   and one division by its power of ten (also exact, at most 10¹¹) gives the
   same double as parsing the decimal text, so the catalog, the panel (D2) and
-  the fingerprint (D4) agree. A range or value too large for this fails D1
-  with `magnitude too large`. Example: min 0, max 10⁸, step 1 and value
+  the fingerprint (D4) agree. A range too large for this fails D1 with
+  `magnitude too large`. Example: min 0, max 10⁸, step 1 and value
   `3.14159265359` (11 decimals) gives Hi_v = 10¹⁹, which fails the bound
-  instead of wrapping.
-- **Range too narrow.** If no step is written and the default E is below
+  instead of wrapping, with the message `too many decimals for this range`
+  (the value's decimals caused it, below).
+- **Too many decimals.** If the value's own decimals, not the range, push a
+  scaled integer past 2⁵³ (min 0, max 10⁶, value `500000.00000000001`), the
+  message is `too many decimals for this range` rather than `magnitude too
+  large`; the record and check number are the same (check 8).
+- **Range too narrow** (only when Lo < Hi; a pinned value, min = max, has
+  no step and never meets this rule). If no step is written and the default E is below
   10^(d − 9) (the range is narrower than 10⁻⁷), D1 fails with the message
   `range too narrow; write a step`, blaming the range, not a step nobody
   wrote.
 - `int` ranges use int64 throughout; whole-number checks are type checks (R9
   check 4), so a written `int` step is whole before D1 runs.
 
-`unit_allows` is the R5 table's type and range column. The 100,000 cap keeps
-the panel's list of positions (D2) small.
+`unit_allows` is the R5 table's type and range column. D2's panel grid
+coarsening keeps the panel's list of positions small.
 
 For `type = bool`: `is_valid_value = value ∈ {true, false} ∧ unit = none ∧
 min, max and step are all absent`.
@@ -862,6 +967,7 @@ in whole numbers scaled by 10^d so no rounding error can creep in:
 
 `d`, `m_lo`, `m_hi`, `e`: D1's scale, Lo, Hi and E, built from the text tokens' digits as 64-bit integers (never min × S on doubles). **The grid always stays at scale d**
 `S = 10^d`
+`e` is the **panel step**: D1's E multiplied by `j = (((m_hi − m_lo) div E) + 99,999) div 100,000` when j > 1, else E itself; so the panel never lists more than 100,000 steps, and a range with more (worth 0 to 1,000,000 step 1 gets j = 10, panel step 10) is coarsened on the panel only. A typed value still uses D1's full step
 `k_max = (m_hi − m_lo) div e` (whole-number division)
 `g(k) = (m_lo + k × e) / S` for k = 0 … k_max, one exact integer (at most 2⁵³, since it lies between m_lo and m_hi) turned into a double and divided once by S
 `P = [g(0), g(1), …, g(k_max)]`, followed by `max` as position k_max + 1 if `m_lo + k_max × e < m_hi`
@@ -900,7 +1006,8 @@ non-negative quantities, never on a raw signed value (on −2.5 it would give
 | min, max | int / float | as D1, min < max | data file | Safe range |
 | d | int | 0 to 11 | calculated | D1's scale (d0 + 2 for a default float step); the grid's scale |
 | S | int (64-bit) | 1 to 10¹¹ | calculated | 10^d |
-| m_lo, m_hi, e | int (64-bit) | −2⁵³ to 2⁵³ (D1's magnitude bound) | calculated | Scaled min, max and step at scale d |
+| m_lo, m_hi, e | int (64-bit) | −2⁵³ to 2⁵³ (D1's magnitude bound) | calculated | Scaled min, max and panel step at scale d (e = E × j) |
+| j | int | 1 to (m_hi − m_lo) div E | calculated | Panel coarsening factor; 1 for every range of at most 100,000 steps |
 | r, v, a, b, c, h | int (64-bit) | −2⁵³ to 2⁵³ (D1's magnitude bound at d_v) | calculated | The value and the grid rescaled to D1's d_v, used only to find the nearest index |
 | i0, i | int | 0 to k_max + 1 | calculated | Nearest position index (ties go up) |
 | k_max | int | 1 to 100,000 | calculated | Last whole step that fits in the range; exact, since it is whole-number division (0 to 0.3 with step 0.1 gives 3, not 2) |
@@ -965,11 +1072,16 @@ C# number formatting differs between Unity's Mono (editor) and IL2CPP
    and a value: the entry's id (a definition id, a tuning set id, or a
    field-limits record id such as `limits.ore`), the field or key name, and
    the attribute name (`value`, `min`, `max`, `step`, `unit`, `apply` for a
-   tuning key; `min`, `max`, `step`, `unit` for a limits record field;
-   `value` for a definition field), then a one-byte type tag and the value.
-   Limits records are rules data and are always fingerprinted, and so are
-   layout records (R1, decided 2026-11-29); how a layout's fields become
-   records is set with its format in ADR-0004. For a `bool`
+   tuning key; `min`, `max`, `step`, `unit`, `apply` for a limits record
+   field; `value` for a definition field), then a one-byte type tag and the
+   value. Limits records are rules data and are always fingerprinted, and so
+   are layout records (R1, decided 2026-11-29). A layout's fields become
+   records by the definition rule (layout id, field name, attribute `value`,
+   a list of spots as tag 5 in data order), using this step's tags and byte
+   rules, with every number already checked by D1 (R1); the exact field list
+   is ADR-0004's, so the layout part of the golden test is provisional on
+   it. An optional definition field that is absent writes **no record** (as
+   a `bool`'s min, max and step), never tag 0. For a `bool`
    tuning key, the `min`, `max` and `step` records are **omitted** (no
    record at all, not tag 0). A tuning set's **`constraints`** list (R3) is
    rules data too: it is one record with the set's id, the field name
@@ -1017,7 +1129,7 @@ C# number formatting differs between Unity's Mono (editor) and IL2CPP
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| rules_view | catalog | — | calculated | Every definition, tuning value and field-limits record in the rules view (R8); display data is excluded, since a different icon cannot desync a game |
+| rules_view | catalog | — | calculated | Every definition, tuning value, field-limits record and layout record in the rules view (R8); display data is excluded, since a different icon cannot desync a game |
 | canonical_bytes | function | — | constant | The byte layout above |
 | SHA256 | function | — | constant | The standard SHA-256 hash; only the first 8 bytes are kept. A small managed implementation in the engine-free data assembly is preferred, so no runtime lookup can be stripped from an IL2CPP player (ADR-0004) |
 
@@ -1095,8 +1207,14 @@ against ADR-0001 to ADR-0003.
   scaled integer is built with checked arithmetic, so it never wraps.
 - **If a value has more decimals than its range and step** (min 0, max 10⁸,
   step 1, value 3.14159265359): the comparison runs at the value's scale,
-  and if that pushes a scaled integer past 2⁵³ D1 fails with `magnitude too
-  large` rather than comparing a wrapped number.
+  and if that pushes a scaled integer past 2⁵³ D1 fails with `too many
+  decimals for this range` rather than comparing a wrapped number.
+- **If a range has more than 100,000 steps** (worth 0 to 1,000,000 credits,
+  step 1): the data is valid; the panel coarsens its grid (D2, panel step
+  10 here) and a typed value keeps the full step.
+- **If a layout number is NaN, infinite or outside its place's bounds**:
+  check 8 fails, naming the layout and the field (R1); the game does not
+  start.
 - **If a definition field has no limits entry, or a definition writes its own
   `min`**: check 6 for the missing limits entry; check 4 for the extra field.
   A definition field above its limits max fails check 8, naming the
@@ -1183,10 +1301,24 @@ against ADR-0001 to ADR-0003.
 - **If a live change alters the storm interval or strength rules**: the next
   storm already scheduled keeps its time and strength (they are saved,
   ADR-0003); the new values apply from the storm after it.
+- **If a live change hits something already under way** (a creature halfway
+  through a windup, an ore 80% drilled when its toughness drops, a storm
+  already forecast): **an action already started keeps the values it started
+  with**, and the new value applies from the next action (the next windup,
+  the next ore, the storm after the forecast one). This holds for tuning
+  values and definition fields alike, unless the owning design doc states a
+  different rule for that value. A storm strength's fields can never be
+  `live` (R1), so the storm the console forecasts is the storm that arrives.
+- **If a definition is changed live and then the session wants a co-op
+  join**: the designer resets that definition or its kind (R12 step 7);
+  once every change is reset, the fingerprint equals revision 1's again and
+  joins are accepted.
 - **If a live change lowers a `live` limit below what is in use** (a capacity
-  or count the owner marked `live`, now set under the amount currently held):
+  or count the owner marked `live`, now set under the amount currently held,
+  including a definition field such as `stack_max`):
   this system applies the value; what happens to the excess is the owning
-  system's edge case. Owning design docs must say
+  system's edge case, and if a save can then hold the excess, R14's overflow
+  rule applies (never a silent clamp). Owning design docs must say
   what their rules do when a value changes mid-session, or set the value's
   `apply` field (R3) to `next_run` (applied at the next run launch or return
   home) or `restart` (shown pending on the panel, never applied in the
@@ -1271,10 +1403,22 @@ files (R14); the catalog is never static (R8). ADR-0004 must also decide:
   reference the engine. The compiler then enforces R10. The ADR rules whether
   the Simulation may use engine value types such as `Vector3` or `Mathf`; if it
   may, the architecture test (Acceptance Criteria 29) bans `UnityEngine.Object` types instead of
-  all engine references. The tuning panel and change queue go in their own
-  assembly whose Define Constraints are `UNITY_EDITOR || DEVELOPMENT_BUILD`,
-  so a release build check (AC42) is "that assembly is absent"; "keep" goes
-  in an editor-only assembly.
+  all engine references. The tuning panel and the code that builds and sends
+  live tuning requests go in their own assembly whose Define Constraints are
+  `UNITY_EDITOR || DEVELOPMENT_BUILD`, so a release build check (AC42) is
+  "that assembly is absent and the release scripts still compile". The
+  change queue itself is Session & Authority's request queue, which ships in
+  every build; it exposes an interface for live requests that only the gated
+  assembly implements or calls, so references point from the gated assembly
+  to the core, never back (R11). Test assemblies that touch the gated
+  assembly carry the same Define Constraints. "Keep" goes in an editor-only
+  assembly. (Whether Define Constraints accept `||` on 6.3 is unverified;
+  the ADR checks it.)
+- **Layout baking.** Who bakes a layout record from its authored scene and
+  when (for example on scene save), and the CI check that re-bakes every
+  layout and fails when a committed bake differs from its scene, so a moved
+  rock cannot ship with a stale layout; the field list and encoding of each
+  layout (D4's byte rules, R1's units and 3-decimal limit).
 - **Parser.** Unity's own serialisation and `JsonUtility` silently ignore
   unknown fields and fill in missing ones, which would defeat R9 checks 4 and
   6. The chosen format must hold tuning sets as lists of key and value records
@@ -1326,7 +1470,7 @@ dependent cannot run without it.
 | Home Valley (5) | Hard | `gatherable` definitions; `tuning.home_valley`; its layout record (R1, kind `layout`) | [home-valley.md](home-valley.md) (designed) |
 | Player Controller (6) | Hard | `tuning.player_controller`, read on every peer | [player-controller.md](player-controller.md) (needs revision) |
 | Save & Load (7) | Hard | Id lookup and retired list; `tuning.save_and_load` (play-time note interval) | [save-and-load.md](save-and-load.md) (designed) |
-| Pack (8) | Hard | `tuning.pack` (owns `full_pack_slow` and `full_pack_walk_slow`, passed to Player Controller, R4, and `drop_regrab_s`); Pack's escape and walk checks (its F4 to F6) run at catalog load and on every live change | [pack.md](pack.md) (designed) |
+| Pack (8) | Hard | `tuning.pack` (owns `full_pack_slow` and `full_pack_walk_slow`, passed to Player Controller, R4, and `drop_regrab_s`); Pack's escape and walk checks (its F4 to F6) span sets (Pack's and Player Controller's), so they are Pack's own CI tests reading the loaded catalog, never runtime warnings (R3; open conflict below) | [pack.md](pack.md) (designed) |
 | Tools & Gear (9) | Hard | `tool`, `gear` definitions; `tuning.tools_and_gear` | [tools-and-gear.md](tools-and-gear.md) (designed) |
 | Gathering, Building, Stash, Crafting, Storms (10 to 14) | Hard | Their definitions (`recipe`, `piece`, `storm`) and tuning sets | Designed. Their systems-index rows do not list Game Data & Tuning because every Simulation system depends on it implicitly (see below) |
 | Asteroid World (16) | Hard | `zone` definitions; `tuning.asteroid_world`; its layout record (R1, kind `layout`) | [asteroid-world.md](asteroid-world.md) (designed) |
@@ -1360,8 +1504,8 @@ All of revision 3's rows were still open on 2026-11-29; rows marked Reconciled w
 
 | Owner | Conflict |
 |---|---|
-| Player Controller | **Reconciled 2026-11-29.** Angles are now `deg` and turn rates `deg_per_s` (R5); accelerations use the new `m_per_s2`. Its Tuning Knobs still use `rad`, `rad_per_s` and `rad_per_px` (`look_sens`, `key_turn`, `pitch_max`, `slope_limit_rad`, `fov_vertical_rad`). Confirm unit tokens are written as R5's tokens (`m_per_s`, not `m/s`) |
-| Home Valley | `rebuild_margin` is a `multiplier`, not a `share`. Its checks across systems and its warning tier become owner CI tests (R3); the runtime catalog has no warning tier. Its layout record is now R1's class (decided 2026-11-29): spot ids become `layout.valley.spot.*` |
+| Player Controller | **Reconciled 2026-11-29.** Angles are now `deg` and turn rates `deg_per_s` (R5), accelerations `m_per_s2`; `look_sens` is `deg_per_px`, and `slope_limit_rad` and `fov_vertical_rad` became `slope_limit_deg` and `fov_vertical_deg` (checked 2026-11-29 in its Tuning Knobs) |
+| Home Valley | Open (checked 2026-11-29): `rebuild_margin` became `rebuild_margin_pct`, an `int` with unit `percent`, which R5 does not have ("never percent"): it fails check 7 once data exists. Use a `multiplier` (1.25; its rounding can stay exact on D1's scaled integers). Its `apply` reads "restart (validation)"; `apply` is only `live`, `next_run` or `restart`. Its checks across systems and its warning tier become owner CI tests (R3). Its layout record is R1's class: spot ids such as `valley.spot.rock.07` (its Detailed Rules) become `layout.valley.spot.*`, and its layout numbers need a `limits.layout` entry (R1) |
 | Asteroid World, Gathering, Ship & Destination Map, Stealth & Guard AI | Their layout records are R1's class (decided 2026-11-29, Open Question 10) |
 | Save & Load | **Reconciled 2026-11-29.** `size_budget_kb` is a test budget, not tuning (R1). The retry-product constraint becomes a CI test (or ranges chosen so it always holds). A fingerprint in `writtenBy` is fine as a diagnostic (R12 step 6) |
 | Input | `look_sens` takes the unit `deg_per_px` (R5); Input says Player Controller owns `look_sens`, so the unit is Player Controller's to change (row above) |
@@ -1370,7 +1514,10 @@ All of revision 3's rows were still open on 2026-11-29; rows marked Reconciled w
 | Ore & Item Economy, Melee Combat & Bosses, Ship & Destination Map | **Reconciled 2026-11-29.** Confirm `good` (now a holdable kind, so `limits.holdable` and container `accepts` sets cover it), `boss`, `dest` and `upgrade` against R2 |
 | Storms | **Reconciled 2026-11-29.** Its interval conversion rounds to whole milliseconds (`round(1000 × …)`); D3 forbids rounding at conversion |
 | Mining, Stash, Market & Trading, Melee Combat & Bosses | **Reconciled 2026-11-29.** Name Game Data & Tuning as an upstream dependency |
-| Pack | None known |
+| Pack | Open (fifth review): its F4 to F6 checks are still written as validation warnings (pack.md, its checks and warnings sections). They span Pack's and Player Controller's sets, so they become Pack's CI tests reading the loaded catalog (R3); the runtime catalog has no warning tier |
+| Building, Crafting | Open (fifth review): piece costs and recipe counts are now live in development builds (R12). A refund must return what was actually spent, not the cost in force at refund time, or the cost fields are marked `next_run` in their limits records |
+| Ore & Item Economy, Save & Load | Open (fifth review): every holdable field in `limits.holdable` needs a required `apply` (R1); `stack_max` is recommended `restart`. Lowering `stack_max` or a container capacity (live then kept, or in a patch) needs an overflow rule agreed with Save & Load, never a silent clamp (R14) |
+| Every kind's owner | Open (fifth review): every field of every `limits.<kind>` record needs a required `apply` (R1); Storms' `limits.storm` fields may not be `live`; owners whose definitions are live now state any exception to "an action already started keeps its start values" (Edge Cases) |
 
 ## Tuning Knobs
 
@@ -1426,7 +1573,7 @@ Where R1 says a number belongs on a definition, the "Lands as" column says so.
 | Owning system | Prototype values (key: value) | Lands as |
 |---|---|---|
 | Player Controller | walk_speed 3.8 m_per_s, sprint_speed 6.2 m_per_s, look_sens about 0.126 deg_per_px (converted from the prototype's 0.0022 rad/px), key_turn about 108.9 deg_per_s (converted from 1.9 rad/s) | `tuning.player_controller`, with constraint `walk_speed ≤ sprint_speed`; converted numbers are rounded by the owner when set |
-| Pack | **Set by its design doc** (2026-11-28): pack_slots 16, `full_pack_slow` **0.5** share (the sprint slow, raised from the prototype's 0.35 by Pack F5; Pack owns it, R4; passed to Player Controller); added 2026-11-29: `full_pack_walk_slow` **0.3** share (the walk slow, also passed to Player Controller) and `drop_regrab_s` **3.0** s. Pack's checks (F4 to F6, warnings) run at catalog load and on every live change. Source of truth: `design/gdd/pack.md` | `tuning.pack` |
+| Pack | **Set by its design doc** (2026-11-28): pack_slots 16, `full_pack_slow` **0.5** share (the sprint slow, raised from the prototype's 0.35 by Pack F5; Pack owns it, R4; passed to Player Controller); added 2026-11-29: `full_pack_walk_slow` **0.3** share (the walk slow, also passed to Player Controller) and `drop_regrab_s` **3.0** s. Pack's checks (F4 to F6) are its own CI tests across sets, not runtime warnings (R3). Source of truth: `design/gdd/pack.md` | `tuning.pack` |
 | Oxygen | **Set by its design doc** (2026-11-28): `oxygen_tank_s` 420 s (was `oxygen_tank_s`), `sprint_oxygen_mult` 2.4, `oxygen_low` **0.35** share (raised from the prototype's 0.3, Oxygen F4), `suffocate_hp_per_s` 12 (was `suffocate_dps`), `canister_refill` 0.45 share, `canister_carry` 2, `canister_use_s` 0.8 s. Source of truth: `design/gdd/oxygen.md` | `tuning.oxygen` |
 | Health & Damage | max_health 100 hp | `tuning.health_and_damage` |
 | Mining | `mine_range_m` 3.6 m (the registry's key name) | `tuning.mining` |
@@ -1491,19 +1638,24 @@ tuning loop, not the player's:
    scene, never through Addressables or `Resources`, and its text is fixed
    English (R11).
 2. **Development tuning panel (development builds only, solo sessions).** A
-   toggleable overlay listing tuning sets and their values. Each value shows
-   key, current value, unit, range, apply mode, and a provisional marker; it
+   toggleable overlay listing tuning sets and their values, and, grouped by
+   kind, every definition's numeric fields (list items by index, such as a
+   recipe's input counts) with the range and apply mode from the kind's
+   limits record. Each value shows
+   key or field, current value, unit, range, apply mode, and a provisional marker (tuning values); it
    can be stepped (D2) or typed. Invalid typed values are refused with the D1
    or constraint reason. Values changed this session are highlighted, with
    their original value; values waiting for `next_run` or `restart` are
    marked pending, and changes waiting for a tick are marked "queued
-   (paused)". A "reset" action per set returns its values to revision 1's (as
-   one live change; R12 step 7). A search field filters by key. "Keep" and
+   (paused)". A "reset" action per set, per definition and per kind returns
+   its values to revision 1's, following each value's `apply` (R12 step 7).
+   A search field filters by key, field or id. Definitions' "keep" writes
+   back to the definition's asset under the same full-R9 check. "Keep" and
    "keep set" are offered in the editor only, and refuse with the reason when
    the asset would fail validation (R12 step 6). The panel shows the catalog
    revision and the fingerprint, marked `modified` only while it differs from
    revision 1's (after a reset back to the loaded values it is not marked).
-   Field-limits records (R1) are not listed as editable.
+   Field-limits records and layout records (R1) are not listed as editable.
 
 > **📌 UX Flag — Game Data & Tuning**: the data error screen is a player-facing
 > screen (rare, but real). It belongs with Menus & Settings' screens: when
@@ -1543,7 +1695,7 @@ Tests assert on validation failure *records* (R9: check number, asset, id or
 set, field or key), not on message wording, except where a criterion quotes a
 message. Criteria marked **(provisional on X)** cannot be written until X's
 design doc exists (or, where it says so, is approved) and are not counted as
-ready. Criteria 26, 26b, 34, 36, 39 and 53 call Session & Authority's
+ready. Criteria 26, 26b, 34, 36, 38, 38b to 38d, 39, 53, 68, 69 and 70 call Session & Authority's
 `StartSolo`, `LoadAndWait` or request queue and are provisional on that
 design doc's approval (it is In Review).
 
@@ -1568,8 +1720,9 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
    record; **AND** the later-tier ids `good.alloy`, `boss.titan`,
    `dest.rock.near`, `upgrade.ship.tanks`, `item.seed.rootbulb` and
    `creature.guard.warden` pass, while `seed.rootbulb`, `guard.warden` and
-   `valley.spot.rock.07` each give a check-2 record (unknown kind).
-   *(Logic; R2)*
+   `valley.spot.rock.07` each give a check-2 record (unknown kind); **AND**
+   `layout.valley`, `layout.valley.spot.rock.07` and `layout.rock.near.a`
+   pass while `layout.` gives a check-2 record. *(Logic; R2)*
 3. **GIVEN** `ore.cobalt` is on the retired list, **WHEN** a definition uses
    that id, **THEN** there is a check-3 record; **AND WHEN** a recipe refers
    to `ore.cobalt`, **THEN** there is a check-5 record for the recipe's
@@ -1628,15 +1781,18 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     |---|---|
     | a `share` of type `int`; a `bool` with unit `s`; unit `percent` | 7 (unit not allowed for the type) |
     | NaN; +infinity | 8 |
-    | a float range of −1.7 × 10³⁰⁸ to 1.7 × 10³⁰⁸; a float range 0 to `1e20` with no step; min 0, max 10⁸, step 1 with the value 3.14159265359 | 8 (message `magnitude too large`; no exception, no wrapped comparison) |
+    | a float range of −1.7 × 10³⁰⁸ to 1.7 × 10³⁰⁸; a float range 0 to `1e20` with no step | 8 (message `magnitude too large`; no exception, no wrapped comparison) |
+| min 0, max 10⁸, step 1 with the value 3.14159265359 | 8 (message `too many decimals for this range`; no exception, no wrapped comparison) |
     | a value with 12 decimals (0.123456789012) in a range 0 to 1 | 8 |
     | an `int` range of −2,000,000,000 to 2,000,000,000 with step 3,000,000,000 | 8 (32-bit bound on the step) |
     | an `int` tuning value of 2.5; an `int` definition field of 2.5; an `int` min of 0.5; an `int` step of 0.5 | 4 (type) |
     | an `int` value of 3,000,000,000 | 8 |
     | a `share` with max 1.2; a `share` with min −0.1; a `count` with min −1; a `multiplier` with min 0; an `hz` with min 0 | 8 (unit's allowed range) |
     | a float range of 0 to 0.00000005 with no step | 8 (message `range too narrow; write a step`) |
-    | min 10 with max 5; step 0; step −1; step greater than max − min; step 10⁻¹⁰; a min of 0.1234567891 (10 decimals); a range of 0 to 1 with step 10⁻⁶ (1,000,000 steps, over the 100,000 cap) | 8 |
-    | a range of 0 to 1 with step 10⁻⁵ (exactly 100,000 steps, 100,001 positions) | passes (no record) |
+    | min 10 with max 5; step 0; step −1; step greater than max − min; step 10⁻¹⁰; a min of 0.1234567891 (10 decimals) | 8 |
+    | a range of 0 to 1 with step 10⁻⁶ (1,000,000 steps); a range of 0 to 1 with step 10⁻⁵ (exactly 100,000 steps) | passes (no record; no step-count cap in D1) |
+    | a float pinned at min = max = 0.5 with no step | passes (no `range too narrow` record) |
+    | the tokens `.5`, `5.`, `+5`, and `1e3` as an `int` | 4 (malformed token) |
     | a `bool` with a min | 8 |
 13. **GIVEN** min = max = 5 with no step, **WHEN** validated, **THEN** it
     passes and the panel model marks it read-only; **AND GIVEN** the same
@@ -1708,20 +1864,27 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 22. **GIVEN** durations of 3,612.5 s, 0 s, 4,200 s and 3,612.7 s, **WHEN**
     converted by D3, **THEN** the results are exactly 3,612,500 ms, 0 ms and
     4,200,000 ms, and 3,612,700 ms within 10⁻⁶ ms. *(Logic; D3)*
-23. **GIVEN** the committed golden fixture catalog, **WHEN** its canonical
-    bytes and fingerprint are computed, **THEN** the bytes equal the committed
-    hex (written by hand from D4's layout) and the fingerprint equals the
-    committed 16-character literal; the same catalog with its entries in
-    shuffled order gives the same literal; a change to one value, one min, the
-    order of a recipe's inputs or an `apply` value gives a different
-    fingerprint; a change only to an icon, a rationale, an owner or a
-    provisional flag gives the same; an `apply` left at its default and one
-    written as `live` give the same; a float written as −0 gives the same as
-    +0; a change to one limits record's max gives a different fingerprint;
-    adding or changing one set constraint gives a different fingerprint,
-    while the same constraints written in another order give the same; a
-    change to a schema author default or to an in-definition constraint
-    declared in a schema gives the same. *(Logic; D4)*
+23. **GIVEN** the golden fixture catalog, built in the test by a factory
+    function (the expected canonical bytes and the 16-character fingerprint
+    literal are constants in the test source, written by hand from D4's
+    layout), **WHEN** its canonical bytes and fingerprint are computed,
+    **THEN** the bytes equal the constant hex and the fingerprint equals the
+    constant literal. *(Logic; D4)*
+23b. **GIVEN** the golden fixture catalog and, one per case, a copy with one
+    edit, **WHEN** each fingerprint is computed, **THEN** it differs from
+    the golden literal for each of: one tuning value; one tuning min; one
+    `apply` value; the order of a recipe's inputs; one definition field's
+    value; one recipe input's count; one limits record's max; one limits
+    record field's `apply`; one added or changed set constraint; one layout
+    field (provisional on ADR-0004 for the layout's field list). *(Logic;
+    D4; parameterised, one case per row)*
+23c. **GIVEN** the same, **WHEN** each fingerprint is computed, **THEN** it
+    equals the golden literal for each of: the entries in shuffled order;
+    one icon; one rationale; one owner; one provisional flag; an `apply`
+    left at its default versus written as `live`; a float written as −0
+    versus +0; the same set constraints in another order; one schema author
+    default; one in-definition constraint declared in a schema. *(Logic;
+    D4; parameterised, one case per row)*
 24. **GIVEN** the same golden fixture in the shipped text format (with tricky
     literals: `0.1`, `0.35` and a 17-significant-digit value), **WHEN** an
     IL2CPP Windows player build parses it from text and runs the golden test
@@ -1808,7 +1971,9 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 35. **GIVEN** the same, **WHEN** 5000 is typed for `oxygen_tank_s` (max
     1200), **THEN** it is refused with the message `5000 is above max 1200`
     and the revision is unchanged; **AND WHEN** a change would break a
-    constraint of the set, **THEN** it is refused the same way. *(Logic; R12,
+    constraint of the set, **THEN** it is refused with a check-9b record
+    naming both keys, the panel message quoting the constraint, and the
+    revision unchanged. *(Logic; R12,
     D1, R3)*
 36. **GIVEN** two valid changes queued in one tick, **WHEN** the tick starts,
     **THEN** the revision rises by exactly 1; **AND GIVEN** both change the
@@ -1833,11 +1998,35 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     (valid against walk 5), **WHEN** the run launches, **THEN** "walk → 7" is
     refused with a check-9b record naming both keys and walk stays 5; **AND GIVEN** a held `next_run` change when a join is accepted,
     **THEN** it is discarded and the discard logged; **AND GIVEN** a value
-    marked `apply: restart`, **THEN** it is never applied in the session and
-    is reported pending. *(Logic; R3, R12)*
-38. **GIVEN** a request to change a definition (a piece's cost), **WHEN** it
-    reaches the Authority layer, **THEN** it is refused with a
-    definitions-are-fixed result and the revision is unchanged. *(Logic; R12)*
+    marked `apply: restart`, **THEN** it is never applied in the session: after 100 ticks, a run
+    launch and a return home its value in use is unchanged and the panel
+    model's pending flag is true; **AND** each refusal in this criterion
+    writes exactly one structured log event with its failure record.
+    *(Logic; R3, R12)*
+38. **GIVEN** a Ready catalog with `ore.cobalt` `toughness` 40 (`limits.ore`
+    1 to 100, `apply: live`) and a fake Mining system, **WHEN** a request
+    for 60 is queued during tick 100, **THEN** Mining's definitions show 40
+    during tick 100 and 60 from tick 101, the revision rises by exactly 1,
+    the fingerprint changes, and one structured event records `ore.cobalt`,
+    `toughness`, 40, 60 and the revision. *(Logic; R12 "What can change
+    live", step 5)*
+38b. **GIVEN** the same, **WHEN** requests name `ore.cobalt` with, one per
+    case, its id, a reference field, an enum field, the length of a list
+    field, an item's id inside a list, and an undeclared field `foo`,
+    **THEN** each is refused with a structure-is-fixed result, logged once,
+    and the revision is unchanged. *(Logic; R12; parameterised)*
+38c. **GIVEN** the same, **WHEN** 101 is requested for `toughness`, **THEN**
+    it is refused with a check-8 record naming `ore.cobalt` and `toughness`;
+    **AND GIVEN** `recipe.drill.better` with input 1 count 5 (`limits.recipe`
+    `inputs[].count` 1 to 50), **WHEN** count 8 is requested for input index
+    1, **THEN** it applies at the next tick, and **WHEN** 0 is requested,
+    **THEN** it is refused with a check-8 record naming the recipe, the
+    field and index 1. *(Logic; R1, R12)*
+38d. **GIVEN** `creature.burrower` with `see_m` 20, `leash_m` 25 and the
+    schema constraint `see_m ≤ leash_m`, **WHEN** `see_m → 30` is
+    requested, **THEN** it is refused with a check-9b record naming the
+    definition and both fields, and the revision is unchanged. *(Logic; R12
+    step 2)*
 39. **GIVEN** a fake session with two players, **WHEN** a live change is
     requested, **THEN** it is refused; **AND GIVEN** a solo session at
     revision 2 whose fingerprint differs from revision 1's, **WHEN** a join is
@@ -1850,8 +2039,9 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 40. **GIVEN** a session at revision 3 and a spy save store, **WHEN** a save
     is written, **THEN** the saved model contains no tuning key and no
     revision, and a fingerprint appears at most in `writtenBy`; **AND** a
-    load whose `writtenBy` fingerprint differs from the session's behaves
-    exactly like one whose fingerprint matches (no rule reads it); **AND WHEN** that save is loaded inside the same
+    load whose `writtenBy` fingerprint differs from the session's gives a
+    loaded model field-for-field equal to the same save loaded with a
+    matching fingerprint (no rule reads it); **AND WHEN** that save is loaded inside the same
     session, **THEN** the session's live values are unchanged. *(Logic; R12
     step 6)*
 40b. **GIVEN** a development build where a value was changed live and not
@@ -1869,7 +2059,8 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     reader such as Mono.Cecil, never by loading the assemblies), **THEN** the
     live tuning assembly (the panel and change queue, Define Constraints
     `UNITY_EDITOR || DEVELOPMENT_BUILD`) is absent and no other assembly
-    holds a type of it. *(Integration, automated build check; R11;
+    holds a type of it, **and** the compile succeeds (no shipped assembly
+    references the live tuning assembly). *(Integration, automated build check; R11;
     provisional on ADR-0004 for the assembly names)*
 42b. **GIVEN** a development build with the development-settings live tuning
     toggle off, **WHEN** the panel's toggle key is pressed, **THEN** the
@@ -1924,11 +2115,15 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     handed its values only after Ready and read none before; **AND WHEN** the
     test then loads another scene in Single mode, **THEN** the catalog is
     still Ready and the same instance; **AND GIVEN** Play Mode started in the
-    bootstrap scene itself, **THEN** exactly one bootstrap scene is loaded;
+    bootstrap scene itself, or with the valley and the bootstrap scene both
+    open (multi-scene editing, bootstrap not active), **THEN** exactly one
+    bootstrap scene is loaded, and after start-up the emptied bootstrap
+    scene is unloaded;
     **AND GIVEN** the same with one broken value in data, **THEN** both times
     the data error screen's GameObject is active and its model holds the
     failure records (reached through the bootstrap scene, R11; the look is
-    AC27's). *(Integration, EditMode `[UnityTest]`; R8, R11, States)*
+    AC27's). The test sets the Enter Play Mode Options it needs and restores
+    them in TearDown. *(Integration, EditMode `[UnityTest]`; R8, R11, States)*
 49. **GIVEN** a fake loader that counts reads, **WHEN** the catalog loads and
     then three live changes are applied and a set is reset, **THEN** each data
     asset was read exactly once, and the reset set equals revision 1's values.
@@ -1991,7 +2186,9 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 59. **GIVEN** a set whose `live` keys were changed and then reset to their loaded values, **WHEN**
     the reset is applied, **THEN** the panel model reports the fingerprint as
     not modified and it equals revision 1's, though the revision number has
-    risen. *(Logic; States, UI Requirements 2)*
+    risen; **AND GIVEN** a definition field changed live and then its
+    definition reset, **THEN** the same holds. *(Logic; States, UI
+    Requirements 2)*
 60. **GIVEN** a set with one `live`, one `next_run` and one `restart` key, each
     changed, **WHEN** the set is reset, **THEN** the `live` key reverts at the
     next tick, the `next_run` key at the next run launch, and the `restart`
@@ -2001,7 +2198,8 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 
 61. **GIVEN** a Ready catalog, **WHEN** a live request names
     `limits.ore`/`toughness`, **THEN** it is refused with a limits-are-fixed
-    result and the revision is unchanged. *(Logic; R1, R12 step 4)*
+    result, the revision is unchanged, and one structured log event records
+    the refusal. *(Logic; R1, R12 step 4)*
 62. **GIVEN** walk 5, sprint 6, `walk_speed ≤ sprint_speed`, both keys
     `apply: next_run`, **WHEN** "sprint → 8" and then "walk → 7" are
     requested, **THEN** both are held (neither refused); **AND WHEN** the
@@ -2026,35 +2224,83 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     change makes a new revision, **THEN** the transport sends zero messages.
     *(Logic; R10; provisional on the co-op ADR for the transport interface)*
 
+**Added in revision 5**
+
+67. **GIVEN** limits records whose fields have, one per case, `apply:
+    next_run`, no `apply`, `apply: later`, and (in `limits.storm`) `apply:
+    live`, **WHEN** validated, **THEN** the first passes and each of the
+    others gives exactly one check-4 record naming the record and the
+    field. *(Logic; R1, R9 check 4)*
+68. **GIVEN** `toughness` marked `apply: next_run` in `limits.ore`, **WHEN**
+    it is changed live, **THEN** it is not applied at the next tick and is
+    applied as one new revision at the next run launch. *(Logic; R12
+    step 4)*
+69. **GIVEN** `creature.burrower` with `speed` changed live from 4.4 to 5
+    and `creature.spitter` with `range_m` changed from 30 to 25, **WHEN**
+    the panel resets `creature.burrower`, **THEN** at the next tick burrower
+    speed is 4.4 and spitter range is still 25; **AND WHEN** the panel then
+    resets the kind `creature`, **THEN** spitter range is 30 and the
+    fingerprint equals revision 1's; no reset request is refused. *(Logic;
+    R12 step 7)*
+70. **GIVEN** a Ready catalog, **WHEN** a live request names `layout.valley`
+    or one of its spots, **THEN** it is refused with a layout-is-fixed
+    result, logged once, and the revision is unchanged. *(Logic; R1, R12)*
+71. **GIVEN** fixture layout records with, one per case, a spot position
+    that is NaN, one that is +infinity, one outside the place's
+    `limits.layout` bounds, one with 4 decimals, and a numeric layout field
+    with no `limits.layout` entry, **WHEN** validated, **THEN** the first
+    four each give one check-8 record naming the layout and the field and
+    the last gives one check-6 record. *(Logic; R1, R9; provisional on
+    ADR-0004 for the layout's field list)*
+72. **GIVEN** a float range 0 to 1,000,000 with step 1 (`credits`), **WHEN**
+    the panel model builds its grid, **THEN** it has a panel step of 10 and
+    100,001 positions, one click up from 0 gives 10, and typing 7 is
+    accepted by D1. *(Logic; D1, D2)*
+73. **GIVEN** the start-up registry with one registrant added before Ready,
+    one added after Ready and one added after Failed, **WHEN** the catalog
+    reaches Ready (or, in a second case, Failed), **THEN** the first is
+    handed its values at Ready, the second at once on registering, the
+    third never; **AND** a registrant destroyed before Ready is never
+    handed values; **AND** the registry is empty after the
+    `SubsystemRegistration` reset. *(Logic; R8)*
+74. **GIVEN** a storm already scheduled with strength `storm.strong`, and a
+    development session in which `tuning.storms` and other definitions'
+    `live` fields were changed between the forecast and the arrival,
+    **WHEN** the storm arrives, **THEN** its strength and every effect value
+    equal those shown on the run console's forecast. *(Integration,
+    documented check with screenshot; Edge Cases, Player Fantasy;
+    provisional on the Storms design doc's approval)*
+
 **Traceability**
 
 | Rule, formula or state | Criteria |
 |---|---|
-| R1 What is game data, field-limits records, budgets not data | Code review (control manifest) for "nothing else is data" and for budgets; limits 56, 61 |
-| R2 Ids, kinds incl. `limits` and the later-tier kinds, shared holdable fields | 1, 2, 6; shared holdable fields in `limits.holdable` 56 |
+| R1 What is game data, field-limits records (required `apply`, no `live` storm field, list item parts), layout records (checked numbers, restart-only), budgets not data | Code review (control manifest) for "nothing else is data" and for budgets; limits 56, 61, 67; layouts 70, 71 |
+| R2 Ids, kinds incl. `limits`, `layout` and the later-tier kinds, spot ids, shared holdable fields | 1, 2, 6; shared holdable fields in `limits.holdable` 56 |
 | R3 Value record, double floats, apply, constraints (9a/9b), provisional | 13, 15, 17, 18, 20, 35, 37, 57 |
 | R4 Tuning sets, one owner | 16 |
 | R5 Units | 12, 14 |
 | R6 No gameplay number in code | Code review (control manifest) |
 | R7 Ids only, display data apart | 4, 31 |
-| R8 Catalog, immutable, read once, scene-independent start-up, nothing reads tuning before Ready, editor save check | 29, 30, 31, 32, 48, 49, 65 |
-| R9 Validation, check order, release-candidate gate | 1 to 9, 12, 15 to 18, 54 to 57 |
+| R8 Catalog, immutable, read once, scene-independent start-up, registration hub, nothing reads tuning before Ready, editor save check | 29, 30, 31, 32, 48, 49, 65, 73 |
+| R9 Validation, check order, release-candidate gate, limits `apply`, layout numbers | 1 to 9, 12, 15 to 18, 54 to 57, 67, 71 |
 | R10 Systems receive their data, readers outside the Simulation, one process only | 29, 44, 47, 66 |
 | R11 Build content only, compile-time gate, bootstrap scene (DontDestroyOnLoad, double-load guard), manifest, remote content | 27, 28, 42, 42b, 43, 48, 50 |
-| R12 Live tuning, per-request batch check, refused requests logged, next_run held-batch check, limits fixed, stepped requests carry scaled integers, keep (full R9), reset by apply and never refused, queued while paused | 32, 34 to 41, 40b, 43, 46, 47, 49, 52, 53, 60 to 64 |
+| R12 Live tuning, per-request batch check, refused requests logged, next_run held-batch check, limits and layouts fixed, live definition fields (structure frozen, list item counts live, in-definition constraints, apply per field), stepped requests carry scaled integers, keep (full R9), reset by apply (sets, definitions, kinds) and never refused, queued while paused | 32, 34 to 41, 38b to 38d, 40b, 43, 46, 47, 49, 52, 53, 59 to 64, 68 to 70 |
 | R13 Fingerprint shown and logged (MVP part) | 23, 26, 27, 34, 41 |
-| R14 Retired and released ids | 3, 9, 9b, 10, 51 |
-| D1 (incl. checked arithmetic, magnitude at the value's scale) | 11 to 13, 21, 24, 35, 58, 64 |
-| D2 | 19, 20, 21, 64 |
+| R14 Retired and released ids (incl. spot ids); lowering a count limit a save depends on | 3, 9, 9b, 10, 51; the overflow rule is tested in the owner's and Save & Load's design docs |
+| D1 (incl. checked arithmetic, magnitude at the value's scale, token grammar, no step-count cap) | 11 to 13, 21, 24, 35, 58, 64, 72 |
+| D2 (incl. panel grid coarsening) | 19, 20, 21, 64, 72 |
 | D3 | 22, 44 |
-| D4 | 23, 24 |
+| D4 (incl. limits `apply`, definition fields, layouts) | 23, 23b, 23c, 24 |
 | States: fingerprint `modified` only when it differs from revision 1 | 59 |
 | States: Loading → Failed, Failed terminal | 7, 25 |
 | States: Ready before StartSolo / LoadAndWait | 26, 26b |
 | States: Ready n → n+1 | 30, 34, 36 |
 | Game Feel: load budget | 33 |
 | Tuning Knobs: `tuning.game_data` holds one key | 21b |
-| States: before Ready, scene objects wait; catalog survives Single scene loads | 48 |
+| States: before Ready, scene objects wait; catalog survives Single scene loads | 48, 73 |
+| Edge Cases: an action already started keeps its values; the forecast storm arrives as forecast | 74 (owners' own criteria for their exceptions) |
 
 ## Open Questions
 
@@ -2071,6 +2317,8 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 | 9 | **Designer decision (fourth review):** should *numeric definition fields* (a creature's speed, bite and windup, an ore's toughness, a drill's power, recipe counts) change live, through the same D1, check 9b and queue path, with ids, references, lists and records still frozen and an `apply` per field in its limits record? Today decisions 5 and 16 together put about 25 of the prototype's 75 tuned values, the ones the tension retest turned on, outside the panel. **Recommended: yes** (game-designer and creative-director). Reverses logged decisions, so not applied without the designer. **Decided 2026-11-29 by the designer: yes. Numeric definition fields are live-tunable in development builds under R12's rules (R12, "What can change live"); decisions 5 and 16 are reversed as they bear on live tuning.** | designer | Done |
 | 10 | **Designer decision (fourth review):** do layouts (valley spots, asteroid layouts, ship-map and stealth layouts) become a fourth record class in the catalog (neither definition nor tuning; restart-only; fingerprinted, so a layout mismatch blocks a co-op join; spot ids such as `layout.valley.spot.rock.07` covered by R14)? Five written design docs depend on a layout record loaded with the catalog; revision 3 called layouts scene content. **Recommended: yes**, with the baked format in ADR-0004. **Decided 2026-11-29 by the designer: yes. Layouts (Home Valley, Asteroid World, later outposts and planets) are a catalog record class, kind `layout`, restart-only and fingerprinted, so a layout mismatch blocks a co-op join (R1, R2, D4). The baked format is still ADR-0004's (technical-director).** | designer, then technical-director in ADR-0004 | Done (designer); ADR-0004 before Home Valley's first story |
 | 11 | **Deferred (fourth review):** a development-only "run with errors" (skip failing sets, block saves, watermark) instead of fail-hard in development builds. Decision 12 already defers it until a playable build exists; not changed | designer | After a playable build exists |
+| 12 | **Designer decision (fifth review), save format:** the overflow rule when a count limit a save depends on is lowered (`stack_max`, a container's capacity; live then kept, or in a patch): how a saved stack of 40 loads against a maximum of 20, and whether anything extra is stored. R14 forbids a silent clamp; the rule is Save & Load's with the owning system, and is a save-format change, so it is reported, not applied | designer, then Save & Load and Ore & Item Economy | Before the first patch that lowers such a limit, and before `stack_max` is marked anything but `restart` |
+| 13 | **Scope (fifth review), reported:** move live tuning (R12, the panel, its edge cases and criteria) into its own development-tools design doc after this one is approved, since it has grown into a subsystem (creative-director recommendation). A scope change, so not applied | designer | After approval |
 
 ### Decisions taken on the designer's behalf (2026-11-27, autonomous mode)
 
@@ -2225,3 +2473,34 @@ Decided by the designer (2026-11-29):
 48. **Layouts are a catalog record class**, kind `layout`, restart-only and
     fingerprinted; a layout mismatch blocks a co-op join (R1, R2, D4; Open
     Question 10).
+
+Added in revision 5 (2026-11-29), from the creative-director's rulings in the
+fifth `/design-review`, under the designer's standing approval; also in the
+review log:
+
+49. **`apply` on a limits field is required, with no default** (check 4), so
+    no definition field goes live without its owner choosing (R1, R9, D4).
+50. **A `storm` field may never be `live`**: a kind scheduled ahead or saved
+    by id keeps its numbers until the next run, so the forecast storm
+    arrives as forecast (R1, check 4, Player Fantasy).
+51. **An action already started keeps the values it started with**, for
+    tuning values and definition fields; owners may state exceptions
+    (Edge Cases).
+52. **A list's shape is frozen, the numbers in its items are live**: a
+    recipe input's count is addressed by definition, field and index, and
+    limited once per kind, field and part (`inputs[].count`) (R1, R9, R12).
+53. **Layout numbers are checked here** (units `m`/`deg`, at most 3
+    decimals, D1 against `limits.layout`, check 8); the encoding reuses
+    D4's byte rules and its field list is ADR-0004's (R1, D4).
+54. **The 100,000-step cap leaves D1**: the panel coarsens its own grid, so a
+    display limit never stops start-up (D1, D2).
+55. **Definitions reset per definition and per kind**, never refused, so a
+    reset restores revision 1's fingerprint (R12 step 7).
+56. **Lowering a count limit a save depends on needs the owner's overflow
+    rule, agreed with Save & Load**; this document only states the
+    requirement (R14). The rule itself is a save-format decision, reported
+    to the designer.
+57. Pack's cross-set checks are its CI tests, not runtime warnings (R3).
+    The gated live-tuning assembly references the core, never the reverse;
+    the panel is built in code; the registration hub is a static registry
+    (R8, R11).

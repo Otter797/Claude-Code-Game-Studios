@@ -219,3 +219,53 @@ Every blocking item revised in the same side session, at the designer's standing
 - Reported, not applied: at risk at launch and death only (Open Questions 16), tier-3 re-costing (19), Building's reference home (20), the cross-doc contract fixes (21), the "home needs" cue (22, scope), the best haul solo or crew tag (10, save schema).
 
 Status In Review; a fresh-session `/design-review` decides Approved.
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: economy-designer, systems-designer, game-designer, qa-lead, creative-director (senior)
+Blocking items: 7 | Recommended: 9
+Summary: Fourth review, of revision 3 plus the cross-doc fixes and the twelve designer decisions, run in a fresh side session. The core design holds and every recomputed number is correct; nearly every blocker comes from the 2026-11-29 decision pass applying the salvage rule in R6 only (R7, R10, Edge Cases, Interactions and AC44/AC53 still destroyed unplaceable stacks, and salvage had no id, owner, refusal or cap rule). The one formula fault: F4 priced the better drill's re-make at better-drill yields, which a player who just lost it does not have (1.085 runs at basic-drill yields, above its band). Rulings: one load rule (salvage; removed-at-load for retired or unknown ids only); salvage a full container (id `salvage`, always Live, accepts nothing, Malformed as a cost source, split by `stack_max`); overflow slots only on carried containers; F4 yield sets `better` and `basic`; criteria for salvage and the home discard. Tier 3 with no home use stays report-only (game-designer's blocker overruled).
+Prior verdict resolved: Yes for every revision-3 blocker; the new blockers come from the partial application of the 2026-11-29 decisions and the drill-state yields
+Findings:
+- [BLOCKING] Core Rules R7 / R10 / Edge Cases / Interactions: unplaceable stacks at load sent to the removed-at-load sink, against R6 and Save & Load R5 (salvage)
+- [BLOCKING] Core Rules R4 / R6: salvage `accepts` "every kind but only by Save & Load" leaves `cant_go_there` undefined; no refusal for salvage as a cost source
+- [BLOCKING] Core Rules R4 / States: salvage has no id, owner or life cycle; scale 1 breaks the cap rule for relocated stash stacks
+- [BLOCKING] Edge Cases: the slots-lowered case contradicts itself (stashes are relocated; carried containers keep overflow slots)
+- [BLOCKING] Formulas F4: yields assume the better drill; first builds and `per_death` re-makes are paid with the basic drill (better drill 1.085 runs, outside 0.5 to 1.0)
+- [BLOCKING] Formulas F4 band table: an amber wall "about 0.15 runs" contradicts F4's max() (0.33 by yield)
+- [BLOCKING] Acceptance Criteria 44, 53: assert the removed-at-load sink for unplaceable stacks; no criterion for salvage or the "Discarded at home" row
+- [RECOMMENDED] Stale lines: R10 canister share "10 of 50", UI at-risk line (Open Questions 16 decided), bidirectional note, Open Questions 1 (102 teal), Open Questions 21 (Crafting's single target), header
+- [RECOMMENDED] Core Rules R6 / R7: load placement order matches Save & Load ("first slot that takes it"); removed-at-load rows posted in the ledger's opening step
+- [RECOMMENDED] Core Rules R2: amber "for repairing" is false (repair spends only valley materials)
+- [RECOMMENDED] Formulas F4: surplus also as a share of each family's haul; an upper bound (home always repaired); one stash fills in about 28 runs
+- [RECOMMENDED] Formulas F4 / Tuning Knobs: ceiling hours 2.5 to 7.5, not 4 to 8
+- [RECOMMENDED] Core Rules R10 / Later-tier additions: Tier 1a gear tiers are first builds, not the lasting sink (decor at Full Vision); market purchase faucet row and a spread rule
+- [RECOMMENDED] Acceptance Criteria 4, 19, 21, 22, 32, 33, 34, 37, 41, 51, 54: entries not printed text, injected `min_amber_share`, yield sets and a pinned `ceiling_runs`, at risk visible all run, fixed sequence, pinned goods, refund posts `p`
+- [RECOMMENDED] Open Questions 20: Building's reference home a hard gate before Milestone B stories
+- [RECOMMENDED] Report-only: tier 3 has no home use (Open Questions 19); at-risk worth versus price (Open Questions 23); "N in salvage" on cost displays; registry `container_worth` note; Asteroid World's 600
+Note: the target is stamped at the reviewed version (before revision 4); the other files are stamped as read.
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 931cd72647354d81952dfd5a46ef4d683d9bbb3c
+Reviewed-Content-Hash: design/registry/entities.yaml 13644555b7386b780beda16d9c62ec4c91ea1b2f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/save-and-load.md c59223899868fca25982948d9f0c7989b31f6a15
+Reviewed-Content-Hash: design/gdd/stash.md f792abfdd3ea568c45e5366be760c5c3aa98beb7
+Reviewed-Content-Hash: design/gdd/pack.md bb9e23502ab5fdaae484b2cd3d74c95821d50b7e
+Reviewed-Content-Hash: design/gdd/crafting.md 02b5585f29d47b4ad172dd108ea4a5ca26d7dc8e
+Reviewed-Content-Hash: design/gdd/building.md 62361c5e2582f8abd94e18c4dfac756baa4e4650
+Reviewed-Content-Hash: design/gdd/asteroid-world.md 34be58e2d0c0b75c058d3c7c308fb2d853df054d
+Reviewed-Content-Hash: design/gdd/storms.md 7455822f41b6a2ef0c6e8cbb7fb4ee9c48aa78b7
+Reviewed-Content-Hash: design/gdd/run-flow.md 409820afad4301bd05b04406a1bdb794569bfeff
+Reviewed-Content-Hash: design/gdd/systems-index.md 86121883ae03e483277576a6e736adf874a14832
+
+### Revision 4 — 2026-11-29 (not a review)
+Every blocking item revised in the same side session, at the designer's standing approval (decisions 53 to 59):
+- R4, R6, R7, R8, R10, States, Edge Cases, Interactions: one load rule (salvage for what cannot be placed, removed-at-load for retired or unknown ids, posted in the opening step); salvage a full container (fixed id, always Live, accepts nothing, Malformed as a cost source or in `Remove`, split by `stack_max`, slots close up, never cleared by storms); overflow slots only on carried containers.
+- F4: `better` and `basic` yield sets; first builds and `per_death` costs at `basic`; the better drill 1.085 runs (reported to Crafting, Open Questions 24); amber wall 0.33 to 0.43 by yield; surplus as a share and an upper bound; ceiling hours; the pacing report prints the yield set, `H_ref` and Σ yield × worth.
+- R2, R10, later tiers: amber repair claim removed; canister share corrected; lasting sink timing; market purchase faucet and spread rule; refund posts `p`.
+- Stale lines and Open Questions 1, 18, 20, 21 updated; Open Questions 24 added.
+- Acceptance Criteria 4, 19, 21, 22, 32, 33, 34, 37, 41, 44, 51, 53, 54 corrected; 55 (salvage) and 56 (home discard) added; traceability updated.
+- Reported, not applied: Crafting re-costs the better drill and updates its tables; Stash R11's open question answered by R4; Save & Load R5 splits salvaged stacks by `stack_max` and uses the fixed id; registry notes; Asteroid World's 600; tier 3 with no home use (Open Questions 19).
+
+Status In Review; a fresh-session `/design-review` decides Approved.

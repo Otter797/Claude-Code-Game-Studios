@@ -1,9 +1,9 @@
 # Ore & Item Economy
 
-> **Status**: In Review (revision 3, 2026-11-29, after the third `/design-review`, verdict NEEDS REVISION; awaiting re-review)
+> **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (revision 3: checks fitted to the written Crafting, Building, Asteroid World, Storms, Stash and Run Flow docs; later-tier additions made tier-gated; F4 yield through refine-down)
-> **Last Verified**: 2026-11-28
+> **Last Updated**: 2026-11-29 (revision 4: the salvage container finished as a container and the load rules made one; F4 prices first builds and `per_death` costs at basic-drill yields; stale lines from the 2026-11-29 decision pass corrected; criteria for salvage and the home discard)
+> **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: Pillar 4 served only by the fantasy text with no rule (R2 now requires every family to be shared by at least two trades); the recurring-cost band in F4 could soften Pillar 3's sting (now named in Open Question 8). Pillars 1, 2, 3 and 5 and the anti-pillars are otherwise served by rules in R2, R6, R8, R9 and R10. Not re-run after revision 1. Second `/design-review` (2026-11-28): the creative-director ruled NEEDS REVISION with nine blocking items and rulings (a) to (n); all are applied in revision 2 (decisions 26 to 39), with the deferred items in Open Questions 1 and 13 to 18.
 
@@ -228,7 +228,8 @@ family, saturation names the tier").
 - **Worth per tier is the same in both families**, from formula F1. Values are
   provisional until the run's pacing is played in Unity.
 - **The families differ by use, not worth.** *Amber is structural*: the run
-  materials Building uses for stronger pieces and for repairing them. *Teal is
+  materials Building uses for stronger pieces (repair costs only valley
+  materials, Building F3, so a finished home spends no amber on repair). *Teal is
   technical*: the run materials Crafting uses for tools, canisters and
   workbenches. Building and Crafting set the actual costs; this rule is what
   they must respect. A cost may mix families; its *main* family (R10) must
@@ -296,8 +297,8 @@ identity. It is described by:
 
 | Property | Type | Set by | Meaning |
 |---|---|---|---|
-| `container_id` | string | The owning system | Stable id, never reused: a stash's is its piece's id (ADR-0003, Decision 3); a player's carried containers are `carried.<playerId>.pack` and `carried.<playerId>.tools` |
-| `owner` | `playerId` or `shared` | The owning system | Carried containers belong to one player; stashes are `shared` (in the home) |
+| `container_id` | string | The owning system | Stable id, never reused: a stash's is its piece's id (ADR-0003, Decision 3); a player's carried containers are `carried.<playerId>.pack` and `carried.<playerId>.tools`; the salvage container's is the fixed id `salvage` |
+| `owner` | `playerId` or `shared` | The owning system | Carried containers belong to one player; stashes and salvage are `shared` (in the home) |
 | `slots` | int, 1 to 200 (the save-only salvage container is unlimited) | The owning system (Pack, Stash, Tools & Gear for carried tool slots; Save & Load for salvage) | Number of slots |
 | `stack_scale` | int, 1 to 100 | The owning system | Multiplies every item's `stack_max` in this container |
 | `accepts` | set of holdable kinds | The owning system | Which kinds may enter (a tool slot accepts only `tool`) |
@@ -313,7 +314,20 @@ provisional starting points):
 |---|---|---|---|---|---|
 | A player's pack | Pack | 16 (prototype `pack_slots`) | 1 | ore, material, item; `good` from Tier 2b | One ore piece per slot, as retested |
 | A stash | Stash | 24 | 10 | ore, material, item, tool, gear; `good` from Tier 2b | A slot holds 10 ore of one kind |
-| The salvage crate (save only) | Save & Load | unlimited (outside the 1 to 200 range) | 1 | every holdable kind, but only by Save & Load at load | Take-only: a player may take from it, nothing may be added; never a source for costs (`TakeCost` and `Exchange` never list it); empty in normal play (Save & Load R2, R5) |
+| The salvage container (`salvage`, save only) | Save & Load | unlimited (outside the 1 to 200 range; it has exactly as many slots as it has filled ones) | 1 | none for any operation (Save & Load fills it at load, outside operations) | Take-only: a player may `Move` or `TakeSlot` out of it; any `Add` into it returns 0 and an `AddAll`, `Move` or `Exchange` output into it is refused `cant_go_there` (Stash R11); naming it as a source of a `TakeCost` or `Exchange` is Malformed (R6); never cleared by storms (R8); empty in normal play (Save & Load R2, R5) |
+
+**The salvage container.** It holds what Save & Load R5 could place nowhere
+at load. Load writes each relocated stack into it split into slots of the
+item's `stack_max` (its scale is 1, so every slot keeps the cap rule; its
+slots are unlimited, so splitting never runs out of room), appended after its
+last slot. It is always Live and never Removed (`Remove(salvage)` is
+Malformed); a slot that empties is removed at once and the slots after it
+close up, as overflow slots do, so it has no empty slots and a slot index past
+its last slot is Malformed. Stash shows it as the salvage crate and hides the
+crate while it is empty (presentation, not a state). Its length is bounded by
+what load relocates (at most the slots of the containers it relocated, each
+stack split by its stack cap), so F3 never applies to it (nothing is added)
+and F5's 64-bit sum covers it.
 | A player's carried tools | Tools & Gear | 3 (keys 1 to 3, Input) | 1 | tool | One tool per slot |
 
 **Who may touch which container.** A request may take from or add to only the
@@ -342,7 +356,8 @@ that names no slot of the container (below 0, or past its last indexed or
 overflow slot); a `Move` whose source and target are the same container
 (except a `Move` out of an overflow slot into its own container, below); or
 the same container listed twice in the source list of a `TakeCost` or an
-`Exchange`; or a `Take`, `TakeSlot`, `TakeCost` or `Clear` with no
+`Exchange`; the salvage container in the source list of a `TakeCost` or an
+`Exchange`, or as the container of a `Remove`; or a `Take`, `TakeSlot`, `TakeCost` or `Clear` with no
 destination, or with a container as its destination.
 
 **Results.** Every operation returns a *result*: the count it moved (0 when
@@ -361,10 +376,13 @@ operation: its cost and its output both happen or neither does.
 
 **Load is not a request.** Save & Load restores containers before the session
 opens (Save & Load R5), outside any request. Where it must place a stack
-somewhere other than its saved slot, it uses `Add`'s order; what cannot be
-placed goes to the save-only salvage container (above; Save & Load R5), and
-only units whose id is retired or unknown go to the removed-at-load sink
-(R10). The ledger opens after load
+somewhere other than its saved slot, it follows Save & Load R5's order: stack
+by stack, into the first slot that takes it (a slot of the same id with room,
+or an empty slot), containers in ascending piece id, then the pack; what
+cannot be placed goes to the salvage container (R4, split by `stack_max`).
+Nothing a load places is ever destroyed: only units whose id is retired or
+unknown go to the removed-at-load sink (R10). The ledger opens in the step
+after load, posting the loaded rows and the removed-at-load rows together
 (R7).
 
 | Operation | Effect | All-or-nothing? |
@@ -419,14 +437,18 @@ every acceptance test of this document counts against. Picking a unit up from
 the world is atomic, per unit: when a world stack of `n` units is offered and
 `Add` places `p`, exactly `p` leave the world in the same step they enter the
 container, and the world stack keeps `n − p`. Units still in the world when
-the run or scene ends are posted to the *left in the world* sink, and stacks
-Save & Load deletes or cannot place at load to the *removed at load* sink
-(R10), so no unit leaves the economy outside a named sink.
+the run or scene ends are posted to the *left in the world* sink, and units
+Save & Load removes at load because their id is retired or unknown to the
+*removed at load* sink (R10), so no unit leaves the economy outside a named
+sink. A stack Save & Load cannot place is not removed: it is in the salvage
+container (R4, R6).
 
 The ledger lives for one session and is never saved. It opens after load
-with one *loaded* row per id in the containers, which counts as a faucet for
-the balance, so conservation holds from the first operation of every session
-without storing history. Rows hold an id, a summed count, a source and a
+with one *loaded* row per id in the containers (salvage included), which
+counts as a faucet for the balance; in the same opening step, each unit
+removed at load is posted as a loaded row and a removed-at-load sink row, so
+every sink row has its faucet. Conservation then holds from the first
+operation of every session without storing history. Rows hold an id, a summed count, a source and a
 destination: one row per operation per id (and per source container, for
 `TakeCost`), never one per unit.
 
@@ -441,8 +463,10 @@ Authority calls the same `Clear(…, death)` as the first operation after load,
 once the ledger has opened (Run Flow R10, Save & Load).
 A storm calls `Clear(…, storm)` (and `Remove` for a destroyed piece) on an
 unsheltered stash through Stash (ADR-0003, Decision 6); that is the storm
-sink. Nothing else in the MVP removes stored items without a player's
-request, except Save & Load's removed-at-load row (R10).
+sink. Storms never clear the salvage container (it is not a stash piece:
+Stash R11); it is take-only, so being storm-proof gives no exploit. Nothing
+else in the MVP removes stored items without a player's request, except Save
+& Load's removed-at-load row for retired or unknown ids (R10).
 
 **R9. Worth is a readout, not money.** The worth of a container is the sum of
 its units' worth (formula F5). It is used for: the pack's worth readout
@@ -494,7 +518,7 @@ system that adds a faucet or a sink adds a row here.
 | Gathering rock and stick in the valley | Faucet | Gathering, Home Valley | Renewable, bounded: every spot comes back (concept, Recovery from failure), but the valley holds 72 rocks and 120 sticks and returns at most 7.2 and 12 a minute (Home Valley F1, F2) |
 | Mining ore on a run | Faucet | Mining, Asteroid World | Each run |
 | The output of a craft (a tool, a canister, refined ore) | Faucet | Crafting | Each craft; always paired with its cost in one `Exchange` |
-| Removing a built piece (its refund) | Faucet | Building | Each removal: `Add` returns up to the piece's cost, less for a damaged piece (Building F4), and an item-backed piece returns its item; never more than was paid, so building is partly reversible and a piece is a sink only while it stands |
+| Removing a built piece (its refund) | Faucet | Building | Each removal: `Add` returns up to the piece's cost, less for a damaged piece (Building F4), and an item-backed piece returns its item; like Gathering, the faucet row posts only the `p` units placed; never more than was paid, so building is partly reversible and a piece is a sink only while it stands |
 | Building a piece (its cost) | Sink | Building | While the home grows |
 | Repairing the home (one action, at a material cost) | Sink | Building | After storms, mostly for starter pieces |
 | Crafting a tool, workbench, canister or refined ore (its cost) | Sink | Crafting | Each time a tool is lost, a canister used or ore refined |
@@ -503,7 +527,8 @@ system that adds a faucet or a sink adds a row here.
 | An unsheltered stash's contents in a storm | Sink (lost) | Storms, through Stash | Rarely; preventable by a roof |
 | A unit dropped or left in the world (ore that did not fit, a dropped item) | World (not a sink: it can be picked up again until the run or scene ends) | Mining, Pack | When a pack is full |
 | Left in the world: whatever world units remain when the run or scene ends | Sink (lost), posted to the ledger at scene end | Run Flow | Each run that leaves something behind |
-| Removed at load: stacks Save & Load deletes (a retired id mapped to nothing) or cannot place at load | Sink (lost), posted to the ledger at load | Save & Load | Rarely; only after a data change |
+| Removed at load: units whose id is retired (mapped to nothing) or unknown, which Save & Load removes at load | Sink (lost), posted in the ledger's opening step (R7) | Save & Load | Rarely; only after a data change |
+| Moved to salvage at load: a stack Save & Load cannot place (Save & Load R5) | Not a sink: the units stay in the salvage container (R4), take-only, until the player moves them out | Save & Load | Rarely; only after a data change |
 | Discarded at home (rock and stick only): a stack the player discards from the pack at home (Pack R5a) | Sink | Pack | When a full pack has nowhere to go |
 
 Gathering's faucet row posts only `p`, the units it placed, never the `n`
@@ -529,8 +554,10 @@ Rules on the table:
   same rule F4 uses, since the first better drill is built once before it is
   ever re-made). In the MVP, teal's first build is the better drill. The
   share is tested in integers, never as a float: `100 × W_f ≥ round(100 ×
-  min_amber_share) × W_total`, so a share of exactly a fifth (the canister's
-  10 of 50) passes. The Ore & Item Economy CI test fails the build
+  min_amber_share) × W_total`, so a share of exactly a fifth (for example a
+  cost of 8 seaglass and 2 ochre, 20 of 100: Acceptance Criteria 21) passes;
+  Crafting's canister is 10 of 30 (33%) and its better drill 70 of 235
+  (29.8%). The Ore & Item Economy CI test fails the build
   when either half fails for either family (R13), so neither family can become
   decoration. A `per_storm` repair does not count towards the recurring half,
   because a finished home of run materials needs little repair. A recipe
@@ -553,8 +580,11 @@ Rules on the table:
   report (advisory, never fails the build) prints the projected surplus per
   family per run after the ceiling (F4). A placeable ore trophy or
   inlay piece with a rising cost is recorded as the lead candidate for a
-  lasting sink (Open Questions 1). Tier 1a's gear tiers are where a lasting
-  sink arrives at the latest.
+  lasting sink (Open Questions 1). Tier 1a's gear tiers add first builds,
+  not a lasting sink; the first lasting sink in the plan is Full Vision's
+  decor (Later-tier additions), so the ceiling holds through Tier 3 unless
+  Open Questions 1 brings one earlier, and the Ore pacing report prints the
+  surplus for each tier's catalog.
 - **No upkeep.** No sink comes due on its own: nothing decays, nothing is
   charged on a timer (anti-pillar). Repair is only needed after a storm, and
   storms are forecast.
@@ -633,8 +663,11 @@ owner CI tests and nothing else at run time:
   second for every ore at its weakest capable drill, and any ore below the
   tier beneath it (F1); the canister's `stack_max` beside Oxygen's
   `canister_carry` when they differ (R11); and F4 for every cost (price in
-  runs against its band, unreachable costs, `ceiling_runs`, the worth share
-  per family and tier, and the surplus per family); and every ore tier that
+  runs against its band and the yield set that priced it, unreachable costs,
+  `ceiling_runs`, the worth share per family and tier, and the surplus per
+  family in worth and as a share of that family's haul; `H_ref` beside
+  `pacing_haul_worth` and Σ yield × worth beside `H_attempt`, so a hand-copied
+  knob that drifts is visible); and every ore tier that
   no cost names directly (R2, tier roles). Each F4 value carries a status,
   `computed`, `not_computed` (an input such as Building's reference home or a
   yield is missing) or `unreachable`, which tests assert instead of display
@@ -678,9 +711,13 @@ and 5b); in the MVP every rule above holds as written.
   | Selling at the market (every sellable holdable: ore, goods, crops, meals) | Sink | Market & Trading | Each sale; selling surplus ore is the Full Vision ore sink |
   | Chits paid for a sale | Faucet | Market & Trading | Each sale |
   | Chits spent on ore, seeds or decor | Sink | Market & Trading | Each purchase |
+  | Items bought at the market (ore, seeds, decor) | Faucet | Market & Trading | Each purchase |
 
   Market purchases are an exchange: the bought items come from the market
-  faucet in the same step. Decor (Market & Trading R7) is the lasting sink
+  faucet in the same step. **Spread rule:** for any holdable, its buy price
+  is at least its sell price plus the refine loss (about 13% of worth, R2),
+  so selling, buying and refining in any order can never raise worth (Market
+  & Trading owns the prices; its CI test checks this). Decor (Market & Trading R7) is the lasting sink
   Open Questions 1 asked for, from Full Vision; the MVP ceiling stays accepted.
 
 ### States and Transitions
@@ -706,7 +743,7 @@ shift.
 
 | State | Meaning | Entered when | Left when |
 |---|---|---|---|
-| Live | Exists, accepts operations | The owner creates it: a player's pack and carried tool slots with that player's profile; a stash when its piece is built (Stash, Building) | Its owner removes it |
+| Live | Exists, accepts operations | The owner creates it: a player's pack and carried tool slots with that player's profile; a stash when its piece is built (Stash, Building); the salvage container always (it never leaves Live, even when empty: R4) | Its owner removes it (never, for salvage) |
 | Removed | Gone; its id is never used again, and any operation naming it (a second `Remove` included) is Malformed | `Remove` on an empty container (no filled indexed or overflow slot), or `Clear(…, storm)` then `Remove` when a storm destroys its piece (ADR-0003, Decision 3) | Never |
 
 There is no "locked" state. Whether a request may touch a container at a given
@@ -730,15 +767,15 @@ reads another's containers except through these.
 | Tools & Gear (9) | Out | Carried tool slots are a container; tool and gear definitions carry R1's fields; `drill_tier` on ore is compared with a drill's tier | Tools & Gear owns tool fields and drill tiers |
 | Gathering (10) | Out | Faucet: `Add(pack, material.rock or material.stick, n, gathering faucet)` into the pack; the faucet row posts only the `p` placed, and what does not fit stays in the valley's spot | Gathering |
 | Building (11) | In / out | `TakeCost(…, building sink)` for a piece or a repair; `Add(…, removal refund)` when a piece is removed (Building F4, the refund faucet, R10); `Remove` of an empty container when a stash piece is taken down; must follow R2's family use and R10's coverage, and tag each cost's `recurrence`; publishes the reference home and its repair for F4 (Open Questions 20) | Building owns piece costs |
-| Stash (12) | Out | Each stash is a shared container (24 slots, scale 10); `Move` between pack and stash; `Clear(…, storm)` and `Remove` for Storms; shows its contents in the world (R10) | Stash owns its containers and its requests |
+| Stash (12) | Out | Each stash is a shared container (24 slots, scale 10); `Move` between pack and stash; `Clear(…, storm)` and `Remove` for Storms; shows its contents in the world (R10); presents the salvage container as the take-only salvage crate (R4; Stash R11) | Stash owns its containers and its requests |
 | Crafting (13) | Out | `Exchange` for every recipe (cost and output in one operation; the cost goes to the Crafting sink and the output comes from the Crafting faucet, R10); the refine-down recipes at R2's rate; the amber share in canister and better-drill recipes (R10), whose knob `min_amber_share` is Crafting's and is read by R10's coverage rule; `recurrence` on each recipe; the Ore & Item Economy CI test's recipe rules (R13) | Crafting owns recipes |
 | Storms (14) | Out (through Stash) | The storm sink: `Clear(…, storm)` on unsheltered stashes, then `Remove` on destroyed ones | Storms decides; Stash performs |
 | Home HUD & Panels (15), Run HUD (24) | Out | Container contents (ids and counts), worth totals, refusal reasons; display data by id | HUDs own the look |
 | Oxygen (19) | Out | Canister sink: `Take(pack, item.canister.oxygen, 1, oxygen sink)` from the user's pack when one is used; `canister_carry` compared with the canister's `stack_max` by the Ore pacing report (R11, R13) | Oxygen |
 | Mining (21) | Out | Ore fields `toughness` and `drill_tier`; faucet: `Add(pack, ore.*, 1, mining faucet)` into the miner's pack when a piece breaks free, or the piece goes to the world (ledger, R7) | Mining owns the drilling formula and what happens to a piece that does not fit |
 | Run Flow (22) | Out | Death sink: `Clear(…, death)` on both of the dying player's carried containers (an abandoned run is Session & Authority's, at the next start); the left-in-the-world sink at scene end (R10); crew haul worth (R9: the sum of F5 at extraction minus the sum at launch, floored at 0) and one best haul, for statistics; the move of the haul into a stash is Stash's | Run Flow |
-| Save & Load (7) | Out | Container contents as id and count per slot, in slot order; ids are stable and never reused (ADR-0002); placement at load in `Add`'s order, outside any request, with the remainder to the removed-at-load sink (R6, R10); one best haul (R9) | This system owns the slot shape (id and count per slot, slot order); Save & Load owns the file format |
-| Asteroid World (16) | In | `expected_yield` per ore and `share_f` per family (its F3), and `H_ref`, which `pacing_haul_worth` follows; read only by the Ore pacing report (F4) | Asteroid World owns the distribution |
+| Save & Load (7) | Out | Container contents as id and count per slot, in slot order; ids are stable and never reused (ADR-0002); placement at load in its R5 order, outside any request, with the remainder to the salvage container (R4, R6) and only retired or unknown ids to the removed-at-load sink (R10); one best haul (R9) | This system owns the slot shape (id and count per slot, slot order); Save & Load owns the file format |
+| Asteroid World (16) | In | `expected_yield` per ore (better-drill; F4 derives the basic-drill set from it, as its F3 describes) and `share_f` per family (its F3), and `H_ref`, which `pacing_haul_worth` follows; read only by the Ore pacing report (F4) | Asteroid World owns the distribution |
 | Storms (14), for F4 | In | `storm_rate` (its F5), read only by the Ore pacing report | Storms |
 | Market & Trading (35, Full Vision) | Out, later | Worth as the base of a price | Market & Trading |
 
@@ -848,7 +885,7 @@ The price_in_runs formula is defined as:
 
 `H_attempt = H × success_rate`
 `worth_price(cost) = Σ over (id, count) in cost ( count × worth(id) ) / H_attempt`
-`S_f,t = Σ over tiers s ≥ t of family f ( m(s, t) × expected_yield(f, s) )`
+`S_f,t = Σ over tiers s ≥ t of family f ( m(s, t) × expected_yield(f, s) )`, from the cost's yield set (`better` or `basic`, below)
 `N_f,t(cost) = Σ over tiers s ≥ t of family f ( m(s, t) × count(f, s) )`
 `yield_price(cost) = max over families f and tiers t with N_f,t > 0 ( N_f,t / S_f,t )`, or 0 if the cost holds no ore
 `price(cost) = max(worth_price(cost), yield_price(cost))`, or *unreachable* if some `N_f,t` > 0 has `S_f,t` = 0
@@ -869,6 +906,19 @@ the cost even if everything above it is refined down; the largest is the
 binding one. Refining's worth loss (R2) is already inside `m`: three
 seaglass come from one verdite worth 35, not from 30 worth of seaglass. It is
 over **ore ids only**: valley materials have no yield and are skipped.
+
+**Two yield sets.** Asteroid World's yields assume the better drill (its F3:
+a basic-drill player cannot mine tier 3, so their yield shifts to tier 2).
+F4 therefore has two sets of `expected_yield`: **`better`**, Asteroid
+World's values, and **`basic`**, the same values with each family's tier-3
+yield added to its tier-2 yield and tier 3 set to 0. A cost is priced with
+`basic` when it is in the first-build set or tagged `per_death` (the first
+better drill, and every re-make after a death, are paid by a player who holds
+only the basic drill, because the better drill is lost on death), and with
+`better` otherwise (`per_run`, `per_storm`). The report prints which set
+priced each cost. A `basic` price is conservative for home pieces built after
+the first better drill; it is the honest price for the drill itself.
+
 `expected_yield` comes from Asteroid World (its F3); if any ore id has no
 `expected_yield` recorded, `yield_price` has status `not_computed` and the
 report names the missing ids. An `expected_yield` of 0 only lowers the
@@ -881,7 +931,7 @@ pieces and counts, which Building publishes for this report; Open Questions
 first better drill is built once before it is ever re-made). Recipes whose
 output is an ore (refine-down, R2) are conversions and are never in it, the
 same rule as coverage (R10). `ceiling_runs` prices the set's summed cost
-once, so it reads as "runs to build the home and its tools once", not one of
+once, at `basic` yields, so it reads as "runs to build the home and its tools once", not one of
 each piece type; until the reference home exists it has status
 `not_computed`. `surplus_f` is printed per family: the family's expected haul
 worth per attempted run minus its expected recurring spend, so the MVP
@@ -895,7 +945,7 @@ ceiling (R10) is a known number for amber and for teal.
 | `H` | int | 100–5,000 | data file (`pacing_haul_worth`) | Expected haul worth of one *successful* MVP run: 622, Asteroid World's `H_ref` (its F3), an estimate from the layout, not yet measured in play |
 | `success_rate` | float | 0.1–1 | data file (`pacing_success_rate`) | Share of runs that extract: 0.7, placeholder |
 | `H_attempt` | float | 10–5,000 | calculated | Expected haul worth per run attempted, deaths included: 435.4 |
-| `expected_yield(f, s)` | float | 0–16 | Asteroid World F3 | Average units of family `f`'s tier-`s` ore brought home per attempted run: ochre 1.53, gild 3.39, sunstone 0.70, seaglass 1.47, verdite 3.42, tidestone 0.70 |
+| `expected_yield(f, s)` | float | 0–16 | Asteroid World F3 (`better`); derived (`basic`) | Average units of family `f`'s tier-`s` ore brought home per attempted run. `better`: ochre 1.53, gild 3.39, sunstone 0.70, seaglass 1.47, verdite 3.42, tidestone 0.70. `basic`: ochre 1.53, gild 4.09, sunstone 0, seaglass 1.47, verdite 4.12, tidestone 0 |
 | `m(s, t)` | int | 1–9 with F1's worths | calculated (R2's rates) | Tier-`t` units one tier-`s` unit refines into |
 | `S_f,t`, `N_f,t` | float, int | 0 and up | calculated | Supply per attempt and need, in tier-`t` units |
 | `price` | float | 0 and up, or unreachable | calculated | How many average runs the cost takes |
@@ -904,12 +954,16 @@ ceiling (R10) is a known number for amber and for teal.
 | `W_f,k`, `Σ per_death W_f` | int, 64-bit | 0 and up | calculated (costs and their `recurrence`) | Worth of family `f`'s ore in cost `k`; summed over every `per_death` cost |
 | `uses_k` | float | 0 and up | Oxygen (for the canister); 1 until it publishes one | Expected uses of `per_run` cost `k` per attempted run |
 | `W_f(reference repair)` | int | 0 and up | Building F3 | Family `f`'s worth in one repair of the reference home after one storm |
+| yield set | enum `better`, `basic` | — | derived from the cost's `recurrence` and the first-build set | Which `expected_yield` set prices the cost (above) |
 | `storm_rate` | float | 0.03–6 | Storms F5 | Storms per attempted run: 0.33. Storm repair costs no run ore (Building F3 repairs amber from its stick twin's valley materials), so `W_f(reference repair)` is 0 with MVP pieces |
 | `surplus_f` | float | at most 5,000; unbounded below | calculated | Family `f`'s worth left over per attempted run once every one-off cost is paid; negative means the family is spent faster than it is mined |
 
-Supplies from those yields: amber `S_1` = 1.53 + 3 × 3.39 + 9 × 0.70 = 18.00,
-`S_2` = 3.39 + 3 × 0.70 = 5.49, `S_3` = 0.70; teal `S_1` = 18.03, `S_2` =
-5.52, `S_3` = 0.70.
+Supplies from the `better` yields: amber `S_1` = 1.53 + 3 × 3.39 + 9 × 0.70
+= 18.00, `S_2` = 3.39 + 3 × 0.70 = 5.49, `S_3` = 0.70; teal `S_1` = 18.03,
+`S_2` = 5.52, `S_3` = 0.70. From the `basic` yields: amber `S_1` = 1.53 + 3 ×
+4.09 = 13.80, `S_2` = 4.09, `S_3` = 0 (a cost naming tier 3 is unreachable at
+`basic`, correctly: a basic-drill player cannot mine it); teal `S_1` = 1.47 +
+3 × 4.12 = 13.83, `S_2` = 4.12, `S_3` = 0.
 
 **Output Range:** 0 for costs paid only in valley materials (worth 0, no ore
 id, so no yield price). `surplus_f` is at most `H_attempt` (5,000, with
@@ -922,8 +976,8 @@ values (Tuning Knobs):
 | A canister (`per_run`) | 0.15 runs or less | Paid most runs; must not tax every outing |
 | Re-making a lost drill (`per_death`) | 0.5 to 1.0 runs | Losing the better drill should sting (Pillar 3: "this pillar picks the sting"); the prototype's better drill cost about 0.66 of its retested haul |
 | A repair after a storm (`per_storm`) | 0.25 runs or less | Storms are forecast and preventable; repair must not become a chore (systems index: one action repairs the whole home) |
-| A one-off *structure* (a named set of pieces Building publishes, such as a room) or a workbench | 0.5 to 3 runs | Priced per structure, not per piece: a modular piece is a small part of a room (an amber wall is 65 worth, about 0.15 runs) and is not banded on its own |
-| `ceiling_runs` | `pacing_ceiling_runs_min` to `pacing_ceiling_runs_max` (15 to 30, about 4 to 8 hours of 10 to 15-minute runs) | |
+| A one-off *structure* (a named set of pieces Building publishes, such as a room) or a workbench | 0.5 to 3 runs | Priced per structure, not per piece: a modular piece is a small part of a room (an amber wall is 65 worth, under 0.5 runs by F4: 0.15 by worth, 0.33 by yield at `better`, 0.43 at `basic`) and is not banded on its own |
+| `ceiling_runs` | `pacing_ceiling_runs_min` to `pacing_ceiling_runs_max` (15 to 30, about 2.5 to 7.5 hours of 10 to 15-minute runs) | |
 
 A death already costs everything carried, on average about one successful
 haul and up to 1,920 worth (a pack of tier 3), plus the drill; the bands do not
@@ -936,13 +990,19 @@ carried on a typical run is its owner's to flag.
 `ore.gild`, tagged `per_death` (teal-main, as R2 asks of a tool, with an
 amber share that passes coverage): worth 60 + 105 + 70 = 235; amber share
 70 / 235 = 29.8%, at least a fifth; worth price 235 / (622 × 0.7) = 235 /
-435.4 = **0.540 runs**. Yield: teal `N_1` = 6 + 3 × 3 = 15, 15 / 18.03 =
-0.832; teal `N_2` = 3, 3 / 5.52 = 0.543; amber `N_1` = 3 × 2 = 6, 6 / 18.00 =
-0.333; amber `N_2` = 2, 2 / 5.49 = 0.364. Price = max(0.540, 0.832) =
-**0.832 runs**, inside the `per_death` band. (Crafting's recipe is now exactly
-this one, 0.83 runs; its canister, 2 seaglass and 1 ochre, prices at max(30 /
-435.4 = 0.069, 2 / 18.03 = 0.111) = 0.11 runs, inside its band. Re-priced at
-Crafting's design review, 2026-11-29.)
+435.4 = **0.540 runs**. It is `per_death`, so it is priced at `basic`
+yields: teal `N_1` = 6 + 3 × 3 = 15, 15 / 13.83 = 1.085; teal `N_2` = 3, 3 /
+4.12 = 0.728; amber `N_1` = 3 × 2 = 6, 6 / 13.80 = 0.435; amber `N_2` = 2, 2
+/ 4.09 = 0.489. Price = max(0.540, 1.085) = **1.085 runs**, just above the
+`per_death` band (0.5 to 1.0): a balance flag for Crafting, whose recipe is
+exactly this one (re-costing it is Crafting's call: for example 4 seaglass,
+3 verdite and 2 gild, worth 215, amber 70 of 215 = 32.6%, prices at max(215
+/ 435.4 = 0.494, teal `N_1` 13 / 13.83 = 0.940) = 0.94 runs, inside). At
+`better` yields the same cost would read 15 / 18.03 = 0.832, which is why the
+set matters: it is the price for a player who still has the drill, not for
+the one re-making it. Crafting's canister, 2 seaglass and 1 ochre, is
+`per_run` and priced at `better`: max(30 / 435.4 = 0.069, 2 / 18.03 = 0.111)
+= 0.11 runs, inside its band.
 
 **Surplus example** (Asteroid World's shares, Crafting's canister and better
 drill, one canister per attempted run, Storms' `storm_rate` 0.33, and an
@@ -950,9 +1010,16 @@ amber repair of 0 because repair spends only valley materials, Building F3):
 amber spend = 1 × 10 + 0.3 × 70 + 0.33 × 0 = 31, `surplus_amber` = 435.4 ×
 0.499 − 31 = **186.3 worth per run**; teal spend = 1 × 20 + 0.3 × 165 = 69.5,
 `surplus_teal` = 435.4 × 0.501 − 69.5 = **148.6 worth per run** (176.3 and
-128.6 with two canisters per run). Both families
-pile up once the home is built; that is the accepted MVP ceiling (R10), now a
-known size.
+128.6 with two canisters per run). As a share of each family's expected haul
+worth per attempt (`H_attempt × share_f`, 217.3 amber and 218.1 teal), that is
+86% of amber and 68% of teal left over; the report prints `surplus_f` both in
+worth and as this percentage. Both families pile up once the home is built;
+that is the accepted MVP ceiling (R10), now a known size. The surplus is an
+upper bound: it assumes the home is always repaired, and an amber piece left
+unrepaired until it falls (Building) is an optional sink F4 does not count.
+At this rate (about 335 worth, about 8.6 ore units, per attempt) one 24 × 10
+stash fills in about 28 runs, so stash room (Open Questions 18) binds before
+the pile does.
 
 **Why these numbers.** `H` = 622 is Asteroid World's reference successful
 haul (`H_ref`, its F3), computed from the seam layout, the 16-slot pack and
@@ -1072,12 +1139,14 @@ degenerate strategies. Revised after the first reviews.
   slot keeps its count (nothing is destroyed). `Add` skips that slot while its
   count is at or above the new cap (its room counts as 0, F3); `Take` and
   `Move` out work normally. Save & Load does not split or trim it.
-- **If a patch lowers a container's `slots` below a filled slot**: at load
-  Save & Load R5 decides: it keeps the first slots and moves the stacks beyond
-  them out (other containers, the pack, then salvage), so a loaded container
-  opens with no overflow slots. Any filled slot beyond the last index that
-  remains is kept, in its order, as an *overflow slot* after the last
-  index; extra empty slots are dropped (a container with items in slots 12, 14
+- **If a patch lowers a container's `slots` below a filled slot**: it depends
+  on the container. *A stash* (a container piece): Save & Load R5 keeps its
+  first slots and moves the stacks beyond them out (other containers, the
+  pack, then salvage, which always has room), so a stash never opens with
+  overflow slots. *A carried pack or tool container* (not a piece; Save & Load
+  R5 does not relocate it): each filled slot beyond the last index is kept,
+  in its order, as an *overflow slot* after the last index (Pack, Edge
+  Cases); extra empty slots are dropped (a container with items in slots 12, 14
   and 15, slot 13 empty, lowered to 12 slots, has three overflow slots). They
   accept only `Take`, `TakeSlot`, `TakeCost`, `Clear` and `Move` out, and are
   drawn first, the last one first (R6); a `Move` from one into the same
@@ -1091,9 +1160,12 @@ degenerate strategies. Revised after the first reviews.
   include a Save & Load migration that maps it to another id, or removes the
   units with a notice to the player; removed units go to the removed-at-load
   sink (R10).
-- **If Save & Load deletes a stack at load or cannot place it** (an id it does
-  not know, or a removed piece's items with nowhere to go): those units are
-  posted to the removed-at-load sink (R10), so the ledger still balances. Catalog validation cannot see migrations
+- **If Save & Load deletes a stack at load** (an id that is retired and mapped
+  to nothing, or unknown): those units are posted to the removed-at-load sink
+  in the ledger's opening step (R7, R10), so the ledger still balances. **If
+  it cannot place a known stack** (a removed piece's items with nowhere to
+  go): nothing is destroyed; the stack goes to the salvage container (R4),
+  counted in the loaded rows. Catalog validation cannot see migrations
   (they are pure functions on the save), so this is checked by Save & Load's
   migration-coverage test, not here.
 - **If a patch changes an ore's `worth`**: saved statistics keep the numbers
@@ -1127,6 +1199,13 @@ degenerate strategies. Revised after the first reviews.
   the same way: the pack refuses it, a stash accepts it.
 - **If an operation names a removed container** (a second `Remove`
   included): Malformed.
+- **If a request tries to put something into the salvage container, or to
+  pay a cost from it**: `Add` returns 0, an `AddAll`, `Move` or `Exchange`
+  output is refused `cant_go_there` (it accepts no kind), and a `TakeCost` or
+  `Exchange` listing it as a source is Malformed (R4, R6). A cost the player
+  cannot pay while the units sit in salvage is refused `not_enough` like any
+  other; moving them out first is the player's `Move` (a "N in salvage" mark
+  on cost displays is for Crafting and Building to decide).
 
 **Degenerate strategies**
 
@@ -1205,19 +1284,19 @@ needs an engine feature.
 | Home HUD & Panels (15), Run HUD (24) | Soft | Contents, worth, refusal reasons, display data | [home-hud-and-panels.md](home-hud-and-panels.md), [run-hud.md](run-hud.md) |
 | Market & Trading (35, Full Vision) | Soft | Worth as a price base; the sale sink and chit faucet (later tiers) | [market-and-trading.md](market-and-trading.md) |
 
-**Bidirectional check (revision 3).** Every downstream doc above is written
+**Bidirectional check (revision 4).** Every downstream doc above is written
 and names this system (Pack, Tools & Gear, Gathering, Building, Stash,
 Crafting, Mining, Storms, Oxygen, Run Flow, Save & Load, Asteroid World,
 the two HUDs and Market & Trading). The systems index lists Ore & Item
-Economy as a dependency of rows 8, 9, 10, 11, 12, 13, 21 and 35; it does not
-list it for Save & Load (7), Storms (14), Oxygen (19) or Run Flow (22), which
-use its contract, and row 4 omits Session & Authority (Open Questions 4).
-Game Data & Tuning lists this system as a hard dependent and Session &
-Authority lists the owning systems' `Try…` methods, which call these
-operations; both match. The contract mismatches found in the written docs
-(Run Flow's haul worth, Pack's dropped units, Pack's pickup pitch, Save &
-Load's removed-at-load sink and carried gear, the "credits" unit in Run Flow
-and Stash, Crafting's amber blade) are theirs to fix (Open Questions 21).
+Economy as a dependency of rows 7 to 15, 19, 21, 22, 30 and 35, and row 4
+lists Session & Authority (Open Questions 4, answered). Game Data & Tuning
+lists this system as a hard dependent and Session & Authority lists the
+owning systems' `Try…` methods, which call these operations; both match. The
+contract mismatches found in the third review were fixed in their docs (Open
+Questions 21, closed). Left for others after the fourth review: Crafting's
+better drill prices above its band at basic-drill yields (F4); Stash R11
+still asks whether salvage is a container (R4 answers yes); Save & Load R5
+should say load splits a salvaged stack by `stack_max`.
 
 ## Tuning Knobs
 
@@ -1251,8 +1330,8 @@ and the two ceiling keys) is measured in *average runs* and uses Game Data &
 Tuning's `level` unit (float, min ≥ 0), whose rationale names the scale:
 "average runs". `multiplier` would be wrong, since 1 is not "no change" for a
 band; a `runs` unit may be requested from Game Data & Tuning later (Open
-Questions 14). The ceiling band is a first guess at 4 to 8 hours of MVP
-progression. **All are provisional**
+Questions 14). The ceiling band is a first guess at 2.5 to 7.5 hours of MVP
+progression (15 to 30 runs of 10 to 15 minutes). **All are provisional**
 until real runs record haul worths. `pacing_haul_worth` should follow the
 typical haul once Run Flow logs it: if the median successful haul moves, F4's
 prices move with it.
@@ -1364,8 +1443,8 @@ This system has no screen of its own; it defines what the screens show.
   worth plus the replacement worth of carried tools and canisters, labelled
   as what a death would cost, never as haul. A carried tool whose
   replacement worth is 0 (made only of valley materials) is listed as "re-make
-  at home", not as free. Whether at risk stays on screen all run (Pack, Run
-  HUD) or shows only at the launch prompt and death screen is Open Questions 16.
+  at home", not as free. At risk stays on screen all run (Pack, Run HUD;
+  Open Questions 16, decided 2026-11-29).
 - **The stash pile is visible in the world** (R10): a stash shows how full it
   is, and with what family, without opening its panel (Stash and Building
   decide how).
@@ -1444,7 +1523,8 @@ signatures).
    `amber`), and a material with `tier` 0, `worth` 0 and family `none` pass;
    a tool with `stack_max` 2 fails. **GIVEN** the tier gate at Tier 2b, a
    `good` with family `amber`, `tier` 2 and `worth` 35 passes and a good with
-   family `none` fails; the same good in an MVP-gated catalog fails. **GIVEN**
+   family `none` fails (each good `stack_max` 1); the same good in an
+   MVP-gated catalog fails. **GIVEN**
    the tier gate at Full Vision, an item with `worth` 4 passes; at the MVP gate
    it fails.
 3. *(Config)* **GIVEN** the shipped catalog, **WHEN** it is loaded, **THEN** it
@@ -1452,9 +1532,10 @@ signatures).
    drill tier in R2's table, and the three items of R11 with their
    `stack_max` and worth 0.
 4. *(Logic)* **GIVEN** a canister with `stack_max` 2 and Oxygen's
-   `canister_carry` 3, **WHEN** the Ore pacing report runs, **THEN** it prints
-   both values and the build is not failed; **GIVEN** `canister_carry` 2
-   (equal), **THEN** nothing is printed for the canister.
+   `canister_carry` 3, **WHEN** the Ore pacing report runs, **THEN** its
+   entries hold one canister entry with both values (2 and 3) and the build
+   is not failed; **GIVEN** `canister_carry` 2 (equal), **THEN** it holds no
+   canister entry. (Entries are asserted as values, never as printed text.)
 
 **Containers and operations (R4, R6, F2, F3)**
 
@@ -1539,15 +1620,17 @@ signatures).
 
 19. *(Logic)* **GIVEN** a test catalog where a tier-2 ore's worth per second
     at its weakest capable drill is lower than its tier-1 ore's, **WHEN** the
-    Ore pacing report runs, **THEN** it lists that ore, the build is not
-    failed, and the catalog still becomes Ready (a report, not a refusal).
+    Ore pacing report runs, **THEN** its entries hold that ore's id under
+    the worth-per-second check, the build is not failed, and the catalog
+    still becomes Ready (a report, not a refusal).
     (The shipped catalog's values moved to criterion 36.)
 20. *(Logic)* **GIVEN** a test
     recipe whose output is the first drill of tier 2 and whose inputs include
     an ore with `drill_tier` 2, **WHEN** the Ore & Item Economy CI test runs,
     **THEN** it fails naming the recipe and the ore; the same recipe with only
     `drill_tier` 1 ore passes.
-21. *(Logic)* **GIVEN** cost sets built from the minimal cost schema, **WHEN**
+21. *(Logic)* **GIVEN** `min_amber_share` 0.2 injected and cost sets built
+    from the minimal cost schema, **WHEN**
     the Ore & Item Economy CI test's coverage and main-family rules run (R10,
     R13): a passing set (a `per_death` cost of 6 `ore.seaglass`, 3
     `ore.verdite` and 2 `ore.gild`, amber 70 of 235 = 29.8%; one `one_off`
@@ -1575,23 +1658,29 @@ signatures).
     `ore.verdite` and 2 `ore.gild` (a set that passes coverage, criterion 21),
     `pacing_haul_worth` 600 and `pacing_success_rate` 0.7, and no
     `expected_yield` recorded, **WHEN** the Ore pacing report runs, **THEN** it
-    shows a worth price of 0.560 runs (± 0.001), the yield price with status
+    entries hold a worth price of 0.560 runs (± 0.001), the yield price with status
     `not_computed` naming the six ore ids, the cost's worth share per family
     and tier (teal 165, amber 70), and `ceiling_runs` with status
     `not_computed` (no reference home); a cost of rock and stick only shows 0.
-    **GIVEN** fixture yields ochre 1.53, gild 3.39, sunstone 0.70, seaglass
-    1.47, verdite 3.42 and tidestone 0.70, **THEN** the yield price is 0.832
-    (± 0.001; teal 15 / 18.03) and the price 0.832, status `computed`;
-    **GIVEN** verdite and tidestone yields of 0, **THEN** the cost is
-    `unreachable` (teal `S_2` = 0) and no division happens. **GIVEN**
+    **GIVEN** fixture (`better`) yields ochre 1.53, gild 3.39, sunstone 0.70,
+    seaglass 1.47, verdite 3.42 and tidestone 0.70, **THEN** the derived
+    `basic` yields are gild 4.09, verdite 4.12 and both tier 3 at 0, and the
+    `per_death` cost is priced with yield set `basic`: yield price 1.085 (±
+    0.001; teal 15 / 13.83), price 1.085, status `computed`, flagged outside
+    `band_drill_loss_max_runs`; the same cost tagged `per_run` is priced with
+    yield set `better` at 0.832 (± 0.001; teal 15 / 18.03); **GIVEN** verdite
+    and tidestone yields of 0, **THEN** the cost is `unreachable` (teal `S_2`
+    = 0 in both sets) and no division happens. **GIVEN**
     `share_amber` 0.5, `H_attempt` 420, a `per_run` cost holding 10 amber
     worth (`uses` 1), the `per_death` cost above (amber 70), a reference
     repair holding 35 amber worth and `storm_rate` 0.1, **THEN**
     `surplus_amber` is 175.5 (± 0.01). **GIVEN** a fixture reference home of
-    four pieces each costing 3 `ore.ochre` and 1 `ore.gild`, the drill recipe
-    above as the only recipe whose output is not an ore, and a refine-down
-    recipe, **THEN** `ceiling_runs` prices their summed cost once (12 ochre, 6
-    gild, 6 seaglass, 3 verdite) and leaves the refine recipe out. Statuses
+    four pieces each costing 3 `ore.ochre` and 1 `ore.gild`, a test recipe
+    with the cost above and output 1 test drill as the only recipe whose
+    output is not an ore, a refine-down recipe and the fixture yields above,
+    **THEN** `ceiling_runs` prices their summed cost once (12 ochre, 6 gild, 6
+    seaglass, 3 verdite) at `basic` yields, leaves the refine recipe out and
+    is 2.174 (± 0.001; amber `N_1` 30 / 13.80), status `computed`. Statuses
     are asserted as values, never as display text. (The set constraint
     `pacing_ceiling_runs_min ≤ pacing_ceiling_runs_max` is Game Data & Tuning's
     check 9b, tested there.)
@@ -1649,22 +1738,26 @@ signatures).
     **GIVEN** the six ores placed side by side in the mid zone's light and
     again in the helmet lamp in the deep zone, **WHEN** screenshots are taken,
     **THEN** an unhinted viewer (the art lead) names the family of each and
-    orders 6 of 6 ores correctly by tier in both shots; a greyscale copy still
+    orders each family's three ores correctly by tier in both shots (all six
+    right); a greyscale copy still
     shows the tier order by facet count and cluster size. Retained in
     `production/qa/evidence/`; art lead sign-off. **[B]**
 33. *(UI, provisional on the Run HUD and haul summary UX specs)* **GIVEN** the
     pack readout during a run and the haul summary at extraction, **WHEN**
     screenshots are taken, **THEN** the value is labelled worth, with no
     currency sign and no word "credits" (MVP; Full Vision's "chits" is Market
-    & Trading's), and the at-risk readout is labelled as what a death would
-    cost. **[B]**
+    & Trading's), and the at-risk readout carries the Run HUD spec's at-risk
+    label (what a death would cost, never haul); screenshots at run start,
+    mid-run and just before extraction each show the at-risk readout (R9:
+    on screen all run). **[B]**
 
 **Performance**
 
 34. *(Logic, blocking)* **GIVEN** a 200-slot container and a ledger
     preallocated for at least 22,000 rows (two per call for 11,000 calls),
-    **WHEN** 10,000 mixed `Add`, `Take` and `Move` calls, refused ones
-    included, run after a warm-up of 1,000 calls, **THEN** they allocate no
+    **WHEN** a fixed, committed sequence of 10,000 mixed `Add`, `Take` and
+    `Move` calls (stored as a test fixture, as in criterion 17), refused ones
+    included, runs after a warm-up of 1,000 calls, **THEN** they allocate no
     managed memory (a refusal allocates no object), asserted with the Unity
     Test Framework's `Assert.That(() => …, Is.Not.AllocatingGCMemory())` in
     an EditMode test.
@@ -1683,8 +1776,9 @@ signatures).
     out) pass; 1 `ore.sunstone` → 4 `ore.gild` (worth rises to 140), 1
     `ore.sunstone` → 2 `ore.gild` (below R2's rate), 1 `ore.sunstone` → 9
     `ore.ochre` (two tiers down) and 1 `ore.gild` → 3 `ore.seaglass` (across
-    families) each fail naming the recipe. **GIVEN** the Tier 2b gate and rule
-    5b, 1 `good.alloy` → 3 `ore.ochre` and 1 `good.core.sun` → 3 `ore.gild`
+    families) each fail naming the recipe. **GIVEN** the Tier 2b gate, rule 5b
+    and fixture goods `good.alloy` (amber, tier 2, worth 35) and
+    `good.core.sun` (amber, tier 3, worth 120), each `stack_max` 1, 1 `good.alloy` → 3 `ore.ochre` and 1 `good.core.sun` → 3 `ore.gild`
     pass; 1 `good.alloy` → 3 `ore.seaglass` (across families) and 1
     `good.core.sun` → 9 `ore.ochre` (two tiers down) fail.
 38. *(Logic)* **GIVEN** a 16-slot pack with 4 sticks in slot 3, **WHEN**
@@ -1711,8 +1805,9 @@ signatures).
     and slot 5 untouched; `Move` from an overflow slot into the same
     container's indexed slots is accepted; `Remove` on a container whose only
     filled slot is an overflow slot is `not_empty`.
-41. *(Logic)* **GIVEN** a container built with items in slots 12, 14 and 15,
-    slot 13 empty, and `slots` lowered to 12, **THEN** it has exactly three
+41. *(Logic)* **GIVEN** a carried pack built with items in slots 12, 14 and
+    15, slot 13 empty, and its `slots` lowered to 12 (a carried container,
+    which Save & Load does not relocate), **THEN** it has exactly three
     overflow slots holding the former slots 12, 14 and 15 in that order, and
     no empty overflow slot.
 42. *(Logic)* **GIVEN** a world stack of 5 sticks and a pack with room for 3,
@@ -1727,9 +1822,10 @@ signatures).
     Economy CI test runs, **THEN** it fails naming the recipe.
 44. *(Logic)* **GIVEN** a world stub holding 3 ore at scene end, **WHEN** the
     left-in-the-world sink is posted, **THEN** the ledger moves 3 from world
-    to that sink and conservation holds; **GIVEN** a stack the load step
-    deletes or cannot place, **THEN** it is posted to the removed-at-load
-    sink and conservation holds.
+    to that sink and conservation holds; **GIVEN** a load fixture holding a
+    stack whose id is retired and mapped to nothing, and one whose id is
+    unknown, **THEN** both are posted to the removed-at-load sink in the
+    ledger's opening step, each with its loaded row, and conservation holds.
 45. *(Integration, with Stash and Building)* **GIVEN** a stash piece holding
     items and a pack with room for all of them, **WHEN** its removal is
     requested, **THEN** it is refused with `not_empty` (Stash R9) and nothing
@@ -1768,9 +1864,12 @@ signatures).
     pack, 5 in the stash) into the building sink, **THEN** the ledger holds two
     rows, 2 rock pack → building sink and 1 rock stash → building sink.
 51. *(Logic)* **GIVEN** a removal refund of 3 `ore.ochre` and 1 `ore.gild`
-    added to a pack from the removal-refund faucet, **THEN** the ledger holds
-    those rows from that faucet and conservation (R7) holds; a refund of more
-    than the fixture piece's cost is refused by the test's faucet stub.
+    added with `Add` to a pack with room for only 2 units, from the
+    removal-refund faucet, **THEN** 2 are placed, the faucet rows post only
+    those 2 (as Gathering posts only `p`), and conservation (R7) holds;
+    **GIVEN** an item-backed piece's refund of its 1 item into a pack with
+    room, **THEN** one row of 1 from the same faucet. (That a refund is never
+    more than was paid is Building's criterion, on its F4.)
 52. *(Logic)* **GIVEN** a container of 12 indexed slots, slot 0 holding 2
     `ore.gild` and one overflow slot holding 3 `ore.sunstone` (worth 35 and
     120), **WHEN** its worth is asked, **THEN** it is 430 (the overflow slot
@@ -1778,12 +1877,35 @@ signatures).
 53. *(Logic)* **GIVEN** a session opened on loaded containers holding 4 rock
     and 2 `ore.ochre`, **WHEN** the ledger opens, **THEN** it holds one loaded
     row per id (4 rock, 2 ochre) and the conservation sum holds before any
-    operation; **WHEN** a load fixture cannot place a stack of 3 sticks,
-    **THEN** they are posted to the removed-at-load sink.
+    operation; **WHEN** a load fixture cannot place a stack of 3 sticks (a
+    known id), **THEN** they are in the salvage container, the loaded rows
+    include them (3 sticks) and no removed-at-load row is posted.
 54. *(Logic)* **GIVEN** a test catalog whose costs name ochre, gild, seaglass
     and verdite but neither tier-3 ore, **WHEN** the Ore pacing report runs,
-    **THEN** it lists `ore.sunstone` and `ore.tidestone` as tiers no cost names
-    directly, and the build is not failed.
+    **THEN** its unused-tier entries hold exactly `ore.sunstone` and
+    `ore.tidestone`, and the build is not failed.
+
+**Added in revision 4**
+
+55. *(Logic)* **GIVEN** a load fixture that relocates a stash slot of 10
+    `ore.gild` and a slot of 25 `material.stick` (a patched-down stash) with
+    nowhere else to go, **THEN** the salvage container holds 10 slots of 1
+    gild and slots of 20 and 5 sticks (split by `stack_max`, scale 1), no
+    empty slot, and nothing destroyed. **GIVEN** that salvage container,
+    **WHEN** `Add(salvage, stick, 1, world)`, **THEN** it returns 0; **WHEN**
+    `AddAll` or a `Move` from the pack names salvage as the target, **THEN**
+    `cant_go_there`; **WHEN** a `TakeCost` or an `Exchange` lists salvage as
+    a source, or `Remove(salvage)` is called, **THEN** `malformed`; **WHEN**
+    `Move(salvage, slot of 5 sticks, stash, stick, 5)` with room, **THEN** 5
+    move, that slot is removed and the slots after it close up; **WHEN**
+    every slot is moved out, **THEN** the salvage container is still Live
+    (an operation naming it is not `malformed`); **WHEN** `Clear(…, storm)`
+    runs on every stash, **THEN** salvage is unchanged.
+56. *(Logic)* **GIVEN** a pack at home with 7 `material.rock` in slot 4,
+    **WHEN** `TakeSlot(pack, 4, discarded-at-home sink)` runs, **THEN** it
+    returns 7, slot 4 is empty, the ledger holds one row of 7 rock from the
+    pack to that sink, and conservation holds. (Refusing anything but rock
+    and stick, `cant_discard`, is Pack's criterion, on its R5a.)
 
 **Traceability** (every rule, formula, state and edge case to its criteria):
 
@@ -1792,25 +1914,26 @@ signatures).
 | R1 holdable fields, `limits.holdable`, per-kind rules, later-tier gates | 1, 2, 3, 48 |
 | R2 ores, refine-down rate (ore and goods), tier roles | 3, 37, 54; refine recipes themselves: Crafting (Open Questions 5) |
 | R3 `limits.ore` | 2, 3 |
-| R4 containers, `accepts`, who may touch | 1, 13, 15, 16, 39, 48 |
+| R4 containers, `accepts`, who may touch, the salvage container | 1, 13, 15, 16, 39, 48, 55 |
 | R5 interchangeable | 18 |
-| R6 operations, Malformed list, reason codes, precedence, results, requests of several operations, load | 6 to 16, 38, 39, 40, 43, 49, 50, 53 |
-| R7 ledger, atomic pick-up, world and load sinks, ledger lifetime and rows | 14, 17, 42, 43, 44, 50, 53 |
-| R8 death and storm sinks, abandoned run at the next start | 14, 26, 31, 47 |
+| R6 operations, Malformed list (salvage included), reason codes, precedence, results, requests of several operations, load placement (salvage for what cannot be placed) | 6 to 16, 38, 39, 40, 43, 49, 50, 53, 55 |
+| R7 ledger, atomic pick-up, world sink, removed-at-load sink (retired or unknown ids only, opening step), ledger lifetime and rows | 14, 17, 42, 43, 44, 50, 53 |
+| R8 death and storm sinks (salvage never cleared), abandoned run at the next start | 14, 26, 31, 47, 55 |
 | R9 worth, at risk, replacement worth and its rounding, crew haul | 23, 24, 25, 46, 52; best haul: Run Flow and Save & Load |
-| R10 coverage (first build, integer share), main family, refine exclusion, faucets and sinks (removal refund), ceiling | 21, 22, 30, 43, 44, 51; rebuild guarantee: Home Valley F3, Building, Crafting |
+| R10 coverage (first build, integer share), main family, refine exclusion, faucets and sinks (removal refund posting `p`, discarded at home, moved to salvage), ceiling | 21, 22, 30, 43, 44, 51, 53, 56; rebuild guarantee: Home Valley F3, Building, Crafting |
 | R11 canister vs `canister_carry` (both sides) | 3, 4 |
 | R12 Milestone A | 21 (skip), 30 |
 | R13 CI test rules 1 to 7 and 5b, in rule order; pacing report | 2, 21, 21, 20, 37, 37, 46, 43; 4, 19, 22, 36, 54 |
 | F1 | 3, 19, 36 |
 | F2 | 5 |
 | F3 | 6, 7, 8, 27 |
-| F4 (worth price, yield through refine-down, unreachable, statuses, first-build ceiling, surplus) | 22 |
+| F4 (worth price, yield through refine-down, the `better` and `basic` yield sets, unreachable, statuses, first-build ceiling, surplus) | 22 |
 | F5 (overflow slots included) | 23, 52 |
-| States: slot, overflow slot, container | 14, 28, 40, 41 |
+| States: slot, overflow slot, container (salvage always Live) | 14, 28, 40, 41, 55 |
 | Edge Cases: full and partial | 6, 10, 11, 12, 13, 42 |
 | Edge Cases: two at once, another player's pack, stash removal refused, abandoned run | 16, 29, 39, 45, 47 |
-| Edge Cases: data changes (over-cap, overflow, load removal) | 27, 28, 40, 41, 44; retired ids: Save & Load |
+| Edge Cases: data changes (over-cap, overflow on carried containers, load removal of retired or unknown ids, salvage for what cannot be placed) | 27, 28, 40, 41, 44, 53, 55; retired ids: Save & Load |
+| Edge Cases: putting into or paying from salvage | 55 |
 | Edge Cases: zero and boundaries | 1, 15, 20, 22, 39, 43, 48; cost with same id twice or count 0: Crafting and Building tests |
 | Performance | 34, 35 |
 | Later-tier additions (goods, item worth, refining goods, new rows) | 2, 37; the rows themselves: their owning docs |
@@ -1829,7 +1952,7 @@ criterion.
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | **Is the accepted MVP ceiling right, and what is the lasting sink?** Once the home is built in run materials, only recurring sinks take ore (R10). The lead candidate for a lasting sink is a placeable ore trophy or inlay piece with a rising cost (a Building sink the player walks past, not a number); a cost of acting at launch (ship or pad prep) is an option for Run Flow. The Ore pacing report's surplus per family (F4) gives the size of the pile. Also open here (revision 2): tier 3's only non-score use is refining (R2), accepted for the MVP; coverage counts existence, not frequency, so a required recurring amber use would be a scope change that waits for the lasting sink (R10); and equal worth per tier misprices the families once the home is built (amber's use ends, teal's continues), which an in-run "home needs" cue from Crafting or the Run HUD could correct (a scope change, Open Questions 22, decided no on 2026-11-29). Revision 3 sized the pile with the written docs: about 186 amber and 102 teal worth per attempted run is left over once the home is built (F4), and both families pile up | Designer, Building, Run Flow, Crafting, Run HUD | Before Milestone B |
+| 1 | **Is the accepted MVP ceiling right, and what is the lasting sink?** Once the home is built in run materials, only recurring sinks take ore (R10). The lead candidate for a lasting sink is a placeable ore trophy or inlay piece with a rising cost (a Building sink the player walks past, not a number); a cost of acting at launch (ship or pad prep) is an option for Run Flow. The Ore pacing report's surplus per family (F4) gives the size of the pile. Also open here (revision 2): tier 3's only non-score use is refining (R2), accepted for the MVP; coverage counts existence, not frequency, so a required recurring amber use would be a scope change that waits for the lasting sink (R10); and equal worth per tier misprices the families once the home is built (amber's use ends, teal's continues), which an in-run "home needs" cue from Crafting or the Run HUD could correct (a scope change, Open Questions 22, decided no on 2026-11-29). Revision 3 sized the pile with the written docs, revised with Crafting's re-costed recipes: about 186 amber and 149 teal worth per attempted run (86% and 68% of each family's haul) is left over once the home is built (F4), and both families pile up; one stash fills in about 28 runs at that rate (Open Questions 18). The first lasting sink in the plan is Full Vision's decor; Tier 1a's gear tiers add first builds only (R10) | Designer, Building, Run Flow, Crafting, Run HUD | Before Milestone B |
 | 2 | **Ore names and ids** (ochre, gild, sunstone; seaglass, verdite, tidestone) are provisional. The senior review recommends ids that carry family and tier instead of names (for example `ore.amber_t1`), with the names as display data, so a rename never needs a save migration. Not applied here because it changes registry ids, an always-ask schema change: **the designer decides** before the first build that writes a save with ore | Designer | Before the first build that writes a save with ore |
 | 3 | **The art bible's open question on teal's worth is answered here** (equal worth per tier; families differ by use). The art bible's note in Section 4 should point to R2 | Art director | Next art bible revision |
 | 4 | **Answered (2026-11-29):** the systems index now lists this system for Save & Load (7), Storms (14), Oxygen (19) and Run Flow (22), and row 4 lists Session & Authority. | Producer (`/map-systems` owns the index) | Done |
@@ -1846,10 +1969,11 @@ criterion.
 | 15 | **A home discard as a sink row** (Pack's Open Question 1): rocks and sticks only, discarded at home when a full pack has no stash. If wanted, it becomes a new sink row in R10. **Decided 2026-11-29 by the designer: yes. R10 gains the row "Discarded at home (rock and stick only)", owner Pack (Pack R5a).** | Designer, Pack | Done |
 | 16 | **Where at risk is shown.** Pack and Run HUD show at risk on screen all run; the third review's game-designer and creative-director recommend showing it only at the launch prompt and on the death screen, so the run is read from the glow and fullness, not two numbers (Pillar 5). Not applied: it changes the approved Pack and the Run HUD designs. **Decided 2026-11-29 by the designer: keep at risk on the pack box all run (the current design); Pack and Run HUD drop their "provisional" marks.** | Pack, Run HUD, Run Flow, designer | Done |
 | 17 | **Tier-legibility playtest criterion**: new players read tiers at 10 m and in lamp light (amber tiers 2 and 3 are close under a warm lamp); add as a playtest criterion beside criterion 32 | Designer, Art director | Milestone B's first playtests |
-| 18 | **Stash display and overflow of the haul**: whether the visible stash pile shows tier as well as family, and where the haul goes when every stash is full | Stash design doc | When it is written |
+| 18 | **Stash display and overflow of the haul**: whether the visible stash pile shows tier as well as family, and where the haul goes when every stash is full. At F4's surplus (about 8.6 ore units per attempt), one 24 × 10 stash fills in about 28 runs, so this binds before the ore pile does | Stash design doc | Before Milestone B |
 | 19 | **Tier 3 has no direct use in the MVP.** Building's amber pieces cost ochre and gild; Crafting's better drill and canister cost seaglass, verdite, gild and ochre, so sunstone and tidestone are only score or refined (R2). Re-costing one existing amber piece and one existing teal recipe to name a tier-3 ore is asked of Building and Crafting (not a new piece); the Ore pacing report names the unused tiers meanwhile | Building, Crafting | Before Milestone B |
-| 20 | **Building's reference home** for F4's `ceiling_runs` and the per-structure one-off band: a named list of pieces and counts (the reference shelter grown into a reference home with amber pieces), and its repair after one storm for `surplus_f`. Until it exists `ceiling_runs` is `not_computed` | Building | Before Milestone B |
-| 21 | **Contract mismatches in written docs.** **Closed (2026-11-29):** Run Flow F3 now subtracts launch and its R7 names the containers; Pack cites the left-in-the-world sink, pitches the pickup by piece tier and counts ore slots for the glow; Save & Load names the removed-at-load sink and drops gear from `carried`; Run Flow and Stash say worth, not credits; Crafting re-costed the blade teal-main (0.89 runs) and the better drill (0.83) and canister (0.11) inside their bands. Still open: Crafting's output falling back to the stash needs a second `Exchange` | Crafting | When next revised |
+| 20 | **Building's reference home** for F4's `ceiling_runs` and the per-structure one-off band: a named list of pieces and counts (the reference shelter grown into a reference home with amber pieces), and its repair after one storm for `surplus_f`. Until it exists `ceiling_runs` is `not_computed` and no first-build pacing has been checked, so it is a **hard gate before Milestone B stories** are written; it is priced at basic-drill yields (F4) | Building | Before Milestone B stories |
+| 21 | **Contract mismatches in written docs.** **Closed (2026-11-29):** Run Flow F3 now subtracts launch and its R7 names the containers; Pack cites the left-in-the-world sink, pitches the pickup by piece tier and counts ore slots for the glow; Save & Load names the removed-at-load sink and drops gear from `carried`; Run Flow and Stash say worth, not credits; Crafting re-costed the blade teal-main (0.89 runs) and the better drill (0.83) and canister (0.11) inside their bands; Crafting R5 now picks one target with room before a single `Exchange`, so no second `Exchange` is needed. (Revision 4: the better drill is `per_death` and now prices at basic-drill yields, 1.085 runs, above its band; Open Questions 24.) | Crafting | Done |
+| 24 | **The better drill above its band at basic-drill yields** (F4, revision 4): 6 seaglass, 3 verdite and 2 gild prices at 1.085 runs, since the player re-making it holds only the basic drill. Re-cost it (for example 4 seaglass, 3 verdite, 2 gild: 0.94 runs, amber 32.6%) or widen the band with a rationale. Crafting's own tables (0.83) and the registry's `price_in_runs` note then follow | Crafting | Before Milestone B |
 | 22 | **A "home needs" cue in the MVP** (Open Questions 1): telling the player in a run which family the home needs would correct equal worth once the home is built. A scope change, not applied. **Decided 2026-11-29 by the designer: no (scope).** | Designer | Done |
 | 23 | **At risk as a price, not worth** (from Tools & Gear's review, 2026-11-29): should R9's at-risk readout show a carried drill's F4 price (0.83 runs to re-make) instead of its recipe worth, since worth understates the loss (Pillar 2)? The creative director leans yes. Recorded, not changed | Designer, creative-director | Before the Run HUD is built |
 
@@ -2000,3 +2124,33 @@ Decided by the designer (2026-11-29):
 51. **Solo or crew best-haul tag**: deferred to the co-op ADR; no save change
     (Open Questions 10).
 52. **No in-run "home needs" cue** (scope; Open Questions 22).
+
+Added in revision 4 (2026-11-29), from the creative-director's rulings in the
+fourth `/design-review`; also logged in the decision log:
+
+53. **Load placement is one rule**: what Save & Load R5 cannot place goes to
+    the salvage container; only retired or unknown ids go to the
+    removed-at-load sink, posted with their loaded rows in the ledger's
+    opening step; placement follows Save & Load R5's "first slot that takes
+    it" (R6, R7, R10, Edge Cases).
+54. **Salvage is a full container**: fixed id `salvage`, owner shared,
+    always Live, accepts no kind for any operation (so a put is
+    `cant_go_there` or 0), Malformed as a cost source or in `Remove`, empty
+    slots close up, never cleared by storms (R4, R6, R8, States).
+55. **Salvage splits stacks by `stack_max`** (scale 1, unlimited slots), so
+    the cap rule keeps one invariant; "largest scale" and "exempt like
+    overflow" were rejected.
+56. **Overflow slots arise only on carried containers**; stashes are
+    relocated at load (Edge Cases).
+57. **F4 has two yield sets**: first builds and `per_death` costs are priced
+    at basic-drill yields (no tier 3), everything else at better-drill
+    yields. The better drill now prices at 1.085 runs, above its band;
+    re-costing it is Crafting's (Open Questions 24).
+58. **Stale lines fixed**: R2's amber repair claim, the canister share, the
+    amber wall's price, the ceiling hours, when the lasting sink arrives,
+    the bidirectional note, the UI at-risk line, Open Questions 1, 18, 20
+    and 21; a market purchase faucet row and a spread rule in the later-tier
+    table; surplus also printed as a share of each family's haul.
+59. **Not applied (reported)**: tier 3 has no home use (Open Questions 19,
+    the game-designer asked for a blocker; overruled, the gate before
+    Milestone B holds); at-risk worth versus price (Open Questions 23).

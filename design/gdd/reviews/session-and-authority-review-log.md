@@ -167,3 +167,75 @@ Note: the target's hash stamps the document as reviewed (commit bf63bd1, before 
 
 ### Revision 3 — 2026-11-29 (not a review)
 Every blocking item applied in the same side session, at the designer's standing approval, plus most recommended items: the Refused screens follow Save & Load R4 (three Refused rows, a "could not start" screen); the downstream table and bidirectional check are rebuilt from the 22 written dependents; the frozen flag carries a reason, and At Home with a waited write pending no longer freezes the player (decision 26); the same-tick order matches Run Flow; R9 rewritten (players per frame, SyncTransforms order, simulationMode Script, Run In Background, focus callbacks, no time scale for pause, system modals pause); R13 has one wait rule, network shutdown with a wait on every path to Off, one prompt per state and none after a death; the R4 network contract (resync ask not an intent, discrete-only model revision, a same-drain launch drops the home save point, host-bound player id, reliable channel); F5 now covers the scene-load phase; the blocking notice gains Keep playing; this doc owns the unbanked-run disclosure; OQ3 and OQ5 closed; `max_frame_dt_s` minimum 0.1. Open conflicts 1 to 7 are flagged to other owners, not applied. Acceptance criteria: milestone tags corrected, AC15 split (15b, 15c), new AC62 to AC71; 73 in all. CD rulings are decisions 26 to 33 (not yet in production/session-logs/decision-log.md). Status In Review.
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: full
+Scope signal: L
+Specialists: network-programmer, systems-designer, qa-lead, unity-specialist, game-designer, creative-director (senior)
+Blocking items: 14 | Recommended: 24
+Summary: Fourth review (revision 3 plus the Select row, end intents, owning-system reasons and integer F2 added afterwards). The architecture holds and every blocker is fixable in-doc; no scope or save-schema change. Three rules contradicted each other: decision 26's walking during a home waited write was unreachable because the failure notice paused with no dismiss, end intents had no place in R4's check order, and R5 said every owning-system reason is shown against gathering.md. The Ending Run confirmation stated a loss that usually does not happen, the disclosure missed the cancelled-launch case, held uses were not ended on state changes, frame order and per-peer physics sync were unstated, and F1/F4 ranges and types and several ACs had gone stale. CD rulings are decisions 34 to 40.
+Prior verdict resolved: Yes for revision 3's 21 blockers. New blockers come from the post-revision additions (Select, end intents, owning reasons, integer clock) and from engine and network contracts examined more closely.
+Findings:
+- [BLOCKING] Core Rules R3 / R5 / R10: decision 26 unreachable (home waited-write notice pauses, no dismiss)
+- [BLOCKING] Core Rules R4 / R5: end intents not in the check order; no table row; Unknown/Duplicate/Malformed and sequence undefined for them
+- [BLOCKING] Core Rules R5: end intents could raise the revision and trigger a home save point
+- [BLOCKING] Core Rules R5: held uses not ended on a session-state change, Stopping or disconnect
+- [BLOCKING] Core Rules R5 / UI Requirements 1: "only the owning systems' reasons are shown" contradicts gathering.md (Busy, Malformed-for-a-spot hidden)
+- [BLOCKING] Core Rules R13 / UI Requirements 5: Ending Run confirmation "Quitting now loses this haul" shown before any failure
+- [BLOCKING] Player Fantasy / Later-tier additions / UI Requirements 8: cancelled-launch and Launching Run crash loss cases undisclosed
+- [BLOCKING] Core Rules R9: frame order (receive, NetworkTransform apply, SyncTransforms, Move, tick) unstated
+- [BLOCKING] Core Rules R9: per-frame SyncTransforms must run on every peer; clients get no trigger callbacks
+- [BLOCKING] Formulas F1: `max_frame_dt_s` 0.05–1 vs knob 0.1–1; `max_ticks_per_frame` 1–60 should be 2–60
+- [BLOCKING] Formulas F4: clocks typed double though F2 is 64-bit integer ms; note interval range not Save & Load's
+- [BLOCKING] Dependencies / Open Questions 2: stale systems-index statements; open conflicts marked Closed but worded as still open
+- [BLOCKING] Acceptance Criteria: AC13 56 → 70 cells; AC25 Math.BitDecrement; AC26 double precision; AC71 stale provisional; AC2 mixed evidence
+- [BLOCKING] Acceptance Criteria: no criteria for end intents, owning-system reasons, held-use ending; traceability claimed UI 1 ← AC13
+- [RECOMMENDED] Core Rules R4: refusal of a predicted intent reverts the client; Select is not a home action
+- [RECOMMENDED] Core Rules R5: Select refused silently during a waited write
+- [RECOMMENDED] Core Rules R4: resync asks need a bound player; one in flight per connection; continuous values latest-only
+- [RECOMMENDED] Core Rules R3: sequence numbers for player intents only
+- [RECOMMENDED] Core Rules R4: launch paragraph "remaining ticks / then ticks run" contradictory
+- [RECOMMENDED] Core Rules R5: session controls outside R5; unknown intents Malformed; why live tuning queues in Saving states
+- [RECOMMENDED] Core Rules R13: shutdown cap and expiry action
+- [RECOMMENDED] Core Rules R13: EditorApplication.isPlaying inside #if UNITY_EDITOR; handler lets the re-raised wantsToQuit through; bridge component for callbacks
+- [RECOMMENDED] Core Rules R9: trigger callbacks fire inside Simulate; queue them
+- [RECOMMENDED] Open Questions 1: verify OnApplicationPause on minimised fullscreen, NavMeshAgent drift, shutdown completion signal (left as verification items)
+- [RECOMMENDED] Formulas F1: knobs stored as float (0.1f × 20 → ceil 3); round before ceil
+- [RECOMMENDED] Formulas F2: "under 1 ms behind, never ahead"
+- [RECOMMENDED] Formulas F4: "ticks of 1/30 s" → 1 / tick_rate_hz; interval drift (accepted, documented)
+- [RECOMMENDED] Cross-References: D3 governs F4's interval, not the clock
+- [RECOMMENDED] Game Feel: hardcoded 0.3 s; "never frozen" claim vs Loading with no indicator
+- [RECOMMENDED] Player Fantasy: "a crash undoes at most the last action or two" false while saves fail
+- [RECOMMENDED] Header: Last Verified stale
+- [RECOMMENDED] Open conflict 5: Run Flow asked for one line only; needs a second (crash after extracting)
+- [RECOMMENDED] Acceptance Criteria: owning-reason and dev Internal error screenshots; AC57 Ending Run confirmation; AC59 retry count; notice pauses; R6 unscaled-time criterion; F1 cap test at 0.1f and 20 Hz
+- [RECOMMENDED] Acceptance Criteria: split AC42 (not applied)
+- [RECOMMENDED] Open Questions 7: begin and end intents now settled by Tools & Gear R6
+- [RECOMMENDED] Edge Cases: Keep playing at home, held use on state change, release while paused, select during a waited write
+- [RECOMMENDED] Game Feel: loading screen for Loading flagged to the Menus & Settings UX pass
+- [RECOMMENDED] Open conflicts: Menus & Settings Ending Run wording and Tools & Gear end-intent flag and revert (flagged, 9 and 10)
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 6cd243a40a9f6ecccd0dc96aea33349c2bee7ddf
+Reviewed-Content-Hash: design/registry/entities.yaml 13644555b7386b780beda16d9c62ec4c91ea1b2f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md f88b33728076744df320c8a659b2ccda6797339f
+Reviewed-Content-Hash: design/gdd/save-and-load.md b922d18c6221d464227e3525973c033cdb226653
+Reviewed-Content-Hash: design/gdd/player-controller.md c33a88c4a1c0a48517b2a36b459d7862c710c06c
+Reviewed-Content-Hash: design/gdd/run-flow.md 409820afad4301bd05b04406a1bdb794569bfeff
+Reviewed-Content-Hash: design/gdd/storms.md 7455822f41b6a2ef0c6e8cbb7fb4ee9c48aa78b7
+Reviewed-Content-Hash: design/gdd/stash.md f792abfdd3ea568c45e5366be760c5c3aa98beb7
+Reviewed-Content-Hash: design/gdd/menus-and-settings.md 60d0a8745a191b9e9137656c51591f164c3bb762
+Reviewed-Content-Hash: design/gdd/first-run-guidance.md 7e2108a7b499bebfa9f4ed79d86dfda79c39b5e8
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md f073a861d32476783d3e5897064dd54227ea7afd
+Reviewed-Content-Hash: design/gdd/creature-ai.md 5acc6753e075d983506018f32681238c6a37716d
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md e28660d73047403ee67920408159ea18a31b7e8d
+Reviewed-Content-Hash: design/gdd/gathering.md 7b03e53c97a7f6a57b22be11ce18149d2eedeeaf
+Reviewed-Content-Hash: design/gdd/systems-index.md 86121883ae03e483277576a6e736adf874a14832
+Reviewed-Content-Hash: docs/architecture/adr-0001-network-model.md cc84170cdb537f0c15976dd57743b457eb7a5897
+Reviewed-Content-Hash: docs/architecture/adr-0002-persistence.md fcc09078ab3cf8ce67a91af226183714eb5d29a8
+Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 220319fd90d8516040a3bcfbd1ab39f474ae1ea0
+Reviewed-Content-Hash: docs/engine-reference/unity/modules/networking.md ab0ada43362406731784044326eed68fd25aa3b1
+Note: the target's hash stamps the document as reviewed (HEAD a4297a9, before revision 4). Sibling GDDs are stamped at their working-tree versions, which other review sessions may be editing.
+
+### Revision 4 — 2026-11-29 (not a review)
+Every blocking item and most recommended items applied in the same side session, at the designer's standing approval: end intents (check order, declared flag, no-op outside play, no save point, no revision on a no-op) and held uses ended on every state change and connection leave; Select refused silently while saving with the client reverting; sequence numbers for player intents only; session controls outside R5; owning systems choose which of their reasons are shown; Keep playing on the home waited-write notice (decision 26 kept); Ending Run quit wording "may lose … Quit anyway?" until an attempt fails; disclosure "from launch" with the cancelled-launch case; R9 frame order, SyncTransforms on every peer, trigger callbacks queued; shutdown 2 s anomaly rule, editor guard, bridge component; resync limits; F1 ranges and float rounding, F2 wording, F4 integer types and D3; stale Dependencies, open conflicts (1 to 7 applied by owners, 8 to 10 new) and OQ2 closed; OQ1 verification items. Acceptance criteria: AC2 split (2b), AC13 70 cells, AC25, AC26, AC49, AC57, AC59 and AC71 updated, new AC72 to AC78; 81 in all. Not applied: splitting AC42. CD rulings are decisions 34 to 40 (not yet in production/session-logs/decision-log.md). Status In Review.
