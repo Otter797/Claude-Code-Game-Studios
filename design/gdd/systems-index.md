@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-26
-> **Last Updated**: 2026-11-28 (Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
+> **Last Updated**: 2026-11-28 (Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -78,7 +78,7 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 13 | Crafting | Progression | MVP | Designed | [crafting.md](crafting.md) | Building, Stash, Tools & Gear, Ore & Item Economy |
 | 14 | Storms | Gameplay | MVP | Designed | [storms.md](storms.md) | Building, Stash, Home Valley, Save & Load, Run Flow |
 | 15 | Home HUD & Panels (inferred) | UI | MVP | Designed | [home-hud-and-panels.md](home-hud-and-panels.md) | Building, Storms, Stash, Crafting, Gathering, Run Flow |
-| 16 | Asteroid World | Gameplay | MVP | Not Started | — | Game Data & Tuning |
+| 16 | Asteroid World | Gameplay | MVP | Designed | [asteroid-world.md](asteroid-world.md) | Game Data & Tuning |
 | 17 | Health & Damage (inferred) | Gameplay | MVP | Not Started | — | Session & Authority, Game Data & Tuning |
 | 18 | Perception (inferred) | Gameplay | MVP | Not Started | — | Game Data & Tuning, Asteroid World |
 | 19 | Oxygen | Gameplay | MVP | Not Started | — | Player Controller, Health & Damage |
@@ -415,10 +415,10 @@ None remaining. Two near-cycles were found and removed:
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 35 |
-| Design docs started | 15 |
+| Design docs started | 16 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 15/24 |
+| MVP systems designed | 16/24 |
 | Vertical Slice systems designed | 0/4 |
 
 ---
