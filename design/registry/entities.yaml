@@ -1308,6 +1308,56 @@ formulas:
     notes: "F3. runs_started = extractions + deaths + abandoned_runs."
     added: 2026-11-28
     revised: ""
+  - name: hunter_rise_time
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/run-flow.md
+    variables:
+      - hunter_first_s
+      - hunter_interval_s
+      - T
+    output_range: [0, 3000]
+    expression: "t_n = hunter_first_s + (n - 1) * hunter_interval_s without waits; n(T) = floor((T - first) / interval) + 1"
+    notes: "F1. 90, 135, 180 s...; 16 risen by 806 s, at most 8 out."
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_scaling
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - threat_level
+      - scale_cap_level
+      - burrower_speed
+      - burrower_bite
+      - speed_step
+      - bite_step
+      - sprint_speed
+      - escape_margin_mps
+    output_range: [0, 50]
+    expression: "k = min(level, cap); speed = 4.4 * (1 + 0.1k); bite = round(22 * (1 + 0.3k)); CI: speed < sprint - margin, bite <= 50"
+    notes: "F2. Level 1/2/3+: 4.84/29, 5.28/35, 5.72/42."
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_flee_stuns
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/creature-ai.md
+    variables:
+      - stuns_to_flee
+      - k
+    output_range: [2, 16]
+    expression: "stuns = stuns_to_flee + k"
+    notes: "F3. 3, 4, 5 stuns."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -1953,6 +2003,49 @@ constants:
     value: 900
     unit: s
     notes: "tuning.run_flow; at least Oxygen t_max 806, below Storms interval_min_s 3000"
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_first_s
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+    value: 90
+    unit: s
+    notes: "tuning.hunter_escalation; retest round 2 (was 150)"
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_interval_s
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+    value: 45
+    unit: s
+    notes: "tuning.hunter_escalation; retest round 2 (was 70)"
+    added: 2026-11-28
+    revised: ""
+  - name: scale_cap_level
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    value: 3
+    unit: count
+    notes: "tuning.hunter_escalation; level 4 fails the escape margin"
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_pool
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/creature-ai.md
+    value: 8
+    unit: count
+    notes: "tuning.hunter_escalation; hunters out at once"
     added: 2026-11-28
     revised: ""
 
