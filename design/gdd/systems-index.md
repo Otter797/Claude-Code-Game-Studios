@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-26
-> **Last Updated**: 2026-11-28 (Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
+> **Last Updated**: 2026-11-28 (Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -89,7 +89,7 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 24 | Run HUD | UI | MVP | Designed | [run-hud.md](run-hud.md) | Pack, Oxygen, Mining, Health & Damage, Run Flow, Storms |
 | 25 | Visual Feedback & Lighting (inferred) | UI | Vertical Slice | Designed | [visual-feedback-and-lighting.md](visual-feedback-and-lighting.md) | Pack, Creature AI, Hunter Escalation, Asteroid World, Home Valley, Storms, Run Flow |
 | 26 | Audio | Audio | Vertical Slice | Designed | [audio.md](audio.md) | Mining, Creature AI, Oxygen, Perception, Hunter Escalation, Storms, Run Flow |
-| 27 | Menus & Settings (inferred) | UI | Vertical Slice | Not Started | — | Input, Save & Load |
+| 27 | Menus & Settings (inferred) | UI | Vertical Slice | Designed | [menus-and-settings.md](menus-and-settings.md) | Input, Save & Load |
 | 28 | First-Run Guidance (inferred) | Meta | Vertical Slice | Not Started | — | Gathering, Building, Storms, Run Flow, Mining, Run HUD, Oxygen |
 | 29 | Accessibility & Options (inferred) | Meta | Alpha | Not Started | — | Run HUD, Home HUD & Panels, Menus & Settings, Input |
 | 30 | Ship & Destination Map | Progression | Alpha | Not Started | — | Run Flow, Tools & Gear |
@@ -415,11 +415,11 @@ None remaining. Two near-cycles were found and removed:
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 35 |
-| Design docs started | 26 |
+| Design docs started | 27 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
 | MVP systems designed | 24/24 |
-| Vertical Slice systems designed | 2/4 |
+| Vertical Slice systems designed | 3/4 |
 
 ---
 

@@ -1530,6 +1530,49 @@ formulas:
     notes: "F3. 0, -2, -4, -6 then held."
     added: 2026-11-28
     revised: ""
+  - name: setting_value
+    status: active
+    source: design/gdd/menus-and-settings.md
+    referenced_by:
+      - design/gdd/menus-and-settings.md
+      - design/gdd/input.md
+    variables:
+      - v
+      - min
+      - max
+      - step
+    output_range: [0, 0]
+    expression: "v' = clamp(min + round((v - min) / step) * step, min, max); wrong type -> default"
+    notes: "F1. Hand-edited values settle on the grid."
+    added: 2026-11-28
+    revised: ""
+  - name: fov_display
+    status: active
+    source: design/gdd/menus-and-settings.md
+    referenced_by:
+      - design/gdd/menus-and-settings.md
+      - design/gdd/player-controller.md
+    variables:
+      - v
+      - aspect
+    output_range: [60, 140]
+    expression: "h = 2 * atan(tan(v / 2) * aspect)"
+    notes: "F2. 70 deg vertical = 102.4 deg horizontal at 16:9."
+    added: 2026-11-28
+    revised: ""
+  - name: volume_db
+    status: active
+    source: design/gdd/menus-and-settings.md
+    referenced_by:
+      - design/gdd/menus-and-settings.md
+      - design/gdd/audio.md
+    variables:
+      - s
+    output_range: [-80, 0]
+    expression: "dB = 20 * log10(s); s = 0 mute (-80 dB)"
+    notes: "F3. 50% = -6 dB."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
