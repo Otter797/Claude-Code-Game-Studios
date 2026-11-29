@@ -939,6 +939,63 @@ formulas:
     notes: "F5. Prototype positions give 0.96."
     added: 2026-11-28
     revised: ""
+  - name: apply_damage
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    variables:
+      - hp
+      - amount
+      - max_health
+    output_range: [0, 299]
+    expression: "hp' = max(0, hp - amount); Dead when hp' = 0"
+    notes: "F1. Integer hp; amount >= 1; calls on a dead player ignored."
+    added: 2026-11-28
+    revised: ""
+  - name: hits_to_die
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    variables:
+      - amount
+      - one_hit_max_share
+      - max_health
+    output_range: [2, 300]
+    expression: "n = ceil(max_health / amount); CI requires amount <= one_hit_max_share * max_health"
+    notes: "F2. Burrower 22 -> 5 hits; spitter 18 -> 6; prototype hunter scaling fails at tier 5 (55)."
+    added: 2026-11-28
+    revised: ""
+  - name: damage_rate
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    variables:
+      - rate
+      - tick_dt_s
+      - owed
+      - suffocate_grace_min_s
+    output_range: [0, 100]
+    expression: "owed += rate * tick_dt_s (thousandths of hp); apply floor(owed); requires max_health / rate >= suffocate_grace_min_s"
+    notes: "F3. Suffocation 12 hp/s: death from full in 8.33 s (250 ticks at 30 Hz)."
+    added: 2026-11-28
+    revised: ""
+  - name: health_share
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    variables:
+      - hp
+      - max_health
+      - low_health_share
+    output_range: [0, 1]
+    expression: "share = hp / max_health; low = share <= low_health_share"
+    notes: "F4. Low at 30 hp; Run HUD draws share as the inner arc of the oxygen ring."
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -1320,6 +1377,47 @@ constants:
     value: 111
     unit: count
     notes: "Layout total: 29 seams, 111 pieces, worth 3830; about 7 packs"
+    added: 2026-11-28
+    revised: ""
+  - name: max_health
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+      - design/gdd/game-data-and-tuning.md
+    value: 100
+    unit: hp
+    notes: "tuning.health_and_damage; prototype value"
+    added: 2026-11-28
+    revised: ""
+  - name: one_hit_max_share
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    value: 0.5
+    unit: share
+    notes: "tuning.health_and_damage; CI cap on any single hit (creatures, hunters)"
+    added: 2026-11-28
+    revised: ""
+  - name: low_health_share
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    value: 0.3
+    unit: share
+    notes: "tuning.health_and_damage; low-health cues start"
+    added: 2026-11-28
+    revised: ""
+  - name: suffocate_grace_min_s
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    value: 6
+    unit: s
+    notes: "tuning.health_and_damage; floor on time from full health to death by a damage rate"
     added: 2026-11-28
     revised: ""
 
