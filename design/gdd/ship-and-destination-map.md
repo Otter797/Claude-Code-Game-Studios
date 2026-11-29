@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29
+> **Last Updated**: 2026-11-29 (save change approved by the designer and made in Save & Load, format version 2)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 5 (Home is the scoreboard), Pillar 4 (Three trades, one fortune)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: a further destination pays more per run only by being more dangerous, and that step is checked in data (F3, F4). Pillar 2: every destination shows calculated richness and danger pips and the best drill it needs before launch (R4, F4); nothing refuses a launch that the player can reach (R6). Pillar 5: the ship's range is built from run ore at the ship and the ship visibly changes with each tier (R7, R8). Pillar 3 untouched: every destination keeps Run Flow's loss rules. No anti-pillar crossed: no fuel, no upkeep, no timers, travel costs no play time (R10).
@@ -117,8 +117,8 @@ enforced** (chosen; Run Flow R3: nothing else refuses a launch); (d) danger by
 layout or by per-destination multipliers on creatures: **by layout only**, one
 rule set (chosen); (e) show moons and planets as locked markers: **no**, only
 trades that exist appear (chosen; no promises the build cannot keep); (f) where
-ship state lives: a new save part, **proposed here, not made** (a save schema
-change needs the designer: Open Questions 2).
+ship state lives: a new save part (**approved by the designer on
+2026-11-29** and made in Save & Load's format version 2: R11).
 
 **R1. The ship's range tier.** The ship has a `ship_tier`, an integer from 1
 to `ship_tier_max` (3 in Alpha). A new game starts at 1. It never goes down:
@@ -184,8 +184,8 @@ unchanged, plus one that the map already prevents: a destination whose
 `range_tier` is above `ship_tier` is refused as Malformed (Session &
 Authority, R5) if a request names one. Run Flow's run start (its R4) loads the
 chosen destination's layout in step 2 instead of the one asteroid; every other
-step is unchanged. The run marker records the destination id (proposed save
-change, R11), so an abandoned run's statistics name it.
+step is unchanged. The run marker records the destination id (Save & Load's
+format version 2, R11), so an abandoned run's statistics name it.
 
 **R7. Upgrades.** An upgrade is a `ship_upgrade` definition (owned here):
 `id`, `name`, `from_tier`, `cost` (id and count pairs, Economy's cost format
@@ -247,15 +247,14 @@ it reads), and otherwise exactly the load time, so it adds no waiting. Any
 press skips the part of it beyond the load. With Reduce motion on, it is a
 still card of the ship and the destination's name.
 
-**R11. What is saved (proposed, not made).** This system needs a new save
-part, `ship`: `tier` (int), `destination` (the last destination id), and
-`launched` (the ids launched to at least once, for the "New" badge and the
-best-haul line), and one field on the run marker, `destination`. That is a
-save format change (Save & Load, R2 and R6: format version 2, with a
-migration step that writes tier 1, the Near Rock and an empty list). The
-best haul per destination is a `stats` entry keyed by destination id. **None
-of this is made by this document**: a save schema change needs the
-designer's approval and Save & Load's revision (Open Questions 2).
+**R11. What is saved.** Save & Load's format version 2 (its R2 and R6;
+approved by the designer on 2026-11-29) holds this system's `ship` part:
+`tier` (int), `destination` (the last destination id), and `launched` (the
+ids launched to at least once, for the "New" badge and the best-haul line);
+the run marker's `destination` field; and `stats.bestHaulByDestination`. The
+`1 → 2` migration writes tier 1, the Near Rock and an empty list, and copies
+the version 1 best haul to the Near Rock. This system maps the part to and
+from its model; Save & Load owns the framing and the migration.
 
 **R12. What this system does not do in Alpha.** No piloting, no fuel, no
 travel time, no per-destination creature or oxygen multipliers, no new ores,
@@ -293,7 +292,7 @@ and never back. The destination choice lives inside Run Flow's run states:
 | Tools & Gear (9) | In | Drill tiers carried, for the drill line (R5; its F1) | Tools & Gear |
 | Ore & Item Economy (4) | Both | Out: upgrade costs (one-off), the ship upgrade sink row. In: `Exchange`, worth, `H_attempt` for F2 | Economy owns containers, sinks and the pacing report |
 | Crafting (13) | In (rule) | The source rule: pack, then stashes within `craft_stash_range_m`, nearest first | Crafting owns the rule; this system reuses it |
-| Save & Load (7) | Out (proposed) | `ship` part, run marker `destination`, per-destination best haul (R11) | Save & Load (format change not made) |
+| Save & Load (7) | Out | `ship` part, run marker `destination`, per-destination best haul (R11) | Save & Load (format version 2) |
 | Session & Authority (2) | Both | Requests (pick destination, fit upgrade), Malformed refusals, save points, Launching and Ending states | Session & Authority |
 | Storms (14) | None directly | Every layout passes the walk-back check, so `max_run_s` and the run guarantee hold everywhere (F3's precondition) | Storms |
 | Hunter Escalation (23), Creature AI (20) | None directly | Same rules on every layout; dens and rise points come from each layout | Their docs |
@@ -318,7 +317,7 @@ The ship_reachable formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | `range_tier_d` | int, `count` | 1 to `ship_tier_max` | data file (destination definition) | Ship tier destination `d` needs |
-| `ship_tier` | int, `count` | 1 to `ship_tier_max` | save (`ship.tier`, proposed: R11) | The ship's current tier |
+| `ship_tier` | int, `count` | 1 to `ship_tier_max` | save (`ship.tier`, R11) | The ship's current tier |
 
 **Output Range:** true or false.
 **Example:** ship tier 2, Tidewall (range 2): 2 ≤ 2, reachable; the Far Ridge
@@ -493,7 +492,7 @@ message shows.
 | Tools & Gear (9) | Hard | Drill tiers carried; F1 | Designed |
 | Ore & Item Economy (4) | Hard | `Exchange`, worth, cost format, sink table row, Ore pacing report | In Review |
 | Crafting (13) | Soft | The source rule and `craft_stash_range_m` | Designed |
-| Save & Load (7) | Hard | The `ship` part and marker field (R11; not made) | Designed (format change needs designer approval) |
+| Save & Load (7) | Hard | The `ship` part, marker field and best haul by destination (R11) | Designed (format version 2 added 2026-11-29) |
 | Session & Authority (2) | Hard | Requests, Malformed, save points, load states | In Review |
 | Game Data & Tuning (1) | Hard | `destination` and `ship_upgrade` kinds; `tuning.ship`; catalog checks | In Review |
 
@@ -649,8 +648,7 @@ alone (Accessibility & Options, R5).
 15. **GIVEN** Reduce motion on, **WHEN** launching, **THEN** a still card shows
     instead of the flight, for the same time. *UI (screenshot).*
 16. **GIVEN** a save naming a retired destination id, **WHEN** loaded, **THEN**
-    the destination is the Near Rock and the log names the id. *Logic (once
-    R11's save change is approved and made).*
+    the destination is the Near Rock and the log names the id. *Logic.*
 17. **GIVEN** the last launch went to Tidewall, **WHEN** the prompt next
     opens, **THEN** the row reads Tidewall and Interact then Launch starts a
     run there in two presses. *Integration.*
@@ -663,7 +661,7 @@ alone (Accessibility & Options, R5).
 | # | Question | Owner | Due |
 |---|---|---|---|
 | 1 | **A flyable ship.** The concept lists "the ship as a flyable vehicle" as a post-MVP feature. This doc makes the flight a sequence over the load and defers piloting (a *major* decision on the designer's behalf). Should a later tier add piloting, and what would it be for (Pillar 1: it must touch the haul)? | Designer, creative-director | Designer's review at the first playable |
-| 2 | **Save schema change.** R11's `ship` part (tier, destination, launched), the run marker's `destination` and per-destination best haul need Save & Load format version 2 and a migration. Not made: needs the designer's approval, then Save & Load's revision. | Designer, Save & Load | Before Alpha implementation |
+| 2 | ~~**Save schema change.**~~ **Resolved 2026-11-29:** the designer approved it; Save & Load's format version 2 adds the `ship` part, `runMarker.destination` and `stats.bestHaulByDestination` with a `1 → 2` migration (R11). | Designer, Save & Load | Done |
 | 3 | **Asteroid World per layout.** Its R1 ("exactly one asteroid") and validation must be read per destination layout; three new layouts (Cinder Shelf, Tidewall, the Far Ridge) need authoring and the F3 targets checking against their real `H_ref`. Also overlaps Tier 1a's "several asteroids" (concept, Scope Tiers). | level-designer, Asteroid World | Asteroid World's next revision |
 | 4 | **Run Flow revision.** R2 gains the destination row, drill line and Ship button; R4 step 2 loads the chosen layout; the marker carries the destination. | Run Flow | Run Flow's next revision |
 | 5 | **Other trades on the map.** Moons (heists) and planets (melee) arrive in Tiers 2b and 3; their rings, `trade` values and whether ship tiers 4 and 5 gate them. | game-designer | Tier 2b planning |
@@ -683,4 +681,4 @@ alone (Accessibility & Options, R5).
 6. Four destinations in three rings; two in ring 2, one amber-leaning and one teal-leaning.
 7. Upgrades are priced at 2 to 4 runs of the best haul reachable before them; tanks amber-main, drive teal-main.
 8. Fitting reuses Crafting's source rule and asks one confirmation.
-9. Ship state needs a save change, proposed and left to the designer (not made).
+9. Ship state needs a save change; proposed and left to the designer, who approved it on 2026-11-29 (made in Save & Load's format version 2).

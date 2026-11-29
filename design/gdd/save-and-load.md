@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (format version 2 for Alpha: `ship` and `farm` parts, approved by the designer)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: leaving a run is a death (R4, from ADR-0002), backups are never offered (R10), New game carries nothing over (R8), and a backup restored by hand still holds the marker (Edge Cases). Pillar 5 by R2 and R3 (every home change saved, materials and piece together) and R5 (unknown content removed with a copy kept, never lost for good). Pillar 2 by the saved storm schedule (R2 `clock`). No anti-pillar crossed; Pillars 1 and 4 do not apply. Looked hardest for a softened loss: none found.
@@ -136,14 +136,15 @@ out of scope; Game Data & Tuning: "settings are not game data"); Menus &
 Settings and Input store them.
 
 **R2. What the document holds, and who owns each part.** Format version 1
-(ADR-0003, Decision 14) has these top-level parts. *Owner* is the system whose
+(ADR-0003, Decision 14) has these top-level parts; format version 2 (Alpha,
+R6) adds `ship` and `farm` and two fields, marked *(v2)*. *Owner* is the system whose
 design doc decides the part's fields and meaning and which maps it to and from
 the save model; Save & Load owns the document's framing, the part names,
 `formatVersion`, migrations and the id checks (R5).
 
 | Part | Contents | Owner |
 |---|---|---|
-| `formatVersion` | Integer, 1 in the first release | Save & Load |
+| `formatVersion` | Integer, 1 in the first release; 2 from Alpha (R6) | Save & Load |
 | `writtenBy` | The build's version string and catalog fingerprint (Game Data & Tuning, R13) when written; for diagnostics only, never read by rules | Save & Load |
 | `profileId` | The player's identity (Session & Authority, R2) | Session & Authority |
 | `clock` | Play-time clock in milliseconds; next storm's time and strength; the storm generator's state (ADR-0003, Decisions 4 and 5) | Storms |
@@ -152,8 +153,10 @@ the save model; Save & Load owns the document's framing, the part names,
 | `carried` | The pack's slots and the carried tools and gear, at home only (ADR-0003, Decision 3) | Pack, Tools & Gear |
 | `valley` | Non-full gather spots: spot id, remaining, regrow time (Home Valley, R8) | Home Valley |
 | `recipes` | Unlocked recipe ids (ADR-0002, Decision 1) | Crafting |
-| `stats` | Best haul, total haul, runs started, extractions, deaths, abandoned runs, storms weathered (64-bit counters; Ore & Item Economy: haul statistics are 64-bit) | Run Flow (storms weathered: Storms) |
-| `runMarker` | Absent at home; during a run, everything carried at launch (ADR-0002, Decision 4; ADR-0003, Decision 3) | Run Flow |
+| `stats` | Best haul, total haul, runs started, extractions, deaths, abandoned runs, storms weathered (64-bit counters; Ore & Item Economy: haul statistics are 64-bit); *(v2)* `bestHaulByDestination`, best haul keyed by destination id | Run Flow (storms weathered: Storms; best haul by destination: Ship & Destination Map) |
+| `runMarker` | Absent at home; during a run, everything carried at launch (ADR-0002, Decision 4; ADR-0003, Decision 3); *(v2)* `destination`, the destination id launched to | Run Flow (destination: Ship & Destination Map) |
+| `ship` *(v2)* | `tier` (integer), `destination` (the last destination id launched to), `launched` (destination ids launched to at least once) (Ship & Destination Map, R11) | Ship & Destination Map |
+| `farm` *(v2)* | `plots`, keyed by plot piece id: crop id and `plantedAtMs` (64-bit, on Storms' clock) for each planted plot; `fed`, a meal id or none (Farming, R12) | Farming |
 
 A part whose owner has no data yet is written empty, never left out, so a
 reader can tell "nothing" from "missing". Every item, tool and piece is named
@@ -198,6 +201,11 @@ document is checked against the catalog (Game Data & Tuning, R14: *known*,
 - **Known**: kept.
 - **Retired or unknown**: the entry is removed: an item stack from its
   container slot or `carried`, a recipe from `recipes`, a gather spot entry.
+  *(v2)* A retired or unknown id in `ship.destination` becomes the Near
+  Rock (`dest_default`) and one in `ship.launched` is dropped; a retired or
+  unknown crop in a `farm.plots` entry empties that plot; a retired or
+  unknown meal in `farm.fed` becomes none; a `farm.plots` entry whose piece
+  is not in `home` is dropped.
   A **piece** with a retired or unknown type is removed with its container;
   the container's known items are moved into the first other container with
   room, else into `carried`'s pack, else lost (listed in the notice). Before
@@ -218,6 +226,16 @@ released format version, the pre-migration copy kept. This doc adds:
   as empty. Adding a new id (a new piece, ore or recipe) needs no migration.
 - **A migration that throws** is a Refused: unreadable result. The original
   file is untouched; nothing is written.
+- **Format version 2 (Alpha; approved by the designer, 2026-11-29).** Adds
+  the `ship` and `farm` parts, `stats.bestHaulByDestination` and
+  `runMarker.destination` (R2), for Ship & Destination Map and Farming. The
+  `1 → 2` step writes `ship` as tier 1, destination `dest.rock.near`, an
+  empty `launched`; `farm` as no plots and `fed` none;
+  `bestHaulByDestination` as `{ dest.rock.near: stats.bestHaul }` (format 1
+  had only that asteroid); and, if a run marker is present, its
+  `destination` as `dest.rock.near`. A version 1 sample save is stored for
+  the step's test (ADR-0002, Decision 7). Ship tier and planting times only
+  ever come from the save, never from the scene.
 - **Format version 1 is frozen** at the first save story. Before then the
   Building doc must settle free-standing pieces (ADR-0003, Decision 14); Home
   Valley's spot entries are already in (Home Valley, R8).
@@ -510,6 +528,8 @@ repeated; they are tested through those ADRs' verification items.
 | Pack (8), Tools & Gear (9) | Hard | The `carried` part at home | Not written: provisional |
 | Crafting (13) | Soft | The `recipes` part | Not written: provisional |
 | Menus & Settings (27) | Soft | New game, Open save folder, the load notices | Not written: provisional |
+| Ship & Destination Map (30) | Hard | *(v2)* The `ship` part, `runMarker.destination`, `stats.bestHaulByDestination` | Designed: its R11 matches this doc's R2 |
+| Farming (31) | Hard | *(v2)* The `farm` part | Designed: its R12 matches this doc's R2 |
 
 Bidirectional check: Session & Authority lists "Save & Load (7) | Hard | Its
 only caller", matching. Game Data & Tuning lists "Save & Load (7) | Hard | Id
@@ -717,6 +737,22 @@ criterion for the next piece id; no boundary test for F4's constraint.
     PC, **THEN** the load, migration included, completes in under 1 s.
     *(Integration, performance)*
 
+**Format version 2 (Alpha)**
+
+26. **GIVEN** the stored version 1 sample save with `stats.bestHaul` 590 and a
+    run marker, **WHEN** loaded by an Alpha build, **THEN** it is Migrated to
+    version 2 with `ship` tier 1 and destination `dest.rock.near`, an empty
+    `launched`, an empty `farm` with `fed` none, `bestHaulByDestination`
+    `{ dest.rock.near: 590 }`, the marker's destination `dest.rock.near`, and
+    the pre-migration copy kept. *(Logic)*
+27. **GIVEN** a version 2 save with ship tier 2, a planted glowcap and fed
+    broth, **WHEN** written and read back, **THEN** every field is equal.
+    *(Logic)*
+28. **GIVEN** a version 2 save whose `ship.destination` and one planted crop
+    are retired ids, **WHEN** loaded, **THEN** the destination is
+    `dest.rock.near`, that plot is empty, the recovered copy is written and
+    the notice names both. *(Logic)*
+
 ## Open Questions
 
 | # | Question | Owner | Resolve by |
@@ -728,6 +764,7 @@ criterion for the next piece id; no boundary test for F4's constraint.
 | 5 | Removed-content handling (R5) moves a removed piece's items into another container. Should it instead refuse to load and point at the copy, for a hand-made build? Kept as R5 for players. | Designer | First playable |
 | 6 | Statistics in `stats` are a first guess (best haul, total haul, runs, extractions, deaths, abandoned runs, storms weathered). Run Flow and Storms decide the final list. | Run Flow (22), Storms (14) | Their design docs |
 | 7 | ADR-0002's registry entries (`persistent_profile`, `run_state_saved`) and ADR-0003's revisions live in `docs/registry/architecture.yaml`; this doc's R2 ownership table should be reflected there when the architecture registry is next updated. | technical-director | Next `/architecture-review` |
+| 8 | Format version 2's parts (R2, R6) should be reflected in `docs/registry/architecture.yaml` with item 7. | technical-director | Next `/architecture-review` |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29
+> **Last Updated**: 2026-11-29 (save change approved by the designer and made in Save & Load, format version 2)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: farming's only output is meals, and a meal's only use is a larger health margin on the next run, checked to be worth at least one more bite (F4); the concept's "farming and crafting feed the haul". Pillar 5: plots, planter beds and the cookfire are pieces built and walked past, with crops visibly growing (R1, R2). Pillar 2: the meal is eaten at home and shown on the launch prompt, so the stake is chosen. Anti-pillar "NOT busywork upkeep" held: ripe crops never spoil, nothing needs watering, and nothing comes due (R6). Pillar 3 looked at hardest: health still never comes back during a run (R9); the meal raises the starting margin only. Flagged as a major decision for the designer (Open Questions 1).
@@ -107,8 +107,8 @@ piece; it can fall, and its crop with it** (chosen; one rule for the home);
 (d) where seeds come from: **wild spots in the valley, and one seed back from
 every harvest** (chosen; no ore needed to start, the planter bed is where the
 haul pays in); (e) crops' worth: **0 until Market & Trading** (chosen; Open
-Questions 4); (f) farm state in the save: **proposed here, not made** (a save
-schema change needs the designer: Open Questions 2).
+Questions 4); (f) farm state in the save: a new save part (**approved by the
+designer on 2026-11-29** and made in Save & Load's format version 2: R12).
 
 **R1. Plots and the cookfire.** Three piece definitions join Building's
 catalog (its R3; costs set here, rules Building's):
@@ -226,12 +226,12 @@ growing or ripe crop: "Harvest it first" for a ripe crop; for a growing one
 the hold asks once more ("The crop will be lost") and then removes it. The
 refund is Building's rule for the piece.
 
-**R12. What is saved (proposed, not made).** A `farm` part keyed by plot
-piece id (crop id, `plantedAtMs`) and a `fed` field (meal id or none) are
-needed. That is a save format change (Save & Load, R2 and R6); the migration
-writes an empty farm and not fed. **Not made by this document**: a save
-schema change needs the designer's approval and Save & Load's revision (Open
-Questions 2). New item and piece ids need no format change.
+**R12. What is saved.** Save & Load's format version 2 (its R2 and R6;
+approved by the designer on 2026-11-29) holds this system's `farm` part:
+`plots`, keyed by plot piece id (crop id and `plantedAtMs`), and `fed` (a
+meal id or none). The `1 → 2` migration writes no plots and not fed. An entry
+whose plot piece is gone is dropped at load (Save & Load, R5). New item and
+piece ids need no format change.
 
 **R13. What Farming does not do in Alpha.** No animals, no watering or
 seasons, no crops on runs, no meals eaten on a run, no healing during a run,
@@ -271,7 +271,7 @@ meal) → Fed (better meal) → (run start) → **Not fed**.
 | Health & Damage (17) | Out | `fed_hp` at `ResetForRun` (F3) | Health & Damage applies it |
 | Run Flow (22) | Out | Fed line on the launch prompt; fed cleared at run start | Run Flow |
 | Pack (8) | Both | Seeds, crops and meals in the pack; the Eat button on a meal stack | Pack |
-| Save & Load (7) | Out (proposed) | `farm` part, `fed` field (R12) | Save & Load (format change not made) |
+| Save & Load (7) | Out | `farm` part with `plots` and `fed` (R12) | Save & Load (format version 2) |
 | Session & Authority (2) | Both | `Plant`, `Harvest`, `Eat` requests; save points | Session & Authority |
 | Home HUD & Panels (15), Run HUD (24) | Out | Plot prompts, fed line and icon; the health arc above 100% | The HUDs own the look |
 
@@ -296,7 +296,7 @@ The crop_ripe formula is defined as:
 | `grow_s` | float, `s` | 60 to 14,400 | data file (crop definition) | Growth time at speed 1: rootbulb 1,200, glowcap 2,400 |
 | `speed` | float | 0.5 to 4 | data file (plot piece, `plot_speed`) | Soil 1.0, bed 1.5 |
 | `playTimeMs` | int, 64-bit, `ms` | 0 and up | Storms (R1, saved) | Play-time clock; runs on runs, not while closed |
-| `plantedAtMs` | int, 64-bit, `ms` | 0 to `playTimeMs` | save (`farm` part, proposed: R12) | When the seed was planted |
+| `plantedAtMs` | int, 64-bit, `ms` | 0 to `playTimeMs` | save (`farm` part, R12) | When the seed was planted |
 
 **Output Range:** ripe true or false; stage one of three.
 **Example:** a glowcap on a bed: 2,400 / 1.5 = 1,600 s; planted at 3,000,000
@@ -400,8 +400,8 @@ ceil(2 × 1,200 / (3 × 1,200)) = 1: **2** plots. Both within 4.
   lost)" (Home HUD & Panels' statement).
 - **If a crop ripens during a run**: it is simply ripe on return; nothing is
   lost (R6).
-- **If the player eats then quits before launching**: fed is saved (R12,
-  proposed) and kept for the next run.
+- **If the player eats then quits before launching**: fed is saved (R12) and
+  kept for the next run.
 - **If the player eats, launches, and the launch fails** (a marker write or
   load failure, Run Flow): fed is cleared only once the run starts (Run Flow
   R4's step), so a failed launch keeps it.
@@ -434,7 +434,7 @@ ceil(2 × 1,200 / (3 × 1,200)) = 1: **2** plots. Both within 4.
 |---|---|---|---|
 | Building (11) | Hard | Piece catalog, placement, storm damage, repair, removal, `IsSheltered` | Designed (catalog rows added: Open Questions 3) |
 | Stash (12) | Soft | Stashes in range as Crafting sources for cooking; a home for crops | Designed |
-| Save & Load (7) | Hard | `farm` part, `fed` field (R12; not made) | Designed (format change needs designer approval) |
+| Save & Load (7) | Hard | `farm` part with `plots` and `fed` (R12) | Designed (format version 2 added 2026-11-29) |
 | Crafting (13) | Hard | Recipes at a new station type (the cookfire) | Designed (revision requested: R2 says every station is the workbench) |
 | Gathering (10), Home Valley (5) | Hard | Seed spots, regrowth, the gather request | Designed (revisions requested: Gathering R1 and Home Valley R10) |
 | Storms (14) | Hard | `playTimeMs`; preview listing plots | Designed |
@@ -583,7 +583,7 @@ storm strengths (Storms).
 | # | Question | Owner | Due |
 |---|---|---|---|
 | 1 | **What food does.** This doc makes a meal a starting health bonus for the next run, never healing during a run (a *major* decision on the designer's behalf; the concept's "pack food" left it open). Confirm, or choose oxygen, speed or carry effects instead (each touches other systems' checks: oxygen the run window and Storms' guarantee). | Designer, creative-director | Designer's review at the first playable |
-| 2 | **Save schema change.** R12's `farm` part and `fed` field need a Save & Load format change and a migration. Not made: needs the designer's approval. | Designer, Save & Load | Before Alpha implementation |
+| 2 | ~~**Save schema change.**~~ **Resolved 2026-11-29:** the designer approved it; Save & Load's format version 2 adds the `farm` part (`plots`, `fed`) with a `1 → 2` migration (R12). | Designer, Save & Load | Done |
 | 3 | **Catalog rows in other docs.** Building's catalog (three pieces and the plot fields), Crafting's R2 (a second station type), Gathering's R1 and Home Valley's R10 (seed spots), Economy's R10 (five new rows), Health & Damage's R2 (`fed_hp`) and Run Flow's R2 (fed line) need revisions. | Owners of each | Their next revisions |
 | 4 | **Stay-home income.** Crops and meals are worth 0; the concept's stay-home player earns only with Market & Trading (system 35) or co-op crews. Whether meals get a worth then is that doc's. | economy-designer | Market & Trading design |
 | 5 | **Rootbulb and glowcap names and look**: provisional; art-director to check against the art bible's palette (glowcap's teal must not read as teal ore). | art-director | Art pass |
@@ -599,4 +599,4 @@ storm strengths (Storms).
 4. Seeds come from wild valley spots, with one seed back per harvest.
 5. Two crops, two plots (soil and an ore-built bed), one cookfire, two meals.
 6. Crops and meals are worth 0 until a market exists.
-7. Farm state needs a save change, proposed and left to the designer (not made).
+7. Farm state needs a save change; proposed and left to the designer, who approved it on 2026-11-29 (made in Save & Load's format version 2).
