@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: death and abandoning both lose everything carried (R7, R10) with a plain death screen and no consolation; no abandon option that keeps tools. Pillar 2 by a launch prompt that cannot be skipped without showing the forecast, the preview, home readiness and the stake (R2), with nothing but the canister limit refusing a launch (R3). Pillar 1 by extraction in one press with the haul kept in the pack (R6). Anti-pillars hold: the run clock is never shown as a countdown and never ends a run (R5); no missions. Note: R1 answers the designer's open question on where runs launch (the ship in the valley); flagged for the designer's review (Open Questions, 1).
@@ -219,6 +219,37 @@ Game Data & Tuning R4), passed to Asteroid World, which answers `IsSafe`.
 **R13. The longest run.** `max_run_s` (provisional 900 s) is the longest a run
 can last; Storms' run guarantee reads it. A CI check requires it to be at
 least Oxygen's longest run and less than Storms' shortest interval (F2).
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **The destination (Alpha; Ship & Destination Map R4 to R6, R11).** The
+  launch prompt (R2) gains, directly under the forecast, a **destination row**
+  ("Destination: [name], richness and danger pips, [Change]") and, when the
+  chosen destination's best ore needs a drill tier above every carried drill,
+  the line "Best ore here needs the better drill" (information, never a
+  refusal: R3 is unchanged). A fourth button, **Ship**, opens the ship panel.
+  R4's step 2 loads the chosen destination's layout. A launch request naming a
+  destination whose `range_tier` is above the ship's tier is Malformed. The run
+  marker records the destination id (Save & Load, format version 2).
+- **Fed (Alpha; Farming R9).** The prompt shows "Fed: +N health" under the
+  carry list, or "Not fed" when a meal is in the pack or a stash in range. R4's
+  step 3 calls `ResetForRun` with the fed bonus (Health & Damage), and fed is
+  cleared in that step whatever the outcome; a launch that fails before the run
+  starts keeps it.
+- **Per-trade longest run (Tier 2b and 3; Stealth & Guard AI F5, Melee Combat &
+  Bosses F4).** `max_run_s` becomes a value per trade: mining 900, heist 1,800,
+  planet 2,700. F2 is checked per trade against that trade's longest run
+  (Oxygen's tank and canisters at that trade's drain); every value stays below
+  Storms' `interval_min_s` (3,000), and Storms' guarantee reads the largest.
+  First-Run Guidance's F5 reads mining's, since the first run is a mining run.
+  Until heists ship only the mining value exists, so the MVP is unchanged.
+- **Death causes (Tier 2b and 3).** The death screen adds "Stunned by a
+  warden" (`bolt`) and, on planets, "Killed by a brute", "Killed by a skitter"
+  and "Killed by the Grove Titan" (`swing`, `lunge`, `sweep`, `slam`, `charge`).
 
 ### States and Transitions
 

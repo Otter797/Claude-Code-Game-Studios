@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: value rises with depth, enforced by validation (R3, F2), the richest ore is placed furthest from the exit, and the asteroid holds about seven packs so the pack fills first (F2). Pillar 2 by a walk home capped at a third of a tank (F1), dens that can be scouted (R4), the beacon visible from every zone entrance (R5), and no falls or traps (R6). Pillar 3 by the Deep holding the best ore among eight dens. Pillar 4's link by both families at every depth with a branch leaning each way (R3). Looked hardest for an unreadable death: none on the ground; the danger is creatures and hunters, owned elsewhere. Concern noted, not blocking: a fixed layout may wear thin over many runs (Open Questions, 7).
@@ -249,6 +249,25 @@ the void, caves with ceilings over walkable ground outside the Deep, water,
 moving terrain, destructible rock (beyond Mining's seams), a second asteroid,
 pre-placed loot or chests, and any architecture other than the ship. Each
 would add a system or break an art bible rule.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **One rule set per layout (Alpha; Ship & Destination Map R3, F3).** R1's
+  "exactly one asteroid" holds for the first game; from Alpha each mining
+  destination (the Near Rock, which is this layout, Cinder Shelf, Tidewall and
+  the Far Ridge) is its own hand-made layout record, and R2 to R9, F1 to F3 and
+  F5 apply to each separately. The validator runs once per layout.
+- **Targets for the new layouts.** Cinder Shelf and Tidewall: `H_ref` about
+  900 (amber-leaning and teal-leaning respectively), 22 and 24 dens; the Far
+  Ridge: `H_ref` about 1,350, 28 dens. Ship & Destination Map's F3 checks every
+  ring is at least 1.3 times richer and has more dens than the ring before;
+  F1's walk-back limit binds every layout.
+- **Moon outposts and planet maps** are not owned here yet (Stealth & Guard AI
+  and Melee Combat & Bosses, Open Questions 1).
 
 ### States and Transitions
 

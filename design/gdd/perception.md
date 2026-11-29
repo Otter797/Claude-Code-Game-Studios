@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: deterministic, learnable noise and sight (R1 to R3, R10), alert that decays so backing off works (F2), and two stir steps shown in the world and in sound before a creature wakes (R8, Visual/Audio). Pillar 1 by every drilled piece adding noise, so richer seams among more dens cost more (F5). Pillar 4 respected: stealth stays the heist trade's; the miner's tension is the drill. Looked hardest for an unreadable wake: aggro ignores rock, but it is short (6 m) and fixed; seams and recovery points inside it are flagged to Asteroid World (Open Questions, 3). Concern noted, not blocking: removing the prototype's HUD meter needs a playtest (Open Questions, 1).
@@ -187,6 +187,27 @@ alert.
 the host (ADR-0001), in Session & Authority's tick, with no randomness. The
 same inputs give the same wakes, which is what lets its tests use exact
 numbers.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Two noise rows on outposts (Tier 2b; Stealth & Guard AI R4).** Footsteps:
+  from Player Controller's walking flag on an outpost, `walk_noise` × tick time
+  (1.0 per second) to 8 m; Sneak makes none. Drilling a crate or vault lock is
+  Mining's drilling noise as for a seam.
+- **Light on sight (Tier 2b).** For guards, F3's `see_m` becomes Stealth &
+  Guard AI's effective range (its F1: light zone and security level); the near
+  circle stays `near_share` (0.4) of that range. On asteroids every point is
+  lit, so creatures are unchanged.
+- **Guards' suspicion (Tier 2b).** Guards are awake and patrolling but use
+  F1 and F2's maths for suspicion with their own thresholds and decay (Stealth
+  & Guard AI's F2); R9's "no alert for awake creatures" applies to creatures
+  only.
+- **Strike noise (Tier 3; Melee Combat & Bosses R3).** A strike that hits makes
+  `break_noise` at the hit, with `hear_radius`.
 
 ### States and Transitions
 

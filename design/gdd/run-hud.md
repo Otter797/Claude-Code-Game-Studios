@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: oxygen and health always visible in one widget (R1, R2), every hit pointing to its source and low health deepening at the edges (R6, F2, F3), danger notices pre-empting everything else (R4, F4), the forecast always shown. Pillar 1 by worth as the largest text, popping per piece, and the pack-full cue (R3). Pillar 3 by the drain to grey and the plain loss list (R8). The art bible's four-element run screen holds at rest (R1). Looked hardest for a hidden number: none; and no counter replaces a world cue.
@@ -174,6 +174,22 @@ least 1.5 s), as at home.
 **R10. Views, not rules.** As Home HUD & Panels' R2: the HUD reads published
 state and events; it computes no game value (the canister preview reads
 Oxygen's refill and tank; F1 is a display rule only).
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Health above 100 (Alpha; Farming F3).** On a fed run the health arc shows
+  the part above `max_health` as a gold overfill segment.
+- **Security level (Tier 2b; Stealth & Guard AI R9).** "Security N" with four
+  pips, and "Shift change in 0:30" before each shift. A Sneak icon by the
+  crosshair while Sneak is held.
+- **Boss bar (Tier 3; Melee Combat & Bosses UI).** At the top while a boss
+  arena is active: name, health, notches at 66% and 33%. A 4 s notch flashes on
+  the oxygen ring at each dodge. The hit-direction cue also fires at the start
+  of an off-screen wind-up or bolt.
 
 ### States and Transitions
 

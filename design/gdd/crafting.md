@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: run ore becomes the better drill that opens tier 3 and the canisters that stretch a run (R1), with recipes appearing as their ore is first held (R3). Pillar 3 by the better drill priced to sting when lost (0.77 runs, R1) while the hammer and basic drill stay valley-made and always known, so a loss never ends a save (R3, R7, F2). Pillar 5 by crafting only at a placed workbench with the result shown on the bench (R2, Visual/Audio). Pillar 4's link rule is kept by the amber share in teal recipes (F3). No anti-pillar crossed: crafting is instant (no waiting), nothing is sold or granted.
@@ -197,6 +197,32 @@ pieces from their own costs), never makes ore from materials, never repairs
 (Building, R10), never runs on a run (there is no workbench there), and never
 crafts from another player's pack (Economy, R4: who may touch which
 container).
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **A second station (Alpha; Farming R8).** R2's "every MVP recipe's station
+  is the stick workbench" holds for the MVP; from Alpha a recipe's `station` may
+  also be `piece.cookfire.stick`, with the same reach, sources and output rules
+  (R2, R4, R5).
+- **New recipes.**
+
+  | Id | Cost | Output | Recurrence | Station | Tier |
+  |---|---|---|---|---|---|
+  | `recipe.meal.stew` | 4 rootbulb | 1 `meal.stew` | `per_run` | Cookfire | Alpha |
+  | `recipe.meal.broth` | 3 glowcap, 2 rootbulb | 1 `meal.broth` | `per_run` | Cookfire | Alpha |
+  | `recipe.club` | 3 rock, 6 stick | 1 `tool.club` | `per_death` | Workbench | Tier 3 |
+  | `recipe.blade.amber` | 6 gild, 4 ochre, 2 verdite | 1 `tool.blade.amber` | `per_death` | Workbench | Tier 3 |
+  | `recipe.refine.alloy` / `.circuit` | 1 good | 3 ochre / 3 seaglass | `one_off` | Workbench | Tier 2b |
+  | `recipe.refine.core.sun` / `.tide` | 1 core | 3 gild / 3 verdite | `one_off` | Workbench | Tier 2b |
+
+  The meals and the club have no ore in their cost, so R3 makes them known from
+  the start; the blade is known once gild, ochre and verdite have been held. The
+  refine recipes follow R6 (worth never rises). The blade's price is 320 / 420
+  = 0.76 runs (Economy F4's `per_death` band).
 
 ### States and Transitions
 

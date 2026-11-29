@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: no home-wide wealth total, no minimap, worth shown only on the stash in use, panels opened only by using a piece (R1, R10, R14). Pillar 2 by a forecast with its exact preview line visible in every mode (R3) and the next storm's detail in two panels (R11). The one exception is the unpacking sequence, at most 4 s (1 s held) inside a modal panel where nothing at home can change; accepted as the art bible's own rule. Pillar 3 by grey statements with no softening, never auto-hidden before 10 s and kept for re-reading (R8, F6). Pillar 1 by the count-up being the only screen that clears everything (R11). Anti-pillars hold: the countdown sets a deadline for preparing, and no HUD element prompts a run. Looked hardest for a counter replacing the home: none.
@@ -324,6 +324,22 @@ publish, never hides the forecast outside the few seconds of the unpacking
 sequence, never uses magenta except on the storm warning or red at all, never
 flashes faster than twice a second, never opens a panel the player did not ask
 for, and never blocks play with a statement.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Ship panels (Alpha; Ship & Destination Map UI 1 to 4).** The launch
+  prompt's destination row, drill line and Ship button; the destination map
+  sub-panel; the ship panel with have / need and the fit confirmation.
+- **Farm (Alpha; Farming UI).** The fed line on the launch prompt and a fed
+  icon on the home HUD; the storm preview names plots that would fall and their
+  crops.
+- **Market panel (Full Vision; Market & Trading UI).** Sell, Buy and Decor
+  tabs in the slate frame, chits at the top, the next unit's price and the
+  stack total ("Sell 6 for 63").
 
 ### States and Transitions
 

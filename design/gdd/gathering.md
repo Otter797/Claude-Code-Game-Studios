@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes: a loss never ends a save), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3's "never ends a save" is served by rules: gathering needs no tool, is blocked only by a full pack, and keeps the rebuild inside Home Valley's 300 s gathering budget (R1, R8, R9, F2, criterion 20). Pillar 5 by the home being built from units the player carried by hand, with walking to spots kept meaningful (stock, not pick rate, limits a session: F2). Pillar 1 is protected, not weakened: gathered things are worth 0 and never glow (R7). Pillar 2 is untouched (no danger at home from gathering). No anti-pillar crossed: no upkeep, no timer forcing anything, nothing granted. The Player Fantasy's moment (rebuilding after a death) is delivered by R4 and R9, not only by fantasy text.
@@ -179,6 +179,16 @@ tool or bare hands; it does not change the held tool's state (Tools & Gear).
 Valley's F4 check (at most `valley_gather_time_max_s`, 300 s), which reads
 this doc's pick time `t_pick` (F2). Gathering keeps `t_pick` small enough for
 that check to pass with margin.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Seed spots (Alpha; Farming R2).** R1's "only rock and stick" holds for the
+  MVP; from Alpha Home Valley's seed spots give `seed.rootbulb` (2 per full
+  spot) and `seed.glowcap` (1 per full spot). R2 to R8 apply unchanged.
 
 ### States and Transitions
 

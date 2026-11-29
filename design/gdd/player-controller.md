@@ -2,7 +2,7 @@
 
 > **Status**: In Review (revision 1 applied 2026-11-28 after the design review's NEEDS REVISION; awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28 (consistency fix 2026-11-28: full-pack slow in the Core Rules lens text updated to 0.5)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-11-28 — run in-session as a checklist (no agent spawned). Pillars 1, 2 and 3 are served by rules, not only the fantasy text: F1 (the pack slows the body; full-pack sprint below burrower speed), R4 (sprint forward only), R6 (unsmoothed look), R12 (no rescue mobility). One concern: R5 applies the pack's slow at home too, so walking a full haul to the stash could make the home payoff (Pillar 5, the concept's "unpacking the haul at home is satisfying") feel sluggish. Accepted for now as one consistent body; recorded as Open Question 8 for the first playable. Pillar 4 does not apply. No anti-pillar is crossed. **Revision 1:** the concern is resolved: the slow now applies on a run only (R5, Open Question 8).
@@ -355,6 +355,25 @@ dodge, climb, swim, fall-damage, push creatures or objects, stand on
 creatures, sprint sideways or backwards, or carry momentum. Each would either
 change the escape speeds the run depends on or add collision cases the first
 3D build cannot afford.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Sneak (Tier 2b; Stealth & Guard AI R4).** While Sneak is held the player
+  moves at `sneak_speed_share` (0.5) of `walk_speed` (1.9 m/s) and the walking
+  flag is cleared for Perception (no footstep noise). No sprinting while
+  sneaking. Height, eye and capsule are unchanged: R12's "no crouch" holds.
+- **Block (Tier 3; Melee Combat & Bosses R4).** While Block is held with a
+  weapon equipped, speed is `block_move_share` (0.5) of `walk_speed`, no
+  sprinting.
+- **Dodge (Tier 3; Melee Combat & Bosses R5).** A dash of `dodge_m` (3 m) over
+  `dodge_s` (0.3 s) in the movement direction (backwards with none), using the
+  same collision as walking (no passing through creatures), then
+  `dodge_cooldown_s` (0.6 s). Not allowed at full pack fill, while a canister
+  is in use or while dead. R12's "no dodge in the MVP" is unchanged for the MVP.
 
 ### States and Transitions
 

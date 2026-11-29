@@ -218,7 +218,7 @@ panel: Closed → (Interact on the trade post) → **Sell** tab ↔ **Buy** tab 
 | Stash (12) | Both | Stashes as sources and destinations; chits shown in the world | Stash |
 | Building (11) | Both | The trade post and decor pieces; placing decor from the pack | Building |
 | Crafting (13) | In (rule) | The source rule and `craft_stash_range_m` | Crafting |
-| Farming (31) | In | Crop and meal worth (requested); seeds | Farming |
+| Farming (31) | In | Crop and meal worth (revised 2026-11-29); seeds | Farming |
 | Stealth & Guard AI (33), Melee Combat & Bosses (34) | In | Heist goods and cores that sell; the trophy (does not sell) | Their docs |
 | Storms (14) | In | `playTimeMs` for demand recovery | Storms |
 | Save & Load (7) | Out | `market` part (R9) | Save & Load (format version 3) |
@@ -362,11 +362,11 @@ ochre selling 15 < 70. Round trip: 1 − 0.5 / 2.0 = **0.75** ≥ 0.5. Pass.
 
 | System | Hard / Soft | What it needs | Status |
 |---|---|---|---|
-| Ore & Item Economy (4) | Hard | Worth, containers, sink and faucet rows, the chit, R9 wording (requested) | In Review (revision requested) |
+| Ore & Item Economy (4) | Hard | Worth, containers, sink and faucet rows, the chit, R9 wording (revised 2026-11-29) | In Review (revised 2026-11-29) |
 | Stash (12) | Hard | Sources and destinations; chits shown in the world | Designed |
-| Building (11) | Hard | Trade post and decor pieces; placing decor from the pack (requested) | Designed (revision requested) |
+| Building (11) | Hard | Trade post and decor pieces; placing decor from the pack (revised 2026-11-29) | Designed (revised 2026-11-29) |
 | Crafting (13) | Soft | Source rule | Designed |
-| Farming (31) | Soft | Crop and meal worth (requested) | Designed (revision requested) |
+| Farming (31) | Soft | Crop and meal worth (revised 2026-11-29) | Designed (revised 2026-11-29) |
 | Storms (14) | Hard | Play-time clock | Designed |
 | Save & Load (7) | Hard | `market` part (R9) | Designed (format version 3 added 2026-11-29) |
 | Session & Authority (2) | Hard | Requests, save points | In Review |
@@ -487,11 +487,11 @@ worth (Economy); piece costs (Building).
 |---|---|---|---|
 | 1 | **What the market sells** (a *major* decision on the designer's behalf): tier 1 and 2 ore, seeds and decor only; never tier 3, goods, tools or upgrades. Confirm. | Designer | Designer's review |
 | 2 | ~~**Save change**~~ **Resolved 2026-11-29:** the designer approved it; Save & Load's format version 3 adds the `market` part with a `2 → 3` migration (R9). | Designer, Save & Load | Done |
-| 3 | **Requested revisions**: Economy (chit, R9 wording, three rows, `demand_per_h` field), Building (trade post, decor, placing from the pack), Farming (crop and meal worth). | Owners | Their next revisions |
+| 3 | **Requested revisions**: Economy (chit, R9 wording, three rows, `demand_per_h` field), Building (trade post, decor, placing from the pack), Farming (crop and meal worth). **Resolved 2026-11-29: Economy, Building and Farming's worth carry the additions.** | Owners | Done |
 | 4 | **Does Economy's MVP ceiling still need its trophy sink?** Decor answers its Open Questions 1 for Full Vision; the MVP has no market, so the ceiling stays accepted there. | economy-designer | `/balance-check` |
 | 5 | **Values** (demand, decor prices, the 25% cap) are first guesses; tune after the first stay-home playtest. | economy-designer | First Full Vision playtest |
 | 6 | **Trading between players** (the concept's "trading with crews"): direct trades or a shared board, under the co-op ADR. | Co-op Sessions | Tier 2a |
-| 7 | **Index row 35 dependencies**: add Building, Farming, Storms and Save & Load. | producer | Next index revision |
+| 7 | **Index row 35 dependencies**: add Building, Farming, Storms and Save & Load. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)
 

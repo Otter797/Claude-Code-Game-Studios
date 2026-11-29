@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28 (consistency fix: the ship on the primary arrival point, per Run Flow R1)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: R5 let a Partial spot never regrow, so a player whose pack was always nearly full could leave the valley holding less than a rebuild needs, weakening the concept's "never ends a save" that Pillar 3's sting relies on (R5, States, F5, Edge Cases, AC 11). Revised: the regrow timer now starts at the first take from a Full spot. Pillars 2 and 5 are served by rules (R3 and R7 storm horizon and arrival framing, AC 22; R1 and R10 a plain valley, AC 30); Pillar 1 is kept with the haul by the valley holding only worth-0 materials (R4); Pillar 4 does not apply to the valley; no anti-pillar is crossed (regrowth comes due for nobody). Not re-run after revision.
@@ -309,6 +309,19 @@ any damage and any approaching storm visible (art bible, Section 2, Menus row).
 night, weather other than storms, creatures, choppable trees, diggable or
 changeable terrain, a second valley, and pre-placed structures. Each would add
 a system or break an art bible rule; none is needed to prove the home.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Seed spots (Alpha; Farming R2).** The wild margin gains
+  `valley.spot.root.*` (8 spots, `seed.rootbulb`, 2 units, along the stream
+  banks) and `valley.spot.glowcap.*` (3 spots, `seed.glowcap`, 1 unit, in the
+  shade under the tree line), with R4 and R5 (regrowth) and R8 (saving
+  non-full spots) unchanged. R10's list of what the valley lacks is unchanged
+  for the MVP.
 
 ### States and Transitions
 

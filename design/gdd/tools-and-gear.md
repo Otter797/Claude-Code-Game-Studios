@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28 (consistency fix: the run hotbar fades when idle, per Run HUD R1)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the better drill alone opens tier 3 ore (R1, F1) and is twice as fast, with a warning if a later tier stops feeling better (F2). Pillar 3 by every carried tool being lost on death and on an abandoned run, the hammer included, with no durability or insurance softening it (R10). Pillar 2 by the launch prompt naming every carried tool and "No drill" (R11), since a hammer adds 0 to at risk. Pillar 5 by tools coming only from recipes and being moved only through stashes, which show their contents in the world (R4; Stash's rule); the "Made, not given" framing is held as a constraint, not left to fantasy text. No anti-pillar crossed: no upkeep (no durability, R2, States), no timer, nothing granted. Pillar 4 is not served directly and need not be.
@@ -258,6 +258,30 @@ fields, slots and effects are designed with Tier 1a's gear tiers (concept,
 Scope Tiers). Until then the catalog accepts zero `gear` definitions, and a
 stash's `accepts` list keeps `gear` so no container contract changes later
 (Economy, R4).
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Drill tiers and destinations (Alpha; Ship & Destination Map R5).** The
+  drill a destination's best ore needs is shown on the launch prompt, never
+  enforced: Mining's gate (F1) is the only drill gate.
+- **The `strike` verb (Tier 3; Melee Combat & Bosses R2, R3).** A tool may have
+  verb `strike` with the fields `damage_hp`, `windup_s`, `recovery_s`,
+  `reach_m` and `arc_cos` (0 for every non-strike tool). Two weapons join the
+  catalog:
+
+  | Id | Verb | `damage_hp` | `windup_s` / `recovery_s` | `reach_m` | Made from |
+  |---|---|---|---|---|---|
+  | `tool.club` | `strike` | 12 | 0.35 / 0.45 | 2.2 | 3 rock, 6 stick |
+  | `tool.blade.amber` | `strike` | 25 | 0.30 / 0.40 | 2.4 | 6 gild, 4 ochre, 2 verdite |
+
+  Weapons sit in the three slots, are lost on death (R10) and follow R9 (no use
+  while sprinting). R8's begin intent goes to Melee Combat & Bosses for
+  `strike` tools. The Gear CI test requires a `strike` tool to have
+  `damage_hp` ≥ 1 and `windup_s` > 0.
 
 ### States and Transitions
 

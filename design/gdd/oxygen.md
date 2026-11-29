@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: every second spent drilling is oxygen not spent walking home (R2), and canisters cost run ore (Crafting) with a carry limit (R6). Pillar 2 by a ring that is always visible and a low line checked by CI to sit above Asteroid World's walk-home share (R3, F4), a steady drain with one heard multiplier (R2, R8), and a suffocation window long enough to use a canister (R4). Pillar 3 by no regeneration and no refill at the ship (R2), and suffocation losing the pack. Anti-pillar "no timers that force a run" is not crossed: the tank times a run already chosen, never forces one to start. Looked hardest for a softened loss: none.
@@ -153,6 +153,23 @@ R10's rebuild guarantee).
 sprinting (Player Controller, Open Questions 6), because it tells the player
 what sprinting costs: harder breathing while the sprint flag is set, from the
 first tick.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Drain by place (Tier 2b and 3).** R2's drain is multiplied by the place's
+  rate: inside an outpost's interior volumes `indoor_drain_mult` (0.5;
+  Stealth & Guard AI R12) and on a planet's surface the destination's
+  `air_drain_mult` (0.3; Melee Combat & Bosses R12); everywhere else 1. Sprint's
+  multiplier still applies on top. F2's longest run is computed per trade at
+  that trade's lowest rate (heist 1,596 s, planet 2,660 s) against Run Flow's
+  per-trade `max_run_s`.
+- **Dodge (Tier 3; Melee Combat & Bosses R5).** Each dodge takes
+  `dodge_oxygen_s` (4 s) from the tank at once; refused "Not enough air" below
+  that. Dodging is not allowed while a canister is in use (R5).
 
 ### States and Transitions
 

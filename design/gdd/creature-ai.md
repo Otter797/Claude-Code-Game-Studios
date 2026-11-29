@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling at tier 5 would create one, flagged to Hunter Escalation (Open Questions, 1).
@@ -196,6 +196,28 @@ host (ADR-0001), in Session & Authority's tick, after Perception. Its only
 randomness is roam points and the 3 to 8 s waits, drawn from the run's seeded
 generator. Creature positions, facings and states reach clients as published
 state; poses and sounds are Presentation.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Health and death (Tier 3; Melee Combat & Bosses R6).** A creature
+  definition may carry `health` (hp). A creature with `health` takes strikes
+  (Melee Combat & Bosses) and is **Dead** at 0: a short collapse, then removed;
+  it never respawns during the run and drops nothing. Creatures without
+  `health` (the burrower and spitter) are unchanged: strikes do not affect them.
+- **Planet kinds.** `creature.brute` (health 90; swing reach 2.6 m, wind-up
+  0.7 s, cooldown 1.8 s, 25 hp, blockable; 4.0 m/s; chase 20 s, leash 60 m;
+  sees 12 m, cone 0.3, aggro 5 m) and `creature.skitter` (health 30; lunge
+  reach 3.0 m, wind-up 0.6 s, cooldown 1.6 s, 12 hp; 5.0 m/s; roams in packs of
+  3; chase 12 s, leash 40 m; sees 8 m, cone 0.0, aggro 4 m). Both use R2 to R5
+  and R7 unchanged, and both pass F1 (brute 8.2 s) and F2 (3.8 < 4.0 and 5.0 <
+  6.2). Wind-ups also glow on the attacking limb.
+- **Wardens are not creatures (Tier 2b).** Stealth & Guard AI owns the `guard`
+  kind; it reuses this system's navigation, the telegraphed ranged attack and
+  its dodge check (F4), the speed bracket (F2: warden chase 4.4 m/s) and F1.
 
 ### States and Transitions
 

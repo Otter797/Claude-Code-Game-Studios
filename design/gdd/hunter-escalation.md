@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: pressure rising with run time, and so with the pack (R1, F1). Pillar 2 by announced rises behind the player with a 1.6 s climb, never in front or on safe ground (R3 to R5, R7), and CI caps that keep a top hunter escapable by an empty pack and under the one-hit cap (F2). Pillar 3 by hunters that never give up and a costly way to send them off (R6, F3). Anti-pillar "no timers that force a run" holds: hunters time a run already chosen and never block the exit (R7). Answers Creature AI OQ1 and Health & Damage OQ2.
@@ -151,6 +151,19 @@ the player from leaving: the exit is on safe ground.
 **R8. Deterministic.** Rise times are pure functions of the run clock and the
 waits; rise points come from the run's seeded generator, so the same run seed
 and the same player path give the same hunters.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Where hunters rise (Tier 2b and 3).** Hunters do not rise on moon
+  outposts (Stealth & Guard AI R13: the security level is the heist's
+  escalation). On planets they rise as on asteroids with the destination's
+  hunter definition (`creature.brute`; Melee Combat & Bosses R13); the scaled
+  bite must stay within the one-hit cap at every tier (25 × (1 + bite step ×
+  tier) ≤ 50), the same check as for burrowers.
 
 ### States and Transitions
 

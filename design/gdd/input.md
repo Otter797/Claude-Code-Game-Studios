@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 2, 2026-11-28, after the second `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION; second `/design-review` 2026-11-28: NEEDS REVISION, rulings applied in revision 2; see `design/gdd/reviews/input-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-28 (revision 2)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-27
 > **Implements Pillar**: Pillar 2 (Risk is a choice); accessibility floor (remappable input)
 
@@ -319,6 +319,26 @@ lock state reports a real loss on Windows without a focus change is unknown;
 Input does not rely on it unless a spike shows it does (Open Questions 5). The
 first mouse movement after the cursor is captured again is discarded, so the
 view never jumps.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Three new actions (Tier 2b and 3).**
+
+  | Action | Type | Contexts | Default | Owner |
+  |---|---|---|---|---|
+  | Sneak | Button (hold, or toggle by setting) | On Foot (Locomotion group) | Left Ctrl; gamepad: left stick click | Player Controller |
+  | Block | Button (hold) | On Foot, weapon equipped | Right mouse button; gamepad: left trigger | Melee Combat & Bosses |
+  | Dodge | Button | On Foot | Space; gamepad: B / Circle | Melee Combat & Bosses |
+
+  Dodge takes Space, which R2 reserved: no jump is planned (Player Controller,
+  Open Questions 3), so the reservation passes to Dodge; a later Jump would need
+  its own key. Sprint and Sneak are one Locomotion group (the last pressed
+  wins). The one-handed layouts (Accessibility & Options, R8) gain these three
+  in their next pass.
 
 ### States and Transitions
 

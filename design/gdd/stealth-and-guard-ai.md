@@ -521,15 +521,15 @@ unseen at level 0.
 
 | System | Hard / Soft | What it needs | Status |
 |---|---|---|---|
-| Perception (18) | Hard | Noise, F1 to F3, `CanSee`; two noise rows and the light factor (requested) | Designed (revision requested) |
+| Perception (18) | Hard | Noise, F1 to F3, `CanSee`; two noise rows and the light factor (revised 2026-11-29) | Designed (revised 2026-11-29) |
 | Creature AI (20) | Hard | Navigation; the telegraphed ranged attack and dodge check; speed bracket; time-to-kill check | Designed |
-| Run Flow (22) | Hard | Run states, clock, seed, death, extraction; per-trade `max_run_s`, heist 1,800 (requested) | Designed (revision requested) |
+| Run Flow (22) | Hard | Run states, clock, seed, death, extraction; per-trade `max_run_s`, heist 1,800 (revised 2026-11-29) | Designed (revised 2026-11-29) |
 | Ship & Destination Map (30) | Hard | `trade: heist` destinations on the map | Designed (its Open Questions 5) |
-| Oxygen (19) | Hard | `indoor_drain_mult` (requested) | Designed (revision requested) |
+| Oxygen (19) | Hard | `indoor_drain_mult` (revised 2026-11-29) | Designed (revised 2026-11-29) |
 | Mining (21), Tools & Gear (9) | Hard | Lock drilling; the drill gate | Designed |
-| Player Controller (6), Input (3) | Hard | Sneak (requested) | Designed (revisions requested) |
+| Player Controller (6), Input (3) | Hard | Sneak (revised 2026-11-29) | Designed (revised 2026-11-29) |
 | Health & Damage (17) | Hard | `Damage` with cause `bolt` | Designed |
-| Ore & Item Economy (4), Crafting (13) | Hard | `good` kind, four goods, refine-down recipes | In Review / Designed (revisions requested) |
+| Ore & Item Economy (4), Crafting (13) | Hard | `good` kind, four goods, refine-down recipes | In Review / Designed (revised 2026-11-29) |
 
 ### Downstream (systems that depend on this one)
 
@@ -695,12 +695,12 @@ the HUD and the warden's threat outline when that option is on
 |---|---|---|---|
 | 1 | **Who owns outpost layouts.** Asteroid World owns asteroid layouts; no system owns moon outposts (their record format, validation beyond F6, landing pad, interior volumes, recovery points). A "Moon World" system, or Asteroid World widened to every run layout? | producer, level-designer | Before Tier 2b planning |
 | 2 | **No harm to wardens** (a *major* decision on the designer's behalf): no stun, takedown or weapon. Revisit with Melee Combat & Bosses (34). | Designer, creative-director | Designer's review |
-| 3 | **Per-trade `max_run_s`.** Heists need 1,800 (F5), planets 2,700 (Melee Combat & Bosses, F4), mining keeps 900. Run Flow is asked for a per-trade value, with First-Run Guidance's F5 reading mining's and Storms' guarantee the largest (both below 3,000). | Run Flow, First-Run Guidance, Storms | Tier 2b planning |
-| 4 | **Requested revisions**: Perception (two noise rows, the light factor), Oxygen (`indoor_drain_mult`), Player Controller and Input (Sneak, and its key: Left Ctrl provisional, gamepad left stick click), Economy (`good` kind, four goods), Crafting (four refine recipes), Run HUD (security level), Ship & Destination Map (heist cards, F3 and F4 for a trade with no dens). | Owners | Their revisions for Tier 2b |
+| 3 | **Per-trade `max_run_s`.** Heists need 1,800 (F5), planets 2,700 (Melee Combat & Bosses, F4), mining keeps 900. Run Flow is asked for a per-trade value, with First-Run Guidance's F5 reading mining's and Storms' guarantee the largest (both below 3,000). **Resolved 2026-11-29: Run Flow's later-tier additions make `max_run_s` per trade (mining 900, heist 1,800, planet 2,700); Storms and First-Run Guidance read it as asked.** | Run Flow, First-Run Guidance, Storms | Done |
+| 4 | **Requested revisions**: Perception (two noise rows, the light factor), Oxygen (`indoor_drain_mult`), Player Controller and Input (Sneak, and its key: Left Ctrl provisional, gamepad left stick click), Economy (`good` kind, four goods), Crafting (four refine recipes), Run HUD (security level), Ship & Destination Map (heist cards, F3 and F4 for a trade with no dens). **Resolved 2026-11-29: Perception, Oxygen, Player Controller, Input (Sneak on Left Ctrl), Economy, Crafting, Run HUD, Hunter Escalation and Ship & Destination Map carry the additions.** | Owners | Done |
 | 5 | **Other security**: cameras, laser trips, locked doors with keycards. Out of Tier 2b; each needs a readable telegraph and an F6 check. | game-designer | After the first heist playtest |
 | 6 | **Recipes that name goods directly** (Pillar 4: something another trade's player wants): a ship upgrade, gear or a piece that needs circuits or cores. | economy-designer | Tier 2b planning |
 | 7 | **Co-op**: suspicion from several players, alarms triggered by one player, bolts at the nearest player. The co-op ADR. | Co-op Sessions | Tier 2a |
-| 8 | **Index row 33 dependencies**: add Ship & Destination Map, Oxygen, Mining, Player Controller, Input and Health & Damage. | producer | Next index revision |
+| 8 | **Index row 33 dependencies**: add Ship & Destination Map, Oxygen, Mining, Player Controller, Input and Health & Damage. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 | 9 | Values (warden sight, decay, routes) are first guesses; the first heist prototype should be a paper or greybox test of one outpost before any art. | game-designer | First heist prototype |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (save change approved by the designer and made in Save & Load, format version 2)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 5 (Home is the scoreboard), Pillar 4 (Three trades, one fortune)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: a further destination pays more per run only by being more dangerous, and that step is checked in data (F3, F4). Pillar 2: every destination shows calculated richness and danger pips and the best drill it needs before launch (R4, F4); nothing refuses a launch that the player can reach (R6). Pillar 5: the ship's range is built from run ore at the ship and the ship visibly changes with each tier (R7, R8). Pillar 3 untouched: every destination keeps Run Flow's loss rules. No anti-pillar crossed: no fuel, no upkeep, no timers, travel costs no play time (R10).
@@ -262,6 +262,19 @@ no moons or planets on the map, no destination that changes between runs
 (seeded variation stays Asteroid World's Open Questions 7), and no way to
 move or damage the ship.
 
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Other trades (Tier 2b and 3).** `trade` gains `heist` and `planet`. F3 and
+  F4 compare destinations **within one trade**: for heists the danger count
+  `D_d` is the number of wardens at security level 0, for planets dens plus 5
+  for the boss. A heist card shows "Heist" and its warden count; a planet card
+  shows "Boss" when the layout has one. Which rings moons and planets sit on is
+  still Open Questions 5.
+
 ### States and Transitions
 
 The ship's tier is a counter, not a state machine: it moves 1 → 2 → 3 by R8
@@ -502,7 +515,7 @@ message shows.
 |---|---|---|
 | Home HUD & Panels (15) | Hard | Destination row, map sub-panel, ship panel |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Ship parts, fit and flight sequences |
-| First-Run Guidance (28) | Soft | The second-ring tip (requested) |
+| First-Run Guidance (28) | Soft | The second-ring tip (revised 2026-11-29) |
 | Stealth & Guard AI (33), Melee Combat & Bosses (34) | Soft (later) | `trade` values for moons and planets on the map |
 
 The systems index lists only Run Flow and Tools & Gear for row 30; Asteroid
@@ -662,12 +675,12 @@ alone (Accessibility & Options, R5).
 |---|---|---|---|
 | 1 | **A flyable ship.** The concept lists "the ship as a flyable vehicle" as a post-MVP feature. This doc makes the flight a sequence over the load and defers piloting (a *major* decision on the designer's behalf). Should a later tier add piloting, and what would it be for (Pillar 1: it must touch the haul)? | Designer, creative-director | Designer's review at the first playable |
 | 2 | ~~**Save schema change.**~~ **Resolved 2026-11-29:** the designer approved it; Save & Load's format version 2 adds the `ship` part, `runMarker.destination` and `stats.bestHaulByDestination` with a `1 → 2` migration (R11). | Designer, Save & Load | Done |
-| 3 | **Asteroid World per layout.** Its R1 ("exactly one asteroid") and validation must be read per destination layout; three new layouts (Cinder Shelf, Tidewall, the Far Ridge) need authoring and the F3 targets checking against their real `H_ref`. Also overlaps Tier 1a's "several asteroids" (concept, Scope Tiers). | level-designer, Asteroid World | Asteroid World's next revision |
-| 4 | **Run Flow revision.** R2 gains the destination row, drill line and Ship button; R4 step 2 loads the chosen layout; the marker carries the destination. | Run Flow | Run Flow's next revision |
+| 3 | **Asteroid World per layout.** Its R1 ("exactly one asteroid") and validation must be read per destination layout; three new layouts (Cinder Shelf, Tidewall, the Far Ridge) need authoring and the F3 targets checking against their real `H_ref`. Also overlaps Tier 1a's "several asteroids" (concept, Scope Tiers). **Partly resolved 2026-11-29: Asteroid World now reads its rules and validation per layout and records the three layouts' targets (its later-tier additions); the layouts themselves still need authoring and measuring.** | level-designer, Asteroid World | Layout authoring |
+| 4 | **Run Flow revision.** R2 gains the destination row, drill line and Ship button; R4 step 2 loads the chosen layout; the marker carries the destination. **Resolved 2026-11-29: Run Flow's later-tier additions carry the destination row, drill line, Ship button, layout load and marker field.** | Run Flow | Done |
 | 5 | **Other trades on the map.** Moons (heists) and planets (melee) arrive in Tiers 2b and 3; their rings, `trade` values and whether ship tiers 4 and 5 gate them. | game-designer | Tier 2b planning |
 | 6 | **Economy's lasting sink** (its Open Questions 1). Upgrades are one-off: about 6.4 runs of ore, then none. They delay the MVP ceiling but do not remove it. | economy-designer | `/balance-check` |
-| 7 | **Index row 30 dependencies**: add Asteroid World, Ore & Item Economy, Crafting and Save & Load. | producer | Next index revision |
-| 8 | **A tip when the second ring opens** ("New destinations in range: open the map from the launch prompt"), for First-Run Guidance's tip list. | First-Run Guidance | Its next revision |
+| 7 | **Index row 30 dependencies**: add Asteroid World, Ore & Item Economy, Crafting and Save & Load. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
+| 8 | **A tip when the second ring opens** ("New destinations in range: open the map from the launch prompt"), for First-Run Guidance's tip list. **Resolved 2026-11-29: First-Run Guidance adds T14 `tip.new_ring`.** | First-Run Guidance | Done |
 | 9 | **Tier placement.** The concept puts several asteroids in Tier 1a and the ship and map in 1b; the index makes this one Alpha system. The producer should reconcile the scope tiers. | producer | Next scope review |
 | 10 | Placeholder hauls and success rates per destination (F2) must be replaced by logged real runs, as Economy's `H` is. | systems-designer | After the first Alpha playtests |
 

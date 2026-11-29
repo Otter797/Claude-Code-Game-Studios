@@ -440,7 +440,7 @@ ceil(2 × 1,200 / (3 × 1,200)) = 1: **2** plots. Both within 4.
 | Storms (14) | Hard | `playTimeMs`; preview listing plots | Designed |
 | Health & Damage (17) | Hard | `ResetForRun` with `fed_hp`; share above 1 | Designed (revision requested: R2) |
 | Ore & Item Economy (4) | Hard | Holdables, `Add` and `Remove`, new faucet and sink rows | In Review |
-| Run Flow (22) | Soft | The fed line on the launch prompt; clearing fed at run start | Designed (revision requested) |
+| Run Flow (22) | Soft | The fed line on the launch prompt; clearing fed at run start | Designed (revised 2026-11-29) |
 
 ### Downstream (systems that depend on this one)
 
@@ -584,11 +584,11 @@ storm strengths (Storms).
 |---|---|---|---|
 | 1 | **What food does.** This doc makes a meal a starting health bonus for the next run, never healing during a run (a *major* decision on the designer's behalf; the concept's "pack food" left it open). Confirm, or choose oxygen, speed or carry effects instead (each touches other systems' checks: oxygen the run window and Storms' guarantee). | Designer, creative-director | Designer's review at the first playable |
 | 2 | ~~**Save schema change.**~~ **Resolved 2026-11-29:** the designer approved it; Save & Load's format version 2 adds the `farm` part (`plots`, `fed`) with a `1 → 2` migration (R12). | Designer, Save & Load | Done |
-| 3 | **Catalog rows in other docs.** Building's catalog (three pieces and the plot fields), Crafting's R2 (a second station type), Gathering's R1 and Home Valley's R10 (seed spots), Economy's R10 (five new rows), Health & Damage's R2 (`fed_hp`) and Run Flow's R2 (fed line) need revisions. | Owners of each | Their next revisions |
-| 4 | **Stay-home income.** Crops and meals are worth 0; the concept's stay-home player earns only with Market & Trading (system 35) or co-op crews. Whether meals get a worth then is that doc's. | economy-designer | Market & Trading design |
+| 3 | **Catalog rows in other docs.** Building's catalog (three pieces and the plot fields), Crafting's R2 (a second station type), Gathering's R1 and Home Valley's R10 (seed spots), Economy's R10 (five new rows), Health & Damage's R2 (`fed_hp`) and Run Flow's R2 (fed line) need revisions. **Resolved 2026-11-29: Building, Crafting, Gathering, Home Valley, Economy, Health & Damage, Run Flow, Pack, Storms, Run HUD and Home HUD & Panels carry the additions.** | Owners of each | Done |
+| 4 | **Stay-home income.** Crops and meals are worth 0; the concept's stay-home player earns only with Market & Trading (system 35) or co-op crews. Whether meals get a worth then is that doc's. **Resolved 2026-11-29: Market & Trading gives crops and meals worth (rootbulb 4, glowcap 10, stew 24, broth 70) and sells them for chits.** | economy-designer | Done |
 | 5 | **Rootbulb and glowcap names and look**: provisional; art-director to check against the art bible's palette (glowcap's teal must not read as teal ore). | art-director | Art pass |
 | 6 | **Choosing which seed to plant** when two fit: Alpha plants the higher tier; a small choice panel may be wanted after playtests. | ux-designer | After first Alpha playtest |
-| 7 | **Index row 31 dependencies**: add Crafting, Gathering, Home Valley, Storms and Health & Damage. | producer | Next index revision |
+| 7 | **Index row 31 dependencies**: add Crafting, Gathering, Home Valley, Storms and Health & Damage. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 | 8 | **Co-op**: whose farm, and is each player fed separately (the co-op ADR). | Co-op Sessions | Tier 2a |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)

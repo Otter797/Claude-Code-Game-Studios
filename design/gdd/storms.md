@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28 (consistency fix: aftermath timing defers to Home HUD & Panels)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls earning their cost against strong storms (R3). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any normal run (R9, F3). Looked hardest for a surprise loss: none; the preview equals the result.
@@ -220,6 +220,19 @@ preview so the player can see this before they go.
 valley's ground or gather spots (Home Valley, R5), never touch what the player
 carries, never come without a forecast, and never come due while paused or
 closed. Nothing else at home decays (anti-pillar).
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Plots (Alpha; Farming R10).** Plots are pieces, so R5's preview already
+  counts those that would fall; the line adds the crop lost ("1 plot will fall
+  (glowcap)").
+- **Longest run (Tier 2b and 3).** R9 and F3 read the largest per-trade
+  `max_run_s` (planet 2,700 < 3,000), so a run of any trade sees at most one
+  storm.
 
 ### States and Transitions
 

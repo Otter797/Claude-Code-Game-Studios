@@ -2,7 +2,7 @@
 
 > **Status**: In Review (revision 2, 2026-11-28, after the second `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28 (revision 2)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: Pillar 4 served only by the fantasy text with no rule (R2 now requires every family to be shared by at least two trades); the recurring-cost band in F4 could soften Pillar 3's sting (now named in Open Question 8). Pillars 1, 2, 3 and 5 and the anti-pillars are otherwise served by rules in R2, R6, R8, R9 and R10. Not re-run after revision 1. Second `/design-review` (2026-11-28): the creative-director ruled NEEDS REVISION with nine blocking items and rulings (a) to (n); all are applied in revision 2 (decisions 26 to 39), with the deferred items in Open Questions 1 and 13 to 18.
@@ -552,6 +552,43 @@ owner CI tests and nothing else at run time:
   runtime catalog is Open Questions 13).
 - *A cost that names the same id twice, or a count of 0,* is not checked
   here: it stays a Crafting and Building test, on the costs they own.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **New holdables.** `kind: good` (Tier 2b): `good.alloy` (amber, tier 2,
+  35), `good.circuit` (teal, tier 2, 35), `good.core.sun` (amber, tier 3, 120),
+  `good.core.tide` (teal, tier 3, 120), each `stack_max` 1 and refining down
+  into its family's ore (Crafting). Farming's seeds, crops and meals (Alpha:
+  `kind: item`); from Full Vision crops and meals have worth (rootbulb 4,
+  glowcap 10, root stew 24, glowcap broth 70: Market & Trading R3), seeds 0.
+  `item.chit` (Full Vision; worth 1, `stack_max` 100) and `item.trophy.titan`
+  (Tier 3; worth 0, `stack_max` 1).
+- **R9's wording (Full Vision; Market & Trading R1).** From Full Vision worth
+  has a price at the market and the money is "chits"; still never a currency
+  sign. Every sellable holdable carries `demand_per_h` (Market & Trading).
+- **New rows for R10's table.**
+
+  | Flow | Kind | Owner | Recurs? |
+  |---|---|---|---|
+  | Upgrading the ship | Sink | Ship & Destination Map | Twice in Alpha (one-off) |
+  | Gathering seeds | Faucet | Gathering, Home Valley | Endless |
+  | Harvesting a crop (crops and one seed) | Faucet | Farming | Each harvest |
+  | Planting a seed | Sink | Farming | Each planting |
+  | Eating a meal | Sink (consumed) | Farming | Each meal |
+  | A crop on a plot that falls | Sink (lost) | Farming, through Building | Rarely; preventable by a roof |
+  | Opening a crate or vault (goods) | Faucet | Stealth & Guard AI | Each heist |
+  | The boss cache (cores, trophy) | Faucet | Melee Combat & Bosses | Each boss beaten |
+  | Selling at the market (the goods) | Sink | Market & Trading | Each sale |
+  | Chits paid for a sale | Faucet | Market & Trading | Each sale |
+  | Chits spent on ore, seeds or decor | Sink | Market & Trading | Each purchase |
+
+  Market purchases are an exchange: the bought items come from the market
+  faucet in the same step. Decor (Market & Trading R7) is the lasting sink
+  Open Questions 1 asked for, from Full Vision; the MVP ceiling stays accepted.
 
 ### States and Transitions
 

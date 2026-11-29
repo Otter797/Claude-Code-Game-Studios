@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28 (revised with Storms: damage cap)
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Melee Combat & Bosses, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: amber pieces cost run ore and carry its trim (R3; Visual/Audio), so the haul becomes the walls; the home is walked through, never a menu. Pillar 2 by damage that reads by silhouette, a shelter rule a player can check by walking round (R8), a one-action repair (R10) and a CI-enforced guarantee that a ready home survives any one storm (F2, R12). Pillar 3 by stick homes falling after two unrepaired storms and unsheltered furnishings being exposed (R7, R9), with nothing softening it. Pillar 1 by amber pieces giving run ore a home use. Anti-pillar "no busywork upkeep" holds: nothing decays without a storm, one repair fixes all, amber needs none at strength 1. Not a pillar issue but a feasibility risk: F5 needs nearly flat building ground (Open Questions, 1). Re-checked after the 2026-11-28 revision with Storms (damage capped at one per storm): Pillar 2's guarantee is now held for both storm strengths, and strong storms give amber pieces a readable reason to repair; APPROVED stands.
@@ -348,6 +348,31 @@ changed condition) so views update without rebuilding the home (ADR-0003
 guidelines). Pieces reach Presentation as data and are never their own
 networked objects (ADR-0003; how is an ADR-0001 amendment at the first Building
 story).
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **New pieces.**
+
+  | Id | Socket | Cost | `storm_resist` / `storm_hp` | Exposure | Tier |
+  |---|---|---|---|---|---|
+  | `piece.plot.soil` | Inside, or open ground | 4 rock, 4 stick | 0 / 2 | inside | Alpha |
+  | `piece.plot.bed` | Inside, or open ground | 5 ochre, 3 gild, 2 verdite | 1 / 3 | inside | Alpha |
+  | `piece.cookfire.stick` | Inside, or open ground | 6 rock, 4 stick | 0 / 2 | inside | Alpha |
+  | `piece.tradepost` | Inside, or open ground | 6 verdite, 4 seaglass, 2 gild, 4 stick | 0 / 2 | inside | Full Vision |
+  | `piece.trophy.titan` | Inside, or open ground | 1 `item.trophy.titan` | 1 / 3 | inside | Tier 3 |
+  | `piece.decor.lantern` / `.banner` / `.rug` / `.fountain` | Edge or top / edge / base / open ground | 1 of its decor item | 1 / 3 | inside | Full Vision |
+
+  Plots carry `plot_tier`, `plot_speed` and `plot_yield_mult` (Farming R1).
+- **Item-backed pieces (Tier 3 and Full Vision).** A piece whose cost is one
+  item (the trophy, decor) is placed in Build mode like any piece, the item
+  taken from the pack; removing it (R6) returns the item. Plot removal with a
+  crop follows Farming R11.
+- **Storms and plots (Alpha).** A plot that falls loses its crop (Farming
+  R10); R7 is otherwise unchanged.
 
 ### States and Transitions
 

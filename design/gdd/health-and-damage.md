@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: a CI-enforced one-hit cap so death needs at least two hits (R6, F2), a suffocation floor long enough to use a canister (F3), health always visible with a hit-direction cue and a low-health cue a hit or two before death (R7, F4). Pillar 3 by no regeneration and no healing during a run (R8) and death costing everything carried through Run Flow (R5). No anti-pillar touched. Looked hardest for a softened loss: health resets at the next run, which is a fresh attempt, not a softening; the cost of death is the haul. Flagged for Hunter Escalation: its prototype scaling breaks the cap at tier 5 (Open Questions, 2).
@@ -178,6 +178,22 @@ creatures cannot reach it (Creature AI, Asteroid World R5), and whether
 suffocation can happen there is Oxygen's decision. A damage call for a player
 on safe ground is applied like any other and logged in development builds, so
 a source that breaks the safe rule is visible.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Fed runs (Alpha; Farming R9, F3).** `ResetForRun(playerId, fed_hp)` sets
+  `hp` to `max_health + fed_hp` (0 when not fed; at most 0.5 × `max_health`).
+  The share `hp / max_health` may exceed 1; the one-hit cap (R6) and the
+  low-health threshold (R7) stay against `max_health`. R8 is unchanged:
+  nothing restores health during a run, including health above 100.
+- **New causes (Tier 2b and 3).** `bolt` (a warden's stun bolt), and on
+  planets `swing`, `lunge`, `sweep`, `slam` and `charge`, each with the
+  source's position. Every source is in the cap check (R6): the largest is the
+  titan's slam at 45 hp.
 
 ### States and Transitions
 

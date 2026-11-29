@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29
+> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: the stake is told before the first launch, never hidden (T4, T5). Pillar 3 by the death tip, which says plainly what was lost and what was kept (T11). The concept's onboarding curve is the goal chain (R2). No anti-pillar touched: nothing pauses, blocks, rewards or forces a step (R8).
@@ -207,6 +207,21 @@ who never reads a word plays the same game.
 text keys, localisable), short (at most `tip_words_max`, 30 words), in plain
 verbs, with keys in brackets by their current binding (Input R6). Colour is
 never the only carrier of meaning.
+
+
+### Later-tier additions (2026-11-29)
+
+Applied at the designer's request from the later-tier design docs. None of
+this changes an MVP rule above; each item applies from the tier named.
+
+- **Two later tips.**
+
+  | Tip | Trigger | Text |
+  |---|---|---|
+  | T14 `tip.new_ring` (Alpha) | The ship's first upgrade is fitted | "New destinations are in range. Choose one from the launch prompt." |
+  | T15 `tip.weapon` (Tier 3) | A weapon is equipped for the first time | "Hold Use Tool for a heavy hit. Right mouse blocks; Space dodges, but it costs air." |
+
+  Both follow R6's gate and are listed on the Tips page.
 
 ### States and Transitions
 
