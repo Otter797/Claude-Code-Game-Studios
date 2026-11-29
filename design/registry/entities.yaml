@@ -368,6 +368,7 @@ formulas:
     referenced_by:
       - design/gdd/ore-and-item-economy.md
       - design/gdd/ship-and-destination-map.md
+      - design/gdd/farming.md
     variables:
       - count
       - worth
@@ -1846,6 +1847,83 @@ formulas:
     notes: "F5. 0.8 s load -> 2.0 s."
     added: 2026-11-29
     revised: ""
+  - name: crop_ripe
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/storms.md
+    variables:
+      - grow_s
+      - speed
+      - playTimeMs
+      - plantedAtMs
+    output_range: [0, 1]
+    expression: "ripe = (playTimeMs - plantedAtMs) >= 1000 * grow_s / speed; stages at share 1/3 and 1"
+    notes: "F1. Glowcap on bed 1600 s."
+    added: 2026-11-29
+    revised: ""
+  - name: harvest_yield
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+    variables:
+      - base_yield
+      - yield_mult
+      - seed_return
+    output_range: [1, 30]
+    expression: "yield = floor(base_yield * yield_mult) plus seed_return seeds"
+    notes: "F2. Rootbulb on bed 4 + 1 seed."
+    added: 2026-11-29
+    revised: ""
+  - name: fed_start_hp
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - max_health
+      - fed_hp
+      - fed_max_share
+    output_range: [100, 150]
+    expression: "hp_start = max_health + fed_hp; cap and low-health threshold stay against max_health"
+    notes: "F3. Broth 100 + 35 = 135."
+    added: 2026-11-29
+    revised: ""
+  - name: meal_bite_margin
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/creature-ai.md
+    variables:
+      - max_health
+      - fed_hp
+      - bite_ref
+    output_range: [0, 10]
+    expression: "extra_bites = ceil((max_health + fed_hp) / bite_ref) - ceil(max_health / bite_ref); requires >= 1"
+    notes: "F4. Stew 1, broth 2 at bite 22."
+    added: 2026-11-29
+    revised: ""
+  - name: farm_plots_needed
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - need
+      - farm_cycle_s
+      - yield
+      - grow_eff_s
+      - farm_plots_target
+    output_range: [1, 50]
+    expression: "plots = ceil(need * farm_cycle_s / (yield * grow_eff_s)) summed over the meal crops"
+    notes: "F5. Stew 2 plots, broth 2 plots."
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -2084,6 +2162,7 @@ constants:
       - design/gdd/crafting.md
       - design/gdd/building.md
       - design/gdd/ship-and-destination-map.md
+      - design/gdd/farming.md
     value: 12
     unit: m
     notes: "tuning.crafting; equal to Building cost_stash_range_m"
@@ -2237,6 +2316,7 @@ constants:
     referenced_by:
       - design/gdd/health-and-damage.md
       - design/gdd/game-data-and-tuning.md
+      - design/gdd/farming.md
     value: 100
     unit: hp
     notes: "tuning.health_and_damage; prototype value"
@@ -2247,6 +2327,7 @@ constants:
     source: design/gdd/health-and-damage.md
     referenced_by:
       - design/gdd/health-and-damage.md
+      - design/gdd/farming.md
     value: 0.5
     unit: share
     notes: "tuning.health_and_damage; CI cap on any single hit (creatures, hunters)"
@@ -2257,6 +2338,7 @@ constants:
     source: design/gdd/health-and-damage.md
     referenced_by:
       - design/gdd/health-and-damage.md
+      - design/gdd/farming.md
     value: 0.3
     unit: share
     notes: "tuning.health_and_damage; low-health cues start"
@@ -2602,6 +2684,27 @@ constants:
     value: 1.3
     unit: share
     notes: "Smallest H_ref step between rings (F3)."
+    added: 2026-11-29
+    revised: ""
+  - name: fed_max_share
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/health-and-damage.md
+    value: 0.5
+    unit: share
+    notes: "Largest meal bonus as a share of max_health (F3)."
+    added: 2026-11-29
+    revised: ""
+  - name: farm_cycle_s
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+    value: 1200
+    unit: s
+    notes: "One home visit plus one run in play time (F5)."
     added: 2026-11-29
     revised: ""
 
