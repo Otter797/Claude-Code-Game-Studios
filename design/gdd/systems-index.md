@@ -69,7 +69,7 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 4 | Ore & Item Economy (inferred) | Economy | MVP | In Review | [ore-and-item-economy.md](ore-and-item-economy.md) | Game Data & Tuning |
 | 5 | Home Valley | Gameplay | MVP | In Review | [home-valley.md](home-valley.md) | Game Data & Tuning |
 | 6 | Player Controller (inferred) | Gameplay | MVP | Needs Revision | [player-controller.md](player-controller.md) | Session & Authority, Game Data & Tuning, Input |
-| 7 | Save & Load | Persistence | MVP | Needs Revision | [save-and-load.md](save-and-load.md) | Session & Authority, Game Data & Tuning |
+| 7 | Save & Load | Persistence | MVP | In Review | [save-and-load.md](save-and-load.md) | Session & Authority, Game Data & Tuning |
 | 8 | Pack | Gameplay | MVP | Designed | [pack.md](pack.md) | Session & Authority, Ore & Item Economy |
 | 9 | Tools & Gear | Progression | MVP | Designed | [tools-and-gear.md](tools-and-gear.md) | Game Data & Tuning, Ore & Item Economy |
 | 10 | Gathering | Gameplay | MVP | Designed | [gathering.md](gathering.md) | Player Controller, Home Valley, Pack, Ore & Item Economy |
