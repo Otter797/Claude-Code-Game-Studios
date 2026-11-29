@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review and two designer decisions, Open Questions 9 and 10)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27, 2026-11-28 and 2026-11-29, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-29 (revision 4) (earlier: revision 3 and consistency fixes 2026-11-28)
+> **Last Updated**: 2026-11-29 (retirement needs a migration, per Save & Load; revision 4) (earlier: revision 3 and consistency fixes 2026-11-28)
 > **Last Verified**: 2026-11-29 (downstream design docs and their id kinds checked against this document)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes); serves every pillar indirectly
 
@@ -632,6 +632,9 @@ optional fields freely. Removing or renaming a definition that a save can hold
 (materials, items, tools, pieces) needs a Save & Load migration, which maps
 the old id to its replacement or removes it; the old id then goes on the
 retired list. Renames live only in migrations, never as aliases in the catalog.
+The data validation test fails a build that adds an id a save can hold to the
+retired list without a Save & Load migration step that maps or removes it
+(Save & Load R5, decided 2026-11-29).
 
 Two committed files make this checkable, both plain text with one id per line,
 kept in the repository beside the data:

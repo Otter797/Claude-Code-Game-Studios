@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls earning their cost against strong storms (R3). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any normal run (R9, F3). Looked hardest for a surprise loss: none; the preview equals the result.
@@ -120,10 +120,11 @@ and never reads the wall clock or depends on the engine's time scale
 Save & Load keeps it in the `clock` part; the play-time note limits what a
 crash can lose (ADR-0003, Decision 8).
 
-**R2. The schedule.** The save holds `nextStormAtMs`, `nextStormStrength` (a
-`storm.*` id) and `generatorState` (ADR-0003, Decision 5). The generator is a
+**R2. The schedule.** The save holds `previousStormAtMs`, `nextStormAtMs` (both
+64-bit integer milliseconds), `nextStormStrength` (a `storm.*` id) and
+`generatorState` (ADR-0003, Decision 5; Save & Load R2). The generator is a
 deterministic random generator whose whole state is saved; it is seeded once
-when a new game starts. When a storm resolves, the next one is drawn at once:
+when a new game starts, from the save's `profileSeed` (Save & Load R2). When a storm resolves, the next one is drawn at once:
 its interval by F1 and its strength by F2. Loading the same save always gives
 the same storms. A new game's first storm is drawn the same way, except that
 it is always normal (R3).
@@ -663,7 +664,7 @@ criteria 8 to 13, 16 and 17 cross into dependencies.
 | # | Question | Owner | Target |
 |---|---|---|---|
 | 1 | Run Flow must keep the longest possible run below `interval_min_s` (F3) and show the forecast and preview on the launch prompt (R4, R5). | Run Flow (22) | Run Flow design doc |
-| 2 | The generator algorithm and how it is seeded at a new game (any source is fine; only its saved state matters) belong in the first Storms story or an ADR-0003 note. | lead-programmer | First Storms story |
+| 2 | The generator algorithm and how it is seeded at a new game (any source is fine; only its saved state matters) belong in the first Storms story or an ADR-0003 note. **Partly answered 2026-11-29: the seed source is `profileSeed` (Save & Load R2); the algorithm stays with the first Storms story.** | lead-programmer | Done |
 | 3 | Should strong storms be rarer in the first hours (a weight that grows with storms weathered)? Out of the MVP; check at the first playtest. | Designer | First playable |
 | 4 | Does the storm horizon (Home Valley) vary per storm or stay fixed? Presentation only. | art-director, Home Valley | `/asset-spec` |
 | 5 | `pacing_cycle_s` (1,200 s) is an estimate; Economy's `storm_rate` should be re-measured at the first Milestone B playtest. | economy-designer | First Milestone B playtest |

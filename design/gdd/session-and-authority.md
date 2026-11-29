@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 3, 2026-11-29, after the third `/design-review`, verdict NEEDS REVISION; awaiting a fresh-session re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28 (twice) and 2026-11-29: NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-29 (revision 3, after the third `/design-review`)
+> **Last Updated**: 2026-11-29 (F2 clock is 64-bit integer ms per Save & Load; revision 3, after the third `/design-review`)
 > **Last Verified**: 2026-11-27
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
@@ -690,16 +690,18 @@ ticks = 2 → acc = 0.0033. A 5 s frame from acc 0 counts as 0.25 s → 7 ticks
 
 The `play_time_ms` formula is defined as, once per tick (R7):
 
-`play_time_ms' = play_time_ms + tick_dt_s × 1000`
+`q = rem + 1000`; `play_time_ms' = play_time_ms + floor(q / tick_rate_hz)`; `rem' = q mod tick_rate_hz`
 
-using Game Data & Tuning's D3, in double precision, without rounding per tick
-(ADR-0003).
+in 64-bit integer arithmetic (Save & Load R1 and R2, decided 2026-11-29: every
+clock is integer milliseconds). `rem` (0 to `tick_rate_hz` − 1) is not saved,
+so a load loses under 1 ms.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| play_time_ms | double | 0 upward | calculated (saved by Storms) | The storm clock |
-| tick_dt_s | double | 1/60–1/20 | calculated (F1) | Length of one tick |
+| play_time_ms | int, 64-bit, `ms` | 0 upward | calculated (saved by Storms) | The storm clock |
+| tick_rate_hz | int | 20–60 | data file | Ticks per second (F1's `tick_dt_s` = 1 / `tick_rate_hz`) |
+| rem | int | 0 to `tick_rate_hz` − 1 | calculated, not saved | Milliseconds owed, in units of 1 / `tick_rate_hz` |
 | 1000 | int | — | constant | Milliseconds per second |
 
 **Output Range:** grows by 3,600,000 (within about 1 ms of rounding) per hour
@@ -707,9 +709,9 @@ of *ticks* at any tick rate, which equals an hour of unpaused play whenever
 no frame is longer than `max_frame_dt_s`; time dropped by F1 in a stall is not
 counted, so the clock never runs ahead of play. It never grows in the menu,
 loading, saving waits or pause.
-**Boundaries:** no tick, no change. Double precision keeps the sum's rounding
-error far below a millisecond for far longer than any profile will be
-played.
+**Boundaries:** no tick, no change. Integer arithmetic has no drift: after
+`n` ticks the clock is exactly `floor(n × 1000 / tick_rate_hz)` ms past its
+start.
 **Example:** at 30 Hz each tick adds 33.333… ms; 108,000 ticks (one hour) add
 3,600,000 ms.
 

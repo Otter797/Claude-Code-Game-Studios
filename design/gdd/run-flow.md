@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: death and abandoning both lose everything carried (R7, R10) with a plain death screen and no consolation; no abandon option that keeps tools. Pillar 2 by a launch prompt that cannot be skipped without showing the forecast, the preview, home readiness and the stake (R2), with nothing but the canister limit refusing a launch (R3). Pillar 1 by extraction in one press with the haul kept in the pack (R6). Anti-pillars hold: the run clock is never shown as a countdown and never ends a run (R5); no missions. Note: R1 answers the designer's open question on where runs launch (the ship in the valley); flagged for the designer's review (Open Questions, 1).
@@ -312,7 +312,7 @@ The run_seed formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| profile_seed | int, 64-bit | any | calculated (drawn once when the profile is created, saved with it) | The profile's seed |
+| profile_seed | int, 64-bit | any | save (`profileSeed`, Save & Load R2: drawn once when the profile is created) | The profile's seed |
 | runs_started | int, 64-bit, `count` | 0 and up | Save & Load `stats` | Runs started before this one |
 | run_seed | int, 64-bit | any | calculated | Seeds the run's generator (Creature AI's roam points; Hunter Escalation if it uses randomness) |
 
@@ -576,7 +576,7 @@ Does extraction feel like relief?
 | 2 | Should extraction show a summary screen (haul worth, run time, storms) before the home scene, or go straight home (current)? | ux-designer | `/ux-design` for the run end |
 | 3 | A deliberate "Abandon run" (Session & Authority OQ5) is left out; revisit if playtesters ask for one. | game-designer | First Milestone B playtest |
 | 4 | Row 22 of the systems index should also list Session & Authority, Oxygen, Creature AI and Ore & Item Economy. | producer | Next systems-index update |
-| 5 | Save & Load's `stats` list (its OQ6) is settled here: runs started, extractions, deaths, abandoned runs, best haul, total haul, plus Storms' storms weathered; add `profile_seed` to the save for F1. | Save & Load (7) | Its next revision (schema change) |
+| 5 | Save & Load's `stats` list (its OQ6) is settled here: runs started, extractions, deaths, abandoned runs, best haul, total haul, plus Storms' storms weathered; add `profile_seed` to the save for F1. **Resolved 2026-11-29: Save & Load format 1 holds `profileSeed`.** | Save & Load (7) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
