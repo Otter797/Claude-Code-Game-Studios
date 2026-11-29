@@ -1573,6 +1573,104 @@ formulas:
     notes: "F3. 50% = -6 dB."
     added: 2026-11-28
     revised: ""
+  - name: guidance_step
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+    variables:
+      - done(g)
+      - extractions
+    output_range: [G1, G7]
+    expression: "step = first g in G1..G7 with done(g) false; none when extractions >= 1 or guidance off"
+    notes: "F1. Steps worked out from published state, never stored."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_nudge
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+    variables:
+      - t_np
+      - nudge_s
+    output_range: [0, 1]
+    expression: "nudge = t_np >= nudge_s and not nudged(step)"
+    notes: "F2. At most one nudge per step showing."
+    added: 2026-11-29
+    revised: ""
+  - name: tip_time
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+    variables:
+      - w
+      - tip_base_s
+      - tip_per_word_s
+      - tip_min_s
+      - tip_max_s
+    output_range: [5, 12]
+    expression: "tip_s = clamp(tip_base_s + w * tip_per_word_s, tip_min_s, tip_max_s)"
+    notes: "F3. 18 words = 7.4 s."
+    added: 2026-11-29
+    revised: ""
+  - name: tip_gate
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+      - design/gdd/run-hud.md
+    variables:
+      - trig
+      - seen
+      - danger
+      - ctx
+      - tip_gap_s
+      - tip_wait_max_s
+    output_range: [0, 1]
+    expression: "show = trig and not seen and enabled and not danger and ctx not Menu/Frozen/Panel and gap >= tip_gap_s; dropped after tip_wait_max_s"
+    notes: "F4. One card at a time, 20 s apart."
+    added: 2026-11-29
+    revised: ""
+  - name: first_storm_room
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+      - design/gdd/storms.md
+      - design/gdd/run-flow.md
+    variables:
+      - interval_min_s
+      - t_launch_target_s
+      - max_run_s
+    output_range: [-2400, 3000]
+    expression: "room = interval_min_s - (t_launch_target_s + max_run_s); CI requires room >= 0"
+    notes: "F5. 3000 - (1200 + 900) = 900 s."
+    added: 2026-11-29
+    revised: ""
+  - name: first_day_time
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+      - design/gdd/home-valley.md
+      - design/gdd/building.md
+      - design/gdd/crafting.md
+    variables:
+      - need
+      - T_gather
+      - n_place
+      - t_place
+      - n_craft
+      - t_craft
+      - t_ship
+      - k_new
+    output_range: [0, 20000]
+    expression: "T_day = k_new * (T_gather(need) + n_place * t_place + n_craft * t_craft + t_ship); CI requires T_day <= t_launch_target_s"
+    notes: "F6. 4 * 195.7 = 782.8 s."
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -1832,6 +1930,7 @@ constants:
     referenced_by:
       - design/gdd/storms.md
       - design/gdd/game-data-and-tuning.md
+      - design/gdd/first-run-guidance.md
     value: 3000
     unit: s
     notes: "tuning.storms; concept 50 min"
@@ -2215,6 +2314,7 @@ constants:
       - design/gdd/run-flow.md
       - design/gdd/storms.md
       - design/gdd/oxygen.md
+      - design/gdd/first-run-guidance.md
     value: 900
     unit: s
     notes: "tuning.run_flow; at least Oxygen t_max 806, below Storms interval_min_s 3000"
@@ -2262,6 +2362,27 @@ constants:
     unit: count
     notes: "tuning.hunter_escalation; hunters out at once"
     added: 2026-11-28
+    revised: ""
+  - name: t_launch_target_s
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+    value: 1200
+    unit: s
+    notes: "Play time by which a new player following the chain should first launch (F5, F6)."
+    added: 2026-11-29
+    revised: ""
+  - name: nudge_s
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+      - design/gdd/home-hud-and-panels.md
+    value: 120
+    unit: s
+    notes: "Time without progress before the Next line pulses once (F2)."
+    added: 2026-11-29
     revised: ""
 
 # Example:
