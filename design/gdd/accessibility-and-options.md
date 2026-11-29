@@ -4,7 +4,7 @@
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29
 > **Last Verified**: 2026-11-29
-> **Implements Pillar**: Pillar 2 (Danger is readable), Pillar 3 (Loss stings, never ends the save)
+> **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every danger cue gets a second channel a player can turn up (captions with direction, stronger threat outlines; R4, R5), and no option can hide a warning (R10). Pillar 3 is protected: options change how the game is seen, heard and controlled, never the risk (R10; the assist-mode question is left open, Open Questions 1). No anti-pillar touched.
 
 ## Summary

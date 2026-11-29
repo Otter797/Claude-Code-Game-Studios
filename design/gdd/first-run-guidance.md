@@ -4,7 +4,7 @@
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29
 > **Last Verified**: 2026-11-29
-> **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Loss stings, never ends the save)
+> **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: the stake is told before the first launch, never hidden (T4, T5). Pillar 3 by the death tip, which says plainly what was lost and what was kept (T11). The concept's onboarding curve is the goal chain (R2). No anti-pillar touched: nothing pauses, blocks, rewards or forces a step (R8).
 
 ## Summary

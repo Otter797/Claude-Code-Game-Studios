@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-26
-> **Last Updated**: 2026-11-29 (Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
+> **Last Updated**: 2026-11-29 (Ship & Destination Map, Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -92,7 +92,7 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 27 | Menus & Settings (inferred) | UI | Vertical Slice | Designed | [menus-and-settings.md](menus-and-settings.md) | Input, Save & Load |
 | 28 | First-Run Guidance (inferred) | Meta | Vertical Slice | Designed | [first-run-guidance.md](first-run-guidance.md) | Gathering, Building, Storms, Run Flow, Mining, Run HUD, Oxygen |
 | 29 | Accessibility & Options (inferred) | Meta | Alpha | Designed | [accessibility-and-options.md](accessibility-and-options.md) | Run HUD, Home HUD & Panels, Menus & Settings, Input |
-| 30 | Ship & Destination Map | Progression | Alpha | Not Started | — | Run Flow, Tools & Gear |
+| 30 | Ship & Destination Map | Progression | Alpha | Designed | [ship-and-destination-map.md](ship-and-destination-map.md) | Run Flow, Tools & Gear |
 | 31 | Farming | Progression | Alpha | Not Started | — | Building, Stash, Save & Load |
 | 32 | Co-op Sessions | Core | Full Vision | Not Started | — | Session & Authority, Save & Load |
 | 33 | Stealth & Guard AI | Gameplay | Full Vision | Not Started | — | Perception, Creature AI, Run Flow |
@@ -415,12 +415,12 @@ None remaining. Two near-cycles were found and removed:
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 35 |
-| Design docs started | 29 |
+| Design docs started | 30 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
 | MVP systems designed | 24/24 |
 | Vertical Slice systems designed | 4/4 |
-| Alpha systems designed | 1/3 |
+| Alpha systems designed | 2/3 |
 
 ---
 

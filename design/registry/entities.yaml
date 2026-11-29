@@ -367,6 +367,7 @@ formulas:
     source: design/gdd/ore-and-item-economy.md
     referenced_by:
       - design/gdd/ore-and-item-economy.md
+      - design/gdd/ship-and-destination-map.md
     variables:
       - count
       - worth
@@ -866,6 +867,7 @@ formulas:
       - design/gdd/asteroid-world.md
       - design/gdd/pack.md
       - design/gdd/player-controller.md
+      - design/gdd/ship-and-destination-map.md
     variables:
       - d_route_max
       - walk_speed
@@ -899,6 +901,7 @@ formulas:
     referenced_by:
       - design/gdd/asteroid-world.md
       - design/gdd/ore-and-item-economy.md
+      - design/gdd/ship-and-destination-map.md
     variables:
       - success_rate
       - pack_slots
@@ -1767,6 +1770,82 @@ formulas:
     notes: "F6. WCAG 2.3.1; today 2 Hz max."
     added: 2026-11-29
     revised: ""
+  - name: ship_reachable
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/run-flow.md
+    variables:
+      - range_tier_d
+      - ship_tier
+    output_range: [0, 1]
+    expression: "reachable(d) = range_tier_d <= ship_tier"
+    notes: "F1. Tier 2 reaches rings 1 and 2."
+    added: 2026-11-29
+    revised: ""
+  - name: ship_upgrade_price
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - pacing_haul_worth_d
+      - pacing_success_rate_d
+      - count
+      - worth
+      - ship_price_min_runs
+      - ship_price_max_runs
+    output_range: [0, 100]
+    expression: "price(n) = sum(count * worth) / max over range_tier <= n-1 of (pacing_haul_worth_d * pacing_success_rate_d); band 2.0 to 4.0"
+    notes: "F2. Tanks 1290/420 = 3.07; drive 1790/540 = 3.31."
+    added: 2026-11-29
+    revised: ""
+  - name: destination_reward_step
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/asteroid-world.md
+    variables:
+      - H_ref_d
+      - D_d
+      - min_reward_step
+    output_range: [0, 1]
+    expression: "for ring r >= 2: min H_ref(r) >= min_reward_step * max H_ref(r-1) and min D(r) > max D(r-1)"
+    notes: "F3. 900 >= 808.6, 1350 >= 1170; dens 18/22,24/28."
+    added: 2026-11-29
+    revised: ""
+  - name: destination_rating_pips
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+    variables:
+      - H_ref_d
+      - H_ref_max
+      - D_d
+      - D_max
+      - share_amber_d
+    output_range: [1, 5]
+    expression: "rich = clamp(round(5 * H_ref_d / H_ref_max), 1, 5); danger = clamp(round(5 * D_d / D_max), 1, 5)"
+    notes: "F4. Near Rock 2 rich, 3 danger."
+    added: 2026-11-29
+    revised: ""
+  - name: flight_sequence_time
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+    variables:
+      - t_load
+      - flight_min_s
+    output_range: [0.5, 60]
+    expression: "t_seq = max(flight_min_s, t_load); a press after t_load ends it"
+    notes: "F5. 0.8 s load -> 2.0 s."
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -2004,6 +2083,7 @@ constants:
     referenced_by:
       - design/gdd/crafting.md
       - design/gdd/building.md
+      - design/gdd/ship-and-destination-map.md
     value: 12
     unit: m
     notes: "tuning.crafting; equal to Building cost_stash_range_m"
@@ -2412,6 +2492,7 @@ constants:
       - design/gdd/storms.md
       - design/gdd/oxygen.md
       - design/gdd/first-run-guidance.md
+      - design/gdd/ship-and-destination-map.md
     value: 900
     unit: s
     notes: "tuning.run_flow; at least Oxygen t_max 806, below Storms interval_min_s 3000"
@@ -2500,6 +2581,27 @@ constants:
     value: -30
     unit: dB
     notes: "Quietest cue still captioned; must be <= audible_floor_db (F2)."
+    added: 2026-11-29
+    revised: ""
+  - name: ship_tier_max
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+    value: 3
+    unit: count
+    notes: "Alpha ship range tiers (R1)."
+    added: 2026-11-29
+    revised: ""
+  - name: min_reward_step
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/asteroid-world.md
+    value: 1.3
+    unit: share
+    notes: "Smallest H_ref step between rings (F3)."
     added: 2026-11-29
     revised: ""
 
