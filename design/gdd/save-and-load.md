@@ -1,8 +1,8 @@
 # Save & Load
 
-> **Status**: In Revision (re-review 2026-11-29: NEEDS REVISION; revision 2 in-doc fixes applied; one format decision waiting on the designer: Open Questions 17; ADR amendments for the note fields and the write path waiting on the technical-director: Open Questions 9 and 13)
+> **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; the designer's round 2 decisions applied, Open Questions 17 and 18 decided; ADR amendments for the note fields and the write path stay with the technical-director as story-readiness gates: Open Questions 9 and 13)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (revision 2 after the re-review: R7's note rules and the rebuilt launch save, R3's required write-path outcomes, Editor lock release, stale text after the format decisions, acceptance criteria 26, 42 and 47 to 52; earlier the same day: four save-format decisions approved by the designer: the run flag on the play-time note, the salvage part, profileSeed and 64-bit clock fields in format 1, and the format 2 launched list)
+> **Last Updated**: 2026-11-29 (narrow re-review: the stale over-cap Edge Case brought in line with R5's split, Status; earlier: revision 2 after the re-review: R7's note rules and the rebuilt launch save, R3's required write-path outcomes, Editor lock release, stale text after the format decisions, acceptance criteria 26, 42 and 47 to 52; earlier the same day: four save-format decisions approved by the designer: the run flag on the play-time note, the salvage part, profileSeed and 64-bit clock fields in format 1, and the format 2 launched list)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: leaving a run is a death (R4, from ADR-0002), backups are never offered (R10), New game carries nothing over (R8), and a backup restored by hand still holds the marker (Edge Cases). Pillar 5 by R2 and R3 (every home change saved, materials and piece together) and R5 (unknown content removed with a copy kept, never lost for good). Pillar 2 by the saved storm schedule (R2 `clock`). No anti-pillar crossed; Pillars 1 and 4 do not apply. Looked hardest for a softened loss: none found. **Superseded by the design review of 2026-11-29**, which found one: mid-run, backup 1 is the pre-launch save with no run marker, and the game loads it by itself when the main file is missing or unreadable (Edge Cases, degenerate strategies; Open Questions 9). That hole is closed by R7 (the play-time note's run fields, decided by the designer 2026-11-29, and the rebuilt launch save, revision 2).
@@ -652,8 +652,11 @@ repeated; they are tested through those ADRs' verification items.
   treated like an unreadable one: the newest readable, consistent backup
   loads (Loaded from backup, R4); with none, Refused: unreadable.
 - **If an item's count in a slot is above what the slot holds** (a patch lowered
-  `stack_max`): kept as is; Ore & Item Economy's Edge Cases cover overflow
-  slots.
+  `stack_max`): split at load; the slot keeps its cap and the extra goes to
+  `salvage` (R5, a lowered count limit), so no over-cap slot ever comes from
+  a save (Ore & Item Economy, Edge Cases). A carried container whose `slots`
+  were lowered keeps the stacks beyond its last index as Economy's overflow
+  slots; a container piece's are moved out by R5.
 - **If a part is missing from the document** (a hand edit): treated as empty,
   logged, and written back complete at the next save point.
 

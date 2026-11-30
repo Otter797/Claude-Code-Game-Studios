@@ -69,7 +69,7 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 4 | Ore & Item Economy (inferred) | Economy | MVP | Approved | [ore-and-item-economy.md](ore-and-item-economy.md) | Game Data & Tuning, Session & Authority |
 | 5 | Home Valley | Gameplay | MVP | Approved | [home-valley.md](home-valley.md) | Game Data & Tuning |
 | 6 | Player Controller (inferred) | Gameplay | MVP | In Review | [player-controller.md](player-controller.md) | Session & Authority, Game Data & Tuning, Input, Home Valley, Pack, Asteroid World |
-| 7 | Save & Load | Persistence | MVP | In Review | [save-and-load.md](save-and-load.md) | Session & Authority, Game Data & Tuning, Ore & Item Economy, Home Valley |
+| 7 | Save & Load | Persistence | MVP | Approved | [save-and-load.md](save-and-load.md) | Session & Authority, Game Data & Tuning, Ore & Item Economy, Home Valley |
 | 8 | Pack | Gameplay | MVP | In Review | [pack.md](pack.md) | Session & Authority, Ore & Item Economy, Input |
 | 9 | Tools & Gear | Progression | MVP | In Review | [tools-and-gear.md](tools-and-gear.md) | Game Data & Tuning, Ore & Item Economy, Session & Authority, Input, Save & Load |
 | 10 | Gathering | Gameplay | MVP | Approved | [gathering.md](gathering.md) | Player Controller, Home Valley, Pack, Ore & Item Economy, Input |
@@ -417,7 +417,7 @@ None remaining. Two near-cycles were found and removed:
 | Total systems identified | 35 |
 | Design docs started | 34 |
 | Design docs reviewed | 15 |
-| Design docs approved | 8 |
+| Design docs approved | 9 |
 | MVP systems designed | 24/24 |
 | Vertical Slice systems designed | 4/4 |
 | Alpha systems designed | 3/3 |

@@ -111,3 +111,26 @@ Note: the target's hash is the committed version reviewed (HEAD a4297a9), before
 
 ### Revision 2 — 2026-11-29 (not a review)
 In-doc fixes applied in the same side session at the designer's standing approval: R7 rewritten (note run fields change only after the matching write succeeds; check before R5 on the file's clock; rebuilt launch save with runsStarted += 1 resolved by Session & Authority; run-ended-but-end-lost resolves as a loss with non-blaming wording; accepted residues stated; every note version readable); R3 required write-path outcomes (temp promotion, rotation once per successful replace, first write, note write) and Editor lock release; R1 duplicate keys and number comparison; R4 rows and load order; R5 placement by Economy's Add order; R8 removal order; Edge Cases, Dependencies, Status, decisions and criteria brought up to date; AC1, 12, 26, 42 to 46 rewritten, AC47 to 52 added. Not applied: Open Questions 17 (64-bit number form, format decision), 18 (1→2 bestHaulByDestination), the ADR-0003 and ADR-0002 amendments (OQ9, OQ13), and the cross-doc fixes in Session & Authority, Ore & Item Economy and Run Flow. Status stays In Revision; a re-review decides Approved once the designer answers Open Questions 17.
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review chosen by the designer to end the full-review loop; only two questions decided the verdict: are the prior entry's blockers resolved in the doc, and does any MVP rule contradict another doc or make the system unbuildable. All ten prior blockers are resolved (R7 rebuild with runsStarted += 1, note field timing, single resolution, check before R5 on the file's clock, run-ended-but-end-lost as a loss, R3's four outcomes, Editor lock release, R1 plain JSON integers per the designer, stale text, criteria). Two small items failed question 1/2 and were fixed in-doc in this pass, so the verdict is APPROVED. Freshness check read CHANGED (doc revised), so the full doc was read; the narrow scope was applied as instructed.
+Prior verdict resolved: Yes
+Findings:
+- [BLOCKING, fixed] Edge Cases (Loading): "count above what the slot holds ... kept as is" contradicted R5's lowered-count-limit split and Ore & Item Economy's "a slot over its cap never comes from a save" (rewritten to the split; carried overflow slots for lowered `slots` stated)
+- [BLOCKING, fixed] Status line still said a format decision (OQ17) was waiting on the designer (updated)
+- [RECOMMENDED] R7: if the run-end write lands but its note fails and the main file is later lost, backup 1 (the run-start save) resolves with the blaming wording, not the "couldn't be recovered" one; outcome identical, wording only
+- [RECOMMENDED] Open Questions 9 and 13: ADR-0003 Decision 8 note fields and ADR-0002 Decision 6 write-path revision owed by the technical-director (story-readiness gates, not blockers of this doc)
+- [RECOMMENDED] Open Questions 3: systems index Depends On rows for Home Valley, Pack, Tools & Gear, Crafting (other doc)
+Cross-doc check: Session & Authority (Resolving row and Loading→Resolving name R7's rebuilt marker), Run Flow (launch step 6 notes the rebuild's runsStarted += 1), Ore & Item Economy (remainder to salvage, removed-at-load only for retired/unknown ids, overflow slots only on carried containers) and Game Data & Tuning (OQ12 split) all agree with this doc; the prior entry's three cross-doc recommendations are now applied in those docs.
+Reviewed-Content-Hash: design/gdd/save-and-load.md a9afef9c363aea6d92d67defbddded9838c7650a
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 40b32e2604e83e227e0e8de206fdefb1a68619a2
+Reviewed-Content-Hash: design/gdd/run-flow.md 4e606018f567fb2e6fbcc104625b3ddd82f143f1
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 3225d669312523c05cfa49b83677a80fac2ed4f3
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 4583c9b9302e41befe16c48443e478c2d086b240
+Reviewed-Content-Hash: design/gdd/pack.md 6020e0d6373f3bf184d6ca2976823c65792a8014
