@@ -1,8 +1,8 @@
 # Creature AI
 
-> **Status**: In Design
+> **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
+> **Last Updated**: 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling at tier 5 would create one, flagged to Hunter Escalation (Open Questions, 1).
@@ -49,7 +49,7 @@ the sprint too slow to escape (Player Controller's escape targets).
 den, shifts when the drill gets loud, and then it is up: it turns, the magenta
 points flare, it comes. The player sprints. With a light pack they pull away;
 with a full one they hear it closing, wait for it to rear back, and drill it in
-the face, a second of loud work, and it reels, stunned, while they run.
+the face, half a second of loud work, and it reels, stunned, while they run.
 
 *Pillar 2*: "a careful player could always have seen it coming." Every attack
 has a held wind-up or a marked landing spot; creatures idle visibly, alert
@@ -97,8 +97,8 @@ the game's only attackers.
 
 **Tensions put to the decision** (autonomous: recommended option taken,
 logged): (a) den creatures chase until a timer and leash (prototype) or until
-they lose sight: **timer and leash**, with sight only shortening it when the
-player is out of view (chosen; simpler to learn); (b) the spitter stunnable or
+they lose sight: **timer and leash** (chosen; simpler to learn; losing sight
+does not shorten the chase, review 2026-11-29); (b) the spitter stunnable or
 not: **stunnable, no flee** (chosen; one rule for the drill); (c) a ground
 marker for a glob's landing spot or none: **marked** (chosen; Pillar 2); (d)
 roaming random or scripted: **seeded random within the den's roam circle**
@@ -107,30 +107,38 @@ roaming random or scripted: **seeded random within the den's roam circle**
 **R1. Creature definitions.** Each kind is a `creature` definition (Game Data
 & Tuning, R2; owned here) with movement, attack and stun fields plus
 Perception's `senses` block (Perception, R5; values set here). MVP values are
-the prototype's (`prototypes/star-haul/config.js`), provisional:
+the prototype's (`prototypes/star-haul/config.js`), provisional, except the
+bite's `windup_s` (0.8, was 0.55), `lunge_m` (new) and `stun_drill_s` (0.4, was
+0.45), changed by the 2026-11-29 review so that a moving player can be bitten
+(F5) and a player who waits for the wind-up can still stun (F3):
 
 | Field | `creature.burrower` | `creature.spitter` |
 |---|---|---|
 | `move_speed_mps` (chasing) | 4.4 | 0 (rooted) |
 | `roam_speed_mps` / `roam_m` | 1.3 / 9 | 0 / 0 |
-| `attack` | bite: `reach_m` 2.3, `windup_s` 0.55, `cooldown_s` 1.5, `damage_hp` 22 | glob: `range_m` 30, `interval_s` 2.8, `flight_s` 1.7, `splash_m` 3.0, `damage_hp` 18 |
-| `chase_time_s` / `leash_m` | 16 / 55 | — (stays awake while the player is within `range_m` and seen) |
-| `stun_drill_s` / `stun_s` / `stuns_to_flee` | 0.45 / 2.6 / 2 | 0.45 / 2.6 / — (never flees) |
+| `attack` | bite: `reach_m` 2.3, `windup_s` 0.8, `lunge_m` 2.8, `cooldown_s` 1.5, `damage_hp` 22 | glob: `range_m` 30, `interval_s` 2.8, `flight_s` 1.7, `splash_m` 3.0, `damage_hp` 18 |
+| `chase_time_s` / `leash_m` | 16 / 55 | — (awake rules in R6) |
+| `stun_drill_s` / `stun_s` / `stuns_to_flee` | 0.4 / 2.6 / 2 | 0.4 / 2.6 / — (never flees) |
+| `body_radius_m` / `body_height_m` | 0.6 / 1.0 | 0.7 / 1.2 |
 | `senses`: `hears`, `see_m`, `sight_cone_cos`, `aggro_m` | true, 10, 0.3, 6 | true, 0, —, 11 |
 
 Creature names are provisional (writer). A third kind is a new definition,
 not new code, as long as it uses these behaviours. Every creature's collider
-is taller than Player Controller's `step_offset` (0.45 m), so the player can
-never step up onto a creature; a validation check refuses a definition whose
-collider height is 0.45 m or less.
+(`body_height_m`) is taller than Player Controller's `step_offset` (0.45 m), so
+the player can never step up onto a creature; a validation check refuses a
+definition whose collider height is 0.45 m or less. The spitter's `see_m` 0
+means it never wakes by sight (Perception R3); whether it can throw is its own
+line-of-fire check (R6), not Perception's `CanSee`.
 
 **R2. Asleep: idle near the den.** A sleeping creature is never a statue (art
 bible, Section 5). A burrower roams: it picks a point within `roam_m` of its
 den on walkable navigation outside safe ground, walks there at `roam_speed_mps`,
 waits 3 to 8 s, and picks again; points come from the run's seeded generator
-(Run Flow), so a run is reproducible. A spitter shifts on its perch. While
-asleep, Perception tracks its alert; at its threshold or under aggro,
-Perception raises Woke (Perception, R6).
+(Run Flow; one stream per den, R11), so a run is reproducible. A spitter
+shifts on its perch. While asleep, Perception tracks its alert; when
+Perception raises Stirred (its R8) the creature plays that stir step's cue
+(Visual/Audio); at its threshold or under aggro, Perception raises Woke
+(Perception, R6).
 
 **R3. Waking.** On Woke the creature turns to the player Perception named,
 plays its notice pose and sound (CD note: "a sound plays when a creature
@@ -140,65 +148,105 @@ chases; a spitter starts lobbing.
 **R4. Burrower: chase and bite.** Chasing, it moves along navigation towards
 its target at `move_speed_mps`. When the target is within `reach_m` and its
 cooldown is over, it stops and **winds up** for `windup_s` (rears back, spikes
-up, a rising sound: a held tell). At the end of the wind-up, if the target is
-still within `reach_m` + `bite_grace_m` (0.5 m), it bites: Health & Damage's
-`Damage(target, damage_hp, bite)` with its position; either way it starts its
-cooldown and resumes chasing. A player who steps out of reach during the
-wind-up is not bitten.
+up, a rising sound: a held tell); it does not move or turn during the
+wind-up. At the end of the wind-up it **lunges** up to `lunge_m` (2.8 m)
+straight towards the target's position at that moment, within that tick,
+stopping early at touching distance (bodies blocking, R8), at the safe-ground
+edge or at rock. Then, if the target is within `reach_m` + `bite_grace_m`
+(0.5 m), it bites: Health & Damage's `Damage(target, damage_hp, bite)` with its
+position; either way it starts its cooldown and resumes chasing. Backing off
+during the wind-up dodges only if the player covers more than
+`lunge_m` + `bite_grace_m` (3.3 m) in `windup_s`, i.e. moves faster than
+4.1 m/s: an empty-pack sprint does; a walk, or a sprint with the pack more
+than two-thirds full (Pack's `full_pack_slow` 0.5), does not (F5). The answers to a wind-up are the drill (R7) or a lighter pack.
 
 **R5. Burrower: giving up.** A den burrower stops chasing and **returns** to
 its den when any of these holds: it has chased for `chase_time_s` (16 s); it is
 more than `leash_m` (55 m) from its den; its target reaches safe ground; its
-target dies or leaves the run. It walks back at `move_speed_mps`, and on
-reaching its den goes back to sleep (Perception resets its alert). While it
+target dies or leaves the run. The chase timer counts from Noticing's end and
+keeps running through wind-ups and stuns. It walks back at `move_speed_mps`,
+and on reaching its den (within 1 m of the den position) goes back to sleep
+(Perception resets its alert). While it
 returns it ignores the player, so the give-up is visible; once asleep,
 Perception can wake it again (a player standing inside its `aggro_m` at the
 den wakes it at once, Perception R4).
 
-**R6. Spitter: lob.** Awake, a spitter turns to its target. Every
-`interval_s`, if the target is within `range_m` and Perception's `CanSee` is
-true, it lobs a glob at the target's position at that moment: the glob flies
+**R6. Spitter: lob.** Awake, a spitter turns to its target. It has **line of
+fire** when the target is within `range_m` and one ray on the host from the
+spitter's sac to the target's chest through `IWorldQuery` is unblocked by rock,
+boulders or terrain (the same ray test Perception uses, R3, without its range
+or cone; Perception's `CanSee` is not used, since the spitter's `see_m` is 0).
+It throws its first glob as Lobbing starts if it has line of fire, and then
+each time `interval_s` has passed since its last throw and it has line of fire
+(a throw that is due waits for line of fire). It lobs a glob at the target's
+position at that moment: the glob flies
 for `flight_s` on a high arc, and a magenta ring marks the landing spot on the
 ground from the moment it is thrown (Pillar 2). On landing, every player within
 `splash_m` of the spot takes `Damage(damage_hp, splash)`. A glob is aimed at
 where the player was, not where they will be; moving off the ring is the dodge
 (F4). The spitter goes back to sleep when its target is beyond `range_m`, on
-safe ground, dead or gone.
+safe ground, dead or gone, or after `lost_fire_s` (6 s) without line of fire
+(a player hiding behind rock in range), so no spitter stays awake forever.
 
 **R7. Stunning by drilling.** Drilling a creature (Mining's beam on a
-creature's body within Mining's range) for `stun_drill_s` (0.45 s) of
-continuous contact **stuns** it for `stun_s` (2.6 s): it stops, reels, and
-cannot move or attack; a wind-up in progress is cancelled (`stun_drill_s` is
-shorter than `windup_s`, so a player who starts drilling at the start of a
-wind-up stops the bite, F3). Drilling makes Mining's drill noise as usual. A
-den burrower stunned `stuns_to_flee` (2) times in one waking returns to its den
-when the second stun ends. A spitter never flees. A hunter's limit is Hunter
-Escalation's (prototype: `stuns_to_flee` + tier, then it burrows away).
-Drilling a stunned creature does not extend or restart the stun.
+creature's body within Mining's range; Mining sends the contact time, its R2)
+for `stun_drill_s` (0.4 s) of continuous contact **stuns** it for `stun_s`
+(2.6 s): it stops, reels, and cannot move or attack; a wind-up in progress is
+cancelled. `windup_s` is at least `stun_drill_s` + `stun_margin_s` (F3), so a
+player who sees the wind-up start, reacts and drills stops the bite (0.8 ≥
+0.4 + 0.25). Drilling makes Mining's drill noise as usual.
+
+A creature can be stunned in **Noticing, Chasing, Winding up, Returning** and
+**Lobbing**; after the stun it goes back to Chasing (burrower), Lobbing
+(spitter) or Returning (if it was returning). It cannot be stunned while
+**Rising** (it is in the rock; contact is ignored) or **Gone**. It cannot be
+drilled asleep: every creature's `aggro_m` exceeds the drill's horizontal
+reach (load check, Tuning Knobs), so any player close enough to drill has
+already woken it.
+
+A den burrower stunned `stuns_to_flee` (2) times in one waking returns to its
+den when the second stun ends; stuns while Returning do not count. A spitter
+never flees. A hunter goes **Gone** (burrows away) when the stun that brings it
+to Hunter Escalation's limit ends (`stuns_to_flee` + its scaled level: 3, 4 or
+5; Hunter Escalation R6). Drilling a stunned creature does not extend or
+restart the stun, and contact time does not build up during a stun.
 
 **R8. Where creatures may go.** Creatures move only on baked navigation for
-the asteroid and never enter safe ground (Asteroid World's `IsSafe`, R5): a
-chase path stops at its edge. Creatures block players and each other like
-walls (Player Controller); neither pushes the other. A creature never leaves
-the asteroid's bounds.
+the asteroid and never enter safe ground (Asteroid World's `IsSafe`, R5): safe
+ground is baked as a non-walkable navigation area, so a chase path stops at its
+edge. **Movement model:** each tick a creature steps along a path computed on
+the navigation data, moved kinematically by the Simulation; no navigation
+agent moves it outside the tick. A path is recomputed at most every
+`repath_interval_s` (0.25 s, staggered by creature id) or when its target has
+moved more than `repath_move_m` (1 m). Creatures block players and each other
+like walls (Player Controller); nothing pushes anything: a step that would
+overlap another creature or a player is shortened to touching, and the
+creature stepped later in id order waits. A creature never leaves the
+asteroid's bounds. Distances in these rules (`reach_m`, `range_m`, leash) are
+horizontal, from the creature's position to the player's.
 
 **R9. Hunters.** Hunter Escalation raises a hunter (a burrower definition with
-its tier) at a point it chooses; it **rises** for `rise_s` (Hunter Escalation's
-warning time) and then chases with R4's behaviour, at Hunter Escalation's
-scaled speed and bite, and **never gives up** (R5's timer and leash do not
-apply; it waits at the safe edge if its target is safe, and leaves when the run
-ends). Its tells are the burrower's plus Hunter Escalation's spine and size per
-tier (art bible, Section 5).
+its threat level and scaled level) at a point it chooses; it **rises** for
+`rise_s` (Hunter Escalation's warning time) and then chases with R4's
+behaviour, at Hunter Escalation's scaled speed and bite, and **never gives up**
+(R5's timer and leash do not apply; it waits at the safe edge if its target is
+safe, at the nearest edge point offset by its creature id so waiting hunters
+do not stack, and leaves when the run ends). Its scaled bite is held to F1 like
+any creature's. Its tells are the burrower's plus Hunter Escalation's spine and
+size per threat level (art bible, Section 5).
 
 **R10. Targets.** A creature has one target: the player Perception named on
 waking (in solo, the player). In co-op (later) a creature keeps its target
 until it gives up; switching targets is not designed (Open Questions, 4).
 
 **R11. Determinism and authority.** Creature AI runs in the Simulation on the
-host (ADR-0001), in Session & Authority's tick, after Perception. Its only
-randomness is roam points and the 3 to 8 s waits, drawn from the run's seeded
-generator. Creature positions, facings and states reach clients as published
-state; poses and sounds are Presentation.
+host (ADR-0001), in Session & Authority's tick, after Mining (drill contact
+time) and Perception (Woke, `CanSee`); a Woke raised this tick is acted on this
+tick. Creatures are stepped in creature-id order. Its only randomness is roam
+points and the 3 to 8 s waits, drawn from **one stream per den** seeded from
+the run's seed and the den id (Run Flow), so one den's retries never shift
+another's draws. Creature positions, facings and states reach clients as
+published state; poses and sounds are Presentation.
 
 
 ### Later-tier additions (2026-11-29)

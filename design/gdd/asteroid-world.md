@@ -143,9 +143,39 @@ Section 2 states, used by Visual Feedback & Lighting) and `visit_share` (F3).
 Which zone a point is in comes from the layout's zone areas (R9); where two
 areas meet, the deeper zone wins.
 
+**Adjacency and entrances.** The zones connect only as follows (walkable
+connections; validation refuses any other connection in the route graph, R9):
+
+| Zone | Connects to | Entrance (one named point per zone, in the record) |
+|---|---|---|
+| Landing | Shallows | The ramp's foot (the landing point's side) |
+| The Shallows | Landing, Arch Pass | Where the path leaves Landing |
+| Arch Pass | Shallows, Midfield | The Shallows side of the arch |
+| Midfield | Arch Pass, the Shelf, the Ridge | The Midfield side of the arch |
+| The Shelf | Midfield (a ramp up; may also drop back one way, R6) | The top of the ramp |
+| The Ridge | Midfield, the Deep | Where the crest leaves Midfield |
+| The Deep | The Ridge | The foot of the Ridge's descent |
+
+So the Deep is reached only through the Ridge, and the Shelf is a side branch
+off Midfield. Each zone's entrance is a point on walkable ground at the zone's
+outline on the route from the ship. The beacon check (R5) and the landmark rule
+(Game Feel) run from these points. The arch's opening is at least as wide and
+tall as the largest creature agent in the layout's dens plus the player
+(navigation data, R9). Zone sizes and the blockout belong to the level
+blockout, not this doc; R1's extents and F1 bound them.
+
+**Stacked ground.** A zone area is a 2D outline plus a height band (lowest and
+highest walkable height it covers). A point belongs to the zones whose outline
+contains it and whose band contains its height; where that still leaves two,
+the deeper zone wins, and at equal depth the zone authored as on top (the
+Shelf over Midfield, the Ridge over the Deep's overhangs) wins by an explicit
+`priority` in the record, not by id.
+
 **R3. Seams.** A seam is a fixed place in the layout (scene content baked into
 the record, like Home Valley's gather spots; not a definition kind) with an
-id, an ore id, a piece count, a position and a facing. Ore by zone:
+id, an ore id, a piece count, a position, a facing and a **drilling point**:
+the spot on the seam's face Mining's view ray must hit (Mining, R1), baked as
+position + facing × the seam's face offset. Ore by zone:
 
 | Zone | Seams (ore × pieces) |
 |---|---|
@@ -184,6 +214,15 @@ far it roams and when it wakes (with Perception). Placement rules:
 - **Drilling is a bet** (concept, Moment-to-Moment): at least `den_cover_min`
   of the seams at depth 1 or more lie within Perception's `hear_radius` of a
   den (F5).
+- **A bet, not a fight** (Perception, Open Questions 3): no seam's drilling
+  point lies within its nearest dens' `aggro_m` + `den_aggro_margin_m` (2 m),
+  using the `aggro_m` of the creature each den holds (burrower 6 m, spitter
+  11 m), so standing at a seam never wakes a den at once.
+- **A way through** (Pillar 2): from the exit to every zone's entrance, the
+  route graph holds at least one path whose every node is more than
+  `aggro_m` + `den_aggro_margin_m` from every den, so walking the route never
+  wakes a den by aggro alone; the player chooses when to go near one. Noise
+  (drilling, sprinting) still can.
 - The ground a den's creature uses shows claw scoring and burrow mouths; a
   perch shows dark stains (art bible, Section 6), so a den can be scouted.
 - Which creature each den holds is a Creature AI decision recorded in the
@@ -193,7 +232,11 @@ far it roams and when it wakes (with Perception). Placement rules:
 **R5. The landing area, the ship and the exit.** The landing zone holds:
 
 - **The ship**, the only straight-edged, made thing on the asteroid, with its
-  cream beacon visible from the entrance of every zone (validated, R9).
+  cream beacon visible from the entrance of every zone (validated, R9: a line
+  from 1.7 m above each zone's entrance point to at least one of the beacon's
+  sample points meets no rock collider; the invisible crest walls do not
+  block it). The Deep's entrance is at the foot of the Ridge's descent, before
+  its overhangs; inside the Deep the beacon is not promised.
 - **The landing point**: where the player is placed when the run starts
   (Player Controller, R9), on the ship's ramp, facing out over the Shallows.
 - **The exit volume** at the foot of the ramp. Run Flow owns what using it
@@ -205,30 +248,59 @@ far it roams and when it wakes (with Perception). Placement rules:
   Section 6).
 
 **R6. Bounds and edges.** The player cannot leave the asteroid or fall off it.
-Every edge of walkable ground meets a wall or slope steeper than Player
-Controller's `slope_limit_deg` (45°), rising at least `edge_wall_min_m` (4 m),
-with an invisible wall following its crest as a backstop. A kill height below
-the lowest walkable point catches falling through the ground. There is no void
-to fall into. No walkable area holds a V of two slopes steeper than
-`slope_limit_deg` or a pit deeper than Player Controller's `step_offset`
-without a way out (Player Controller, Open Questions 11; validated, R9). The
-asteroid's gravity is the same as the valley's (9.81, Player Controller).
+The layout has one **bounds outline** (a closed 2D polygon around all walkable
+ground). Every point of the **outer** edge of walkable ground (the boundary of
+the walkable area facing the bounds outline, not boulders or other interior
+obstacles) meets a wall or slope steeper than Player Controller's
+`slope_limit_deg` (45°), rising at least `edge_wall_min_m` (4 m), with an
+invisible wall collider running along the bounds outline at least 4 m above
+the crest as a backstop. The **kill height** is the lowest walkable point
+minus `kill_margin_m` (5 m). There is no void to fall into.
 
-**R7. Recovery points.** The layout names recovery points along the walkable
-route, no two consecutive points more than `recovery_spacing_max_m` (30 m)
-apart by walking distance, none on safe ground except the landing point
-itself. A player outside the bounds, below the kill height or caught by
-Player Controller's stuck rule is placed at the point chosen by F4: the
-nearest one by straight distance that is not within `recovery_clear_m` of an
-awake creature. **While any creature is chasing the player**, the rule is
-different: the nearest point that is not closer to the ship by walking
-distance than the player's last position, ignoring the clearance, so neither
-the fallback nor leaving the bounds can be a free trip home or shake a
-pursuer (Player Controller, Open Questions 11). Because points are close together, a recovery never carries
-the player meaningfully closer to the ship (Player Controller: "never a free
-trip to the ship while a creature hunts the player"). Whether the pause menu
-offers a return on a run, and whether it is refused while hunted, belongs to
-Run Flow (Open Questions, 2).
+**Interior drops.** Where walkable ground ends in a drop onto lower walkable
+ground (the Shelf's raised edge, the Ridge's crest), the drop is either walled
+(as an outer edge) or a **one-way drop**: at most `drop_max_m` (3 m), landing
+on the main walkable area, and recorded as a one-way edge of the route graph
+(R9), so F1 and F4 see it.
+
+**No traps.** Nothing walkable or reachable by falling holds a V of two slopes
+steeper than `slope_limit_deg` or a pit deeper than Player Controller's
+`step_offset` without a way out (Player Controller, Open Questions 11). The
+test is by escape, not by shape: from every point of every walkable edge, a
+drop straight down must land on ground that joins the main walkable area
+within 0.5 m; any separate walkable patch that can be fallen onto and not left
+fails validation (R9). The asteroid's gravity is the same as the valley's
+(9.81, Player Controller).
+
+**R7. Recovery points.** The layout names recovery points on the route graph
+(R9) so that **every route node lies within `recovery_spacing_max_m` / 2
+(15 m) walking distance of a recovery point** (a coverage rule: the route
+branches at the Shelf, so "consecutive points" is not defined). None lies on
+safe ground except the landing point itself, and none lies within any den's
+`aggro_m` + `den_aggro_margin_m` (Perception, Open Questions 3), so a
+recovery never lands the player beside a sleeping creature. A player outside
+the bounds, below the kill height or caught by Player Controller's stuck rule
+is placed at the point chosen by F4, measured from their **last grounded
+position** (Player Controller) snapped to its nearest route node, never from
+where they fell to:
+
+- **Not chased:** the nearest point by walking distance that is at least
+  `recovery_clear_m` from every awake creature. If none is, the point furthest
+  from its nearest awake creature **among the points not closer to the ship by
+  walking distance than the player's last grounded position** (F4), so the
+  fallback is never a free trip home.
+- **While any creature is chasing the player** (Creature AI: a creature in
+  Noticing, Chasing, Winding up, Stunned or Rising with this player as its
+  target, or an awake spitter with the player in range): the nearest point
+  that is not closer to the ship by walking distance than the player's last
+  grounded position, clear of every awake creature that is *not* chasing them,
+  so neither leaving the bounds nor the stuck rule can be a free trip home or
+  shake a pursuer (Player Controller, Open Questions 11; "never a free trip to
+  the ship while a creature hunts the player").
+
+The pause menu's **Return to a recovery point** (Run Flow, R11) uses the same
+choice; Run Flow refuses it while an awake creature is within
+`recovery_refuse_m`.
 
 **R8. Every run starts fresh.** At the start of a run the asteroid is loaded
 from the layout record: every seam full, every den's creature asleep in its
@@ -238,15 +310,39 @@ asteroid has no randomness of its own; creatures and hunters bring theirs.
 
 **R9. The layout is data.** Everything the Simulation needs is baked from the
 authored scene into one layout record at authoring time, loaded with the
-catalog: zone areas (2D outlines on the ground plane) and their zone ids;
-seams (id, ore, pieces, position, facing); dens (id, creature, position); the
-ship's position, the landing point and the exit volume; recovery points; the
-bounds and kill height; and the walking route graph used by F1, F4 and F5.
+catalog: zone areas (2D outlines with a height band and a priority, R2) and
+their zone ids; zone entrance points (R2); seams (id, ore, pieces, position,
+facing, drilling point); dens (id, creature, position); the ship's position,
+the beacon's sample points, the landing point and the exit volume; recovery
+points; the bounds outline and kill height (R6); and the walking route graph.
 Creatures' walkable surface is baked as navigation data from the same scene
 (Unity's AI Navigation); whether the host queries it with the scene loaded or
-from baked data is an ADR question (Open Questions, 1). A validation step
-checks the record against R2 to R7 and F1, F2, F3 and F5, and refuses to ship a
-layout that breaks them (Acceptance Criteria). The record is a Game Data &
+from baked data is an ADR question (Open Questions, 1).
+
+**The route graph** is what "walking distance" means everywhere in this doc
+(F1, F4, R7, R4's way through). Its nodes sit on ground the **player** can walk
+(Player Controller's `slope_limit_deg` and `step_offset`, the player's size;
+not a creature's navigation), no more than `route_node_spacing_m` (2 m) apart,
+with every seam's drilling point, den, recovery point, zone entrance and the
+exit volume joined to their nearest node. Edges are two-way except R6's
+one-way drops. Each node stores its walking distance to the exit volume,
+computed at bake, so F1 and F4 are lookups at run time. A position off the
+graph (in the air, below the kill height, outside the bounds) maps to the node
+nearest the player's last grounded position. How the graph is built (for
+example from a navigation mesh baked for the player's size) is the ADR's
+(Open Questions, 1), not this doc's.
+
+**Validation** has two parts, and refuses to ship a layout that fails either
+(Acceptance Criteria):
+
+- **Scene checks**, run when the record is baked, because they need the
+  scene's geometry: the beacon's line of sight (R5), outer edges, the
+  backstop, interior drops and traps (R6), and each seam's reach (Edge Cases:
+  a walkable route node within `mine_range_m` of the drilling point with a
+  clear line from 1.7 m above it).
+- **Record checks** on the baked record alone, as plain C# (ADR-0001):
+  R2 (zones, adjacency, gaps), R3, R4, R5's safe-ground rules, R7, and F1, F2,
+  F3 and F5. The record is a Game Data &
 Tuning layout record (its R1, kind `layout`: restart-only and fingerprinted;
 decided 2026-11-29).
 
@@ -326,10 +422,10 @@ The walk_back formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| d_route_max | float, `m` | 50 to 400 | calculated (layout route graph: the longest walking distance from any seam to the exit volume) | The furthest walk home |
+| d_route_max | float, `m` | 50 to 400 | calculated (R9's route graph: the longest walking distance from any route node to the exit volume, so seams, dens, dead ends and the Deep's far corners all count) | The furthest walk home |
 | walk_speed | float, `m_per_s` | 2 to 8 | data file (Player Controller: 3.8) | Walking speed |
 | full_pack_walk_slow | float, `share` | 0 to 0.6 | data file (Pack: 0.3, the walk slow) | Walking speed lost with a full pack |
-| oxygen_tank_s | float, `s` | 120 to 1,200 | data file (Oxygen; provisional 420 from the prototype until Oxygen is designed) | A full tank at a walk |
+| oxygen_tank_s | float, `s` | 120 to 1,200 | data file (Oxygen: 420) | A full tank at a walk |
 | return_share_max | float, `share` | 0.2 to 0.5 | data file (`tuning.asteroid_world`: 1/3) | Most of a tank the walk home may take |
 | t_back | float, `s` | calculated | calculated | Time to walk home with a full pack from the furthest seam |
 
@@ -338,18 +434,25 @@ The walk_back formula is defined as:
 design target is 250 m (the prototype's furthest seam was 238 m from the ship
 in a straight line). Rule for the player: **with a third of a tank left, you
 can walk home from anywhere with a full pack** (sprinting costs more oxygen,
-Oxygen's rule). At `full_pack_walk_slow` 0.6 (its maximum) the limit falls to
+Oxygen's rule). Oxygen's low warning, `oxygen_low` 0.35, sits just above
+`return_share_max`, so the warning reads "turn back now and you will make
+it"; `return_share_max` must stay at or below `oxygen_low` (validation reads
+both). F1 is a ceiling, not a target: the tension comes from oxygen spent
+mining far out, not from the walk alone. The worst case at the extremes of
+every input range (walk 2, slow 0.6, tank 120, share 0.2) allows only 19 m, so
+those corners are unpassable by any layout; they are ranges for tuning one
+value at a time, not combinations. At `full_pack_walk_slow` 0.6 (its maximum) the limit falls to
 213 m and a 250 m layout fails, so raising Pack's walk slow re-runs this check.
 `walk_speed` and `1 − full_pack_walk_slow` are never 0 (their ranges), so no
 division by zero.
 **Example:** a layout with `d_route_max` 248 m: 248 / 2.66 = 93.2 s ≤ 140 s:
-passes. At 380 m: 142.9 s: fails, naming the seam.
+passes. At 380 m: 142.9 s: fails, naming the furthest node and its zone.
 
 ### F2. Value rises with depth, and enough stock
 
 The zone_value formula is defined as:
 
-`avg_worth(z) = Σ over seams s in z (pieces_s × worth(ore_s)) / Σ over seams s in z pieces_s`; validation requires `avg_worth` never to fall from one depth to the next, and `Σ pieces ≥ stock_min_packs × pack_slots`
+`avg_worth(z) = Σ over seams s in z (pieces_s × worth(ore_s)) / Σ over seams s in z pieces_s`; validation requires, for every depth d from 1 to 3, `min over zones z at depth d of avg_worth(z) ≥ max over zones z at depth d − 1 of avg_worth(z)` (equal allowed), and `Σ pieces ≥ stock_min_packs × pack_slots`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -357,16 +460,22 @@ The zone_value formula is defined as:
 | pieces_s | int, `count` | 1 to 10 | layout | Pieces in seam s |
 | worth(ore_s) | int, `credits` | 10 to 120 | data file (Economy) | Worth of one piece of that ore |
 | avg_worth(z) | float, `credits` | 10 to 120 | calculated | Average worth per piece in zone z |
-| stock_min_packs | float, `count` | 2 to 8 | data file (4) | Full packs the asteroid must hold at least |
-| pack_slots | int, `count` | 16 | data file (Pack) | Pack size |
+| stock_min_packs | float, `count` | 2 to 6 | data file (4) | Full packs the asteroid must hold at least (above 6 this layout's 111 pieces fail) |
+| pack_slots | int, `count` | 8 to 32 | data file (Pack: 16) | Pack size |
 
 **Output Range:** with R3's seams: Landing 10, Shallows 10, Arch Pass 20.7,
 Midfield 27.2, the Shelf 27.3, the Ridge 35, the Deep 70.2. The asteroid
 holds 111 pieces worth 3,830, about 7 full packs (at least 4 required: the
 pack must fill long before the rock runs out, so "one more seam" is always
 there). A zone with no seams has no average and is skipped (it cannot break
-the order). Zones at the same depth are compared with the shallower depth's
-highest average.
+the order). Zones at the same depth are not compared with each other
+(Midfield 27.2 below the Shelf 27.3 is allowed); each must reach the shallower
+depth's highest average (Arch Pass, 20.7). With the basic drill (no tier 3)
+the Deep's mineable average is 35, equal to the Ridge's: allowed, since the
+better drill is what opens the Deep's top value (Tools & Gear). The
+validation report also prints, as an observation, the best single-zone haul
+(the most valuable `pack_slots` pieces of one zone) beside `H_ref`: the Deep's
+is 1,580 with the better drill, about 2.5 times `H_ref` (Open Questions, 9).
 **Example:** the Deep: 4 verdite + 5 gild + 4 verdite + 4 gild = 17 pieces ×
 35 = 595; 6 sunstone + 6 tidestone = 12 pieces × 120 = 1,440; total 2,035
 over 29 pieces = 70.2, above the Ridge's 35: passes.
@@ -401,7 +510,10 @@ Economy's `pacing_haul_worth` 622, which follows it (Economy F4; a report
 flags the two drifting more than 15% apart; it does not fail, since both are
 estimates). A zone with `visit_share` 0
 contributes nothing; `pieces(z)` is never 0 for a zone with a share above 0
-(validation). Tier-3 yield assumes the better drill; a basic-drill player
+(validation). Validation also refuses shares whose sum differs from 1 by more
+than 0.001, and any zone where `visit_share_z × pack_slots > pieces(z)` (the
+estimate would take more pieces than the zone holds; today the largest is the
+Deep, 4.8 of 29). Tier-3 yield assumes the better drill; a basic-drill player
 cannot mine sunstone or tidestone (Economy, R2), so their real yield shifts to
 tier 2: an observation the pacing report prints, not a failure.
 **Example:** gild: 0.7 × 16 × (0.05 × 3/7 + 0.30 × 4/29 + 0.15 × 9/13 + 0.10 ×
@@ -411,25 +523,33 @@ tier 2: an observation the pacing report prints, not a failure.
 
 The recovery_point formula is defined as:
 
-`chosen = argmin over p in P_clear of distance(p, x)`, where `P_clear = { p in P : distance(p, c) ≥ recovery_clear_m for every awake creature c }`; if `P_clear` is empty, `chosen = argmax over p in P of min over c distance(p, c)`. **While any creature is chasing the player:** `chosen = argmin over p in P_far of distance(p, x)`, where `P_far = { p in P : walk(p, ship) ≥ walk(x, ship) }` (the clearance is ignored); if `P_far` is empty, the point with the largest `walk(p, ship)`
+`n = the route node nearest x`; `P_far = { p in P : walk(p, ship) ≥ walk(n, ship) }`.
+**Not chased:** `chosen = argmin over p in P_clear of walk(p, n)`, where `P_clear = { p in P : distance(p, c) ≥ recovery_clear_m for every awake creature c }`; if `P_clear` is empty, `chosen = argmax over p in P_far of min over c distance(p, c)`.
+**While any creature is chasing the player:** `chosen = argmin over p in P_far′ of walk(p, n)`, where `P_far′ = { p in P_far : distance(p, c) ≥ recovery_clear_m for every awake creature c not chasing the player }` (the chasers' clearance is ignored); if `P_far′` is empty, use `P_far`; if `P_far` is empty, the point with the largest `walk(p, ship)`.
+Ties in every branch go to the lower point id.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| x | vector, `m` | inside bounds or below | calculated (Player Controller: last position) | Where the player was |
+| x | vector, `m` | on walkable ground | calculated (Player Controller: last grounded position) | Where the player last stood, never where they fell to |
+| n | route node | — | calculated (R9: the node nearest x) | x on the route graph |
+| walk(a, b) | float, `m` | 0 to 400 | calculated (R9: route graph, baked distances) | Walking distance |
 | P | set | 1 or more points | layout (R7, the landing point included) | Recovery points |
 | c | vector, `m` | — | calculated (Creature AI: awake creatures, hunters included) | Positions of awake creatures |
 | recovery_clear_m | float, `m` | 0 to 30 | data file (12) | How far from an awake creature a point must be |
 | chosen | point | one of P | calculated | Where the player is placed |
 
 **Output Range:** always a point (P is never empty: the landing point is in
-it). Ties in distance go to the lower point id. With `recovery_clear_m` 0 the
-creature filter is off and the nearest point always wins. With points at most
-30 m apart along the route, the chosen point is usually within 15 m of the
-player (R7).
-**Example:** a player stuck at a Midfield V-crevice; the nearest point is 8 m
-away but a burrower is awake 5 m from it; the next is 21 m away and 30 m from
-the burrower: the 21 m point is chosen.
+it). With `recovery_clear_m` 0 the creature filter is off and the nearest
+point always wins. A creature exactly `recovery_clear_m` from a point leaves
+it allowed (≥). With every route node within 15 m of a point (R7), the chosen
+point is within 15 m walk of the player whenever no creature is near. A
+chased player may be placed near a chaser (the chase continues, which is the
+point) but never nearer the ship and never beside a creature that was not
+already after them.
+**Example:** a player stuck in Midfield; the nearest point is 8 m away but a
+burrower is awake 5 m from it; the next is 21 m away and 30 m from the
+burrower: the 21 m point is chosen.
 
 ### F5. Dens cover the seams
 
@@ -441,12 +561,15 @@ The den_cover formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | hear_radius | float, `m` | 8 to 60 | data file (Perception; provisional 26 from the prototype) | How far drilling is heard |
-| den_cover_min | float, `share` | 0.5 to 1 | data file (0.8) | Share of seams outside Landing that must be within earshot of a den |
+| den_cover_min | float, `share` | 0.5 to 1 | data file (0.8) | Share of seams at depth 1 or more that must be within earshot of a den |
 | cover | float, `share` | 0 to 1 | calculated | The share achieved |
 
 **Output Range:** 0 to 1. On the prototype's positions with these dens,
-cover is 0.96 (25 of 26 seams outside safe ground; the one exception is a
-Shallows seam). With no seams at depth 1 or more the check is skipped and
+cover is 0.96 (24 of the 25 seams at depth 1 or more; the one exception is a
+Shallows seam). "Depth 1 or more" is the set everywhere this check is named
+(it is every zone but Landing); `distance(s, d)` is straight-line distance
+from the seam's drilling point to the den, since noise ignores rock
+(Perception). With no seams at depth 1 or more the check is skipped and
 validation says so. Perception changing `hear_radius` re-runs this check: a
 smaller radius can fail the layout until dens move.
 **Example:** 22 of 25 seams within 26 m of a den: 0.88 ≥ 0.8: passes.
@@ -507,12 +630,14 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
-| Game Data & Tuning (1) | Hard | `zone` kind, `tuning.asteroid_world`, the layout record's loading | In Review |
-| Ore & Item Economy (4) | Hard | Ore ids, worth, tier, family (R3, F2, F3) | In Review |
-| Player Controller (6) | Soft | `walk_speed` (F1), `slope_limit_deg`, `step_offset` (R6) | Needs Revision |
-| Pack (8) | Soft | `pack_slots`, `full_pack_walk_slow` (F1), `full_pack_slow` | Designed |
+| Game Data & Tuning (1) | Hard | `zone` kind, `tuning.asteroid_world`, the layout record's loading | Approved |
+| Ore & Item Economy (4) | Hard | Ore ids, worth, tier, family (R3, F2, F3) | Approved |
+| Player Controller (6) | Soft | `walk_speed` (F1), `slope_limit_deg`, `step_offset` (R6, R9's player agent), last grounded position (F4) | Approved |
+| Pack (8) | Soft | `pack_slots`, `full_pack_walk_slow` (F1), `full_pack_slow` | Approved |
 | Oxygen (19) | Soft | `oxygen_tank_s` (F1) | Designed (420) |
-| Perception (18) | Soft | `hear_radius` (F5) | Designed (26) |
+| Perception (18) | Soft | `hear_radius` (F5), `aggro_m` per creature (R4, R7) | Designed (26; 6 and 11) |
+| Mining (21) | Soft | `mine_range_m` (R3's reach check) | Designed (3.6) |
+| Creature AI (20) | Soft | Creature states (F4's chased rule), creature agent sizes (R9) | Designed |
 | Run Flow (22) | Soft | `safe_radius` (R4, R5) | Designed (34) |
 
 The systems index lists Game Data & Tuning only; the soft rows are values
@@ -546,10 +671,14 @@ own docs; the undesigned downstream systems must name it when written.
 | `return_share_max` | float | 0.333 | 0.2 | 0.5 | 0.01 | share | build | A small, cramped asteroid | The walk home eats the run; deaths on the way back feel unreadable | F1: "a third of a tank gets you home" |
 | `stock_min_packs` | float | 4 | 2 | 8 | 0.5 | count | build | The rock runs out before the pack fills | (only a floor) | F2 |
 | `den_clear_m` | float | 8 | 0 | 30 | 1 | m | build | Dens at the edge of safety | The Shallows lose their first den | R4 |
-| `den_cover_min` | float | 0.8 | 0.5 | 1 | 0.05 | share | build | Safe seams outside Landing; no bet | Every seam must sit by a den; layouts get crowded | F5, the concept's "every seam a small bet" |
+| `den_cover_min` | float | 0.8 | 0.5 | 1 | 0.05 | share | build | Safe seams at depth 1 or more; no bet | Every seam must sit by a den; layouts get crowded | F5, the concept's "every seam a small bet" |
 | `recovery_spacing_max_m` | float | 30 | 10 | 60 | 5 | m | build | Many points to author | A recovery becomes a free trip | R7 |
 | `recovery_clear_m` | float | 12 | 0 | 30 | 1 | m | live | A stuck player lands next to a creature | The point chosen is far from where they were | F4 |
 | `edge_wall_min_m` | float | 4 | 2 | 10 | 0.5 | m | build | The edge looks walkable | (only a floor) | R6 |
+| `den_aggro_margin_m` | float | 2 | 0 | 10 | 0.5 | m | build | Seams and recovery points at the edge of a den's aggro | Dens pushed away from seams; F5 harder to meet | R4, R7 (Perception OQ3) |
+| `kill_margin_m` | float | 5 | 1 | 20 | 1 | m | build | Uneven ground triggers it | A long fall before recovery | R6 |
+| `drop_max_m` | float | 3 | 0.5 | 6 | 0.5 | m | build | Raised ground must be walled | Drops become escapes from pursuers | R6 |
+| `route_node_spacing_m` | float | 2 | 0.5 | 5 | 0.5 | m | build | Large record, slow bake | Distances too coarse for F4 | R9 |
 | `h_ref_warn_share` | float | 0.15 | 0.05 | 0.5 | 0.05 | share | build | Warnings for every estimate | Real drift unnoticed | F3 against Economy's H |
 
 ### Knobs on definitions (`zone.*`)
@@ -570,7 +699,10 @@ content, changed in the scene and re-baked, not tuning.
 - `walk_speed`, `slope_limit_deg`, `step_offset`, `gravity` (Player
   Controller).
 - `pack_slots`, `full_pack_slow` and `full_pack_walk_slow` (Pack).
-- `oxygen_tank_s` (Oxygen, provisional 420 s).
+- `oxygen_tank_s` (Oxygen, 420 s).
+- `aggro_m` per creature (Perception's `senses` block on each `creature`
+  definition: burrower 6 m, spitter 11 m).
+- `mine_range_m` (Mining, 3.6 m).
 - `pacing_haul_worth`, `pacing_success_rate`, ore worth (Economy).
 
 ## Visual/Audio Requirements
@@ -713,10 +845,23 @@ some need a capture (*Visual*) or playtest (*Integration*).
     yields are ochre 1.53, seaglass 1.47, gild 3.39, verdite 3.42, sunstone
     0.70, tidestone 0.70 (±0.01), `share_amber` 0.499 and `H_ref` 622; a test
     with shares summing to 0.9 fails validation. *(Logic)*
-14. **F4. GIVEN** points at 8 m and 21 m from the player and an awake creature
-    5 m from the 8 m point, **THEN** the 21 m point is chosen; with every point
-    near a creature, the point furthest from its nearest creature is chosen;
-    with no creature awake, the nearest point. *(Logic)*
+14. **F4. GIVEN** `recovery_clear_m` 12, points at 8 m and 21 m walk from the
+    player's node and an awake, not-chasing creature 5 m from the 8 m point,
+    **THEN** the 21 m point is chosen; a creature exactly 12 m from a point
+    leaves it allowed; two points at equal walk → the lower id; with every
+    point near a creature, the point furthest from its nearest creature among
+    those not closer to the ship is chosen, never the landing point from
+    Midfield; with no creature awake, the nearest point. **Chased:** with a
+    burrower Chasing the player, the nearest point not closer to the ship by
+    walk is chosen even if the chaser is beside it, but not one within 12 m of
+    a second, non-chasing awake creature; a player below the kill height is
+    measured from their last grounded position. *(Logic)*
+14b. **GIVEN** `safe_radius` 34, **THEN** `IsSafe` is true at 33.9 m and 34.0 m
+    from the ship's centre and false at 34.1 m; validation fails a layout with
+    no crest backstop on an outer edge, a kill height above the lowest
+    walkable point minus 5 m, an interior drop over 3 m not walled, a seam or
+    recovery point within a den's `aggro_m` + 2 m, or a route node more than
+    15 m walk from a recovery point. *(Logic)*
 15. **F5. GIVEN** the layout's dens and `hear_radius` 26, **THEN** cover is at
     least 0.8; with `hear_radius` set to 10 in a test, validation fails and
     names the uncovered seams. *(Logic)*
@@ -739,13 +884,15 @@ needs? Is a run 10 to 15 minutes?
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | Creatures need pathfinding: does the host query Unity's navigation with the asteroid scene loaded (true in solo), or baked data independent of the scene (ADR-0001's plain-C# rules)? | technical-director (`/architecture-decision`) | Before the first Creature AI story |
-| 2 | Is there a pause-menu "return to a recovery point" on a run, and is it refused while a creature hunts the player? | Run Flow (22) | Run Flow design doc |
+| 2 | ~~Is there a pause-menu "return to a recovery point" on a run, and is it refused while a creature hunts the player?~~ **Answered** by Run Flow R11: yes, F4's choice, refused while an awake creature is within `recovery_refuse_m` (20 m), always offered when Player Controller reports the player stuck. | Run Flow (22) | Done (2026-11-29 review) |
 | 3 | Economy's yield price counts each ore id alone, but refine-down turns one tier-2 piece into three tier-1 (Economy, R2). With F3's yields, 8 seaglass reads as 5.4 runs while the teal family's tier 2 supplies about 10 seaglass-worth per run. Should the pacing report count refine-down supply? | Ore & Item Economy (4), economy-designer | Next Economy revision, before `/balance-check` |
-| 4 | Oxygen's low warning (prototype 30%) is below this asteroid's "a third of a tank gets you home" (F1). Oxygen should warn at or above `return_share_max`, or the warning comes after the safe point (Pillar 2). | Oxygen (19) | Oxygen design doc |
+| 4 | ~~Oxygen's low warning (prototype 30%) is below "a third of a tank gets you home" (F1).~~ **Answered** by Oxygen R3: `oxygen_low` 0.35 ≥ `return_share_max` 0.333. Raising `return_share_max` above `oxygen_low` would reopen it. | Oxygen (19) | Done (2026-11-29 review) |
 | 5 | `visit_share` per zone is an estimate. Replace with measured shares from Unity playtests (Run Flow or analytics can log the zone of each piece mined). | game-designer | After the first playable run |
 | 6 | Zone names are provisional ("the Shelf" replaces the prototype's "Ember Shelf", since Ember is no longer an ore). | writer, world-builder | Before the zone-name string freeze |
 | 7 | Variety: the MVP's asteroid is fixed. Tier 1a's several asteroids, or seeded seam variation, decide whether a known map wears thin. | game-designer | Tier 1a planning |
 | 8 | The Deep's light and overhangs need a 60 fps check; if it fails, overhangs go first, the lamp stays. | technical-artist | First asteroid grey-box |
+| 9 | The Deep alone holds 29 pieces (more than a pack); with the better drill its best haul is about 1,580, 2.5 × `H_ref`, so a straight run to the Deep may dominate. Cap the Deep below a pack, or accept it as Pillar 2's risk past eight dens? Deferred to playtest (2026-11-29 review, designer's standing approval). | game-designer | First Milestone B playtest |
+| 10 | Should F1 also have a floor (a minimum walk home) so the walk stays meaningful? Not for the MVP (2026-11-29 review); tune after playtest. | game-designer | First Milestone B playtest |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

@@ -2,17 +2,17 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: every second spent drilling is oxygen not spent walking home (R2), and canisters cost run ore (Crafting) with a carry limit (R6). Pillar 2 by a ring that is always visible and a low line checked by CI to sit above Asteroid World's walk-home share (R3, F4), a steady drain with one heard multiplier (R2, R8), and a suffocation window long enough to use a canister (R4). Pillar 3 by no regeneration and no refill at the ship (R2), and suffocation losing the pack. Anti-pillar "no timers that force a run" is not crossed: the tank times a run already chosen, never forces one to start. Looked hardest for a softened loss: none.
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: every second spent drilling is oxygen not spent walking home (R2), and canisters cost run ore (Crafting) with a carry limit (R6). Pillar 2 by a ring that is always visible and a low line checked by CI to sit above Asteroid World's walk-home share (R3, F4), a steady drain with one heard multiplier (R2, R8), and a suffocation window long enough to use a canister (R4). Pillar 3 by no regeneration and no refill at the ship (R2), and suffocation losing the pack. Anti-pillar "no timers that force a run" is not crossed: the tank times a run already chosen, never forces one to start. Looked hardest for a softened loss: none. *Re-confirmed 2026-11-29 (design review 1, creative-director):* the low line now keeps `low_margin_s` (25 s) above the walk home (R3, F4), so the Pillar 2 evidence holds with a real margin.
 
 ## Summary
 
 Oxygen is the clock of a run: a seven-minute tank at a walk that drains 2.4
 times as fast while sprinting, only goes down, and is not refilled at the
-ship. Below 35% the ring warns, just above the point where a full pack can
-still walk home from the furthest seam; at 0 the player suffocates through
+ship. Below 40% the ring warns, at least 25 s before the point where a full
+pack can no longer walk home from the furthest seam; at 0 the player suffocates through
 Health & Damage. Up to two crafted canisters each put back 45%. It exists to
 make every seam cost something against the walk home.
 
@@ -23,24 +23,26 @@ make every seam cost something against the walk home.
 Oxygen is the clock of a run. The player lands with a full tank that lasts
 `oxygen_tank_s` (420 s, seven minutes) at a walk and drains 2.4 times as fast
 while sprinting; it only goes down, everywhere on the asteroid, the landing
-area included. Below `oxygen_low` (35%) the ring on the HUD turns magenta,
+area included. Below `oxygen_low` (40%) the ring on the HUD turns magenta,
 breaks into segments and a warning sounds. At 0 the player suffocates: Oxygen
 asks Health & Damage to apply 12 hp per second until oxygen returns or the
 player dies (the one death path, TD-SYSTEM-BOUNDARY). An oxygen canister,
 crafted at home from teal and amber ore, puts back 45% of a tank; at most
 `canister_carry` (2) can be taken on a run. At home there is air: no tank.
+A run on the tank alone lasts at most about seven minutes; the concept's 10
+to 15 minute mining run is a run that uses its canisters (F2).
 
 The system owns the tank, its drain, the low and empty states, what a canister
 does and how many may be carried. It makes the core hypothesis' trade concrete:
 "ore into the pack against oxygen spent" (concept, Moment-to-Moment). Asteroid
 World sizes the map so a third of a tank always walks a full pack home; the low
-warning sits just above that line, so it comes while the way home is still
-safe (Pillar 2).
+warning sits at least `low_margin_s` (25 s) above that line, so it comes while
+the way home is still safe, with room for a detour or a short sprint (Pillar 2).
 
 ## Player Fantasy
 
 **The ring tells you when to turn round.** The player is in the Deep with a
-half-full pack and the ring at 40%. One more seam is three pieces and about
+half-full pack and the ring at 45%. One more seam is three pieces and about
 twenty seconds. They drill, the ring crosses into magenta with a short warning
 tone, and they know: that was the line. They turn for the beacon, walking, not
 sprinting, because sprinting burns the margin. Halfway home they hear a den
@@ -87,10 +89,11 @@ the MVP. The systems index assigns game-designer and systems-designer.
 
 **Tensions put to the decision** (autonomous: recommended option taken,
 logged): (a) the low line at the prototype's 30% or above Asteroid World's
-third: **35%** (chosen); (b) the ship refills oxygen or not: **not**; the way
+third: **40%** (chosen; 35% at first, raised in design review 1 so the warning
+keeps `low_margin_s` 25 s above the walk home); (b) the ship refills oxygen or not: **not**; the way
 out is extraction (chosen); (c) a canister is instant or takes a moment:
-**takes `canister_use_s` (0.8 s), moving allowed** (chosen), so using one in a
-chase is a choice; (d) the carry limit enforced at launch or by refusing use:
+**takes `canister_use_s` (0.8 s), moving allowed** (chosen), a felt beat
+that blocks sprinting and drilling for its length; (d) the carry limit enforced at launch or by refusing use:
 **at launch** (Run Flow refuses to launch with more than `canister_carry`),
 so the player knows the rule before leaving (chosen).
 
@@ -107,12 +110,18 @@ base rate; only sprinting costs more. Oxygen drains everywhere on the asteroid,
 safe ground included: the landing area is safe from creatures, not from
 running out. It never refills by itself, and the ship does not refill it.
 
-**R3. Low.** While `o / oxygen_tank_s` is at or below `oxygen_low` (0.35)
-the player is **Low**: the ring turns magenta, breaks into segments, shows the
-warning triangle, and a warning sound plays once on entry and then a slow
-breath cue (Visual/Audio). The line is 35% so it sits above Asteroid World's
-`return_share_max` (a third: the full-pack walk home from the furthest seam),
-and a CI check fails the build if `oxygen_low` < `return_share_max` (F4).
+**R3. Low.** While `o` is at or below `oxygen_low × oxygen_tank_s` (0.40 ×
+420 = 168 s; the product computed once per run, so the test is one comparison
+of seconds) the player is **Low**: the ring turns magenta, breaks into
+segments, shows the warning triangle, and a warning sound plays once on entry
+and then a slow breath cue (Visual/Audio). Every entry into Low raises the
+warning again, including after a canister lifted the tank above the line and
+it drained back. The line is 40% so it sits at least `low_margin_s` (25 s)
+above Asteroid World's `return_share_max` (a third: the full-pack walk home
+from the furthest seam), leaving room to finish a drill, take a worse route or
+sprint briefly from a creature; a CI check fails the build if
+`oxygen_low × oxygen_tank_s < return_share_max × oxygen_tank_s + low_margin_s`
+(F4).
 
 **R4. Empty: suffocation.** When `o` reaches 0 the player is **Empty**:
 Oxygen calls `SetDamageRate(playerId, suffocate_hp_per_s, suffocation)` on
@@ -122,13 +131,18 @@ Damage F3, floor 6 s), enough to use a canister. Death by suffocation is Health
 & Damage's Died with cause "suffocation".
 
 **R5. Canisters.** `item.canister.oxygen` (Economy, R11; made by Crafting) is
-carried in the pack. **Use Canister** (Q, run only; Input) sends a request:
+carried in the pack. **Use Canister** (Input; Q by default, shown by its
+bound key) sends a request:
 
-1. Refused **"Tank full"** if `o` = `oxygen_tank_s`; refused **"No canister"**
-   if the pack holds none; refused while dead.
-2. Otherwise one canister is taken from the pack (`Take(item.canister.oxygen,
-   1)`, Economy, R6) at once, and over `canister_use_s` (0.8 s) the tank rises
-   by `canister_refill` (0.45) of a full tank in total, capped at full (F3).
+1. Refused **"Only on a run"** when the player is not on a run (Input raises
+   the press at home and leaves the refusal to Oxygen, Input AC 8); refused
+   **"Tank full"** if the space left, `oxygen_tank_s − o`, is no more than one
+   tick of base drain (`tick_dt_s`); refused **"No canister"** if the pack
+   holds none; refused while dead (no feedback line: the death screen is up).
+2. Otherwise one canister is taken from the pack at once
+   (`Take(pack, item.canister.oxygen, 1, oxygen sink)`, Economy, R6) and over
+   `canister_use_s` (0.8 s, a whole number of ticks: F3) the tank rises by
+   `canister_refill` (0.45) of a full tank in total, capped at full (F3).
    Suffocation stops the moment `o` > 0 (R4).
 3. While a canister is in use the player can walk but cannot sprint, drill or
    use another canister (Player Controller, Mining and Tools & Gear read the
@@ -140,10 +154,11 @@ before the press (UI Requirements).
 
 **R6. How many may be carried.** At most `canister_carry` (2) canisters may be
 taken on a run. Run Flow checks the pack at launch and refuses with "Take at
-most 2 canisters" if it holds more; the player leaves extras in a stash. With
-the canister's `stack_max` 2 (Economy), a run's canisters fit in one pack slot.
-The limit keeps the longest run inside Storms' guarantee (F2) and keeps
-canisters a choice, not a stockpile.
+most `canister_carry` canisters" ("Take at most 2 canisters" with MVP values)
+if it holds more; the player leaves extras in a stash. While `canister_carry`
+is at or below the canister's `stack_max` (2, Economy), a run's canisters fit
+in one pack slot. The limit keeps the longest run within Run Flow's
+`max_run_s` (F2; Run Flow F2) and keeps canisters a choice, not a stockpile.
 
 **R7. A run without canisters is always possible.** The tank alone gives seven
 minutes at a walk, enough to reach the Deep and back several times over
@@ -166,8 +181,9 @@ this changes an MVP rule above; each item applies from the tier named.
   Stealth & Guard AI R12) and on a planet's surface the destination's
   `air_drain_mult` (0.3; Melee Combat & Bosses R12); everywhere else 1. Sprint's
   multiplier still applies on top. F2's longest run is computed per trade at
-  that trade's lowest rate (heist 1,596 s, planet 2,660 s) against Run Flow's
-  per-trade `max_run_s`.
+  that trade's lowest rate (heist 1,596 + 8.33 = 1,604 s, planet 2,660 + 8.33
+  = 2,668 s; Health & Damage's fed bonus, where it applies, lengthens the
+  suffocation term) against Run Flow's per-trade `max_run_s`.
 - **Dodge (Tier 3; Melee Combat & Bosses R5).** Each dodge takes
   `dodge_oxygen_s` (4 s) from the tank at once; refused "Not enough air" below
   that. Dodging is not allowed while a canister is in use (R5).
@@ -180,17 +196,17 @@ Per player, during a session:
 |---|---|---|---|
 | **None** | At home, or not on a run | None | No ring |
 | **Normal** | On a run, share above `oxygen_low` | Base, ×2.4 sprinting | Haze Sky ring |
-| **Low** | Share at or below 0.35, above 0 | Same | Magenta, segmented ring, triangle, warning then breath cue |
+| **Low** | `o` at or below 0.40 × `oxygen_tank_s` (168 s), above 0 | Same | Magenta, segmented ring, triangle, warning then breath cue |
 | **Empty** | `o` = 0 | — | Ring empty and pulsing; suffocation rate set on Health & Damage |
 | **Refilling** (overlay) | A canister in use (0.8 s) | Base drain continues; the refill adds on top | Ring fills; no sprint, no drilling |
 
 | From | To | Trigger |
 |---|---|---|
 | None | Normal | Run start (`ResetForRun`: full tank) |
-| Normal | Low | Share falls to 0.35 (warning sound once) |
+| Normal | Low | `o` falls to 168 s or below (warning sound once, on every entry) |
 | Low | Empty | `o` reaches 0 (suffocation rate set) |
 | Empty | Low or Normal | A canister raises `o` above 0 (rate cleared) |
-| Low | Normal | A canister raises the share above 0.35 |
+| Low | Normal | A canister raises `o` above 168 s |
 | Any on a run | None | Run Flow ends the run |
 
 ### Interactions with Other Systems
@@ -234,6 +250,10 @@ The oxygen_drain formula is defined as:
 | sprint_oxygen_mult | float, `multiplier` | 1 to 5 | data file (2.4) | Drain while sprinting |
 | tick_dt_s | float, `s` | 1/60 to 1/20 | calculated (Session & Authority) | One tick |
 
+**Tick order:** each tick on a run, F1's drain is applied first, then any
+canister refill (F3), then the cap at `oxygen_tank_s`; Low and Empty are judged
+on the result.
+
 **Output Range:** a full tank lasts 420 s at the base rate and 175 s
 sprinting the whole time. Never below 0. With `sprint_oxygen_mult` 1,
 sprinting is free and Pillar 1's walk-home cost disappears; at 5 a full tank
@@ -244,7 +264,7 @@ lasts 84 s sprinting.
 
 The longest_run formula is defined as:
 
-`t_max = oxygen_tank_s × (1 + canister_carry × canister_refill) + max_health / suffocate_hp_per_s`; the CI check requires `t_max < interval_min_s` (Storms)
+`t_max = oxygen_tank_s × (1 + canister_carry × canister_refill) + max_health / suffocate_hp_per_s`; the CI check requires `t_max ≤ max_run_s` (Run Flow, F2, which also keeps `max_run_s` below Storms' `interval_min_s`)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -252,56 +272,73 @@ The longest_run formula is defined as:
 | canister_carry | int, `count` | 0 to 5 | data file (2) | Canisters a run may take |
 | canister_refill | float, `share` | 0.1 to 1 | data file (0.45) | Share of a tank one canister gives |
 | max_health | int, `hp` | 20 to 300 | data file (Health & Damage: 100) | Full health |
-| suffocate_hp_per_s | float, `hp_per_s` | 1 to 100 | data file (12) | Suffocation rate |
-| interval_min_s | float, `s` | 600 and up | data file (Storms: 3,000) | Shortest gap between storms |
+| suffocate_hp_per_s | float, `hp_per_s` | 1 to 16 | data file (12) | Suffocation rate |
+| max_run_s | float, `s` | 60 to 2,999 | data file (Run Flow: 900) | The longest run the game designs for |
 | t_max | float, `s` | calculated | calculated | Longest a run can last, walking, every canister used without waste |
 
-**Output Range:** 420 × 1.9 + 8.33 = **806 s (13.4 minutes)**, within the
-MVP's 10 to 15 minute target and under Storms' 50 minutes, so a run sees at
-most one storm (Storms, F3). Run Flow's `max_run_s` (provisional 900) can use
-this figure. With `canister_carry` 0: 428 s; at its maximum 5 with refill 1:
-2,528 s, still under 3,000. Sprinting only shortens a run.
-**Example:** raising `oxygen_tank_s` to 1,200 with 2 canisters: 2,288 s:
-passes, but Asteroid World's F1 and the 10 to 15 minute target would be
-re-judged.
+**Output Range:** 420 × 1.9 + 8.33 = **806 s (13.4 minutes)**, the 10 to 15
+minute mining run of the concept when both canisters are used; under Run
+Flow's `max_run_s` (900), so the check passes. With `canister_carry` 0: 428 s
+(about seven minutes), the longest a run on the tank alone can last. The knob
+ranges allow 120 × 1 + 20 / 16 = 121.25 s at the bottom and 1,200 × 6 + 300 /
+1 = 7,500 s at the top; anything over `max_run_s` fails this check, so the
+ranges are bounded by the check, not by the table. Clearing the suffocation
+rate resets Health & Damage's `owed` (its R4a), so each suffocation spell can
+add up to 1 hp of slack: at most (`canister_carry` + 1) / `suffocate_hp_per_s`
+(0.25 s with MVP values), inside the check's margin. Sprinting only shortens a
+run. Storms no longer needs this bound for its one-storm guarantee (Storms,
+R9); its pacing warning reads `max_run_s`.
+**Example:** raising `oxygen_tank_s` to 540 (the round-1 retest value) with 2
+canisters: 540 × 1.9 + 8.33 = 1,034 s > 900: fails until Run Flow raises
+`max_run_s`; at 1,200: 2,288 s, which fails against 900 and needs Asteroid
+World's F1 re-run.
 
 ### F3. Canister refill
 
 The canister_refill formula is defined as:
 
-each tick of use: `o' = min(oxygen_tank_s, o + canister_refill × oxygen_tank_s × tick_dt_s / canister_use_s)`, for `canister_use_s`, with F1's drain applied as usual
+`n = max(1, round(canister_use_s / tick_dt_s))` ticks; on each tick of use, after F1's drain: `o' = min(oxygen_tank_s, o + q)`, with `q = canister_refill × oxygen_tank_s / n` on the first n − 1 ticks and the remainder `canister_refill × oxygen_tank_s − (n − 1) × q` on the last, so the total given is exact
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | canister_refill | float, `share` | 0.1 to 1 | data file (0.45) | Share of a tank per canister |
 | canister_use_s | float, `s` | 0.1 to 3 | data file (0.8) | Time a canister takes |
+| n | int, `ticks` | 1 to 180 | calculated | Ticks of use (24 at 30 Hz, 16 at 20 Hz, 48 at 60 Hz; 18 at 22 Hz, from 17.6) |
+| q | float, `s` | calculated | calculated | Oxygen added on one tick of use |
 | o' | float, `s` | 0 to `oxygen_tank_s` | calculated | Oxygen after the tick |
 
 **Output Range:** one canister adds 189 s of walking (0.45 × 420) over 0.8 s,
-minus 0.8 s of drain, capped at full. `canister_use_s` is never 0 (its range).
-**Example:** `o` 0 (suffocating): after the first tick of use, `o` = 7.875 −
-0.033 > 0, so the suffocation rate is cleared in that tick; after 0.8 s, `o` ≈
-188.2.
+minus the drain of those ticks, capped at full. `canister_use_s` is never 0
+(its range), and `n` is at least 1. Because the cap comes after the drain, a
+refill that reaches full ends the tick exactly at full.
+**Example:** `o` 0 (suffocating), 30 Hz: the first tick drains nothing (already
+0) and adds 7.875, so `o` = 7.875 > 0 and the suffocation rate is cleared in
+that tick; after 24 ticks, `o` = 189 − 23 × 0.0333 ≈ 188.23. From `o` 100: 100
++ 189 − 24 × 0.0333 = 288.2.
 
 ### F4. The low line
 
 The low_line formula is defined as:
 
-`low = o / oxygen_tank_s ≤ oxygen_low`; the CI check requires `oxygen_low ≥ return_share_max` (Asteroid World)
+`low = o ≤ oxygen_low × oxygen_tank_s`; the CI check requires `oxygen_low × oxygen_tank_s ≥ return_share_max × oxygen_tank_s + low_margin_s` (Asteroid World's walk home plus a margin)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| oxygen_low | float, `share` | 0.1 to 0.6 | data file (0.35) | Where the low warning starts |
-| return_share_max | float, `share` | 0.2 to 0.5 | data file (Asteroid World: 1/3) | The tank share that walks a full pack home from the furthest seam |
+| oxygen_low | float, `share` | 0.1 to 0.6 | data file (0.40) | Where the low warning starts |
+| low_margin_s | float, `s` | 10 to 60 | data file (25) | Least time the warning must leave beyond the furthest walk home |
+| return_share_max | float, `share` | 0.2 to 0.5 | data file (Asteroid World: 0.333) | The tank share that walks a full pack home from the furthest seam |
 
-**Output Range:** the warning starts at 147 s of walking left; Asteroid World
-guarantees the furthest walk home takes at most 140 s, so the warning comes
-with about 7 s of margin even from the worst spot, and far more from anywhere
-nearer. Below `return_share_max` the CI check fails: the warning would come
-after the point of no return (Pillar 2).
-**Example:** `o` 150: 0.357, Normal; `o` 147: 0.35, Low.
+**Output Range:** the warning starts at 168 s of walking left; Asteroid World
+guarantees the furthest walk home takes at most 0.333 × 420 = 139.86 s, so the
+warning comes with about 28 s of margin even from the worst spot (25 s
+required), enough to finish a drill, take a worse route or sprint away from
+a creature for several seconds (each sprinting second costs 2.4), and far more from anywhere nearer. With
+`low_margin_s` 25 the check passes for `oxygen_low` 0.40 and fails at 0.39
+(163.8 < 164.86): the warning would come too close to the point of no return
+(Pillar 2).
+**Example:** `o` 170: Normal; `o` 168: Low (≤).
 
 ## Edge Cases
 
@@ -335,7 +372,18 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If a canister is in use and the player presses Sprint**: no sprint until it
   ends (Player Controller reads the flag); the held key then sprints (Input's
   Sprint is not latched in hold mode).
-- **If oxygen is exactly at `oxygen_low`**: Low (≤).
+- **If oxygen is exactly at the low line** (168 s): Low (≤).
+- **If Use Canister is pressed at home**: refused "Only on a run"; nothing is
+  taken (Input raises the press, Oxygen refuses it).
+- **If the tank is within one tick of full** (`oxygen_tank_s − o` ≤
+  `tick_dt_s`): refused "Tank full"; no canister is taken, so a press on the
+  tick after a run starts does not waste one.
+- **If a canister lifts the tank above the low line and it drains back**: Low
+  is entered again and the warning plays again (R3).
+- **If the player waits for 0 before using a canister**: allowed and
+  deliberate. Below 55% nothing is wasted anyway; waiting costs health (12 hp
+  per second at 0) and risks death, and the reason to wait is the chance of
+  extracting with the canister unspent, a Pillar 2 choice.
 - **If `oxygen_tank_s` changes in a patch**: the next run starts at the new
   full value; Asteroid World's F1 and F2 here are re-run by CI.
 
@@ -345,14 +393,14 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
-| Player Controller (6) | Hard | Sprinting flag | Needs Revision |
+| Player Controller (6) | Hard | Sprinting flag; reads "canister in use" (no sprint) | Approved |
 | Health & Damage (17) | Hard | `SetDamageRate`; `max_health` for F2 | Designed |
-| Session & Authority (2) | Hard | Tick, requests | In Review |
-| Game Data & Tuning (1) | Hard | `tuning.oxygen` | In Review |
-| Ore & Item Economy (4), Pack (8) | Hard | `item.canister.oxygen`, `Take` | In Review / Designed |
-| Input (3) | Hard | Use Canister | In Review |
+| Session & Authority (2) | Hard | Tick, requests | Approved |
+| Game Data & Tuning (1) | Hard | `tuning.oxygen` | Approved |
+| Ore & Item Economy (4), Pack (8) | Hard | `item.canister.oxygen`, `Take` | Approved / Approved |
+| Input (3) | Hard | Use Canister | Approved |
 | Asteroid World (16) | Soft | `return_share_max` for F4 | Designed |
-| Storms (14) | Soft | `interval_min_s` for F2 | Designed |
+| Run Flow (22) | Soft | `max_run_s` for F2's check | Designed |
 
 The systems index lists Player Controller and Health & Damage; the others are
 named in their own docs as feeding Oxygen.
@@ -377,22 +425,23 @@ named in their own docs as feeding Oxygen.
 |---|---|---|---|---|---|---|---|---|---|---|
 | `oxygen_tank_s` | float | 420 | 120 | 1,200 | 10 | s | live | Runs too short to reach the Deep | Runs drag; leaving is easy (round-1 retest: 540 was "leaving felt easy") | Retest round 2 |
 | `sprint_oxygen_mult` | float | 2.4 | 1 | 5 | 0.1 | multiplier | live | Sprinting free | Fleeing a chase empties the tank | Prototype |
-| `oxygen_low` | float | 0.35 | 0.1 | 0.6 | 0.05 | share | live | The warning comes after the safe point (CI fails below 1/3) | The warning is on for half the run | F4 |
-| `suffocate_hp_per_s` | float | 12 | 1 | 100 | 1 | hp_per_s | live | Suffocation is a stroll | Death before a canister can be used (Health & Damage F3 fails above 16.7) | Prototype |
+| `oxygen_low` | float | 0.40 | 0.1 | 0.6 | 0.05 | share | live | The warning comes too close to the safe point (CI fails below the walk home plus `low_margin_s`: 0.39 with MVP values) | The warning is on for half the run | F4 |
+| `low_margin_s` | float | 25 | 10 | 60 | 5 | s | build | A detour or a short sprint after the warning kills | The low line rises until the warning is ignored | F4; design review 1 |
+| `suffocate_hp_per_s` | float | 12 | 1 | 16 | 1 | hp_per_s | live | Suffocation is a stroll | Death before a canister can be used (ceiling `max_health / suffocate_grace_min_s`: 16.7 at 100 hp; Health & Damage F3 fails above it) | Prototype |
 | `canister_refill` | float | 0.45 | 0.1 | 1 | 0.05 | share | live | Canisters not worth their ore | One canister is a second tank | Prototype; price 0.12 runs (Crafting) |
-| `canister_carry` | int | 2 | 0 | 5 | 1 | count | live | No canister runs only | Runs stretch; stockpiling | F2 |
+| `canister_carry` | int | 2 | 0 | 5 | 1 | count | live | No canister runs only | Runs stretch past `max_run_s` (F2 fails at 3 with MVP values: 995 s); above `stack_max` the canisters need a second slot | F2 |
 | `canister_use_s` | float | 0.8 | 0.1 | 3 | 0.1 | s | live | Instant; no chase decision | Useless in a chase | R5 |
 
 **Interacting knobs:** `oxygen_tank_s` also moves Asteroid World's F1 (map
-size) and F2's longest run; `oxygen_low` must stay at or above Asteroid World's
-`return_share_max`; `suffocate_hp_per_s` with Health & Damage's `max_health`
+size) and F2's longest run against Run Flow's `max_run_s`; `oxygen_low` must
+stay at or above Asteroid World's `return_share_max` plus `low_margin_s` (F4); `suffocate_hp_per_s` with Health & Damage's `max_health`
 sets the suffocation time (Health & Damage F3).
 
 ### Knobs owned elsewhere (pointed to)
 
 - `max_health`, `suffocate_grace_min_s` (Health & Damage).
 - `return_share_max` (Asteroid World).
-- `interval_min_s` (Storms); `max_run_s` (Run Flow).
+- `max_run_s` (Run Flow), which Run Flow keeps below Storms' `interval_min_s`.
 - The canister's recipe (Crafting) and `stack_max` (Economy).
 
 ## Visual/Audio Requirements
@@ -411,7 +460,7 @@ than about twice a second; the oxygen ring always visible (designer's decision
 |---|---|---|
 | Normal | Haze Sky ring, full circle draining clockwise; Health & Damage's health as its inner arc | Quiet suit hiss |
 | Sprinting | No change to the ring beyond a faster drain | Harder breathing from the first tick (R8) |
-| Enter Low | Ring turns magenta, breaks into segments, warning triangle appears; slow pulse (≤ 2 per second) | One warning tone, then a slow, tight breath every few seconds |
+| Enter Low | Ring turns magenta, breaks into segments, warning triangle appears; slow pulse (≤ 2 per second) | One warning tone on each entry, then a slow, tight breath every few seconds |
 | Empty | Ring empty, triangle pulsing; screen edges darken | Choking breath; Health & Damage's hit sounds per tick of damage are suppressed in favour of the choke |
 | Canister used | The ring fills over 0.8 s; a short hiss and a puff from the helmet valve | A pressurised hiss |
 
@@ -432,14 +481,18 @@ than about twice a second; the oxygen ring always visible (designer's decision
 ## UI Requirements
 
 - **Oxygen ring** (Run HUD, bottom-left, always visible on a run): share of
-  tank, states per Visual/Audio; Health & Damage's inner arc inside it.
+  tank, states per Visual/Audio; Health & Damage's inner arc inside it; a small
+  tick on the ring at the low line (`oxygen_low`) so the line is seen coming
+  while Normal.
 - **Canister count and preview** beside the ring: a canister icon with the
-  count carried and the key ("Q"), and, while the key is not pressed, a faint
-  mark on the ring showing where one canister would fill it to.
-- **Refusals** on the feedback line: "Tank full", "No canister", "Already in
-  use".
+  count carried and the bound key's name (Input; "Q" by default), and, whenever
+  a canister is carried and the tank is not full, a faint mark on the ring
+  showing where one canister would fill it to (Run HUD F1); hidden while
+  Refilling, when the fill itself shows it.
+- **Refusals** on the feedback line: "Only on a run", "Tank full", "No
+  canister", "Already in use".
 - **Launch prompt** (Run Flow): canisters carried, and the refusal "Take at
-  most 2 canisters".
+  most `canister_carry` canisters".
 - **Accessibility:** low shown by colour, segments, triangle and sound;
   readable at the art bible's 16 px floor and the UI scale.
 
@@ -468,46 +521,78 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 
 1. **GIVEN** a run starts, **THEN** `o` = 420 and the state is Normal; at home
    there is no tank and no ring. *(Logic + UI)*
-2. **GIVEN** a full tank, walking or standing, **THEN** it empties after 420 s
-   ±1 tick; sprinting the whole time, after 175 s ±1 tick. *(Logic)*
-3. **GIVEN** a player on safe ground, **THEN** oxygen drains at the base rate.
+2. **GIVEN** a 30 Hz fixed tick and a full tank, walking or standing,
+   **THEN** it reaches 0 on tick 12,600 ±1; sprinting the whole time, on tick
+   5,250 ±1. *(Logic)*
+3. **GIVEN** two players with the same `o`, one on safe ground and one not,
+   **WHEN** one walking tick runs, **THEN** both lose the same amount (±0.001 s).
    *(Logic)*
-4. **GIVEN** `o` 147.02, **WHEN** one walking tick at 30 Hz takes it to
-   146.99, **THEN** Low begins that tick with one warning event; at exactly
-   147 it is already Low. *(Logic)*
-5. **GIVEN** `oxygen_low` 0.3 in a test set with `return_share_max` 1/3,
-   **WHEN** CI runs, **THEN** it fails naming both. *(Logic)*
-6. **GIVEN** `o` reaches 0, **THEN** `SetDamageRate(12, suffocation)` is called
-   once; **WHEN** a canister raises `o` above 0, **THEN** the rate is cleared in
-   that tick. *(Logic, with a fake Health & Damage)*
-7. **GIVEN** `o` 100 and 2 canisters, **WHEN** Use Canister is pressed,
-   **THEN** one canister is taken at once, and after 0.8 s `o` ≈ 288.2 (100 +
-   189 − 0.8); a second press during the use is refused "Already in use".
+4. **GIVEN** a 30 Hz tick and `o` 168.02, **WHEN** one walking tick takes it to
+   167.987, **THEN** Low begins that tick with one warning event; a tank set to
+   exactly 168 is already Low (the test compares `o` with `oxygen_low ×
+   oxygen_tank_s`, computed once). *(Logic)*
+5. **GIVEN** `oxygen_low` 0.39 in a test set with `return_share_max` 0.333 and
+   `low_margin_s` 25, **WHEN** CI runs, **THEN** it fails naming `oxygen_low`,
+   `return_share_max` and `low_margin_s`; with the MVP values it passes.
    *(Logic)*
-8. **GIVEN** `o` 400, **WHEN** a canister is used, **THEN** `o` ends at 420 and
-   the canister is spent; at 420 the press is refused "Tank full" and nothing
+6. **GIVEN** a fake Health & Damage, **WHEN** `o` reaches 0, **THEN**
+   `SetDamageRate(playerId, 12, suffocation)` is called exactly once over the
+   following Empty ticks; **WHEN** a canister tick raises `o` above 0, **THEN**
+   `SetDamageRate(playerId, 0, suffocation)` is called in that tick. *(Logic)*
+7. **GIVEN** a 30 Hz tick, `o` 100 and 2 canisters, **WHEN** Use Canister is
+   pressed, **THEN** one canister is taken at once, and after exactly 24 ticks
+   `o` = 288.2 ±0.001 (100 + 189 − 24 × 1/30); a second press during the use is
+   refused "Already in use". *(Logic)*
+8. **GIVEN** a 30 Hz tick and `o` 400, **WHEN** a canister is used, **THEN**
+   `o` ends the 24th tick at exactly 420 and the canister is spent; at 420, or
+   within one tick of drain of it, the press is refused "Tank full" and nothing
    is taken. *(Logic)*
-9. **GIVEN** no canister in the pack, **WHEN** Q is pressed, **THEN** "No
-   canister" is shown. *(Logic + UI)*
+9. **GIVEN** no canister in the pack, **WHEN** Use Canister is pressed,
+   **THEN** "No canister" is shown and no `Take` call is made. *(Logic + UI)*
 10. **GIVEN** a canister in use, **THEN** sprint and drilling are refused or
     held until it ends; walking continues. *(Integration with Player
     Controller and Mining)*
-11. **GIVEN** a pack with 3 canisters, **WHEN** launch is requested, **THEN** Run
-    Flow refuses "Take at most 2 canisters". *(Integration with Run Flow)*
-12. **F2. GIVEN** the MVP values, **THEN** CI prints `t_max` 806 s and passes
-    against `interval_min_s` 3,000; a test set making `t_max` 3,100 fails.
+11. **GIVEN** a pack with `canister_carry` + 1 canisters, **WHEN** launch is
+    requested, **THEN** Run Flow refuses "Take at most `canister_carry`
+    canisters" (3 and "2" with MVP values). *(Integration with Run Flow)*
+12. **F2. GIVEN** the MVP values, **THEN** CI prints `t_max` 806.33 s and passes
+    against Run Flow's `max_run_s` 900; a test set with `oxygen_tank_s` 540
+    (`t_max` 1,034 s) fails, naming `t_max`, `max_run_s` and Run Flow F2.
     *(Logic)*
 13. **GIVEN** a player suffocating from full health with no canister, **THEN**
     they die after 8.33 s with cause "suffocation". *(Integration with Health
     & Damage)*
-14. **GIVEN** a capture at Normal, Low and Empty, **THEN** the ring is Haze Sky;
-    magenta, segmented, with the triangle; empty with the triangle pulsing; the
-    pulse is no faster than twice a second. *(UI + Visual)*
-15. **GIVEN** sprinting starts, **THEN** the harder breathing sound starts the
-    same frame the flag reaches the client. *(Audio)*
+14. **GIVEN** retained screenshots in `production/qa/evidence/` at Normal
+    (with the low-line tick and the preview mark), Low and Empty, **THEN** the
+    ring is Haze Sky; magenta, segmented, with the triangle; empty with the
+    triangle and darkened edges; lead sign-off. A data check confirms every
+    configured pulse period for Low and Empty is at least 0.5 s. *(UI + Visual)*
+15. **GIVEN** the sprinting flag goes true at tick T, **THEN** the sprint
+    breathing event is raised at tick T and stops at the first tick the flag is
+    false *(Logic)*; that the sound is heard at once is a documented playtest
+    note *(Audio)*.
+16. **GIVEN** no run (at home), **WHEN** Use Canister is pressed, **THEN** it is
+    refused "Only on a run" and no `Take` call is made. *(Logic)*
+17. **GIVEN** a canister in use at tick 10 of 24, **WHEN** the player dies,
+    **THEN** no further oxygen is added and the canister is not returned;
+    **WHEN** instead the run ends at tick 10, **THEN** the use stops, the state
+    is None and the ring is hidden. *(Logic)*
+18. **GIVEN** a canister in use, **WHEN** damage is applied or the pack is
+    dropped, **THEN** the refill completes all 24 ticks. *(Logic)*
+19. **GIVEN** the session Frozen for 300 ticks, with or without a canister in
+    use, **THEN** `o` and the refill's progress are unchanged. *(Logic)*
+20. **GIVEN** Low, **WHEN** a canister raises `o` above 168 and it then drains
+    to 168, **THEN** a second warning event is raised. *(Logic)*
+21. **GIVEN** run 1 ended Low with a canister in use, **WHEN** run 2 starts,
+    **THEN** `o` = 420, Normal, no use in progress; and no save file written
+    at any point holds an oxygen value. *(Logic)*
+22. **GIVEN** a canister accepted, **THEN** the canister-in-use flag is true for
+    exactly 24 ticks at 30 Hz and false after. *(Logic; the sprint and drill
+    refusals themselves are tested in Player Controller and Mining, AC 10)*
 
 **Playtest questions:** does the low warning feel like the moment to turn
-back? Does a run last 10 to 15 minutes?
+back, with time to spare? Does a run with canisters last 10 to 15 minutes, and
+does a run on the tank alone (about six to seven minutes) feel too short?
 
 ## Open Questions
 
@@ -517,6 +602,12 @@ back? Does a run last 10 to 15 minutes?
 | 2 | Does a canister also need a world-space look (the player holding it), or is the helmet puff enough? | art-director | Asset spec |
 | 3 | Gear tiers (Tier 1a) may add bigger tanks; F2 and Asteroid World's F1 must be re-run for each. | Tools & Gear | Tier 1a |
 | 4 | Whether low oxygen should also slow the player (prototype: no). Not in the MVP. | game-designer | First Milestone B playtest |
+| 5 | Co-op (Full Vision, Co-op Sessions #32): teammates could hand canisters over on a run, so the launch check alone would not bound F2. Count canisters used per player per run (`canisters_used ≤ canister_carry`) when crews are designed, and say how one player's suffocation affects the others. | game-designer | Co-op Sessions design doc |
+| 6 | The concept gives mining runs 10 to 15 minutes; a run on the tank alone lasts at most about seven (F2). Kept on purpose (540 s "felt easy" in the round-1 retest); the designer confirms, or the tank is retuned. | designer | First Milestone B playtest |
+| 7 | The alternative to raising `oxygen_low` to 0.40: keep 0.35 and lower Asteroid World's `return_share_max` to about 0.27 (a smaller map). Asteroid World's decision if the designer prefers it. | designer, Asteroid World | Before Asteroid World's review |
+| 8 | Keep `o` as an integer (for example thousandths of a second, as Health & Damage keeps `owed`) for exact tests, or keep float seconds with the ACs' tolerances. | lead-programmer | Architecture (ADR) |
+| 9 | Whether the ring should also mark the walk-home share from the player's position (from Asteroid World's routes), with the fixed low line as the backstop. | game-designer, ux-designer | Run HUD UX spec |
+| 10 | Whether a canister should sit in the pack at all on a 2-canister run that always pays back its ore (Crafting's price check: 0.12 runs each). | economy-designer | Crafting / Economy pacing report |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -529,3 +620,19 @@ back? Does a run last 10 to 15 minutes?
 6. The carry limit (2) is enforced at launch by Run Flow.
 7. Prototype values kept otherwise (420 s, ×2.4, 12 hp/s, 45%).
 8. Oxygen owns sprint breathing (answers Player Controller OQ6).
+
+### Decisions taken in design review 1 (2026-11-29, autonomous mode)
+
+1. **Low line raised from 35% to 40%**, with a `low_margin_s` (25 s) knob and a
+   CI check that the warning leaves at least that much beyond the furthest walk
+   home (creative-director, game-designer). *Major.* Alternative left to the
+   designer: a smaller Asteroid World (Open Questions, 7).
+2. F2's CI check retargeted from Storms' `interval_min_s` to Run Flow's
+   `max_run_s`.
+3. Each tick: drain, then refill, then the cap; a canister's ticks are
+   `round(canister_use_s / tick_dt_s)` with the remainder on the last.
+4. Use Canister refused "Only on a run" at home; "Tank full" within one tick
+   of drain of full.
+5. The warning replays on every entry into Low.
+6. `suffocate_hp_per_s` capped at 16.
+7. The key shown is the bound key; the low line gets a tick on the ring.
