@@ -53,3 +53,32 @@ Reviewed-Content-Hash: design/gdd/oxygen.md f4f03a67dfbe5260599e664821be26c00bcb
 Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 413a800616c081d8bfab12e5e03521b896c003a3
 Reviewed-Content-Hash: design/gdd/accessibility-and-options.md fe7ff0992dfe5fac581e7e67e9c3a0270c8de7bd
 Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: M
+Specialists: none (lean; narrow re-review chosen by the designer: (1) are the last entry's BLOCKING items resolved, (2) does any MVP rule contradict another doc or make the system unbuildable)
+Blocking items: 1 (fixed in the same pass) | Recommended: 0
+Summary: The freshness check found the doc changed, so it was read in full, with the verdict decided only by the two questions above. Of the 16 in-doc blockers, 15 hold as fixed; one was only partly resolved: R5 stated the preview line order as stashes lost, stashes emptied, pieces that fall, but its own example, AC7, the HUD form and Home HUD & Panels R3 all put falls before emptied stashes. The order was changed to match them (one severity order for both forms). The 3 cross-doc blockers are now met in the other docs: the registry reads 0.03 to 6 with the `max` rule and integer draws, Home HUD & Panels dims rather than hides the forecast, and both HUDs use "glyph turns magenta with the warning triangle added" (Open Questions 11 and 12 marked Done). No MVP rule contradicts Building, Stash, Session & Authority, Save & Load, Economy, Run Flow or the HUDs.
+Prior verdict resolved: Yes, apart from the R5 order, fixed here
+Findings:
+- [BLOCKING] R5 preview line: stated order contradicted its example, AC7 and Home HUD & Panels R3 (fixed: stashes lost, pieces that fall, stashes emptied, pieces damaged, same as the HUD form)
+Stamped hash below is storms.md after this pass's fix (one reorder in R5, Open Questions 11 and 12 marked Done, status line); the only finding is fixed, so a confirming check needs only R5.
+Reviewed-Content-Hash: design/gdd/storms.md b24e050fb405f6161c2e9ff7c24a1e4b81a787d3
+Reviewed-Content-Hash: design/registry/entities.yaml 173365189025c05ce289328ad4992249d80a9bcc
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/building.md e1a912af377d6298d585ec90fdedffcf68aba4e1
+Reviewed-Content-Hash: design/gdd/stash.md 5b88b29b6a550357593ddcbffba1c8d91a944ba0
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 755465bb9fec08899df1780090a4ce3ab1c8c45b
+Reviewed-Content-Hash: design/gdd/save-and-load.md 0302c0abd6529abc2b2d06b969021dce0fa7913c
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md 6189011ae6e35aab38a0448213ad6d5c6ca38c93
+Reviewed-Content-Hash: design/gdd/run-hud.md b131f0d92b58d8c361a04c09cc46549ce964bb6c
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 2ec908422aa4e8683cb211067aa2eb610dd792cd
+Reviewed-Content-Hash: design/gdd/accessibility-and-options.md a87ac8c7ba0a1aa4b8494c0d32766e86a3f54f71
+Reviewed-Content-Hash: design/gdd/run-flow.md 4e606018f567fb2e6fbcc104625b3ddd82f143f1
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full · Confirming check of the R5 fix only: R5 order (stashes lost, pieces that fall, stashes emptied, pieces damaged) matches its example, AC7 and Home HUD & Panels R3; no findings.
+Reviewed-Content-Hash: design/gdd/storms.md 54999503845c19f519eafc64968b9ac7c68316f7
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md 6189011ae6e35aab38a0448213ad6d5c6ca38c93

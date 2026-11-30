@@ -1,6 +1,6 @@
 # Storms
 
-> **Status**: In Review (design review 2026-11-29: NEEDS REVISION, revisions applied in the same pass; re-review decides Approved)
+> **Status**: Approved (2026-11-29: design review NEEDS REVISION, revisions applied; lean re-review NEEDS REVISION on the preview line order, fixed; confirming check APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
@@ -207,8 +207,9 @@ nothing at all. It is recomputed after every home change (place, remove,
 repair, stash move, deposit, withdrawal, craft) and shown as one line.
 
 **The preview line.** Items in this order, each with its count: stashes lost
-(their piece falls), stashes emptied (with worth), pieces that fall (cascade
-falls included in the same count), pieces damaged but standing. Pieces are
+(their piece falls), pieces that fall (cascade falls included in the same
+count), stashes emptied (with worth), pieces damaged but standing; the same
+severity order as the HUD form below (re-review, 2026-11-29). Pieces are
 named by their kind ("walls", "roofs", "floors"; mixed kinds as "pieces"),
 singular for 1. Examples: "2 walls will fall · 1 stash will be emptied (worth
 610) · 3 pieces chipped"; with no loss but some damage, **"Nothing will be
@@ -217,8 +218,8 @@ lost · 4 pieces chipped"**; with nothing at all, **"Nothing will be lost"**.
 the home HUD: no worth figure (Pillar 5: worth appears only on the stash in
 use), each emptied or lost stash named by where it stands instead (for
 example "1 stash will be emptied (by the workshop)"; the wording is Home HUD
-& Panels'), and items sorted by severity: falls first (stashes lost, then
-pieces that fall), then stashes emptied, then pieces damaged, so a cut never
+& Panels'), and items in the same order (falls first: stashes lost, then
+pieces that fall; then stashes emptied; then pieces damaged), so a cut never
 hides the worst. The launch prompt and the Next storm detail keep the worth.
 Home HUD & Panels owns the shortening ("· +n more") and where the detail lives
 (its R3 and R11: the panels, no new key); the order above decides what
@@ -903,8 +904,8 @@ pieces with 40 chests.
 | 8 | Strength only matters once the home has amber (stick resist 0, damage capped at 1): does the second pip mean anything to a player with an all-stick home? If not, the fix belongs to Building (for example strong storms reaching more exposure), a scope change. (Design review, game-designer.) | Designer | First playable |
 | 9 | A player who repairs before every storm loses nothing (intended: R9, "Where loss is meant to come from"). If repair feels like an hourly chore, make it faster, not costlier. (Design review, game-designer and creative-director.) | Designer | First playable |
 | 10 | Should the run HUD keep the launch-time preview line, frozen ("stash outside (610)"), so "one more seam" weighs what is actually at stake? Run HUD owns the look. (Design review, game-designer.) | Run HUD (24), ux-designer | `/ux-design` for the forecast |
-| 11 | Cross-doc: the warning icon's shape differs across Storms R4 ("magenta with the warning triangle"), Home HUD & Panels (R3 "triangle with the glyph", its Visual/Audio "glyph becomes the triangle") and Run HUD ("magenta triangle"). One shape must be chosen for the colourblind backup. | Home HUD & Panels (15), Run HUD (24), art-director | `/ux-design` for the forecast |
-| 12 | Cross-doc: Home HUD & Panels hides the forecast during its unpacking sequence (at most 4 s), against R4 and Accessibility & Options R10 ("never hidden"). Storms keeps "never hidden"; the HUD or A&O must change. | Home HUD & Panels (15), Accessibility & Options (29) | Their next review |
+| 11 | Cross-doc: the warning icon's shape differs across Storms R4 ("magenta with the warning triangle"), Home HUD & Panels (R3 "triangle with the glyph", its Visual/Audio "glyph becomes the triangle") and Run HUD ("magenta triangle"). One shape must be chosen for the colourblind backup. **Answered (seen at re-review 2026-11-29): Home HUD & Panels R3 and Run HUD now both say the glyph turns magenta with the warning triangle added, matching R4.** | Home HUD & Panels (15), Run HUD (24), art-director | Done |
+| 12 | Cross-doc: Home HUD & Panels hides the forecast during its unpacking sequence (at most 4 s), against R4 and Accessibility & Options R10 ("never hidden"). Storms keeps "never hidden"; the HUD or A&O must change. **Answered (seen at re-review 2026-11-29): Home HUD & Panels now dims the forecast during unpacking and never hides it (its layout table and R11).** | Home HUD & Panels (15), Accessibility & Options (29) | Done |
 | 13 | Accessibility: captions for falling pieces and thunder during the show (A&O lists only "storm on the way"); what reduced weather reduces (sky dimming, rain motion); no lightning flashes, or the flash guideline. | Accessibility & Options (29), Visual Feedback & Lighting (25) | Their next review |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
