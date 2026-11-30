@@ -1,6 +1,6 @@
 # Systems Index: Star Haul
 
-> **Status**: Draft
+> **Status**: Approved for MVP (2026-11-30)
 > **Created**: 2026-11-26
 > **Last Updated**: 2026-11-30 (technical-setup gate concerns 2 and 3: Depends On now lists each MVP doc's Hard upstream rows, checked both ways against every MVP Dependencies table; the Perception, Creature AI and Mining cycle broken by "a call is not a dependency" (cross-GDD review C11); Save & Load, Storms, Crafting and Home Valley directions fixed (C10, C12); tension retest marked done); 2026-11-29 (Depends On columns completed from the Milestone A design reviews' cross-doc fixes; dependency rows 25 to 31 and 33 to 35 completed; Market & Trading, Melee Combat & Bosses, Stealth & Guard AI, Farming, Ship & Destination Map, Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
 > **Source Concept**: design/gdd/game-concept.md
