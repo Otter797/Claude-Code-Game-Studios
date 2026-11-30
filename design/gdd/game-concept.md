@@ -426,8 +426,8 @@ the valley-first order and all later tiers are not sized. The MVP as listed (sys
 - [x] Author the art bible from the Visual Identity Anchor (`/art-bible`)
 - [x] Check this concept is complete (`/design-review design/gdd/game-concept.md`)
 - [x] Decompose the concept into systems (`/map-systems`)
-- [ ] Retest the run's tension in the browser prototype (full runs, two tuning rounds) before the first `/design-system` run
-- [ ] Design each system (`/design-system [system-name]`)
+- [x] Retest the run's tension in the browser prototype (full runs, two tuning rounds) before the first `/design-system` run: passed on round 2, on one run, 2026-11-27 (`prototypes/star-haul/REPORT.md`)
+- [x] Design each system (`/design-system [system-name]`): 34 of 35 designed; all 24 MVP GDDs Approved 2026-11-30
 - [x] Write the network-model ADR before MVP code (`/architecture-decision`)
 - [ ] Build a vertical slice in Pre-Production (`/vertical-slice`)
 - [ ] Validate the core loop with a playtest (`/playtest-report`)

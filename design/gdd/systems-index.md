@@ -449,7 +449,7 @@ near-cycles were found and removed:
 - [x] Review and approve this systems enumeration (designer, 2026-11-27)
 - [x] Write the home and storm persistence ADR (`/architecture-decision`): ADR-0003, Accepted 2026-11-27
 - [x] Retest the run's tension in the browser prototype (two tuning rounds; kill condition in the Producer Note) before the first `/design-system` run: passed on round 2, on one run, 2026-11-27 (`prototypes/star-haul/REPORT.md`)
-- [ ] Design MVP-tier systems first (use `/design-system [system-name]`), starting with Game Data & Tuning
-- [ ] Run `/design-review` on each completed GDD
-- [ ] Run `/gate-check technical-setup` when MVP systems are designed
+- [x] Design MVP-tier systems first (use `/design-system [system-name]`), starting with Game Data & Tuning
+- [x] Run `/design-review` on each completed GDD (all 24 MVP GDDs Approved, 2026-11-30)
+- [x] Run `/gate-check technical-setup` when MVP systems are designed (2026-11-30: CONCERNS, `production/gate-checks/2026-11-30-systems-design-to-technical-setup-r2.md`)
 - [ ] Validate the highest-risk systems with `/vertical-slice` before committing to Production

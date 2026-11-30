@@ -433,7 +433,7 @@ The walk_back formula is defined as:
 | full_pack_walk_slow | float, `share` | 0 to 0.6 | data file (Pack: 0.3, the walk slow) | Walking speed lost with a full pack |
 | oxygen_tank_s | float, `s` | 120 to 1,200 | data file (Oxygen: 420) | A full tank at a walk |
 | return_share_max | float, `share` | 0.2 to 0.5 | data file (`tuning.asteroid_world`: 1/3) | Most of a tank the walk home may take |
-| t_back | float, `s` | calculated | calculated | Time to walk home with a full pack from the furthest seam |
+| t_back | float, `s` | calculated | calculated | Time to walk home with a full pack from the furthest seam (walking only: a hunter chase is not counted; see Oxygen F4, whose margin covers terrain, not hunters) |
 
 **Output Range:** with these values, the walk home at full-pack walking speed
 (2.66 m/s) may be at most 140 s, so `d_route_max` may be at most **372 m**. The
