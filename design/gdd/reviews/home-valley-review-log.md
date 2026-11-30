@@ -100,3 +100,24 @@ Reviewed-Content-Hash: design/gdd/run-flow.md 409820afad4301bd05b04406a1bdb79456
 Reviewed-Content-Hash: design/gdd/player-controller.md cc684ebc90920283df166ede8dccfc5d68951370
 Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
 Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 220319fd90d8516040a3bcfbd1ab39f474ae1ea0
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review, scoped by the designer to two questions: are the previous entry's eight blocking items resolved, and does any MVP rule contradict another doc or make the system unbuildable? The freshness check showed the doc and registry changed, which would call for a full review; the designer's narrow scope was applied instead. All eight items hold: the R3 framing was recomputed (spawn 12–16 m on the corner bisector, outline span 77.5° to 74°, within ±40°; the nearest corner is about 17° down, inside the −12° pitch's frame); R9 has a fixed 60° FOV, a 30° bearing offset and a geometry check in AC 26; F5 adds `fmix32`; F1, R4 and AC 1b agree on 8 to 100 spots with 24 authored; `TakeFromSpot` takes `clockMs` and checks the n < 1 fault first; AC 15, 23 and 33 can be run (AC 33 is advisory). The designer's decisions (stash in the rebuild set: 28/55; `set.rebuild` and `set.onboarding` records) show up consistently in F3, F4 (143.4 s), F6 and AC 29–31, and match the registry, Building, Crafting, Gathering, Run Flow (spawn 12–16 m), Player Controller (the place's pitch) and Game Data & Tuning (kind `set`).
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Acceptance Criteria AC 6: named the refusal "Blocks the arrival point" instead of R2's and Building's "Keep the landing spot clear". Fixed in this session.
+- [RECOMMENDED] Core Rules R3: the ±40° framing is promised at 4:3 only for the default 70° FOV; at 4:3 with 60° (±37.6°) the outline's ends fall outside. Note it, or cap 4:3 FOV in Menus & Settings (Open Question, not blocking).
+- [RECOMMENDED] Acceptance Criteria AC 1c: the 40.1° refusal fixture names only an outline point; add the storm horizon point.
+Reviewed-Content-Hash: design/gdd/home-valley.md 931c7a46e462cad3794b626404570742e503d74b
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/building.md 65636a731fba0b4297b6b69f156834da3113c713
+Reviewed-Content-Hash: design/gdd/crafting.md 2177b99f929f5b4bc6650c9668b4ddef2c1dda95
+Reviewed-Content-Hash: design/gdd/gathering.md e9a3754ee008b91efe8835b6179482bfa2d65a8e
+Reviewed-Content-Hash: design/gdd/run-flow.md 4e606018f567fb2e6fbcc104625b3ddd82f143f1
+Reviewed-Content-Hash: design/gdd/player-controller.md d09c411a88cf16e7cdbf12aa1718321c9d532130
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 4583c9b9302e41befe16c48443e478c2d086b240

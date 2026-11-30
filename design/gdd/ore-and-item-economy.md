@@ -1,6 +1,6 @@
 # Ore & Item Economy
 
-> **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review)
+> **Status**: Approved (2026-11-29, narrow lean `/design-review` of revision 4; see the review log)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (revision 4: the salvage container finished as a container and the load rules made one; F4 prices first builds and `per_death` costs at basic-drill yields; stale lines from the 2026-11-29 decision pass corrected; criteria for salvage and the home discard)
 > **Last Verified**: 2026-11-29
@@ -315,6 +315,7 @@ provisional starting points):
 | A player's pack | Pack | 16 (prototype `pack_slots`) | 1 | ore, material, item; `good` from Tier 2b | One ore piece per slot, as retested |
 | A stash | Stash | 24 | 10 | ore, material, item, tool, gear; `good` from Tier 2b | A slot holds 10 ore of one kind |
 | The hammer rack (`piece.rack.hammer`) | Tools & Gear (Building creates it with the piece) | 1 | 1 | tool | Holds one hammer; "hammer only" is held by the route (only Tools & Gear R13's Return adds to it; never a `Move` target in a panel). Cleared or lost in a storm as a stash's contents are |
+| A player's carried tools | Tools & Gear | 3 (keys 1 to 3, Input) | 1 | tool | One tool per slot |
 | The salvage container (`salvage`, save only) | Save & Load | unlimited (outside the 1 to 200 range; it has exactly as many slots as it has filled ones) | 1 | none for any operation (Save & Load fills it at load, outside operations) | Take-only: a player may `Move` or `TakeSlot` out of it; any `Add` into it returns 0 and an `AddAll`, `Move` or `Exchange` output into it is refused `cant_go_there` (Stash R11); naming it as a source of a `TakeCost` or `Exchange` is Malformed (R6); never cleared by storms (R8); empty in normal play (Save & Load R2, R5) |
 
 **The salvage container.** It holds what Save & Load R5 could place nowhere
@@ -330,7 +331,6 @@ crate while it is empty (presentation, not a state). Its length is bounded by
 what load relocates (at most the slots of the containers it relocated, each
 stack split by its stack cap, plus the extra of over-cap stacks), so F3 never applies to it (nothing is added)
 and F5's 64-bit sum covers it.
-| A player's carried tools | Tools & Gear | 3 (keys 1 to 3, Input) | 1 | tool | One tool per slot |
 
 **Who may touch which container.** A request may take from or add to only the
 requesting player's own carried containers and the shared containers its
@@ -1003,9 +1003,9 @@ yields: teal `N_1` = 6 + 3 × 3 = 15, 15 / 13.83 = 1.085; teal `N_2` = 3, 3 /
 4.12 = 0.728; amber `N_1` = 3 × 2 = 6, 6 / 13.80 = 0.435; amber `N_2` = 2, 2
 / 4.09 = 0.489. Price = max(0.540, 1.085) = **1.085 runs**, just above the
 `per_death` band (0.5 to 1.0): a balance flag for Crafting, whose recipe is
-exactly this one (re-costing it is Crafting's call: for example 4 seaglass,
+exactly this one until Crafting re-costed it (Open Questions 24) to 4 seaglass,
 3 verdite and 2 gild, worth 215, amber 70 of 215 = 32.6%, prices at max(215
-/ 435.4 = 0.494, teal `N_1` 13 / 13.83 = 0.940) = 0.94 runs, inside). At
+/ 435.4 = 0.494, teal `N_1` 13 / 13.83 = 0.940) = 0.94 runs, inside the band. At
 `better` yields the same cost would read 15 / 18.03 = 0.832, which is why the
 set matters: it is the price for a player who still has the drill, not for
 the one re-making it. Crafting's canister, 2 seaglass and 1 ochre, is
@@ -1016,17 +1016,17 @@ the one re-making it. Crafting's canister, 2 seaglass and 1 ochre, is
 drill, one canister per attempted run, Storms' `storm_rate` 0.33, and an
 amber repair of 0 because repair spends only valley materials, Building F3):
 amber spend = 1 × 10 + 0.3 × 70 + 0.33 × 0 = 31, `surplus_amber` = 435.4 ×
-0.499 − 31 = **186.3 worth per run**; teal spend = 1 × 20 + 0.3 × 165 = 69.5,
-`surplus_teal` = 435.4 × 0.501 − 69.5 = **148.6 worth per run** (176.3 and
-128.6 with two canisters per run). As a share of each family's expected haul
+0.499 − 31 = **186.3 worth per run**; teal spend = 1 × 20 + 0.3 × 145 = 63.5 (the re-costed drill's teal worth),
+`surplus_teal` = 435.4 × 0.501 − 63.5 = **154.6 worth per run** (176.3 and
+134.6 with two canisters per run). As a share of each family's expected haul
 worth per attempt (`H_attempt × share_f`, 217.3 amber and 218.1 teal), that is
-86% of amber and 68% of teal left over; the report prints `surplus_f` both in
+86% of amber and 71% of teal left over; the report prints `surplus_f` both in
 worth and as this percentage. Both families pile up once the home is built;
 that is the accepted MVP ceiling (R10), now a known size. The surplus is an
 upper bound: it assumes the home is always repaired, and an amber piece left
 unrepaired until it falls (Building) is an optional sink F4 does not count.
-At this rate (about 335 worth, about 8.6 ore units, per attempt) one 24 × 10
-stash fills in about 28 runs, so stash room (Open Questions 18) binds before
+At this rate (about 341 worth, about 8.8 ore units, per attempt) one 24 × 10
+stash fills in about 27 runs, so stash room (Open Questions 18) binds before
 the pile does.
 
 **Why these numbers.** `H` = 622 is Asteroid World's reference successful
@@ -1966,7 +1966,7 @@ criterion.
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | **Is the accepted MVP ceiling right, and what is the lasting sink?** Once the home is built in run materials, only recurring sinks take ore (R10). The lead candidate for a lasting sink is a placeable ore trophy or inlay piece with a rising cost (a Building sink the player walks past, not a number); a cost of acting at launch (ship or pad prep) is an option for Run Flow. The Ore pacing report's surplus per family (F4) gives the size of the pile. Also open here (revision 2): tier 3's only non-score use is refining (R2), accepted for the MVP; coverage counts existence, not frequency, so a required recurring amber use would be a scope change that waits for the lasting sink (R10); and equal worth per tier misprices the families once the home is built (amber's use ends, teal's continues), which an in-run "home needs" cue from Crafting or the Run HUD could correct (a scope change, Open Questions 22, decided no on 2026-11-29). Revision 3 sized the pile with the written docs, revised with Crafting's re-costed recipes: about 186 amber and 149 teal worth per attempted run (86% and 68% of each family's haul) is left over once the home is built (F4), and both families pile up; one stash fills in about 28 runs at that rate (Open Questions 18). The first lasting sink in the plan is Full Vision's decor; Tier 1a's gear tiers add first builds only (R10) | Designer, Building, Run Flow, Crafting, Run HUD | Before Milestone B |
+| 1 | **Is the accepted MVP ceiling right, and what is the lasting sink?** Once the home is built in run materials, only recurring sinks take ore (R10). The lead candidate for a lasting sink is a placeable ore trophy or inlay piece with a rising cost (a Building sink the player walks past, not a number); a cost of acting at launch (ship or pad prep) is an option for Run Flow. The Ore pacing report's surplus per family (F4) gives the size of the pile. Also open here (revision 2): tier 3's only non-score use is refining (R2), accepted for the MVP; coverage counts existence, not frequency, so a required recurring amber use would be a scope change that waits for the lasting sink (R10); and equal worth per tier misprices the families once the home is built (amber's use ends, teal's continues), which an in-run "home needs" cue from Crafting or the Run HUD could correct (a scope change, Open Questions 22, decided no on 2026-11-29). Revision 3 sized the pile with the written docs, revised with Crafting's re-costed recipes: about 186 amber and 155 teal worth per attempted run (86% and 71% of each family's haul) is left over once the home is built (F4), and both families pile up; one stash fills in about 27 runs at that rate (Open Questions 18). The first lasting sink in the plan is Full Vision's decor; Tier 1a's gear tiers add first builds only (R10) | Designer, Building, Run Flow, Crafting, Run HUD | Before Milestone B |
 | 2 | **Ore names and ids** (ochre, gild, sunstone; seaglass, verdite, tidestone) are provisional. The senior review recommends ids that carry family and tier instead of names (for example `ore.amber_t1`), with the names as display data, so a rename never needs a save migration. Not applied here because it changes registry ids, an always-ask schema change: **the designer decides** before the first build that writes a save with ore | Designer | Before the first build that writes a save with ore |
 | 3 | **The art bible's open question on teal's worth is answered here** (equal worth per tier; families differ by use). The art bible's note in Section 4 should point to R2 | Art director | Next art bible revision |
 | 4 | **Answered (2026-11-29):** the systems index now lists this system for Save & Load (7), Storms (14), Oxygen (19) and Run Flow (22), and row 4 lists Session & Authority. | Producer (`/map-systems` owns the index) | Done |
@@ -1983,7 +1983,7 @@ criterion.
 | 15 | **A home discard as a sink row** (Pack's Open Question 1): rocks and sticks only, discarded at home when a full pack has no stash. If wanted, it becomes a new sink row in R10. **Decided 2026-11-29 by the designer: yes. R10 gains the row "Discarded at home (rock and stick only)", owner Pack (Pack R5a).** | Designer, Pack | Done |
 | 16 | **Where at risk is shown.** Pack and Run HUD show at risk on screen all run; the third review's game-designer and creative-director recommend showing it only at the launch prompt and on the death screen, so the run is read from the glow and fullness, not two numbers (Pillar 5). Not applied: it changes the approved Pack and the Run HUD designs. **Decided 2026-11-29 by the designer: keep at risk on the pack box all run (the current design); Pack and Run HUD drop their "provisional" marks.** | Pack, Run HUD, Run Flow, designer | Done |
 | 17 | **Tier-legibility playtest criterion**: new players read tiers at 10 m and in lamp light (amber tiers 2 and 3 are close under a warm lamp); add as a playtest criterion beside criterion 32 | Designer, Art director | Milestone B's first playtests |
-| 18 | **Stash display and overflow of the haul**: whether the visible stash pile shows tier as well as family, and where the haul goes when every stash is full. At F4's surplus (about 8.6 ore units per attempt), one 24 × 10 stash fills in about 28 runs, so this binds before the ore pile does | Stash design doc | Before Milestone B |
+| 18 | **Stash display and overflow of the haul**: whether the visible stash pile shows tier as well as family, and where the haul goes when every stash is full. At F4's surplus (about 8.8 ore units per attempt), one 24 × 10 stash fills in about 27 runs, so this binds before the ore pile does | Stash design doc | Before Milestone B |
 | 19 | **Tier 3 has no direct use in the MVP.** Building's amber pieces cost ochre and gild; Crafting's better drill and canister cost seaglass, verdite, gild and ochre, so sunstone and tidestone are only score or refined (R2). Re-costing one existing amber piece and one existing teal recipe to name a tier-3 ore is asked of Building and Crafting (not a new piece); the Ore pacing report names the unused tiers meanwhile | Building, Crafting | Before Milestone B |
 | 20 | **Building's reference home** for F4's `ceiling_runs` and the per-structure one-off band: a named list of pieces and counts (the reference shelter grown into a reference home with amber pieces), and its repair after one storm for `surplus_f`. Until it exists `ceiling_runs` is `not_computed` and no first-build pacing has been checked, so it is a **hard gate before Milestone B stories** are written; it is priced at basic-drill yields (F4) | Building | Before Milestone B stories |
 | 21 | **Contract mismatches in written docs.** **Closed (2026-11-29):** Run Flow F3 now subtracts launch and its R7 names the containers; Pack cites the left-in-the-world sink, pitches the pickup by piece tier and counts ore slots for the glow; Save & Load names the removed-at-load sink and drops gear from `carried`; Run Flow and Stash say worth, not credits; Crafting re-costed the blade teal-main (0.89 runs) and the better drill (0.83) and canister (0.11) inside their bands; Crafting R5 now picks one target with room before a single `Exchange`, so no second `Exchange` is needed. (Revision 4: the better drill is `per_death` and now prices at basic-drill yields, 1.085 runs, above its band; Open Questions 24.) | Crafting | Done |

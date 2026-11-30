@@ -317,3 +317,25 @@ Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 
 
 ### Revision 5 — 2026-11-29 (not a review)
 Every blocking item was applied in the same session, under the designer's standing approval; the creative-director's rulings are decisions 49 to 57 in the GDD. Limits fields carry a required `apply` (no default; `storm` fields never `live`), checked by check 4 and fingerprinted. A list's shape is frozen and the numbers in its items are live, limited per kind, field and part (`inputs[].count`) and addressed by index. An action already started keeps its start values unless the owner says otherwise. Definitions reset per definition and per kind. Layout numbers are `m`/`deg`, at most 3 decimals, checked by D1 against `limits.layout`, and encoded by D4's rules (field list ADR-0004's). The false "never strands it" sentence is gone; R14 requires an owner overflow rule, never a silent clamp, for lowered count limits. The gated assembly references the core only, the panel is built in code, and the registration hub is a static registry. Pack's cross-set checks are CI tests. Also applied: the D1 cap moved to D2 panel coarsening, the pinned-value and too-many-decimals fixes, the token grammar, tokens stored as text, absent optional fields omitted in D4, layout ADR-0004 items, the bootstrap scene unload and multi-scene guard, OnValidate, and the stale header and conflict rows. Criteria: AC38 replaced by 38 to 38d; AC23 split into 23, 23b and 23c; 67 to 74 added; 2, 35, 37, 40, 42, 48, 59 and 61 amended; traceability updated. Reported, not applied: the Save & Load overflow rule (save format, Open Question 12) and splitting live tuning into its own doc (scope, Open Question 13). Not done (recommended): splitting 37, 39, 36 and 13, the AC46/AC28 rewrites, the small missing cases in 41, 53, 56, 57, 58 and 60, and `stack_max` `restart` (Ore & Item Economy's limits record). The target hash above stamps revision 4 as reviewed, so the next review sees the document as CHANGED. The creative-director suggested the sixth review check only the changes; the skill requires a full re-review of a changed document, so it does not adopt that.
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean narrow re-review, scope set by the designer)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review of revision 5, chosen by the designer to end the loop of full reviews. Scope was two questions only: are the fifth review's 16 blocking items resolved, and does any MVP rule contradict another design doc or make the system unbuildable. All 16 are resolved in the doc (required limits `apply` with no default and no `live` storm field; list shape frozen with `inputs[].count` parts; started actions keep start values and the forecast storm holds; R14 overflow rule replacing "never strands it"; per-definition and per-kind reset; constraint scope for definitions; layout numbers through D1 against `limits.layout`; definition fields and list indexes in the request and panel; AC38 to 38d, 23 to 23c, 67 to 74 and traceability; Pack checks as CI tests; gated assembly references core only; panel built in code; static registration hub). Cross-checked against Save & Load (salvage split matches), Pack, Home Valley, Storms, Session & Authority and Ore & Item Economy: no MVP contradiction. The skill's freshness check reported the doc CHANGED, which would call for a full review; the designer's narrow scope was applied instead.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Acceptance Criteria: the not-done items from revision 5 (split 37, 39, 36 and 13; AC46/AC28 rewrites; small cases in 41, 53, 56, 57, 58, 60)
+- [RECOMMENDED] Dependencies: split live tuning into its own development-tools doc (Open Question 13, scope change, designer's call)
+- [RECOMMENDED] Core Rules R3: tuning keys still default `apply` to `live` while limits fields require it; consider the same rule for tuning keys
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 4583c9b9302e41befe16c48443e478c2d086b240
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+Reviewed-Content-Hash: design/gdd/save-and-load.md 540a9959201c6b877591c8ae32cdc49c7ab02baa
+Reviewed-Content-Hash: design/gdd/pack.md 6020e0d6373f3bf184d6ca2976823c65792a8014
+Reviewed-Content-Hash: design/gdd/home-valley.md 1aff469a506a258df3fcdd6a80629965c1fb952f
+Reviewed-Content-Hash: design/gdd/storms.md 54999503845c19f519eafc64968b9ac7c68316f7
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 40b32e2604e83e227e0e8de206fdefb1a68619a2
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md ec52aa7881136f09317533b5b809a4c6e2f2cd95

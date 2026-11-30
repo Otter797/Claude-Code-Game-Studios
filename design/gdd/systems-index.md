@@ -63,11 +63,11 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Game Data & Tuning (inferred) | Core | MVP | In Review | [game-data-and-tuning.md](game-data-and-tuning.md) | — |
+| 1 | Game Data & Tuning (inferred) | Core | MVP | Approved | [game-data-and-tuning.md](game-data-and-tuning.md) | — |
 | 2 | Session & Authority | Core | MVP | Approved | [session-and-authority.md](session-and-authority.md) | Game Data & Tuning |
 | 3 | Input (inferred) | Core | MVP | Approved | [input.md](input.md) | Game Data & Tuning |
-| 4 | Ore & Item Economy (inferred) | Economy | MVP | In Review | [ore-and-item-economy.md](ore-and-item-economy.md) | Game Data & Tuning, Session & Authority |
-| 5 | Home Valley | Gameplay | MVP | In Review | [home-valley.md](home-valley.md) | Game Data & Tuning |
+| 4 | Ore & Item Economy (inferred) | Economy | MVP | Approved | [ore-and-item-economy.md](ore-and-item-economy.md) | Game Data & Tuning, Session & Authority |
+| 5 | Home Valley | Gameplay | MVP | Approved | [home-valley.md](home-valley.md) | Game Data & Tuning |
 | 6 | Player Controller (inferred) | Gameplay | MVP | In Review | [player-controller.md](player-controller.md) | Session & Authority, Game Data & Tuning, Input, Home Valley, Pack, Asteroid World |
 | 7 | Save & Load | Persistence | MVP | In Review | [save-and-load.md](save-and-load.md) | Session & Authority, Game Data & Tuning, Ore & Item Economy, Home Valley |
 | 8 | Pack | Gameplay | MVP | In Review | [pack.md](pack.md) | Session & Authority, Ore & Item Economy, Input |
@@ -417,7 +417,7 @@ None remaining. Two near-cycles were found and removed:
 | Total systems identified | 35 |
 | Design docs started | 34 |
 | Design docs reviewed | 15 |
-| Design docs approved | 5 |
+| Design docs approved | 8 |
 | MVP systems designed | 24/24 |
 | Vertical Slice systems designed | 4/4 |
 | Alpha systems designed | 3/3 |

@@ -269,3 +269,23 @@ Every blocking item revised in the same side session, at the designer's standing
 - Reported, not applied: Crafting re-costs the better drill and updates its tables; Stash R11's open question answered by R4; Save & Load R5 splits salvaged stacks by `stack_max` and uses the fixed id; registry notes; Asteroid World's 600; tier 3 with no home use (Open Questions 19).
 
 Status In Review; a fresh-session `/design-review` decides Approved.
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review chosen by the designer to end the loop of full reviews; the freshness check reported the doc changed (revision 4), and the narrow scope was applied anyway. Only two questions decided the verdict: are the seven blockers of the fourth review resolved, and do the MVP rules contradict another doc or fail to build as written. All seven are resolved (one load rule with salvage, salvage a full container with fixed id, refusals and Malformed cases, overflow slots only on carried containers, `better` and `basic` yield sets with the amber wall at 0.33 to 0.43, criteria 44, 53, 55 and 56); the load and salvage rules match Save & Load R5 and Stash R11, and the better-drill cost matches Crafting.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Formulas F4 / Open Questions 1, 18: surplus example still used the old better-drill teal worth 165; fixed in this session to 145 (teal surplus 154.6, 71%; about 27 runs to fill a stash)
+- [RECOMMENDED] Core Rules R4: the carried-tools row sat below the salvage paragraph, outside the containers table; moved into the table in this session
+- [RECOMMENDED] Report-only, unchanged: tier 3 with no home use (Open Questions 19); Building's reference home a hard gate before Milestone B stories (Open Questions 20); registry `price_in_runs` note follows Crafting's re-cost
+Note: the target is stamped after this session's fixes and status change.
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 3225d669312523c05cfa49b83677a80fac2ed4f3
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/save-and-load.md 540a9959201c6b877591c8ae32cdc49c7ab02baa
+Reviewed-Content-Hash: design/gdd/stash.md 0005c5eb9bb8b71772b791b0e30a9fb5601f0b64
+Reviewed-Content-Hash: design/gdd/crafting.md 2177b99f929f5b4bc6650c9668b4ddef2c1dda95
+Reviewed-Content-Hash: design/gdd/building.md 65636a731fba0b4297b6b69f156834da3113c713

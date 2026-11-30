@@ -1,6 +1,6 @@
 # Home Valley
 
-> **Status**: In Review (re-review 2026-11-29: NEEDS REVISION; its revisions applied, a further re-review decides Approved)
+> **Status**: Approved (2026-11-29: design review and re-review NEEDS REVISION, revisions applied; narrow lean re-review APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (revisions from the first design review and from the re-review: see `reviews/home-valley-review-log.md`)
 > **Last Verified**: 2026-11-28
@@ -1245,8 +1245,8 @@ value from the tuning set, never a literal.
 6. **GIVEN** a footprint that does not touch the ground, outside the building
    ground, **WHEN** `CheckFootprint` is called, **THEN** it returns Ok if it is
    clear of every clearance; **AND GIVEN** a box reaching 0.01 m into a
-   clearance at any height up to the bounds' top, **THEN** Blocks the arrival
-   point; **AND GIVEN** a box exactly touching the cylinder, **THEN** Ok.
+   clearance at any height up to the bounds' top, **THEN** Keep the landing
+   spot clear (R2); **AND GIVEN** a box exactly touching the cylinder, **THEN** Ok.
    *(Logic)*
 7. **GIVEN** criteria 5 and 6's footprints and only a layout-record fixture
    (no scene), **WHEN** `CheckFootprint` runs in EditMode, **THEN** the results
