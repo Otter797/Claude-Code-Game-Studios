@@ -417,8 +417,9 @@ moving and never counts. A fall is not counted, since it ends on the ground or
 below the kill height. After `stuck_time_s` 3 s the player is placed by the
 place as above. A player Grounded in a pit or a ring of their own walls is
 not detected automatically (they may be standing still on purpose); the pause
-menu's return gets them out (Home Valley at home; on a run Run Flow decides
-whether it is offered, Open Questions 11).
+menu's return gets them out (Home Valley at home; on a run Run Flow's R11
+lets them return whenever no nearby awake creature has a path to them, Open
+Questions 11).
 
 *Deep overlap.* The controller's overlap recovery is on. After each move a
 capsule overlap query (the controller's sphere centres, radius minus 0.01 m,
@@ -1936,3 +1937,9 @@ director's rulings, each the recommended option):**
 47. **Confirmed: with a full pack, sprinting no longer saves the player from
     a chase**; the cost of a full pack is the point. No mechanic change
     (Open Questions 23; decision 42).
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+48. **A pit-stuck player on a run may return to a recovery point whenever no
+    nearby awake creature has a path to them** (Run Flow R11 owns it; R9's
+    stuck rule points there).

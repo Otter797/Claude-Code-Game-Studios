@@ -1396,7 +1396,7 @@ R7's "skipped, not deferred, with a use in progress" cannot happen in the MVP
 | 5 | ~~Player Controller should confirm the sprinting flag is readable for R9.~~ **Closed 2026-11-29:** Player Controller publishes the sprinting flag every tick (its R4 step 12); R9's host-source table uses it. | Player Controller | Done |
 | 6 | ~~Mining F1's `t_piece` range against the 0.3 power floor.~~ **Closed 2026-11-29:** Mining F1 now states 0.08 to 67 s and the registry's `piece_time` output range is [0.08, 67]. | Mining | Done |
 | 7 | Gear for Tier 1a: fields, slots, a suit's oxygen, pack size upgrades (Pack, Open Questions 3). | Designer | Tier 1a planning |
-| 8 | The better drill is near-dominant to carry once owned (Edge Cases). Should it be louder (more noise per second), making speed a noise trade, so the basic drill is the quiet choice near creatures? Out of the MVP unless the first playtest finds owners leave it home on under 1 launch in 10. | Perception, Mining; designer | First Milestone B playtest |
+| 8 | The better drill is near-dominant to carry once owned (Edge Cases). Should it be louder (more noise per second), making speed a noise trade, so the basic drill is the quiet choice near creatures? Out of the MVP unless the first playtest finds owners leave it home on under 1 launch in 10. **Decided 2026-11-30 by the designer: no; the better drill is not louder (Mining R3, Perception R1).** | Perception, Mining; designer | Done |
 | 9 | ~~Who handles a creature in the drill's ray.~~ **Closed 2026-11-29:** Mining sends contact time to Creature AI (Mining, R3); this system adds nothing (R8). | Mining, Creature AI | Done |
 | 10 | Removing a built piece must not need the hammer (Home Valley, Open Questions 5); the hammer's verb stays `repair`. Building R6 matches (removal needs no hammer). | Building | Done in Building; kept for the record |
 | 11 | **Designer questions raised by the review (scope, not applied):** (a) R7's automatic drill equip on arrival removes the fantasy's "press 2" moment: keep it, or leave the player's selection? (b) A hammer rack at home (one bench-side slot), so leaving the hammer behind is not a chore at every launch (the creative director recommends it). (c) A number key on an empty slot unequips the drill (0.3 s, then 0.3 s back): keep it, or make an empty-slot key a no-op on a run? (d) `equip_time_s` 0.15 so that a swap plus a stun beats a wind-up, or keep 0.3 with the tell as the cue (F4)? (e) The hammer and basic drill have worth 0, so the at-risk readout and the death screen do not show the minutes it takes to re-make them; show a time instead? **Decided 2026-11-29 by the designer: (a) keep the automatic drill equip on arrival (R7); (b) yes, a hammer rack, `piece.rack.hammer` (R13; Building R3); (c) keep: a number key on an empty slot unequips (R5); (d) `equip_time_s` stays 0.3; (e) the hammer and basic drill show "Re-make at home: 2 rock, 4 stick" style hints from their Crafting costs where worth would read 0 (R11).** | Designer | Done |
@@ -1502,3 +1502,8 @@ creative director's recommended option; the review log has the findings.
     a flash only, no animation, no message (R5; Open Questions 14b).
 44. **Re-make hints stay on the hammer and basic drill only** (R11; Open
     Questions 14c; decision 29 kept).
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+45. **The better drill is not louder** than the basic drill (Mining's
+    decision; Open Questions 8).

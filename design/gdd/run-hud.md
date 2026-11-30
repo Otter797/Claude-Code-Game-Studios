@@ -617,3 +617,9 @@ they have after one glance? Do they notice every hunter rise?
 5. One notice line with three priority ranks (answers Home HUD & Panels OQ6).
 6. The pack box fades on runs too, but stays while oxygen is Low.
 7. No stir meter, hunter counter, run clock or map.
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+8. **Confirmed (no value change):** the low-health line stays at 0.45 of full
+   health (Health & Damage, `low_health_share`) and the low oxygen line at
+   0.40 (Oxygen, `oxygen_low`).

@@ -2,7 +2,7 @@
 
 > **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: pressure rising with run time, and so with the pack (R1, F1). Pillar 2 by announced rises behind the player with a 1.6 s climb, never in front or on safe ground (R3 to R5, R7), and CI caps that keep a top hunter escapable by an empty pack and under the one-hit cap (F2). Pillar 3 by hunters that never give up and a costly way to send them off (R6, F3). Anti-pillar "no timers that force a run" holds: hunters time a run already chosen and never block the exit (R7). Answers Creature AI OQ1 and Health & Damage OQ2.
@@ -470,8 +470,8 @@ Does a late run feel lost or tense?
 | 2 | Is the light dim per level affordable at 60 fps in the Deep? If not, shadows and eye-points carry it. | technical-artist | First asteroid grey-box |
 | 3 | Retest round 2 rests on one run. More runs may move `hunter_first_s` and `hunter_interval_s`. | game-designer | First Milestone B playtest |
 | 4 | Should drilling noise speed the schedule up (louder runs draw hunters sooner)? Not in the MVP. | game-designer | Playtest |
-| 5 | Later tier: a planet hunter on `creature.brute` (25 hp, 0.7 s wind-up, 1.8 s cooldown) at `bite_step` 0.15 bites 36 at level 3: 3 hits, 0.7 + 2 × 2.5 = 5.7 s, under Creature AI F1's 6 s. Give planet hunters their own bite step or cap, or a longer brute cooldown. | game-designer, Melee Combat & Bosses | Before Tier 3 planet hunters |
-| 6 | With `bite_step` 0.15 every level kills in 4 bites from full health, so the bite step is felt only after other damage; the body, speed and stun limit carry the climb. Is that enough threat by minute 4 or 5? | game-designer | First Milestone B playtest |
+| 5 | Later tier: a planet hunter on `creature.brute` (25 hp, 0.7 s wind-up, 1.8 s cooldown) at `bite_step` 0.15 bites 36 at level 3: 3 hits, 0.7 + 2 × 2.5 = 5.7 s, under Creature AI F1's 6 s. Give planet hunters their own bite step or cap, or a longer brute cooldown. **Decided 2026-11-30 by the designer: planet hunters get their own bite cap, set in Tier 3.** | game-designer, Melee Combat & Bosses | Deferred: Tier 3 (planet hunters) |
+| 6 | With `bite_step` 0.15 every level kills in 4 bites from full health, so the bite step is felt only after other damage; the body, speed and stun limit carry the climb. Is that enough threat by minute 4 or 5? | game-designer | Deferred (decided 2026-11-30): playtest |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -483,3 +483,12 @@ Does a late run feel lost or tense?
 6. Stuns to send a hunter away grow with its level (prototype).
 7. Retest round 2 values kept (90 s, 45 s, pool 8).
 8. *(2026-11-29, design review)* `bite_step` lowered from the prototype's 0.3 to 0.15 so hunters meet Creature AI F1 at every level (Creature AI Open Questions, 1).
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+9. **Hunters pinning a player in a dead-end passage are a playtest signal;
+   no rule change** (Creature AI, Open Questions 8).
+10. **Planet hunters get their own bite cap, set in Tier 3** (Open Questions,
+    5).
+11. Whether hunters feel threatening enough by minutes 4 and 5 is deferred to
+    the playtest (Open Questions, 6).

@@ -952,3 +952,10 @@ needs? Is a run 10 to 15 minutes?
 9. Recovery points every 30 m, never on safe ground but the landing point
    (answers Player Controller OQ11's place half).
 10. Nothing about the asteroid is saved.
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+11. **Confirmed (no value change):** every seam's drilling point lies at least
+    `den_aggro_margin_m` (2 m) beyond each den's `aggro_m` (R4's "a bet, not a
+    fight"); a den-free route reaches every zone's entrance (R4's "a way
+    through"); `stock_min_packs` ranges 2 to 6 (F2).

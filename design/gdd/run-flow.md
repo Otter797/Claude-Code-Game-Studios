@@ -2,7 +2,7 @@
 
 > **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, R11's refusal only for an awake creature with a path to the player); 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: death and abandoning both lose everything carried (R7, R10) with a plain death screen and no consolation; no abandon option that keeps tools. Pillar 2 by a launch prompt that cannot be skipped without showing the forecast, the preview, home readiness and the stake (R2), with nothing but the canister limit refusing a launch (R3). Pillar 1 by extraction in one press with the haul kept in the pack (R6). Anti-pillars hold: the run clock is never shown as a countdown and never ends a run (R5); no missions. Note: R1 answers the designer's open question on where runs launch (the ship in the valley); flagged for the designer's review (Open Questions, 1).
@@ -207,7 +207,8 @@ pack (Stash, R6); tools and canisters come home with the player.
 
 1. Shows the **death screen** in the In Run scene (the body still falls; the
    world drains to grey, art bible): "Killed by a burrower" / "Suffocated" /
-   "Killed by a spitter", then "Lost:" with the pack's worth, every tool by
+   "Killed by a spitter" / "Killed by a hunter" (a bite whose cause carries a
+   hunter level, Health & Damage R3 and R5), then "Lost:" with the pack's worth, every tool by
    name and the canisters, in grey, with no consolation.
 2. After `death_screen_min_s` (3 s), a fresh press of Confirm, Interact or
    Click (one that starts after the screen appears; a button held from before
@@ -253,10 +254,13 @@ loss equals a death's; there is no other way to end a run early in the MVP.
 
 **R11. Getting unstuck on a run.** The pause menu on a run offers **Return to
 a recovery point**: Asteroid World's F4 choice. It is refused with "Not now:
-something is close" while any awake creature is within `recovery_refuse_m`
-(20 m) of the player, so it is never an escape (Player Controller, Open
-Questions 11). The option is always listed in the pause menu on a run; the
-refusal lifts as soon as no awake creature is within `recovery_refuse_m`.
+something is close" while any awake creature within `recovery_refuse_m`
+(20 m) of the player has a navigation path to them (Creature AI R8), so it is
+never an escape (Player Controller, Open Questions 11). An awake creature
+nearby that has no path to the player (a player in a pit it cannot enter)
+does not refuse it (designer, 2026-11-30). The option is always listed in the
+pause menu on a run; the refusal lifts as soon as no awake creature within
+`recovery_refuse_m` has a path to the player.
 Player Controller's automatic stuck rule (a player Sliding without net
 movement) places the player itself and is never refused; the pause option is
 for what that rule does not detect, a player standing in a pit or a ring of
@@ -336,7 +340,7 @@ Run Flow's run states (inside Session & Authority's session states):
 | Health & Damage (17) | Both | Out: `ResetForRun`. In: Died with cause | Health & Damage |
 | Oxygen (19) | Both | Out: `ResetForRun`. In: `canister_carry` for the launch check; F2's longest run | Oxygen |
 | Asteroid World (16) | Both | Out: `safe_radius`, run start. In: landing point, exit volume, recovery choice (F4) | Asteroid World |
-| Creature AI (20) | Out | Run start (spawn asleep), seed, run end | Creature AI |
+| Creature AI (20) | Both | Out: run start (spawn asleep), seed, run end. In: whether an awake creature has a navigation path to the player (R11) | Creature AI |
 | Pack (8), Tools & Gear (9), Ore & Item Economy (4) | Out | The death sink `Clear(death)`; carried list and at risk for the prompt; arrival equips | Economy owns sinks |
 | Stash (12) | None directly | The haul stays in the pack (Stash, R6) | Stash |
 | Storms (14) | None directly | Forecast and preview on the prompt (read); `max_run_s` for its guarantee; Session & Authority calls `AdvanceTo` | Storms |
@@ -443,7 +447,8 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If loose ore lies by a seam at extraction**: it is left (Economy's
   left-in-the-world sink); the player chose not to pick it up.
 - **If the player uses Return to a recovery point while a creature is 25 m
-  away**: allowed (beyond 20 m); at 15 m refused.
+  away**: allowed (beyond 20 m); at 15 m refused if it has a path to the
+  player, allowed if it has none (a pit-stuck player, R11).
 - **If the player opens the launch prompt during the storm show**: allowed; the
   storm already resolved (Storms, R7); the forecast shows the next storm.
 - **If the ship's clearance is occupied by a piece** (impossible: Home Valley's
@@ -619,8 +624,9 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     `abandonedRuns` + 1. *(Integration with Save & Load)*
 12. **GIVEN** the pause menu on a run with an awake creature 15 m away,
     **THEN** Return to a recovery point is refused "Not now: something is
-    close"; at 25 m it places the player at Asteroid World's F4 point.
-    *(Logic)*
+    close"; at 25 m it places the player at Asteroid World's F4 point; with
+    the creature at 15 m and the fake navigation finding no path from it to
+    the player, it places the player too. *(Logic)*
 13. **GIVEN** the CI run, **THEN** F2 passes (806 ≤ 900 < 3,000); a test set with
     `max_run_s` 3,000 or a 600 s tank fails naming the values. *(Logic)*
 14. **GIVEN** any sequence of resolved runs, **THEN** `runsStarted` equals
@@ -666,7 +672,7 @@ Does extraction feel like relief?
 | 3 | A deliberate "Abandon run" (Session & Authority OQ5) is left out; revisit if playtesters ask for one. | game-designer | First Milestone B playtest |
 | 4 | Row 22 of the systems index should also list Session & Authority, Oxygen, Creature AI and Ore & Item Economy. | producer | Next systems-index update |
 | 5 | Save & Load's `stats` list (its OQ6) is settled here: runs started, extractions, deaths, abandoned runs, best haul, total haul, plus Storms' storms weathered; add `profile_seed` to the save for F1. **Resolved 2026-11-29: Save & Load format 1 holds `profileSeed`.** | Save & Load (7) | Done |
-| 6 | A player standing in a pit (not caught by the automatic stuck rule) while an awake creature that cannot reach them stays within `recovery_refuse_m` is refused Return to a recovery point until it leaves (R11). Should a pit-stuck check lift the refusal, or does Creature AI guarantee such a creature gives up and returns to its den? (design review 2026-11-29) | game-designer, Creature AI (20) | Before the recovery story |
+| 6 | A player standing in a pit (not caught by the automatic stuck rule) while an awake creature that cannot reach them stays within `recovery_refuse_m` is refused Return to a recovery point until it leaves (R11). Should a pit-stuck check lift the refusal, or does Creature AI guarantee such a creature gives up and returns to its den? (design review 2026-11-29) **Decided 2026-11-30 by the designer: the player may return whenever no awake creature within `recovery_refuse_m` has a path to them (R11).** | game-designer, Creature AI (20) | Done |
 | 7 | Session & Authority R12 and Save & Load R7 should state that `BeginRun` raises `stats.runsStarted` in the run-start snapshot and that a cancelled launch undoes it (R4, design review 2026-11-29). **Answered 2026-11-29: both now state it (Session & Authority R12, Save & Load R7).** | Session & Authority (2), Save & Load (7) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
@@ -683,3 +689,11 @@ Does extraction feel like relief?
 8. Return to a recovery point on a run, refused within 20 m of an awake
    creature.
 9. A deterministic run seed from the profile seed and run number.
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+10. **A hunter's kill reads "Killed by a hunter"** on the death screen (R7;
+    Health & Damage, Open Questions 10).
+11. **A pit-stuck player may return to a recovery point whenever no nearby
+    awake creature has a path to them** (R11; Open Questions, 6); decision 8
+    now counts only creatures with a path.

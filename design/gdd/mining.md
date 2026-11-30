@@ -2,7 +2,7 @@
 
 > **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
+> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: per-piece rewards with a pop (R4), worth per second rising with tier so deeper is richer per second of noise too (F2), and a full pack forcing a choice on the ground rather than losing ore (R4, R7). Pillar 2 by the seam's worth, tier and needed drill shown before the press (R2), and noise per piece through Perception (R3, R4). Pillar 3 is served elsewhere (loss on death). Concept respected: drilling takes seconds and makes noise; no weapons (stun only). Looked hardest for hidden information: none.
@@ -147,11 +147,13 @@ press is needed (Tools & Gear, R8.4). While the use is on, every tick:
    tick_dt_s` of progress (F1), and Mining calls Perception's
    `Emit(drill, seam socket, player)`: one tick of drilling. Perception owns
    the amount (`drill_noise` × tick time) and radius; Mining passes no
-   numbers (Perception, R1).
+   numbers (Perception, R1). Every drill tier makes the same noise per second;
+   the better drill is not louder (designer, 2026-11-30).
 2. If the target is a creature, its **contact time** rises by `tick_dt_s` and
    is sent to Creature AI (stun at its `stun_drill_s`, 0.4 s; Creature AI, R7);
    drill noise is emitted the same way, `Emit(drill, creature position,
-   player)`. Contact resets to 0 when the target changes
+   player)`, and nothing more: drilling a creature makes no extra noise
+   (designer, 2026-11-30). Contact resets to 0 when the target changes
    or the use stops.
 3. If the target is rock or nothing, the drill spins with a short scrape and no
    noise (nothing bites).
@@ -548,10 +550,11 @@ the pop feel like a reward on every piece?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Should the better drill be louder per second (Tools & Gear OQ8, Perception OQ2)? F2 and Perception's F5 show it is richer and quieter per piece. | game-designer | First Milestone B playtest |
+| 1 | Should the better drill be louder per second (Tools & Gear OQ8, Perception OQ2)? F2 and Perception's F5 show it is richer and quieter per piece. **Decided 2026-11-30 by the designer: no; every drill makes the same noise per second (R3).** | game-designer | Done |
 | 2 | Co-op: two drills on one seam (R6). | Co-op Sessions (32) | Tier 2a |
 | 3 | Seam drilling points need a surface the ray can hit from walkable ground; Asteroid World's validation uses `mine_range_m`. Its scene check measures from a route node with a line from 1.7 m, while Mining measures eye (1.6 m) to hit point in a straight line (R1), so a drilling point near the limit can pass the bake and be out of reach; the check should use Mining's eye-point distance. `mine_range_m` also reloads live while seam reach is validated at bake. **Answered 2026-11-29: Asteroid World's bake check now uses R1's rule (eye 1.6 m above a route node, straight line, `mine_range_m` with no extra margin), and `mine_range_m` is `restart`.** | Asteroid World, level-designer | First asteroid grey-box |
-| 4 | Whether drilling a creature should cost extra noise (it is the only fight back). Not in the MVP. | game-designer | Playtest |
+| 4 | Whether drilling a creature should cost extra noise (it is the only fight back). Not in the MVP. **Decided 2026-11-30 by the designer: no extra noise; a creature is drilled with the drill's usual noise (R3).** | game-designer | Done |
+| 5 | Drill, wait, drill (Perception, Open Questions 9): decay clears a piece's noise in seconds, so pausing between pieces may always be best, costing only oxygen and time. Does it dominate? | game-designer, systems-designer | Deferred (decided 2026-11-30): playtest |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -574,3 +577,12 @@ the pop feel like a reward on every piece?
     `range_grace_m`, not from the feet.
 11. Overflow ore lands at a drop point the miner can always reach (R7).
 12. F1 compares with a 1e-4 tolerance so tick counts are exact.
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+13. **The better drill is not louder**: every drill makes the same noise per
+    second (R3; Open Questions, 1).
+14. **Drilling a creature makes no extra noise** beyond the usual drill noise
+    (R3; Open Questions, 4).
+15. Whether drill, wait, drill dominates is deferred to the playtest (Open
+    Questions, 5; Perception, Open Questions 9).

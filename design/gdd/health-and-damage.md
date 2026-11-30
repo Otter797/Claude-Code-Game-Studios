@@ -2,7 +2,7 @@
 
 > **Status**: In Review (design review 2026-11-29: NEEDS REVISION; revisions applied, awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, no limit on simultaneous wind-ups, the 0.45 low-health line confirmed); 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: a CI-enforced one-hit cap so death needs at least two hits (R6, F2), a suffocation floor long enough to use a canister (F3), health always visible with a hit-direction cue and a low-health cue a hit or two before death (R7, F4). Pillar 3 by no regeneration and no healing during a run (R8) and death costing everything carried through Run Flow (R5). No anti-pillar touched. Looked hardest for a softened loss: health resets at the next run, which is a fresh attempt, not a softening; the cost of death is the haul. Flagged for Hunter Escalation: its prototype scaling breaks the cap at tier 5 (Open Questions, 2; answered 2026-11-29: Hunter Escalation caps scaling at level 3, bite 32 hp with `bite_step` 0.15).
@@ -154,7 +154,8 @@ rate and `owed` are kept unchanged and resume with the tick.
 
 **R5. Death.** The call that brings `hp` to 0 makes the player **Dead** and
 raises one **Died** event with that call's cause (the cause shown on the death
-screen: "Killed by a burrower", "Suffocated"). A dead player takes no more
+screen: "Killed by a burrower", "Suffocated"; a cause that carries a hunter
+level, R3, reads "Killed by a hunter", designer, 2026-11-30). A dead player takes no more
 damage, has no health to restore during the run, and stays dead until the run
 ends: Player Controller stops their input (its R10), Run Flow ends the run as
 a death, and carried items are lost (Run Flow, Pack, Tools & Gear). In solo
@@ -503,7 +504,7 @@ a second (Section 7, UX view), applied to health too.
   Questions, 1).
 - **Hit direction chevron** at the screen edge (Visual/Audio).
 - **Death screen** (Run Flow): the cause in plain words ("Killed by a
-  burrower", "Suffocated") with what was lost, in grey.
+  burrower", "Killed by a hunter", "Suffocated") with what was lost, in grey.
 - **Accessibility:** low health shown by arc length, edge desaturation and
   heartbeat, not by colour alone; the camera kick follows Reduce motion.
 
@@ -580,7 +581,8 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`). Most are automated
     audio event log is 0.5 s or more, the screenshot is kept in
     `production/qa/evidence/`, and the art director signs off. *(Visual)*
 15. **GIVEN** the player dies to suffocation, **WHEN** the death screen shows,
-    **THEN** it reads "Suffocated"; to a burrower, "Killed by a burrower".
+    **THEN** it reads "Suffocated"; to a burrower, "Killed by a burrower"; to
+    a hunter (a bite whose cause carries a level), "Killed by a hunter".
     *(Integration with Run Flow)*
 16. **GIVEN** a hit while the player holds Move, **THEN** the player's velocity
     over the next 10 ticks equals that of a control run with no hit (no
@@ -625,9 +627,9 @@ from the arc alone?
 | 5 | Healing items (Tier 1a gear) would use the reserved `Heal`; the Low → Alive transition exists only then. | Tools & Gear, game-designer | Tier 1a |
 | 6 | Co-op's downed state (revive by a teammate) sits between Alive and Dead; not designed. | Co-op Sessions (32) | Tier 2a |
 | 7 | The arc is drawn in burrower-bite segments; a level-3 hunter bite (32 hp) is about 1.5 segments. Should Run HUD mark a "one hunter bite" line on the arc while a hunter is out? | Run HUD (24) | Run HUD revision, before the Vertical Slice playtest |
-| 8 | The cap is per hit: should Creature AI limit how many creatures wind up an attack on one player at once, so stacked hits (two level-3 hunter bites, 64 hp, in a tick) stay rare? | Creature AI (20) | Creature AI review |
+| 8 | The cap is per hit: should Creature AI limit how many creatures wind up an attack on one player at once, so stacked hits (two level-3 hunter bites, 64 hp, in a tick) stay rare? **Decided 2026-11-30 by the designer: no limit in the MVP; how often stacked hits land is a playtest signal to watch (Creature AI, Edge Cases).** | Creature AI (20) | Done |
 | 9 | Where R4a's rate step sits in Session & Authority's fixed order (recommended: after Creature AI and Oxygen, last of the damage sources), which decides the cause of death when a bite and suffocation land in the same tick. | Session & Authority (2) | Architecture (tick-order ADR) |
-| 10 | A hunter's bite carries `creature.burrower` with its level (R3). Should the death screen read "Killed by a hunter"? | Run Flow (22) | Run Flow review |
+| 10 | A hunter's bite carries `creature.burrower` with its level (R3). Should the death screen read "Killed by a hunter"? **Decided 2026-11-30 by the designer: yes, "Killed by a hunter" (R5; Run Flow R7).** | Run Flow (22) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -658,3 +660,12 @@ from the arc alone?
 14. Knob floors raised so every in-range single value passes CI with the MVP
     roster (`max_health` 85, `one_hit_max_share` 0.45 to 0.5,
     `low_health_share` 0.45).
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+15. **The death screen reads "Killed by a hunter"** for a bite whose cause
+    carries a hunter level (R5; Open Questions, 10).
+16. **No limit on how many creatures wind up on one player at once** in the
+    MVP; stacked hits are a playtest signal (Open Questions, 8; Creature AI).
+17. **The low-health line stays at 0.45** of full health (decision 10
+    confirmed; no value change).

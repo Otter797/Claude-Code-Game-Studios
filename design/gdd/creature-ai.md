@@ -2,7 +2,7 @@
 
 > **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
+> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling past level 3 would create one, flagged to Hunter Escalation (Open Questions, 1; answered by its cap at level 3).
@@ -135,7 +135,11 @@ bible, Section 5). A burrower roams: it picks a point within `roam_m` of its
 den on walkable navigation outside safe ground, walks there at `roam_speed_mps`,
 waits 3 to 8 s, and picks again; points come from the run's seeded generator
 (Run Flow; one stream per den, R11), so a run is reproducible. A spitter
-shifts on its perch. While it roams, hearing and aggro stay on its den
+shifts on its perch. A burrower **stops roaming at its first stir**: while its
+`stir_step` (Perception R8) is 1 or more it stops where it stands and waits
+there, keeping its last facing (R11), so a stirring creature holds still where
+the player can watch it; it picks a roam point again once its `stir_step` is
+back to 0 (designer, 2026-11-30). While it roams, hearing and aggro stay on its den
 (Perception's den anchor, its R12), not on where it stands. While asleep,
 Perception tracks its alert; when
 Perception raises Stirred (its R8) the creature plays that stir step's cue
@@ -321,7 +325,7 @@ player as its target, or an awake spitter with that player within `range_m`.
 | Mining (21) | In | Drill contact on a creature (continuous time), to stun | Mining owns the beam and its noise |
 | Tools & Gear (9) | Out | Every attack's `windup_s`, read by its swap check (its F4: a swap is shorter than the smallest wind-up) | This system owns the values |
 | Hunter Escalation (23) | In | Raise a hunter (where, level, scaled speed and bite, flee limit) | Hunter Escalation owns when and how strong |
-| Run Flow (22) | In | Run start (spawn every den creature asleep at its den), the run's seed, run end (remove all) | Run Flow |
+| Run Flow (22) | Both | In: run start (spawn every den creature asleep at its den), the run's seed, run end (remove all). Out: whether an awake creature has a navigation path to a player (R8), for Run Flow's recovery refusal (its R11) | Run Flow |
 | Run HUD (24) | None directly | (Damage cues come through Health & Damage) | — |
 | Visual Feedback & Lighting (25), Audio (26) | Out | States, wind-ups, glob throws and landing spots, stuns | Presentation |
 
@@ -482,7 +486,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   lands only if the target is within `reach_m` + `bite_grace_m` of where the
   lunge stopped.
 - **If two burrowers wind up on the same player**: both bites land
-  independently; two dens are the price of the noise.
+  independently; two dens are the price of the noise. There is no limit on
+  how many creatures wind up on one player at once in the MVP (designer,
+  2026-11-30); how often stacked hits land is a playtest signal (Health &
+  Damage, Open Questions 8).
 - **If the player drills a creature for 0.3 s and stops**: no stun; contact time
   resets when contact breaks (continuous only).
 - **If a stunned burrower is drilled again**: nothing more; the stun does not
@@ -502,9 +509,11 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If a glob lands on a teammate (co-op, later)**: every player within
   `splash_m` takes damage.
 - **If the player stands inside a spitter's `aggro_m` but out of its sight
-  (behind rock)**: it wakes (aggro ignores rock, Perception R4) but does not
-  lob until it has line of fire (R6); after `lost_fire_s` (6 s) without line
-  of fire it goes back to sleep.
+  (behind rock)**: it does not wake by aggro, since a spitter's aggro needs a
+  clear line to the player (Perception R4; designer, 2026-11-30); noise can
+  still wake it. If the player hides behind rock after it wakes, it does not
+  lob until it has line of fire (R6), and after `lost_fire_s` (6 s) without
+  line of fire it goes back to sleep.
 - **If a creature is mid-wind-up when the run ends** (extraction): the run ends;
   nothing resolves.
 - **If a glob is in flight when the run ends**: it is removed with its ring;
@@ -750,6 +759,10 @@ world with a fake navigation and a fake Health & Damage.
     values. *(Logic)*
 21. **GIVEN** the CI run, **THEN** F5 passes with the MVP values (3.3 ≥ 3.24),
     and a test set with `lunge_m` 2.4 fails naming 2.9 < 3.24. *(Logic)*
+22. **GIVEN** a roaming burrower walking to a roam point, **WHEN** its
+    `stir_step` is injected at 1, **THEN** its position is unchanged on every
+    following tick while the step is 1 or 2; **WHEN** the step returns to 0,
+    **THEN** it picks a roam point and moves again. *(Logic)*
 
 **Playtest questions:** does every bite feel like the player's own mistake?
 Is the drill stun learnable within a few runs?
@@ -764,9 +777,9 @@ Is the drill stun learnable within a few runs?
 | 4 | Co-op target switching (a creature leaving one player for a closer one). | Co-op Sessions (32) | Tier 2a |
 | 5 | The prototype's mix of kinds per den is the starting point; whether a third kind is needed for the Deep is a playtest question. | game-designer | First Milestone B playtest |
 | 6 | Creature names are provisional. | writer | Before string freeze |
-| 7 | Den wake loop: a player standing inside a den's `aggro_m` wakes a burrower the moment it gets home (R5, Perception R4), and each waking resets its stun count. Should a returned creature rest before it can wake again? | game-designer | Creature AI re-review |
-| 8 | Dead-end trap: creatures block like walls (R8), so a hunter that never gives up (R9) can pin a player in a dead-end passage, a death with no choice in it. Does Asteroid World avoid dead ends, or does a hunter yield? | game-designer, Asteroid World (16) | Creature AI re-review |
-| 9 | Stun immunity: two stuns always send a den burrower home, and in co-op two drills could keep a spitter stunned for good. Add immunity after a stun, or a rest? | game-designer, Co-op Sessions (32) | Creature AI re-review (MVP part); Tier 2a (co-op) |
+| 7 | Den wake loop: a player standing inside a den's `aggro_m` wakes a burrower the moment it gets home (R5, Perception R4), and each waking resets its stun count. Should a returned creature rest before it can wake again? **Decided 2026-11-30 by the designer: no rest at the den after waking in the MVP.** | game-designer | Done |
+| 8 | Dead-end trap: creatures block like walls (R8), so a hunter that never gives up (R9) can pin a player in a dead-end passage, a death with no choice in it. Does Asteroid World avoid dead ends, or does a hunter yield? **Decided 2026-11-30 by the designer: a playtest signal to watch; no rule change (Hunter Escalation, Decisions).** | game-designer, Asteroid World (16) | Done |
+| 9 | Stun immunity: two stuns always send a den burrower home, and in co-op two drills could keep a spitter stunned for good. Add immunity after a stun, or a rest? **Decided 2026-11-30 by the designer: no stun immunity in the MVP; the co-op part stays with Co-op Sessions.** | game-designer, Co-op Sessions (32) | Done (MVP part); Tier 2a (co-op) |
 | 10 | Ranges (min, max, step) for `repath_interval_s`, `repath_move_m`, `lost_fire_s` and `dodge_reaction_s`, and for the new definition fields `lunge_m`, `body_radius_m`, `body_height_m` in `limits.creature`. | systems-designer | Creature AI re-review |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
@@ -782,3 +795,21 @@ Is the drill stun learnable within a few runs?
 7. Roaming from the run's seeded generator.
 8. Design checks F1 to F4 in CI (time to kill, speed bracket, stun window,
    glob dodge).
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+9. **The spitter throws on its own line-of-fire check (R6), not Perception's
+   sight check**; Perception points here.
+10. **No limit on how many creatures wind up on one player at once** in the
+    MVP; stacked hits are a playtest signal (Edge Cases; Health & Damage,
+    Open Questions 8).
+11. **A spitter's 11 m aggro needs a clear line to the player**, so it never
+    wakes through rock (Perception R4 owns the wake rule; Edge Cases).
+12. **A burrower stops roaming at its first stir** (R2; Perception, Open
+    Questions 10).
+13. **The bite's `lunge_m` stays 2.8 m** (F5), stricter than the creative
+    director's 2.4 m so an unslowed walk is caught.
+14. **No stun immunity and no rest at the den after waking** in the MVP (Open
+    Questions 7 and 9).
+15. **Hunters pinning a player in a dead end** are a playtest signal, not a
+    rule change (Open Questions 8; Hunter Escalation).

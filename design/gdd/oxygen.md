@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: the tank-only run of about seven minutes and the 0.40 low line kept, integer `o` deferred to architecture); 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: every second spent drilling is oxygen not spent walking home (R2), and canisters cost run ore (Crafting) with a carry limit (R6). Pillar 2 by a ring that is always visible and a low line checked by CI to sit above Asteroid World's walk-home share (R3, F4), a steady drain with one heard multiplier (R2, R8), and a suffocation window long enough to use a canister (R4). Pillar 3 by no regeneration and no refill at the ship (R2), and suffocation losing the pack. Anti-pillar "no timers that force a run" is not crossed: the tank times a run already chosen, never forces one to start. Looked hardest for a softened loss: none. *Re-confirmed 2026-11-29 (design review 1, creative-director):* the low line now keeps `low_margin_s` (25 s) above the walk home (R3, F4), so the Pillar 2 evidence holds with a real margin.
@@ -603,9 +603,9 @@ does a run on the tank alone (about six to seven minutes) feel too short?
 | 3 | Gear tiers (Tier 1a) may add bigger tanks; F2 and Asteroid World's F1 must be re-run for each. | Tools & Gear | Tier 1a |
 | 4 | Whether low oxygen should also slow the player (prototype: no). Not in the MVP. | game-designer | First Milestone B playtest |
 | 5 | Co-op (Full Vision, Co-op Sessions #32): teammates could hand canisters over on a run, so the launch check alone would not bound F2. Count canisters used per player per run (`canisters_used ≤ canister_carry`) when crews are designed, and say how one player's suffocation affects the others. | game-designer | Co-op Sessions design doc |
-| 6 | The concept gives mining runs 10 to 15 minutes; a run on the tank alone lasts at most about seven (F2). Kept on purpose (540 s "felt easy" in the round-1 retest); the designer confirms, or the tank is retuned. | designer | First Milestone B playtest |
-| 7 | The alternative to raising `oxygen_low` to 0.40: keep 0.35 and lower Asteroid World's `return_share_max` to about 0.27 (a smaller map). Asteroid World's decision if the designer prefers it. | designer, Asteroid World | Before Asteroid World's review |
-| 8 | Keep `o` as an integer (for example thousandths of a second, as Health & Damage keeps `owed`) for exact tests, or keep float seconds with the ACs' tolerances. | lead-programmer | Architecture (ADR) |
+| 6 | The concept gives mining runs 10 to 15 minutes; a run on the tank alone lasts at most about seven (F2). Kept on purpose (540 s "felt easy" in the round-1 retest); the designer confirms, or the tank is retuned. **Decided 2026-11-30 by the designer: kept; canisters stretch a run.** | designer | Done |
+| 7 | The alternative to raising `oxygen_low` to 0.40: keep 0.35 and lower Asteroid World's `return_share_max` to about 0.27 (a smaller map). Asteroid World's decision if the designer prefers it. **Decided 2026-11-30 by the designer: `oxygen_low` stays 0.40; Asteroid World keeps its size.** | designer, Asteroid World | Done |
+| 8 | Keep `o` as an integer (for example thousandths of a second, as Health & Damage keeps `owed`) for exact tests, or keep float seconds with the ACs' tolerances. | lead-programmer | Deferred: architecture |
 | 9 | Whether the ring should also mark the walk-home share from the player's position (from Asteroid World's routes), with the fixed low line as the backstop. | game-designer, ux-designer | Run HUD UX spec |
 | 10 | Whether a canister should sit in the pack at all on a 2-canister run that always pays back its ore (Crafting's price check: 0.12 runs each). | economy-designer | Crafting / Economy pacing report |
 
@@ -636,3 +636,12 @@ does a run on the tank alone (about six to seven minutes) feel too short?
 5. The warning replays on every entry into Low.
 6. `suffocate_hp_per_s` capped at 16.
 7. The key shown is the bound key; the low line gets a tick on the ring.
+
+### Decisions by the designer (2026-11-30, Milestone B reviews)
+
+1. **Oxygen alone lasts about seven minutes, kept**; canisters stretch a run
+   (F2; Open Questions, 6).
+2. **The low oxygen line stays at 0.40** (design review 1's decision 1
+   confirmed; no value change; Open Questions, 7).
+3. Whether `o` is stored as whole numbers is deferred to architecture (Open
+   Questions, 8).
