@@ -81,3 +81,16 @@ Chain-of-Verification: 5 questions checked — verdict unchanged.
 - Artifacts not checked? Later-tier GDDs (rows 25 to 35) were not re-read; they are not MVP and not gated here.
 
 **Stage not written.** Advancing needs the designer to explicitly accept the concerns above (Section 6). Nothing has been accepted on the designer's behalf.
+
+### Accepted Risks
+
+Accepted by the designer on 2026-11-30 ("Accept and keep going"), after the
+stale references in concern 3 were fixed (commits `3982669`, `21887de`):
+
+1. Open cross-GDD items D6 (playtest watch), S5 (play-time note lag after a crash), S2-ADR (tick-order ADR) and the stash-radius knobs.
+2. The `215b2a5` fixes for r3 W1–W3 have had no `/review-all-gdds` pass (the technical director reviewed the diff).
+3. Milestone A not yet sized with `/estimate`; systems 25–28 in/out not settled; the tension retest rests on one run.
+4. Technical Setup ADR work: the tick-order ADR, ADR-0003's new save fields, ADR-0002's Windows write path, a named reference machine, an owner for the Interact arbiter.
+5. Art and performance budgets unmeasured and unowned; colourblind pairs untested; AD-ART-BIBLE not re-run; URP visual features unverified.
+
+Stage advanced to Technical Setup on 2026-11-30.
