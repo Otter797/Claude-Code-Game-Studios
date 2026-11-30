@@ -1,11 +1,11 @@
 # Health & Damage
 
-> **Status**: In Design
+> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; revisions applied, awaiting re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: a CI-enforced one-hit cap so death needs at least two hits (R6, F2), a suffocation floor long enough to use a canister (F3), health always visible with a hit-direction cue and a low-health cue a hit or two before death (R7, F4). Pillar 3 by no regeneration and no healing during a run (R8) and death costing everything carried through Run Flow (R5). No anti-pillar touched. Looked hardest for a softened loss: health resets at the next run, which is a fresh attempt, not a softening; the cost of death is the haul. Flagged for Hunter Escalation: its prototype scaling breaks the cap at tier 5 (Open Questions, 2).
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: a CI-enforced one-hit cap so death needs at least two hits (R6, F2), a suffocation floor long enough to use a canister (F3), health always visible with a hit-direction cue and a low-health cue a hit or two before death (R7, F4). Pillar 3 by no regeneration and no healing during a run (R8) and death costing everything carried through Run Flow (R5). No anti-pillar touched. Looked hardest for a softened loss: health resets at the next run, which is a fresh attempt, not a softening; the cost of death is the haul. Flagged for Hunter Escalation: its prototype scaling breaks the cap at tier 5 (Open Questions, 2; answered 2026-11-29: Hunter Escalation caps scaling at level 3, bite 42 hp).
 
 ## Summary
 
@@ -23,8 +23,9 @@ exists so the run's danger is countable and its losses are real.
 Health & Damage is the player's health on a run and the one path by which
 anything hurts or kills them. Each player has health from 0 to `max_health`
 (100). Creature bites, a spitter's splash and suffocation all reach health the
-same way: their owner (Creature AI, Hunter Escalation, Oxygen) asks this
-system to apply a damage amount with a cause, on the host. When health reaches
+same way: their owner (Creature AI for every creature bite and splash,
+hunters included; Oxygen for suffocation) asks this system to apply a damage
+amount with a cause, on the host. When health reaches
 0 the player is dead, once, with the cause recorded; Run Flow then ends the run
 and everything carried is lost (Pillar 3). Health is full at the start of every
 run, never regenerates during one, and does not exist at home, where nothing
@@ -119,10 +120,22 @@ reduces health, called on the host by the source's owner:
 
 - `amount` is a positive integer (`hp`); 0 or less is Malformed and refused.
 - `cause` carries a kind (`bite`, `splash`, `suffocation`; more later), the
-  source's definition id (`creature.burrower`, `tuning.oxygen`) and, for
-  creatures, the source's position (for the direction cue, R7).
+  source's definition id (`creature.burrower`, `tuning.oxygen`), for a hunter
+  its level (a hunter is a burrower definition with a level, Creature AI R9)
+  and, for creatures, the source's position (for the direction cue, R7). The
+  position is captured when the call is made: for a bite, the biting
+  creature's position; for a splash, the glob's landing spot.
 - The source decides whether it hits (reach, wind-up, splash radius, oxygen at
   0); this system only applies the result.
+- `Damage` returns its result at once, in the same tick: **Applied** (`hp`
+  went down and stays above 0), **Lethal** (this call brought `hp` to 0, R5),
+  **IgnoredDead** (the player was already dead), **RefusedNoRun** (the player
+  has no health: At Home or not in a run, R2) or **Malformed** (the amount
+  is not a positive integer). Only Applied and Lethal change anything or raise
+  an event.
+- `IsDead(playerId)` is true from the Lethal call onward, including for later
+  calls in the same tick, until Run Flow ends the run; it is false while the
+  player has no health (state None).
 
 **R4. Order inside a tick.** Damage is applied in the order the calls arrive
 during the tick (sources run in Session & Authority's fixed system order).
@@ -136,7 +149,8 @@ and clears it with rate 0. Each tick this system adds `rate × tick_dt_s` to the
 player's owed amount and applies its whole part as one `Damage` call with that
 cause, keeping the remainder (F3). The owed amount resets when the rate is
 cleared or the run ends, so a brief dip to 0 oxygen never leaves hidden damage
-waiting.
+waiting. While the session is paused or Frozen the tick does not run, so the
+rate and `owed` are kept unchanged and resume with the tick.
 
 **R5. Death.** The call that brings `hp` to 0 makes the player **Dead** and
 raises one **Died** event with that call's cause (the cause shown on the death
@@ -147,25 +161,35 @@ a death, and carried items are lost (Run Flow, Pack, Tools & Gear). In solo
 there is no revive; co-op's downed-and-revived state is reserved for Tier 2a
 and would sit between Alive and Dead here.
 
-**R6. The one-hit cap.** No single damage call may exceed `one_hit_max_share`
-(0.5) of `max_health`. This is checked at build time, not clamped at run time:
-a CI check reads every damage source's largest possible single amount
-(Creature AI's bites and splashes; Hunter Escalation's bite at its highest
-tier) and fails the build if any exceeds 50 hp. Suffocation is not one hit: it
-is checked by F3. So a player at full health always survives at least two
-hits, and death always follows a hit the player felt (Pillar 2).
+**R6. The one-hit cap.** No single damage call may exceed `one_hit_max_hp` =
+`round(one_hit_max_share × max_health)` (0.5 × 100 = 50 hp), compared as
+integers. This is checked at build time, not clamped at run time: a CI check
+reads every damage source's largest possible single amount and fails the build
+if any exceeds `one_hit_max_hp`. Its inputs are every `creature.*` definition's
+`damage_hp` (bites and splashes, Creature AI) and Hunter Escalation's F2 bite
+evaluated at `k = scale_cap_level` (42 hp), through the same function Hunter
+Escalation's own check uses, so the two checks cannot drift apart. Suffocation
+is not one hit: it is checked by F3. So a player at full health survives any
+one hit and death from full takes at least two hits (Pillar 2). From lower
+health one hit can kill; the low-health line (R7) is set so that the player is
+always told before that is possible. The cap is per call: several hits in the
+same tick can together exceed it (Edge Cases).
 
 **R7. Signals for presentation.** This system publishes, per player:
 
 - the health share `hp / max_health` (F4);
 - **Damaged** events with the amount, cause kind and the direction from the
   player to the source (when the cause has a position);
-- **Low health**: true while the share is at or below `low_health_share`
-  (0.3), with its moment of entry;
+- **Low health**: true while `hp` ≤ `low_hp` = `round(low_health_share ×
+  max_health)` (0.45 × 100 = 45 hp, compared as integers), with the tick it
+  became true. It is raised once on entry; later hits while Low raise no new
+  entry. A CI check requires `low_hp` ≥ the largest single hit of any MVP
+  source (R6's inputs: 42 hp, the level-3 hunter), so a single hit can never
+  kill a player who is not yet Low;
 - **Died** with its cause.
 
-Run HUD shows the health share as the inner arc of the oxygen ring (Open
-Questions, 1); Visual Feedback & Lighting and Audio make the hit and
+Run HUD shows the health share as the inner arc of the oxygen ring (Run HUD
+R2, answering Open Questions 1); Visual Feedback & Lighting and Audio make the hit and
 low-health cues (Visual/Audio). Health is always visible on a run.
 
 **R8. No healing in the MVP.** Nothing restores health during a run: no
@@ -203,16 +227,16 @@ Per player, during a session:
 |---|---|---|---|
 | **None** | At home, or not in a run | Refused (logged) | No |
 | **Alive** | On a run, `hp` > 0 | Applied | Yes, as the inner arc |
-| **Low** (sub-state of Alive) | `hp / max_health` ≤ `low_health_share` | Applied | Yes, with the low-health cues |
+| **Low** (sub-state of Alive) | `hp` ≤ `low_hp` (45) | Applied | Yes, with the low-health cues |
 | **Dead** | `hp` reached 0 this run | Ignored | The arc empty; the HUD drains to grey with the world (art bible, Section 7) |
 
 | From | To | Trigger |
 |---|---|---|
 | None | Alive | Run Flow starts a run (`ResetForRun`: `hp` = `max_health`) |
-| Alive | Low | A Damaged event leaves the share at or below `low_health_share` |
+| Alive | Low | A Damaged event leaves `hp` at or below `low_hp` |
 | Low | Alive | Only through `Heal` (none in the MVP), so not in the MVP |
 | Alive or Low | Dead | A damage call brings `hp` to 0 (Died raised once) |
-| Alive, Low or Dead | None | Run Flow ends the run (extraction, death or abandon) |
+| Alive, Low or Dead | None | Run Flow ends the run (extraction, death or abandon); `owed` and any rate are cleared |
 
 ### Interactions with Other Systems
 
@@ -220,8 +244,8 @@ Per player, during a session:
 |---|---|---|---|
 | Session & Authority (2) | In | The tick and its fixed system order; host-only calls; the session state (At Home refuses) | Session & Authority |
 | Game Data & Tuning (1) | In | `tuning.health_and_damage`; the `hp` and `hp_per_s` units | GDT owns the format |
-| Creature AI (20) | In (calls) | `Damage` for bites and splashes, with the creature's position; reads the result and `IsDead` | This system owns `Damage`; Creature AI owns when and how much |
-| Hunter Escalation (23) | In (calls) | `Damage` for hunter bites (its scaled amounts); the CI check reads its highest tier | Hunter Escalation owns the scaling |
+| Creature AI (20) | In (calls) | `Damage` for bites and splashes (hunters included), with the position (R3); reads the `Damage` result and `IsDead` | This system owns `Damage`; Creature AI owns when and how much |
+| Hunter Escalation (23) | In (check data only) | Its F2 bite at `scale_cap_level` for the one-hit cap and low-health checks (R6, R7); it calls nothing here (Creature AI deals hunter bites) | Hunter Escalation owns the scaling |
 | Oxygen (19) | In (calls) | `SetDamageRate` while oxygen is 0 (suffocation, R4a); F3's check reads its rate | Oxygen owns the rate (one death path: TD-SYSTEM-BOUNDARY) |
 | Run Flow (22) | Both | In: `ResetForRun` at run start; run end. Out: Died with its cause | Run Flow ends the run and owns what is lost |
 | Player Controller (6) | Out | Dead (input stops, the body still falls) | Player Controller |
@@ -246,8 +270,8 @@ The apply_damage formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | hp | int, `hp` | 0 to `max_health` | calculated | Health before the call |
-| amount | int, `hp` | 1 to `one_hit_max_share × max_health` | calculated (the source) | Damage of this call |
-| max_health | int, `hp` | 20 to 300 | data file (100) | Full health |
+| amount | int, `hp` | 1 and up | calculated (the source) | Damage of this call; sources are held to `one_hit_max_hp` by CI (R6), not here |
+| max_health | int, `hp` | 85 to 300 | data file (100) | Full health |
 | hp' | int, `hp` | 0 to `max_health` − 1 | calculated | Health after |
 
 **Output Range:** 0 to 99 with MVP values. `amount` 0 or negative is refused
@@ -260,23 +284,25 @@ health. A call on a dead player changes nothing (R5).
 
 The hits_to_die formula is defined as:
 
-`n = ceil(max_health / amount)`; the CI check requires `amount ≤ one_hit_max_share × max_health` for every source, so `n ≥ 2`
+`n = ceil(max_health / amount)`; the CI check requires `amount ≤ one_hit_max_hp = round(one_hit_max_share × max_health)` (integers) for every source, so `n ≥ 2` (`one_hit_max_share` is at most 0.5)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| amount | int, `hp` | 1 to 300 | data file (Creature AI's definitions; Hunter Escalation's scaled bites) | The largest single hit a source can deal |
-| one_hit_max_share | float, `share` | 0.2 to 1 | data file (0.5) | Most of full health one hit may take |
+| amount | int, `hp` | 1 to 300 | data file (Creature AI's definitions; Hunter Escalation's F2 at `scale_cap_level`) | The largest single hit a source can deal |
+| one_hit_max_share | float, `share` | 0.45 to 0.5 | data file (0.5) | Most of full health one hit may take |
 | n | int, `count` | 2 and up | calculated | Hits from full health to death |
 
-**Output Range:** with the prototype's values (provisional until Creature AI
-and Hunter Escalation are designed): burrower bite 22 → **5 hits**; spitter
-splash 18 → **6 hits**; a hunter at tier k biting `round(22 × (1 + 0.3 k))`
-(prototype's `hunter_bite_step`) → tier 1: 29 (4 hits), tier 2: 35 (3), tier 3:
-42 (3), tier 4: 48 (3), **tier 5: 55, fails the cap**. So hunter tiers above 4
-need a smaller step or a cap on the bite (Open Questions, 2). With
-`one_hit_max_share` 1 the cap is off and a single hit could kill from full;
-its minimum, 0.2, would forbid the prototype's burrower (22 > 20).
+**Output Range:** with Creature AI's and Hunter Escalation's values: burrower
+bite 22 → **5 hits**; spitter splash 18 → **6 hits**; a hunter at level k
+biting `round(22 × (1 + 0.3 k))` with k capped at `scale_cap_level` 3 (Hunter
+Escalation F2) → level 1: 29 (4 hits), level 2: 35 (3), level 3 and above: 42
+(3). The largest MVP hit is 42 ≤ 50: passes. The prototype's uncapped steps
+would reach 55 at level 5 and fail (answered by Hunter Escalation's cap, Open
+Questions 2). At `one_hit_max_share` 0.45, its minimum, the cap is 45 and 42
+still passes; below 0.45 the level-3 hunter fails. Above 0.5 a single hit could
+take more than half of full health, against the rule this system exists for
+(Pillar 2, CD review), so 0.5 is the maximum.
 **Example:** a new creature with a 60 hp lunge fails the build: "creature.x
 lunge 60 > 50 (one-hit cap)".
 
@@ -284,48 +310,55 @@ lunge 60 > 50 (one-hit cap)".
 
 The damage_rate formula is defined as:
 
-`owed' = owed + rate × tick_dt_s`; `amount = floor(owed')`; `owed = owed' − amount`; one `Damage(amount)` when `amount ≥ 1`. The design check requires `t_full = max_health / rate ≥ suffocate_grace_min_s`
+`step = round(rate × 1000 × tick_dt_s)` (integer thousandths of an hp per tick); `owed' = owed + step`; `amount = floor(owed' / 1000)`; `owed = owed' − 1000 × amount`; one `Damage(amount)` when `amount ≥ 1`. For every rate a source can set above 0, the design check requires `step ≥ 1` and `t_full = ceil(1000 × max_health / step) × tick_dt_s ≥ suffocate_grace_min_s`; rate 0 clears the source and is not checked
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | rate | float, `hp_per_s` | 0 to 100 | data file (Oxygen: suffocation, prototype 12) | Damage per second while set |
 | tick_dt_s | float, `s` | 1/60 to 1/20 | calculated (Session & Authority: 1 / `tick_rate_hz`, default 1/30) | One tick |
-| owed | float, `hp` | 0 to under 1 | calculated | Damage accumulated but not yet applied |
+| step | int, thousandths of `hp` | 0 to 5000 | calculated | Damage added per tick (0 only for rate 0) |
+| owed | int, thousandths of `hp` | 0 to 999 | calculated | Damage accumulated but not yet applied |
 | suffocate_grace_min_s | float, `s` | 3 to 20 | data file (6) | Shortest time from full health to death by a rate |
-| t_full | float, `s` | calculated | calculated | Time to die from full health at this rate |
+| t_full | float, `s` | calculated | calculated | Time to die from full health at this rate, from the rounded step |
 
-**Output Range:** at 12 hp/s and 30 ticks per second, 0.4 hp per tick: 1 hp is
-applied every 2 or 3 ticks, and a player at full health dies after 8.33 s
-(250 ticks) at 0 oxygen, more than the 6 s floor, long enough to use a
-canister (Oxygen). Rate 0 clears the source and resets `owed` to 0 (R4a). A
-rate that makes `t_full` under 6 s fails the build (at 100 hp: any rate over
-16.7 hp/s).
-`owed` is kept as an integer count of thousandths of an hp, with each tick's
-step `round(rate × 1000 × tick_dt_s)` (400 at 12 hp/s and 30 Hz), so sums are
-exact and tests never depend on floating-point rounding.
-**Example:** `owed` 0.8, a tick adds 0.4: 1.2 → applies 1, keeps 0.2.
+**Output Range:** at 12 hp/s and 30 ticks per second the step is 400
+(0.4 hp per tick): 1 hp is applied every 2 or 3 ticks, and a player at full
+health dies on the 250th accruing tick (8.33 s) at 0 oxygen, more than the 6 s
+floor, long enough to use a canister (Oxygen). The step is exact at 12 hp/s for
+20, 30 and 60 Hz (600, 400, 200). For a rate whose step is not exact the
+rounding error is under 0.5 thousandths per tick and the check runs on the
+rounded step, so the delivered damage is what is checked. A rate so small its
+step rounds to 0 fails the build (it would be set and never hurt). Rate 0
+clears the source and resets `owed` to 0 (R4a). A rate that makes `t_full`
+under 6 s fails the build (at 100 hp and 30 Hz: any rate over 16.7 hp/s).
+Integer thousandths keep sums exact, so tests never depend on floating-point
+rounding.
+**Example:** `owed` 800, a tick adds 400: 1200 → applies 1, keeps 200.
 
 ### F4. Health share and low health
 
 The health_share formula is defined as:
 
-`share = hp / max_health`; `low = share ≤ low_health_share`
+`share = hp / max_health` (for drawing only); `low_hp = round(low_health_share × max_health)`; `low = hp ≤ low_hp` (integers). The CI check requires `low_hp ≥` the largest single MVP hit (R6's inputs)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | hp | int, `hp` | 0 to `max_health` | calculated | Current health |
-| max_health | int, `hp` | 20 to 300 | data file (100) | Full health |
-| low_health_share | float, `share` | 0.1 to 0.6 | data file (0.3) | Where the low-health cues start |
+| max_health | int, `hp` | 85 to 300 | data file (100) | Full health |
+| low_health_share | float, `share` | 0.45 to 0.6 | data file (0.45) | Where the low-health cues start |
+| low_hp | int, `hp` | calculated | calculated (45) | The low-health line in hp |
 | share | float, `share` | 0 to 1 | calculated | What Run HUD draws as the inner arc |
 
-**Output Range:** 0 to 1. At 100 hp, low starts at 30 hp: one burrower bite
-(22) or one splash (18) from there leaves the player with one or two more
-hits, so the cue says "next hit or two kills you" (with F2's values). At 0 the
-player is dead and the low flag no longer matters. `max_health` is never 0
-(its range).
-**Example:** 34 hp: 0.34, not low; a bite takes it to 12: 0.12, low.
+**Output Range:** share 0 to 1. At 100 hp, Low starts at 45 hp. Above 45 no
+single MVP hit can kill (the largest is 42), so a one-hit death always comes
+after the low cue. With burrowers Low comes on after three bites (34 hp), two
+bites from death; against a level-3 hunter it means "the next bite can kill".
+Because Low is on for longer than at the prototype's 0.3, its cues stay quiet
+(Visual/Audio), not an alarm. At 0 the player is dead and the low flag no
+longer matters. `max_health` is never 0 (its range).
+**Example:** 56 hp: 0.56, not low; a bite takes it to 34: 0.34, low.
 
 ## Edge Cases
 
@@ -334,25 +367,32 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If two damage calls in one tick together exceed the remaining health**:
   they apply in order; the one that reaches 0 is the cause of death; the later
   ones are ignored (R4, R5).
+- **If several hits land in the same tick or a few ticks apart** (two level-3
+  hunters: 84 hp; a splash, a bite and a hunter bite: 82 hp): each is applied;
+  the cap is per hit, not per moment. Accepted for the MVP: every hit has its
+  own wind-up or marked landing spot (Creature AI). Whether Creature AI limits
+  how many creatures wind up on one player at once is Open Questions 8.
 - **If a lethal hit and an extraction land in the same tick**: this system
   only applies damage in the order called; which wins is Run Flow's rule (Open
   Questions, 3; recommended: the request that arrived first in the tick wins,
   as Session & Authority processes them in order).
 - **If damage arrives while the session is paused or Frozen**: it cannot; the
   tick does not run (Session & Authority). A rate set before the pause resumes
-  with the tick.
+  with the tick, with `owed` unchanged (R4a).
 - **If a `Damage` call arrives At Home**: refused and logged (R2); nothing at
   home deals damage.
 - **If `amount` is 0, negative or not an integer**: refused as Malformed (R3);
-  the source has a bug, the player sees nothing.
+  the source has a bug, the player sees nothing. `Damage` takes an integer, so
+  a fractional amount can only come from data and is refused where the data is
+  read (Game Data & Tuning's load check).
 - **If a source deals more than the one-hit cap at run time** (a data patch
   that slipped past CI): the call is applied as given and an error is logged;
   the cap is a build check, not a run-time clamp, so a broken value is visible
-  rather than silently softened.
+  rather than silently softened. The error names the cause's definition id.
 - **If oxygen refills (canister) while suffocating**: Oxygen clears the rate;
   `owed` resets to 0 (R4a), so no hidden damage follows.
 - **If the player is dead and the rate is still set**: ignored (R5); Run Flow
-  ends the run.
+  ends the run, which clears the rate and `owed`.
 - **If the player extracts with 1 hp**: the run is a success; health is not
   saved, and the next run starts at 100 (R2). No penalty carries home.
 - **If a creature hits a player on safe ground** (a Creature AI bug): applied
@@ -371,24 +411,24 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
-| Session & Authority (2) | Hard | The tick, its order and `tick_dt_s`; host-only calls; session state | In Review |
-| Game Data & Tuning (1) | Hard | `tuning.health_and_damage`; `hp` and `hp_per_s` units | In Review |
+| Session & Authority (2) | Hard | The tick, its order and `tick_dt_s`; host-only calls; session state | Approved |
+| Game Data & Tuning (1) | Hard | `tuning.health_and_damage`; `hp` and `hp_per_s` units | Approved |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / Soft | What it needs from this system |
 |---|---|---|
 | Oxygen (19) | Hard | `SetDamageRate` for suffocation (the one death path) |
-| Creature AI (20) | Hard | `Damage` for bites and splashes; `IsDead` |
-| Hunter Escalation (23) | Hard | `Damage` for hunter bites; the one-hit cap it must respect |
+| Creature AI (20) | Hard | `Damage` and its result for bites and splashes, hunters included; `IsDead` |
+| Hunter Escalation (23) | Soft | The one-hit cap and low-health line its F2 bite must respect (check only; it calls nothing) |
 | Run Flow (22) | Hard | `ResetForRun`; Died with its cause |
 | Run HUD (24) | Hard | Health share, low flag, Damaged, Died |
 | Player Controller (6) | Soft | Dead (its R10) |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Hit direction, low health, death |
 | Melee Combat & Bosses (34) | Hard (Full Vision) | The same entry point |
 
-Player Controller, Game Data & Tuning and Session & Authority already name
-this system; the undesigned downstream systems must when written.
+Every system above is designed and names this system. Hunter Escalation lists
+it as Soft (check only), matching this table.
 
 ## Tuning Knobs
 
@@ -396,16 +436,19 @@ this system; the undesigned downstream systems must when written.
 
 | Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `max_health` | int | 100 | 20 | 300 | 5 | hp | build | A couple of bites kill; every den is avoided | Creatures stop mattering; the walk back is safe | Prototype value; 5 burrower bites |
-| `one_hit_max_share` | float | 0.5 | 0.2 | 1 | 0.05 | share | build | Creatures must hit for tiny amounts | One-shot deaths (Pillar 2) | F2: always at least two hits |
-| `low_health_share` | float | 0.3 | 0.1 | 0.6 | 0.05 | share | live | The cue comes after the last safe hit | The cue is on half the run and stops meaning anything | F4: a hit or two left |
+| `max_health` | int | 100 | 85 | 300 | 5 | hp | build | A couple of bites kill; every den is avoided | Creatures stop mattering; the walk back is safe | Prototype value; 5 burrower bites |
+| `one_hit_max_share` | float | 0.5 | 0.45 | 0.5 | 0.05 | share | build | The level-3 hunter (42) fails the cap | One hit takes more than half of full health (Pillar 2) | F2: always at least two hits from full |
+| `low_health_share` | float | 0.45 | 0.45 | 0.6 | 0.05 | share | live | A single hit can kill before the cue (CI fails) | The cue is on most of the run and stops meaning anything | F4: Low before any one hit can kill |
 | `suffocate_grace_min_s` | float | 6 | 3 | 20 | 1 | s | build | Suffocation kills before a canister can be used | (only a floor) | F3 |
 | `hit_cue_s` | float | 0.6 | 0.3 | 1.5 | 0.1 | s | live | The direction cue is missed | It lingers past the next hit | Visual/Audio |
 
 **Interacting knobs:** `one_hit_max_share` and `max_health` together set the
-largest allowed hit (50 hp); raising `max_health` loosens the cap for every
-source. `low_health_share` should stay above one typical hit's share (0.22) so
-the cue comes before the last hit.
+largest allowed hit (`one_hit_max_hp`, 50 hp); raising `max_health` loosens the
+cap for every source. `low_health_share` and `max_health` set `low_hp` (45),
+which CI requires to be at least the largest single MVP hit (42); a bigger
+bite or a smaller `max_health` must raise the share. The ranges above are per
+knob: combinations are CI-gated (R6, R7, F3), so for example `max_health` 85
+needs `low_health_share` 0.5 (43 ≥ 42).
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
@@ -488,48 +531,84 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`). Most are automated
 1. **GIVEN** a run starts, **WHEN** `ResetForRun` runs, **THEN** `hp` = 100 and
    the state is Alive. *(Logic)*
 2. **GIVEN** the session At Home, **WHEN** `Damage(p, 10, bite)` is called,
-   **THEN** it is refused, logged, and nothing changes. *(Logic)*
-3. **GIVEN** `hp` 56, **WHEN** `Damage(p, 22, bite burrower)`, **THEN** `hp` = 34
-   and one Damaged event carries 22, the cause and the direction to the
-   creature. *(Logic)*
-4. **GIVEN** `Damage` with amount 0, −5 or 2.5, **THEN** each is refused as
-   Malformed. *(Logic)*
-5. **GIVEN** `hp` 30, **WHEN** two calls of 18 and 22 arrive in one tick,
-   **THEN** after the first `hp` = 12, the second brings it to 0, Died is raised
-   once with the 22 hp bite as cause, and a third call that tick is ignored.
+   **THEN** it returns RefusedNoRun, writes one warning to the development log
+   naming the player and the cause, leaves `hp` and `owed` unchanged, and
+   raises no Damaged or Died event. *(Logic)*
+3. **GIVEN** `hp` 56, **WHEN** `Damage(p, 22, bite burrower)`, **THEN** it
+   returns Applied, `hp` = 34, and one Damaged event carries 22, the cause, `hp`
+   after = 34 and the direction to the creature's position at the call.
    *(Logic)*
-6. **GIVEN** a dead player, **WHEN** any damage or rate is applied, **THEN**
-   nothing changes and no event is raised. *(Logic)*
-7. **GIVEN** every `creature.*` definition and Hunter Escalation's highest
-   tier, **WHEN** the CI check runs, **THEN** no single hit exceeds 50 hp; a test
-   definition with a 60 hp lunge fails naming it; a hunter tier 5 at the
-   prototype's step (55) fails. *(Logic)*
+4. **GIVEN** `Damage` with amount 0 or −5, **THEN** each returns Malformed,
+   `hp` is unchanged and no event is raised; **GIVEN** a test definition with
+   `damage_hp` 2.5, **THEN** the data load refuses it. *(Logic)*
+5. **GIVEN** `hp` 30, **WHEN** calls of 18, 22, then 10 arrive in one tick,
+   **THEN** the first returns Applied (`hp` 12), the second returns Lethal
+   (`hp` 0) with Died raised once naming the 22 hp bite, `IsDead` reads true
+   straight after it, and the 10 returns IgnoredDead with no event. *(Logic)*
+6. **GIVEN** a dead player, **WHEN** `Damage(p, 10, bite)` is called and a
+   12 hp/s rate runs for 30 ticks, **THEN** `hp` stays 0, `owed` stays 0, and no
+   Damaged or Died event is raised. *(Logic)*
+7. **GIVEN** the shipped `creature.*` definitions and Hunter Escalation's F2 at
+   `scale_cap_level` (42), **WHEN** the CI check runs, **THEN** it passes; a test
+   definition with a 51 hp lunge fails naming "creature.x lunge 51 > 50"; a test
+   set with `bite_step` 0.6 (62 at level 3) fails naming the hunter. *(Logic)*
 8. **GIVEN** `SetDamageRate(p, 12, suffocation)` at 30 ticks per second from
-   100 hp, **THEN** the player dies after 250 ticks (8.33 s), every applied
-   call is a whole number, and the summed damage is exactly 100. *(Logic)*
-9. **GIVEN** a rate set for 40 ticks then cleared (owed 0.0 to 0.99 at the
-   time), **WHEN** it is set again, **THEN** `owed` starts at 0. *(Logic)*
+   100 hp, counting the first tick in which R4a reads the rate as tick 1,
+   **THEN** `hp` ≥ 1 after tick 249 and 0 after tick 250, every applied call is
+   a whole number, the summed damage is exactly 100, and Died is raised once
+   with cause suffocation. *(Logic)*
+9. **GIVEN** a 12 hp/s rate run until `owed` = 800 thousandths, **WHEN** the
+   rate is cleared and set again, **THEN** after one more tick `owed` = 400 and
+   no `Damage` call has been made since the clear. *(Logic)*
 10. **GIVEN** a suffocation rate of 20 hp/s in data, **WHEN** CI runs, **THEN**
     it fails (`t_full` 5 s < 6 s). *(Logic)*
-11. **GIVEN** `hp` 34, **WHEN** a 22 bite lands, **THEN** the share is 0.12 and
-    Low becomes true with its moment of entry; at 31 it is not low, at 30 it
-    is. *(Logic)*
+11. **GIVEN** `hp` 47, **WHEN** a 1 hp hit lands, **THEN** `hp` 46 and Low is
+    false; **WHEN** a second 1 hp hit lands, **THEN** `hp` 45 and Low turns true
+    stamped with the current tick index; a third hit raises no second Low
+    entry. *(Logic)*
 12. **GIVEN** a player extracts with 1 hp, **WHEN** the next run starts,
     **THEN** `hp` is 100 and nothing about health was saved. *(Integration
     with Run Flow and Save & Load)*
-13. **GIVEN** a burrower bite from behind-left, **WHEN** the frame is captured,
-    **THEN** a magenta chevron points behind-left, the inner arc has dropped
-    by 22%, and with Reduce motion on no camera kick plays. *(UI + Visual)*
-14. **GIVEN** low health, **WHEN** captured and recorded, **THEN** the screen
-    edges are grey (no magenta added by health), and the heartbeat repeats no
-    faster than twice a second. *(Visual)*
+13. **GIVEN** a burrower bite from behind-left at full health, **WHEN** the
+    frame is captured, **THEN** a magenta chevron's angle is within 15° of the
+    source direction relative to the camera, the inner arc measures 78% ±1% of
+    full, and with Reduce motion on no camera kick plays; the screenshot is
+    kept in `production/qa/evidence/`. *(UI + Visual)*
+14. **GIVEN** Low health, **WHEN** captured and recorded, **THEN** the screen
+    edges are grey (no magenta added by health), the heartbeat interval in the
+    audio event log is 0.5 s or more, the screenshot is kept in
+    `production/qa/evidence/`, and the art director signs off. *(Visual)*
 15. **GIVEN** the player dies to suffocation, **WHEN** the death screen shows,
     **THEN** it reads "Suffocated"; to a burrower, "Killed by a burrower".
     *(Integration with Run Flow)*
-16. **GIVEN** a hit, **WHEN** the player presses Move the same frame, **THEN**
-    movement is unchanged (no knockback or slow from damage). *(Logic)*
-17. **GIVEN** a profiler capture with four creatures attacking, **THEN**
-    health and damage logic takes under 0.01 ms per tick. *(Performance)*
+16. **GIVEN** a hit while the player holds Move, **THEN** the player's velocity
+    over the next 10 ticks equals that of a control run with no hit (no
+    knockback or slow from damage). *(Integration with Player Controller)*
+17. **GIVEN** a development build on the minimum-spec PC with four creatures
+    attacking, **WHEN** profiled over 600 ticks, **THEN** health and damage
+    logic takes under 0.01 ms in every tick (maximum, not average).
+    *(Performance)*
+18. **GIVEN** a player on safe ground, **WHEN** `Damage(p, 10, bite)` is called,
+    **THEN** `hp` drops by 10 and a development build logs one warning; a
+    release build logs nothing. *(Logic)*
+19. **GIVEN** `Damage(p, 60, bite)` at 100 hp at run time (a test definition
+    that skipped CI), **THEN** `hp` = 40 and one error is logged naming the
+    cause's definition id. *(Logic)*
+20. **GIVEN** a suffocation rate applying damage, **THEN** every Damaged event
+    with cause suffocation has no direction, and no chevron appears in the
+    capture. *(Logic + UI)*
+21. **GIVEN** a run ends with `owed` 800 and the rate set, **WHEN** the next run
+    starts, **THEN** `owed` is 0 and no rate is set. *(Logic)*
+22. **GIVEN** a player Dead or Alive when Run Flow ends the run, **WHEN**
+    `Damage(p, 10, bite)` is called, **THEN** it returns RefusedNoRun and
+    `IsDead` is false. *(Logic)*
+23. **GIVEN** the shipped tuning, **WHEN** CI runs, **THEN** `low_hp` (45) ≥ the
+    largest single MVP hit (42) passes; a test set with `low_health_share` 0.3
+    fails naming both values. *(Logic)*
+24. **GIVEN** a 12 hp/s rate with `owed` 800, **WHEN** the session pauses for
+    100 ticks and resumes, **THEN** `owed` is still 800 on resume. *(Logic)*
+25. **GIVEN** the MVP code, **WHEN** searched, **THEN** no MVP system calls
+    `Heal` (a static check). *(Logic)*
 
 **Playtest question:** can a player say how many more bites they can take
 from the arc alone?
@@ -538,12 +617,16 @@ from the arc alone?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Health as the inner arc of the oxygen ring keeps the art bible's four HUD elements; the art bible (Section 7) and Run HUD must agree, or a fifth element is added. | art-director, Run HUD (24) | Run HUD design doc |
-| 2 | With the prototype's hunter bite step (+30% per tier), tier 5 breaks the one-hit cap. Hunter Escalation must cap its tiers at 4, cap the bite at 50, or use a smaller step. | Hunter Escalation (23) | Its design doc |
-| 3 | A lethal hit and an extraction request in the same tick: which wins? Recommended: whichever Session & Authority processed first. | Run Flow (22) | Run Flow design doc |
+| 1 | Health as the inner arc of the oxygen ring keeps the art bible's four HUD elements; the art bible (Section 7) and Run HUD must agree, or a fifth element is added. **Answered 2026-11-29: Run HUD chose the inner arc (its R2); the art bible's Section 7 addition is Run HUD's Open Question 2.** | art-director, Run HUD (24) | Done |
+| 2 | With the prototype's hunter bite step (+30% per tier), tier 5 breaks the one-hit cap. Hunter Escalation must cap its tiers at 4, cap the bite at 50, or use a smaller step. **Answered 2026-11-29: Hunter Escalation caps scaling at level 3 (bite 42 hp, its F2); R6 reads that value.** | Hunter Escalation (23) | Done |
+| 3 | A lethal hit and an extraction request in the same tick: which wins? Recommended: whichever Session & Authority processed first. **Answered 2026-11-29: Run Flow R8, the one processed first wins.** | Run Flow (22) | Done |
 | 4 | Whether suffocation can happen on safe ground, and whether the ship refills oxygen, is Oxygen's call; this system applies whatever is called. | Oxygen (19) | Oxygen design doc |
 | 5 | Healing items (Tier 1a gear) would use the reserved `Heal`; the Low → Alive transition exists only then. | Tools & Gear, game-designer | Tier 1a |
 | 6 | Co-op's downed state (revive by a teammate) sits between Alive and Dead; not designed. | Co-op Sessions (32) | Tier 2a |
+| 7 | The arc is drawn in burrower-bite segments; a level-3 hunter bite is about 1.9 segments. Should Run HUD mark a "one hunter bite" line on the arc while a hunter is out? | Run HUD (24) | Run HUD revision, before the Vertical Slice playtest |
+| 8 | The cap is per hit: should Creature AI limit how many creatures wind up an attack on one player at once, so stacked hits (up to 84 hp in a tick) stay rare? | Creature AI (20) | Creature AI review |
+| 9 | Where R4a's rate step sits in Session & Authority's fixed order (recommended: after Creature AI and Oxygen, last of the damage sources), which decides the cause of death when a bite and suffocation land in the same tick. | Session & Authority (2) | Architecture (tick-order ADR) |
+| 10 | A hunter's bite carries `creature.burrower` with its level (R3). Should the death screen read "Killed by a hunter"? | Run Flow (22) | Run Flow review |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -557,3 +640,20 @@ from the arc alone?
 7. Integer health; damage over time through an accumulator in this system.
 8. No knockback or slow from damage in the MVP.
 9. Health exists only on runs; full at every run start; never saved.
+
+### Decisions taken on the designer's behalf (2026-11-29, first design review, standing approval)
+
+10. **The low-health line rises from 0.3 to 0.45 of full health** (45 hp), with
+    a CI check that it is at least the largest single MVP hit (42, the
+    level-3 hunter), so no one-hit death comes before the low cue. The creative
+    director's call over keeping 0.3 (the arc alone was judged not enough
+    against hunters). *Major: a tuning value other docs cite.*
+11. `Damage` returns a result (Applied, Lethal, IgnoredDead, RefusedNoRun,
+    Malformed) and `IsDead` is defined; Creature AI reads both.
+12. Hunter bites are dealt by Creature AI; Hunter Escalation supplies check
+    data only (Soft).
+13. Caps and thresholds compare integers (`one_hit_max_hp`, `low_hp`); F3 checks
+    the rounded per-tick step.
+14. Knob floors raised so every in-range single value passes CI with the MVP
+    roster (`max_health` 85, `one_hit_max_share` 0.45 to 0.5,
+    `low_health_share` 0.45).

@@ -277,22 +277,22 @@ this changes an MVP rule above; each item applies from the tier named.
 
 | State | Does | Ends when |
 |---|---|---|
-| **Asleep** | Roams near the den (R2); Perception tracks alert | Woke |
-| **Noticing** | Turns, notice pose and sound, `notice_s` (0.4 s) | Time passes |
-| **Chasing** | Moves to target | Target in reach and cooldown over → Winding up; give-up rule (R5, not hunters) → Returning |
-| **Winding up** | Holds the rear-back pose, `windup_s` | Bite resolved → Chasing (cooldown starts); stunned → Stunned |
-| **Stunned** | Reels, still, `stun_s` | Time passes → Chasing, or Returning after `stuns_to_flee` (den) or Gone (hunter at its limit) |
-| **Returning** | Walks to its den, ignoring the player | At the den → Asleep |
-| **Rising** (hunter only) | Climbs out of the rock, `rise_s` | Time passes → Chasing |
-| **Gone** (hunter only) | Burrows away and is removed | — |
+| **Asleep** | Roams near the den (R2); Perception tracks alert; cannot be drilled (R7) | Woke |
+| **Noticing** | Turns, notice pose and sound, `notice_s` (0.4 s) | Time passes → Chasing; stunned → Stunned |
+| **Chasing** | Moves to target | Target in reach and cooldown over → Winding up; give-up rule (R5, not hunters) → Returning; stunned → Stunned |
+| **Winding up** | Holds the rear-back pose, `windup_s`, without moving or turning; then lunges and resolves the bite (R4) | Bite resolved → Chasing (cooldown starts); stunned → Stunned (wind-up cancelled) |
+| **Stunned** | Reels, still, `stun_s`; the chase timer keeps running (R5) | Time passes → Chasing; or Returning if it was Returning, or after `stuns_to_flee` (den); or Gone (hunter at its limit, R7) |
+| **Returning** | Walks to its den, ignoring the player | Within 1 m of the den → Asleep; stunned → Stunned (not counted towards `stuns_to_flee`) |
+| **Rising** (hunter only) | Climbs out of the rock, `rise_s`; drill contact is ignored (cannot be stunned) | Time passes → Chasing |
+| **Gone** (hunter only) | Burrows away and is removed; cannot be stunned | — |
 
 **Spitter:**
 
 | State | Does | Ends when |
 |---|---|---|
 | **Asleep** | Shifts on its perch | Woke (aggro or noise) |
-| **Noticing** | Turns, notice sound, 0.4 s | → Lobbing |
-| **Lobbing** | Throws a glob every `interval_s` when the target is in range and seen | Target beyond range, safe, dead or gone → Asleep; stunned → Stunned |
+| **Noticing** | Turns, notice sound, 0.4 s | → Lobbing; stunned → Stunned |
+| **Lobbing** | Throws its first glob as Lobbing starts if it has line of fire, then each time `interval_s` has passed since its last throw and it has line of fire (R6) | Target beyond range, safe, dead or gone, or `lost_fire_s` without line of fire → Asleep; stunned → Stunned |
 | **Stunned** | Still, `stun_s` | → Lobbing (or Asleep if the target left meanwhile) |
 
 A glob in the air is independent of its spitter: stunning the spitter does not
@@ -328,22 +328,28 @@ stunning sends a den burrower home, so a careful player can calm a fight.
 
 The time_to_kill formula is defined as:
 
-`t_kill = windup_s + (ceil(max_health / damage_hp) − 1) × (windup_s + cooldown_s)`; the check requires `t_kill ≥ time_to_kill_min_s`
+`t_kill = windup_s + (ceil(max_health / damage_hp) − 1) × (windup_s + cooldown_s)` for a bite; `t_kill = flight_s + (ceil(max_health / damage_hp) − 1) × interval_s` for a glob; the check requires `t_kill ≥ time_to_kill_min_s` for every creature definition, and for a hunter at every scaled level `k` = 1 to `scale_cap_level` (its bite from Hunter Escalation's F2, its wind-up and cooldown the burrower's)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| windup_s | float, `s` | 0.2 to 1.5 | data file (creature: 0.55) | Held tell before a bite |
+| windup_s | float, `s` | 0.2 to 1.5 | data file (creature: 0.8) | Held tell before a bite |
 | cooldown_s | float, `s` | 0.5 to 4 | data file (creature: 1.5) | Gap after a bite |
-| damage_hp | int, `hp` | 1 to 50 | data file (creature: 22) | Bite damage (Health & Damage's cap: at most 50) |
+| flight_s | float, `s` | 0.6 to 4 | data file (spitter: 1.7) | A glob's time in the air |
+| interval_s | float, `s` | `limits.creature` | data file (spitter: 2.8) | Time between throws |
+| damage_hp | int, `hp` | 1 to `one_hit_max_share × max_health` | data file (burrower 22, spitter 18; hunters: Hunter Escalation F2) | Damage per bite or glob (Health & Damage's cap; at least 1, so the division is defined) |
 | max_health | int, `hp` | 20 to 300 | data file (Health & Damage: 100) | Full health |
 | time_to_kill_min_s | float, `s` | 3 to 20 | data file (`tuning.creature_ai`: 6) | Shortest time one creature may take to kill a full-health player who stands still |
 | t_kill | float, `s` | calculated | calculated | Time from first wind-up to death |
 
-**Output Range:** 0.55 + 4 × 2.05 = **8.75 s** (5 bites) for a burrower; for
-a spitter, `damage_hp` 18 every `interval_s` 2.8 s if every glob hits: 5 × 2.8
-= 14 s after the first landing. Both pass 6 s. A `damage_hp` of 50 (the cap)
-gives 0.55 + 2.05 = 2.6 s and fails: a creature at the cap needs a longer
+**Output Range:** 0.8 + 4 × 2.3 = **10.0 s** (5 bites) for a burrower; for a
+spitter, 6 globs of 18 if every glob hits: 1.7 + 5 × 2.8 = **15.7 s** from the
+first throw. Both pass 6 s. Hunters, with Hunter Escalation's current
+`bite_step` 0.3: level 1 bites 29 (4 bites): 0.8 + 3 × 2.3 = 7.7 s, passes;
+levels 2 and 3 bite 35 and 42 (3 bites): 0.8 + 2 × 2.3 = **5.4 s, fails**. So
+Hunter Escalation's `bite_step` must drop (Open Questions, 1): at 0.15 the bites
+are 25, 29 and 32, 4 bites each, 7.7 s at every level. A `damage_hp` of 50 (the
+cap) gives 0.8 + 2.3 = 3.1 s and fails: a creature at the cap needs a longer
 cooldown. Two creatures together roughly halve it; that is the cost of waking
 two dens.
 **Example:** a new creature with a 30 hp bite, 0.5 s wind-up, 1.0 s cooldown:
@@ -353,70 +359,102 @@ two dens.
 
 The speed_bracket formula is defined as:
 
-`walk_speed < move_speed_mps < sprint_speed` for every den creature that chases; for hunters, `move_speed_mps × (1 + speed_step × tier) < sprint_speed` at every tier Hunter Escalation can raise
+`walk_speed < move_speed_mps < sprint_speed` for every den creature that chases; for hunters, Hunter Escalation's F2: `move_speed_mps × (1 + speed_step × k) < sprint_speed − escape_margin_mps` at every scaled level `k` = 1 to `scale_cap_level`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | move_speed_mps | float, `m_per_s` | 1 to 10 | data file (burrower 4.4) | Chase speed |
 | walk_speed, sprint_speed | float, `m_per_s` | 2 to 12 | data file (Player Controller: 3.8, 6.2) | Player speeds |
-| speed_step | float, `share` | 0 to 0.5 | data file (Hunter Escalation; prototype 0.1) | Speed added per hunter tier |
-| tier | int, `count` | 1 and up | Hunter Escalation | Hunter tier |
+| speed_step | float, `share` | 0 to 0.5 | data file (Hunter Escalation: 0.1) | Speed added per scaled level |
+| k | int, `count` | 1 to `scale_cap_level` | Hunter Escalation F2 (`min(threat level, scale_cap_level)`) | A hunter's scaled level |
+| scale_cap_level | int, `count` | 1 to 10 | data file (Hunter Escalation: 3) | Highest level that still scales |
+| escape_margin_mps | float, `m_per_s` | 0 to 1 | data file (Hunter Escalation: 0.3) | Least an empty-pack sprint must out-pace the top hunter by |
 
 **Output Range:** 3.8 < 4.4 < 6.2: a walk is caught, an empty-pack sprint
 escapes (Player Controller's escape targets meet the full-pack case with
-Pack's `full_pack_slow`, owned there). Hunters at the prototype's step: tier 1
-4.84, tier 3 5.72, tier 4 6.16, **tier 5 6.60, faster than a sprint**: nothing
-could escape it. With Health & Damage's finding (a tier-5 bite breaks the
-one-hit cap), Hunter Escalation must stop at tier 4 or change its steps (Open
-Questions, 1).
+Pack's `full_pack_slow`, owned there). Hunters: level 1 4.84, level 2 5.28,
+level 3 5.72, each < 6.2 − 0.3 = 5.9: passes. Threat levels above 3 do not
+scale further (Hunter Escalation F2), so no hunter outruns an empty-pack
+sprint; a `scale_cap_level` of 4 (6.16 ≥ 5.9) fails.
 **Example:** a burrower at 3.5 m/s fails (a walk outpaces it: no threat).
 
 ### F3. The stun window
 
 The stun_window formula is defined as:
 
-`t_window = (mine_range_m − reach_m) / move_speed_mps + windup_s`; the check requires `t_window ≥ stun_drill_s + stun_margin_s`
+`windup_s ≥ stun_drill_s + stun_margin_s` (the stun beats the bite); and `drill_reach_m = sqrt(mine_range_m² − (eye_height − body_height_m / 2)²) + body_radius_m ≥ reach_m` (a creature close enough to bite can be drilled). Both are checked for creatures that chase (`move_speed_mps` > 0) and for hunters; a rooted creature (the spitter) has no wind-up and is not checked
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| mine_range_m | float, `m` | 2 to 8 | data file (Mining; prototype 3.6) | How far the drill reaches |
-| reach_m | float, `m` | 1 to 5 | data file (creature: 2.3) | Bite reach |
-| stun_drill_s | float, `s` | 0.1 to 2 | data file (creature: 0.45) | Drilling needed to stun |
+| windup_s | float, `s` | 0.2 to 1.5 | data file (creature: 0.8) | Held tell before a bite |
+| stun_drill_s | float, `s` | 0.1 to 2 | data file (creature: 0.4) | Drilling needed to stun |
 | stun_margin_s | float, `s` | 0 to 1 | data file (`tuning.creature_ai`: 0.25) | Reaction slack required |
-| t_window | float, `s` | calculated | calculated | Time from the creature entering drill range to its bite landing |
+| mine_range_m | float, `m` | 2 to 8 | data file (Mining: 3.6) | How far the drill reaches, eye to hit point (Mining R1) |
+| eye_height | float, `m` | 1.4 to 1.6 | data file (Player Controller: 1.6) | The eye the drill's ray starts from |
+| body_height_m | float, `m` | `limits.creature` | data file (burrower: 1.0) | Creature collider height; the ray is taken to its middle |
+| body_radius_m | float, `m` | `limits.creature` | data file (burrower: 0.6) | Creature collider radius |
+| reach_m | float, `m` | 1 to 5 | data file (creature: 2.3) | Bite reach, horizontal (R8) |
+| drill_reach_m | float, `m` | calculated | calculated | Horizontal distance from the player at which the drill still touches the creature |
 
-**Output Range:** (3.6 − 2.3) / 4.4 + 0.55 = **0.85 s**, against 0.45 + 0.25 =
-0.70: passes. A player who starts drilling as the burrower enters drill range
-stuns it before the bite. If Mining's range were at or below the bite reach the
-first term is 0 or negative (treated as 0) and the window is the wind-up alone
-(0.55 < 0.70): fails. A stunned burrower gives an empty-pack sprinter 2.6 × 6.2
-= 16 m and a full-pack sprinter 2.6 × 3.1 = 8 m before it moves again.
-**Example:** a hunter at 5.7 m/s: 1.3 / 5.7 + 0.55 = 0.78 s: passes.
+**Output Range:** 0.8 ≥ 0.4 + 0.25 = 0.65: passes, with 0.15 s spare, so a
+player who sees the wind-up start, reacts within `stun_margin_s` and drills
+stops the bite (R7). sqrt(3.6² − (1.6 − 0.5)²) + 0.6 = **4.03 m** ≥ 2.3:
+passes, so a burrower in bite reach is always in drill reach. A hunter has the
+burrower's body and wind-up, so it passes at every level. If `mine_range_m` is
+smaller than `eye_height − body_height_m / 2` the square root is undefined and
+the check fails; at Mining's minimum, 2.0 m, the reach is 2.27 m < 2.3: fails.
+A stunned burrower gives an empty-pack sprinter 2.6 × 6.2 = 16 m and a
+full-pack sprinter 2.6 × 3.1 = 8 m before it moves again.
+**Example:** a new creature with a 0.6 s wind-up and the 0.4 s stun: 0.6 <
+0.65: fails.
 
 ### F4. The glob dodge
 
 The glob_dodge formula is defined as:
 
-`splash_m / flight_s ≤ walk_speed × (1 − full_pack_walk_slow)`
+`splash_m / (flight_s − dodge_reaction_s) ≤ walk_speed × (1 − full_pack_walk_slow)`; a `flight_s` at or below `dodge_reaction_s` fails
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | splash_m | float, `m` | 1 to 8 | data file (spitter: 3.0) | Splash radius |
 | flight_s | float, `s` | 0.6 to 4 | data file (spitter: 1.7) | Time in the air |
+| dodge_reaction_s | float, `s` | see Tuning Knobs | data file (`tuning.creature_ai`: 0.25) | Time to notice the ring before moving |
 | full_pack_walk_slow | float, `share` | 0 to 0.6 | data file (Pack: 0.3, the walk slow) | Walking speed lost with a full pack |
 | walk_speed | float, `m_per_s` | 2 to 8 | data file (Player Controller: 3.8) | Walking speed |
 
-**Output Range:** 3.0 / 1.7 = 1.76 m/s needed, 2.66 m/s available walking
-with a full pack: passes. A player standing in the centre of the ring who
-walks away at once escapes even fully laden; sprinting escapes easily. If Pack
-raised `full_pack_walk_slow` to 0.6 (1.52 m/s) this fails; the check names
-both values (Asteroid World's F1 is re-run on the same change).
-**Example:** a spitter with a 5 m splash: 2.94 m/s needed: fails for a full
-pack walking; it would need a longer flight (1.9 s) or a smaller splash (4.5
-m at most).
+**Output Range:** 3.0 / (1.7 − 0.25) = 2.07 m/s needed, 2.66 m/s available
+walking with a full pack: passes. A player standing in the centre of the ring
+who notices it and walks away escapes even fully laden; sprinting escapes
+easily. If Pack raised `full_pack_walk_slow` to 0.6 (1.52 m/s) this fails; the
+check names both values (Asteroid World's F1 is re-run on the same change).
+**Example:** a spitter with a 5 m splash: 5 / 1.45 = 3.45 m/s needed: fails
+for a full pack walking; it would need a longer flight (2.13 s) or a smaller
+splash (3.85 m at most).
+
+### F5. The bite lunge
+
+The bite_lunge formula is defined as:
+
+`lunge_m + bite_grace_m ≥ walk_speed × windup_s + 0.2` (0.2 m of margin) for every creature that bites, hunters included
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| lunge_m | float, `m` | `limits.creature` | data file (burrower: 2.8) | Longest lunge at the end of a wind-up (R4) |
+| bite_grace_m | float, `m` | 0 to 1.5 | data file (`tuning.creature_ai`: 0.5) | Slack past `reach_m` at which the bite still lands |
+| walk_speed | float, `m_per_s` | 2 to 12 | data file (Player Controller: 3.8) | Walking speed |
+| windup_s | float, `s` | 0.2 to 1.5 | data file (creature: 0.8) | Held tell before a bite |
+
+**Output Range:** 2.8 + 0.5 = 3.3 ≥ 3.8 × 0.8 + 0.2 = 3.24: passes. A player
+who walks away from the start of the wind-up, at any pack load, is still
+bitten; only a player covering more than 3.3 m in the wind-up (faster than
+4.1 m/s: an empty-pack sprint) dodges by backing off (R4). The drill (F3) or
+a lighter pack are the answers to a wind-up.
+**Example:** a `lunge_m` of 2.4: 2.9 < 3.24: fails (a walk escapes every
+bite).
 
 ## Edge Cases
 
@@ -426,11 +464,17 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   hunter stops at the safe edge and waits; a spitter goes back to sleep; a glob
   already in the air still lands where aimed (it can splash the edge of safe
   ground; Health & Damage applies and logs, its R9).
-- **If the target steps out of reach during the wind-up**: no bite; cooldown
-  starts anyway (R4), so baiting a wind-up buys 2 s.
+- **If the target backs off during the wind-up**: the lunge follows up to
+  `lunge_m`; only a player who covers more than 3.3 m in the wind-up (faster
+  than 4.1 m/s) is not bitten (R4, F5). The cooldown starts either way, so
+  baiting a wind-up buys 2.3 s.
+- **If the target is at the safe-ground edge when a wind-up ends**: the lunge
+  stops at the edge (R4), so a creature never enters safe ground; the bite
+  lands only if the target is within `reach_m` + `bite_grace_m` of where the
+  lunge stopped.
 - **If two burrowers wind up on the same player**: both bites land
   independently; two dens are the price of the noise.
-- **If the player drills a creature for 0.4 s and stops**: no stun; contact time
+- **If the player drills a creature for 0.3 s and stops**: no stun; contact time
   resets when contact breaks (continuous only).
 - **If a stunned burrower is drilled again**: nothing more; the stun does not
   restart (R7).
@@ -450,14 +494,18 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   `splash_m` takes damage.
 - **If the player stands inside a spitter's `aggro_m` but out of its sight
   (behind rock)**: it wakes (aggro ignores rock, Perception R4) but does not
-  lob until `CanSee` is true.
+  lob until it has line of fire (R6); after `lost_fire_s` (6 s) without line
+  of fire it goes back to sleep.
 - **If a creature is mid-wind-up when the run ends** (extraction): the run ends;
   nothing resolves.
+- **If a glob is in flight when the run ends**: it is removed with its ring;
+  it never lands.
 - **If more creatures than the budget are awake** (dens plus hunters over 26):
   Hunter Escalation stops raising hunters (its own cap); den creatures are
   fixed at 18.
-- **If two creatures stand on one navigation spot**: they block each other like
-  walls; local avoidance keeps them from overlapping.
+- **If two creatures' steps would overlap**: each blocks the other like a wall;
+  the step is shortened to touching and the creature stepped later in id order
+  waits (R8). Nothing pushes anything; there is no local avoidance.
 
 ## Dependencies
 
@@ -465,21 +513,21 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
-| Player Controller (6) | Hard | Player positions; `walk_speed`, `sprint_speed` (F2, F4) | Needs Revision |
+| Player Controller (6) | Hard | Player positions; `walk_speed`, `sprint_speed`, `eye_height` (F2 to F5) | Approved |
 | Health & Damage (17) | Hard | `Damage`, `IsDead`; the one-hit cap and `max_health` (F1) | Designed |
 | Asteroid World (16) | Hard | Dens, `IsSafe`, navigation, bounds | Designed |
 | Perception (18) | Hard | Woke, `CanSee`, the `senses` block's meaning | Designed |
-| Session & Authority (2) | Hard | Tick, host authority, navigation queries | In Review |
-| Game Data & Tuning (1) | Hard | `creature` kind, `tuning.creature_ai` | In Review |
-| Mining (21) | Hard | Drill contact on creatures | Not Started: provisional |
-| Pack (8) | Soft | `full_pack_slow` (escape checks), `full_pack_walk_slow` (F4) | In Review |
-| Run Flow (22) | Soft | Run start, seed, run end | Not Started |
+| Session & Authority (2) | Hard | Tick, host authority, navigation queries | Approved |
+| Game Data & Tuning (1) | Hard | `creature` kind, `tuning.creature_ai` | Approved |
+| Mining (21) | Hard | Drill contact time on creatures; `mine_range_m` (F3) | Designed |
+| Pack (8) | Soft | `full_pack_slow` (escape checks), `full_pack_walk_slow` (F4) | Approved |
+| Run Flow (22) | Soft | Run start, seed, run end | Designed |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / Soft | What it needs from this system |
 |---|---|---|
-| Hunter Escalation (23) | Hard | The burrower's behaviour for hunters; F2's speed bracket and the one-hit cap it must meet |
+| Hunter Escalation (23) | Hard | The burrower's behaviour for hunters; F1's time to kill and F2's speed bracket at every scaled level, and the one-hit cap it must meet |
 | Perception (18) | Hard | Creature positions, facings, states, `senses` values |
 | Mining (21) | Hard | Creature bodies to drill; the stun response |
 | Tools & Gear (9) | Soft | Attack `windup_s` values for its swap check (F4) |
@@ -496,16 +544,30 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | `stun_margin_s` | float | 0.25 | 0 | 1 | 0.05 | s | build | The stun needs frame-perfect timing | Fast creatures cannot be designed | F3 |
 | `bite_grace_m` | float | 0.5 | 0 | 1.5 | 0.1 | m | live | Bites miss a player who barely moved | Stepping back never dodges | R4 |
 | `notice_s` | float | 0.4 | 0.1 | 1.5 | 0.1 | s | live | The wake is missed | A woken creature hesitates oddly | R3 |
-| `roam_wait_min_s` / `roam_wait_max_s` | float | 3 / 8 | 0.5 / 1 | 10 / 20 | 0.5 | s | live | Jittery creatures | Statue-like dens (art bible: never statues) | R2 |
+| `roam_wait_min_s` / `roam_wait_max_s` | float | 3 / 8 | 0.5 / 1 | 10 / 20 | 0.5 | s | live | Jittery creatures | Statue-like dens (art bible: never statues) | R2; load check `roam_wait_min_s ≤ roam_wait_max_s` |
+| `repath_interval_s` | float | 0.25 | — | — | — | s | live | Path queries eat the tick budget | Chasers lag behind a turning player | R8 |
+| `repath_move_m` | float | 1 | — | — | — | m | live | Repaths on every small step | Chasers run to where the player was | R8 |
+| `lost_fire_s` | float | 6 | — | — | — | s | live | A spitter sleeps the moment the player ducks behind rock | A spitter stays awake behind rock | R6 |
+| `dodge_reaction_s` | float | 0.25 | — | — | — | s | build | F4 assumes an instant reaction | Globs must be slow or small to pass F4 | F4 |
+
+The four new knobs' ranges (—) are not set yet: they go in `limits` at the
+re-review (Open Questions, 10).
 
 ### Knobs on definitions (`creature.*`)
 
 Every field of R1's table, per kind: `move_speed_mps`, `roam_speed_mps`,
-`roam_m`, the attack block, `chase_time_s`, `leash_m`, `stun_drill_s`,
-`stun_s`, `stuns_to_flee`, and Perception's `senses` values. Ranges live in
+`roam_m`, the attack block (including the bite's `lunge_m`), `chase_time_s`,
+`leash_m`, `stun_drill_s`, `stun_s`, `stuns_to_flee`, `body_radius_m`,
+`body_height_m`, and Perception's `senses` values. Ranges live in
 `limits.creature` (Game Data & Tuning), with constraints checked at load:
-`see_m ≤ leash_m`, `stun_drill_s < windup_s` (so the stun can beat the bite),
-`damage_hp ≤ 50` (Health & Damage's cap). **Apply** (Game Data & Tuning R1):
+`1 ≤ damage_hp ≤ one_hit_max_share × max_health` (Health & Damage's cap, read
+from its tuning, not written here); `windup_s ≥ stun_drill_s + stun_margin_s`
+(F3, creatures that bite); `aggro_m` greater than the drill's horizontal reach
+(F3's `drill_reach_m` for that body, R7); `body_height_m` above Player
+Controller's `step_offset` (R1); for a spitter, `range_m ≥ aggro_m` (an
+aggro-woken spitter can throw); `see_m ≤ leash_m` for creatures that chase
+only (a spitter has no leash). Checks on fields a kind does not have are
+skipped, never failed. **Apply** (Game Data & Tuning R1):
 every numeric field of `limits.creature` is `live`, in development builds; an
 action already started keeps the values it started with (Game Data & Tuning
 R12): a windup, bite, spit or stun in progress finishes on its start values,
@@ -515,17 +577,18 @@ and a chase keeps the `chase_time_s` it began with. No exception.
 |---|---|---|
 | `move_speed_mps` | A walk escapes (F2 fails) | A sprint cannot escape (F2 fails) |
 | `chase_time_s` | Creatures give up before they threaten | A den creature becomes a hunter |
-| `windup_s` | Bites unreadable (Pillar 2) | Bites trivially dodged |
+| `windup_s` | Bites unreadable (Pillar 2); the stun cannot beat the bite (F3 fails) | A walk escapes the lunge (F5 fails) |
+| `lunge_m` | A walk escapes every bite (F5 fails) | Bites land from out of reading distance |
 | `stun_s` | The stun is pointless | The drill becomes a weapon |
 | `interval_s` (spitter) | Glob spam | Spitters stop mattering |
 
 ### Knobs owned elsewhere (pointed to)
 
 - Noise, sight and wake values (Perception).
-- Hunter tiers, speed and bite steps, rise time, flee limit (Hunter
-  Escalation).
+- Hunter threat levels, `scale_cap_level`, speed and bite steps,
+  `escape_margin_mps`, rise time, flee limit (Hunter Escalation).
 - `max_health`, the one-hit cap (Health & Damage).
-- `walk_speed`, `sprint_speed` (Player Controller); `full_pack_slow` and `full_pack_walk_slow` (Pack);
+- `walk_speed`, `sprint_speed`, `eye_height`, `step_offset` (Player Controller); `full_pack_slow` and `full_pack_walk_slow` (Pack);
   mining range (Mining).
 
 ## Visual/Audio Requirements
@@ -560,10 +623,10 @@ static (Section 4).
 
 ## Game Feel
 
-- **Every attack is read before it lands.** The wind-up (0.55 s) and the glob
+- **Every attack is read before it lands.** The wind-up (0.8 s) and the glob
   ring (1.7 s) are the two tells; both are visible and audible.
-- **The stun is a skill, not a spam.** It needs 0.45 s of contact and costs
-  noise; done as the burrower enters drill range, it stops the bite (F3).
+- **The stun is a skill, not a spam.** It needs 0.4 s of contact and costs
+  noise; started as the wind-up begins, it stops the bite (F3).
 - **Distance tells safety.** Chase sound grows with closing distance, so a
   player sprinting away hears whether they are gaining.
 - **No cheap hits.** No attack through walls, no instant attacks, no hit
@@ -608,40 +671,76 @@ world with a fake navigation and a fake Health & Damage.
 3. **GIVEN** Woke for a burrower, **THEN** it spends 0.4 s noticing (sound
    event raised) and then chases at 4.4 m/s. *(Logic)*
 4. **GIVEN** a chasing burrower reaching 2.3 m from a still player, **THEN** it
-   winds up for 0.55 s and bites for 22 with its position; if the player is at
-   2.9 m when the wind-up ends, no bite, and the cooldown still starts.
+   winds up for 0.8 s without moving or turning, lunges, and bites for 22 with
+   its position. **GIVEN** a player walking straight away at 3.8 m/s from the
+   wind-up's start, **THEN** the player is within 2.8 m when the lunge ends
+   and the bite lands.
+   **GIVEN** a player moving away at 4.4 m/s, **THEN** no bite, and the
+   cooldown still starts. A target exactly 2.8 m away after the lunge is
+   bitten (≤). *(Logic)*
+5. **GIVEN** a still player, **THEN** one burrower kills them in 10.0 s ±1 tick
+   counted from the start of its first wind-up (F1). *(Logic)*
+6. **GIVEN** a chasing den burrower, **THEN** each of these on its own sends it
+   Returning: (a) 16 s since Noticing ended, counted through wind-ups and
+   stuns; (b) more than 55 m from its den; (c) the player reaching safe
+   ground. In each case it is Asleep with alert 0 once within 1 m of its den.
    *(Logic)*
-5. **GIVEN** a still player, **THEN** one burrower kills them in 8.75 s ±1 tick
-   (F1). *(Logic)*
-6. **GIVEN** a chasing den burrower, **THEN** it returns after 16 s of chase, or
-   at 55 m from its den, or when the player reaches safe ground, and on
-   reaching the den is asleep with alert 0. *(Logic)*
 7. **GIVEN** a hunter chasing, **THEN** neither the timer nor the leash ends its
-   chase; with the player on safe ground it waits at the edge. *(Logic)*
-8. **GIVEN** a spitter woken with the player 20 m away in sight, **THEN** it
-   lobs every 2.8 s, each glob lands after 1.7 s at the player's position when
-   thrown, a landing ring event is raised at the throw, and a player 3.1 m from
-   the spot takes nothing while one at 2.9 m takes 18. *(Logic)*
-9. **GIVEN** the player behind rock (no `CanSee`) at 20 m, **THEN** the awake
-   spitter does not lob; beyond 30 m it goes back to sleep. *(Logic)*
-10. **GIVEN** 0.45 s of continuous drill contact on a winding-up burrower,
-    **THEN** it is stunned for 2.6 s and the bite is cancelled; 0.40 s then a
-    break, then 0.10 s, does not stun. *(Logic)*
+   chase; with the player on safe ground it waits at the nearest edge point,
+   and two waiting hunters do not overlap. *(Logic)*
+8. **GIVEN** a spitter woken with the player 20 m away and an unblocked ray
+   from its sac to the player's chest, **THEN** its first glob is thrown as
+   Lobbing starts, then one every 2.8 s; each lands after 1.7 s at the
+   player's position when thrown, a landing ring event is raised at the throw,
+   and a player 3.1 m from the spot takes nothing while one at 2.9 m takes 18.
+   *(Logic)*
+9. **GIVEN** the player behind rock at 20 m (the ray blocked), **THEN** the
+   awake spitter does not throw, a throw that falls due waits until the ray is
+   clear, and after 6 s without line of fire it goes back to sleep; beyond
+   30 m it goes back to sleep at once. *(Logic)*
+10. **GIVEN** 0.4 s of continuous drill contact on a winding-up burrower,
+    **THEN** it is stunned for 2.6 s and the bite is cancelled; 0.3 s, then a
+    break, then 0.1 s, does not stun. *(Logic)*
 11. **GIVEN** a den burrower stunned twice in one waking, **THEN** it returns to
     its den after the second stun. *(Logic)*
-12. **GIVEN** the CI run, **THEN** F1 to F4 print from live data and pass with
+12. **GIVEN** the CI run, **THEN** F1 to F5 print from live data and pass with
     the MVP values; test sets with a 50 hp bite and 1.5 s cooldown (F1), a
-    3.5 m/s burrower (F2), Mining range 2.0 m (F3) and `full_pack_walk_slow` 0.6
-    (F4) each fail naming the values. *(Logic)*
-13. **GIVEN** the prototype's hunter steps, **WHEN** Hunter Escalation allows
-    tier 5, **THEN** F2 fails naming tier 5 (6.60 > 6.2). *(Logic)*
+    3.5 m/s burrower (F2), Mining range 2.0 m (F3), `full_pack_walk_slow` 0.6
+    (F4) and a 2.4 m `lunge_m` (F5) each fail naming the values. *(Logic)*
+13. **GIVEN** Hunter Escalation's values at `k` = 1 to `scale_cap_level` (3),
+    **WHEN** CI runs F1 and F2, **THEN** F2 passes at every level (4.84,
+    5.28, 5.72 < 5.9) and F1 prints each level's `t_kill`; a test set with
+    `scale_cap_level` 4 fails F2 naming level 4 (6.16 ≥ 5.9). *(Logic)*
 14. **GIVEN** each state in the asteroid scene, **WHEN** captured and recorded,
     **THEN** the idle, notice, wind-up, stun and glob-ring tells are visible
     and audible, the magenta points are dim asleep and full awake, and a still
-    burrower is findable within 2 s from 15 m. *(Visual + Audio, lead
+    burrower is findable within 2 s from 15 m by two observers; the
+    screenshots are kept in `production/qa/evidence/`. *(Visual + Audio, lead
     sign-off)*
-15. **GIVEN** 26 creatures awake in the Deep, **WHEN** profiled, **THEN**
-    creature logic takes under 0.5 ms per tick on the host. *(Performance)*
+15. **GIVEN** 26 creatures awake in the Deep on the minimum-spec PC, **WHEN**
+    profiled over 600 ticks, **THEN** creature logic takes under 0.5 ms per
+    tick on the host at the 95th percentile. *(Performance)*
+16. **GIVEN** a stunned burrower, **WHEN** it is drilled for another 0.4 s,
+    **THEN** the stun still ends 2.6 s after it began, and the contact during
+    the stun does not count towards the next stun. *(Logic)*
+17. **GIVEN** a hunter at scaled level 1, **WHEN** it is stunned 3 times,
+    **THEN** it goes Gone as the third stun ends; at level 3 it takes 5 stuns.
+    A hunter drilled while Rising is not stunned. *(Logic)*
+18. **GIVEN** a winding-up burrower whose target stands at the safe-ground
+    edge, **THEN** the lunge stops at the edge, no creature position is ever
+    on safe ground, and the bite lands only if the target is within 2.8 m of
+    where the lunge stopped. *(Logic)*
+19. **GIVEN** a glob in flight, **WHEN** its spitter is stunned, **THEN** the
+    glob still lands and splashes, and the spitter is Lobbing again when the
+    stun ends; **WHEN** the run ends instead, **THEN** the glob and its ring
+    are removed and nothing lands. *(Logic)*
+20. **GIVEN** test definitions with `damage_hp` 0, `damage_hp` 51, a bite
+    `windup_s` of 0.6, `aggro_m` below the drill reach, `roam_wait_min_s`
+    above `roam_wait_max_s`, and a spitter with `range_m` below its `aggro_m`,
+    **WHEN** the data loads, **THEN** each is refused naming the field and the
+    values. *(Logic)*
+21. **GIVEN** the CI run, **THEN** F5 passes with the MVP values (3.3 ≥ 3.24),
+    and a test set with `lunge_m` 2.4 fails naming 2.9 < 3.24. *(Logic)*
 
 **Playtest questions:** does every bite feel like the player's own mistake?
 Is the drill stun learnable within a few runs?
@@ -650,12 +749,16 @@ Is the drill stun learnable within a few runs?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | With the prototype's +10% speed and +30% bite per tier, a tier-5 hunter outruns a sprint (F2) and breaks the one-hit cap (Health & Damage). Cap tiers at 4, cap speed and bite, or change the steps. | Hunter Escalation (23) | Its design doc |
+| 1 | Hunter Escalation's cap at level 3 answers the speed (F2: 5.72 < 5.9) and the one-hit cap (42 ≤ 50). Its `bite_step` 0.3 still fails F1 at levels 2 and 3 (bites 35 and 42, 5.4 s < 6). Lower `bite_step` to 0.15 (bites 25, 29, 32; 7.7 s at every level). | Hunter Escalation (23) | Hunter Escalation revision, before the first hunter story |
 | 2 | Navigation on the host (Asteroid World, Open Questions 1): baked data or Unity's navigation with the scene loaded. | technical-director | Before the first creature story |
-| 3 | Mining must let the drill beam hit creatures (continuous contact time) and emit noise while doing so. | Mining (21) | Mining design doc |
+| 3 | Mining must let the drill beam hit creatures (continuous contact time) and emit noise while doing so. **Resolved: Mining sends contact time on a creature (its R3) with the drill noise as usual.** | Mining (21) | Done |
 | 4 | Co-op target switching (a creature leaving one player for a closer one). | Co-op Sessions (32) | Tier 2a |
 | 5 | The prototype's mix of kinds per den is the starting point; whether a third kind is needed for the Deep is a playtest question. | game-designer | First Milestone B playtest |
 | 6 | Creature names are provisional. | writer | Before string freeze |
+| 7 | Den wake loop: a player standing inside a den's `aggro_m` wakes a burrower the moment it gets home (R5, Perception R4), and each waking resets its stun count. Should a returned creature rest before it can wake again? | game-designer | Creature AI re-review |
+| 8 | Dead-end trap: creatures block like walls (R8), so a hunter that never gives up (R9) can pin a player in a dead-end passage, a death with no choice in it. Does Asteroid World avoid dead ends, or does a hunter yield? | game-designer, Asteroid World (16) | Creature AI re-review |
+| 9 | Stun immunity: two stuns always send a den burrower home, and in co-op two drills could keep a spitter stunned for good. Add immunity after a stun, or a rest? | game-designer, Co-op Sessions (32) | Creature AI re-review (MVP part); Tier 2a (co-op) |
+| 10 | Ranges (min, max, step) for `repath_interval_s`, `repath_move_m`, `lost_fire_s` and `dodge_reaction_s`, and for the new definition fields `lunge_m`, `body_radius_m`, `body_height_m` in `limits.creature`. | systems-designer | Creature AI re-review |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

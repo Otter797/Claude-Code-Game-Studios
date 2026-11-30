@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map)
+> **Last Updated**: 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: value rises with depth, enforced by validation (R3, F2), the richest ore is placed furthest from the exit, and the asteroid holds about seven packs so the pack fills first (F2). Pillar 2 by a walk home capped at a third of a tank (F1), dens that can be scouted (R4), the beacon visible from every zone entrance (R5), and no falls or traps (R6). Pillar 3 by the Deep holding the best ore among eight dens. Pillar 4's link by both families at every depth with a branch leaning each way (R3). Looked hardest for an unreadable death: none on the ground; the danger is creatures and hunters, owned elsewhere. Concern noted, not blocking: a fixed layout may wear thin over many runs (Open Questions, 7).
@@ -578,17 +578,24 @@ smaller radius can fail the layout until dens move.
 
 Specialist lens applied (systems-designer, Section E checks, in-session).
 
-- **If a player is outside the bounds or below the kill height**: they are
-  placed at F4's point (Player Controller, R9). It is never a death and never
-  the ship unless the landing point is the nearest clear point.
+- **If a player is outside the bounds, below the kill height or caught by
+  the stuck rule**: they are placed at F4's point (Player Controller, R9),
+  measured from their last grounded position snapped to its nearest route
+  node (R7), never from where they fell to. It is never a death and never the
+  ship unless the landing point is the nearest clear point for a player who
+  is not chased.
 - **If every recovery point is within `recovery_clear_m` of an awake
-  creature**: the point furthest from the nearest creature is used (F4),
-  unless a creature is chasing the player: then the chased rule applies (R7,
-  F4), so the fallback can never pick the landing point for a hunted player.
+  creature**: the point furthest from its nearest awake creature is used, but
+  only among `P_far`, the points not closer to the ship by walking distance
+  than the player's node (F4), so the fallback is never a free trip home.
+  While a creature is chasing the player the chased rule applies instead (R7,
+  F4): the nearest point in `P_far` clear of every non-chasing creature.
 - **If a recovery would place the player on safe ground** (the landing point
-  is nearest): allowed only when it is also the nearest point by distance;
-  recovery points are never added on safe ground, so this happens only near
-  the ship already.
+  is nearest): allowed only when it is the nearest clear point by walking
+  distance for a player who is not chased; F4's fallbacks and the chased rule
+  take points from `P_far` only, which holds the landing point only when the
+  player's node is at the exit. Recovery points are never added on safe
+  ground, so this happens only near the ship already.
 - **If a seam sits within `safe_radius`**: allowed (Landing's four poor
   seams); drilling there is noisy but nothing can come (Creature AI keeps
   out). Validation refuses a seam of tier 2 or more on safe ground.
@@ -600,8 +607,9 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If Pack raises `full_pack_walk_slow` or Oxygen shortens the tank**: F1 is
   re-run; the layout fails rather than letting the walk home quietly exceed a
   third of a tank (Pillar 2).
-- **If two zone outlines overlap**: the deeper zone wins (R2); if equal depth,
-  the lower zone id. A point in no zone (a gap in authoring) belongs to the
+- **If two zone outlines overlap**: the zone whose height band holds the
+  point wins; if two still do, the deeper zone, and at equal depth the
+  record's `priority` (R2's stacked ground), not the id. A point in no zone (a gap in authoring) belongs to the
   nearest zone and validation flags the gap.
 - **If the player stands on a border while the light state differs**: Visual
   Feedback & Lighting blends over its own time; this system only reports the
@@ -613,9 +621,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   walkable for every creature the layout's dens hold (navigation data); a den
   creature that cannot reach a zone is a layout error flagged by validation.
 - **If a seam is placed out of reach** (on a wall above head height, behind a
-  boulder): validation refuses any seam whose drilling point is not within
-  Mining's range of walkable ground (the prototype's 3.6 m; Mining owns the
-  value).
+  boulder): the bake's scene check (R9) refuses any seam with no walkable
+  route node within `mine_range_m` (3.6 m; Mining owns the value) of its
+  drilling point and a clear line from 1.7 m above that node to the drilling
+  point.
 - **If Economy changes an ore's worth**: F2 and F3 are re-run; a change that
   breaks the depth order fails the layout.
 - **If a player tries to farm the landing seams forever**: they hold 13 pieces
@@ -800,34 +809,54 @@ some need a capture (*Visual*) or playtest (*Integration*).
    with 111 pieces, and 18 dens; loading it twice gives identical records.
    *(Logic)*
 2. **GIVEN** a test point inside two overlapping zone outlines of depths 1
-   and 2, **WHEN** the zone is asked, **THEN** the depth-2 zone is returned; a
-   point in a gap is given the nearest zone and validation lists the gap.
-   *(Logic)*
+   and 2, **WHEN** the zone is asked, **THEN** the depth-2 zone is returned;
+   for two outlines of equal depth whose height bands both hold the point, the
+   one with the higher record `priority` is returned whatever the ids; a point
+   above one zone's band is given the other zone; a point in a gap is given
+   the nearest zone and validation lists the gap. *(Logic)*
 3. **GIVEN** the layout, **WHEN** validation checks seams, **THEN** every
    seam's tier is at most its zone's depth plus one, tier 3 appears only in
    the Deep, both families appear at every depth from 1 to 3, and no seam of
-   tier 2 or more lies on safe ground; a test layout with a sunstone seam in
-   Midfield fails naming it. *(Logic)*
+   tier 2 or more lies on safe ground; test layouts with a sunstone seam in
+   Midfield, and with a tier-2 seam on safe ground, each fail naming the
+   seam. *(Logic)*
 4. **GIVEN** the layout and `safe_radius` 34, **WHEN** validation checks dens,
-   **THEN** none lies within 42 m of the ship, and zones hold R2's counts; a
-   test den at 40 m fails. *(Logic)*
-5. **GIVEN** the asteroid scene, **WHEN** a capture is taken from each zone's
-   entrance, **THEN** the ship's beacon is in view in every capture (the bake
-   also checks line of sight from each entrance point). *(Logic + Visual)*
+   **THEN** none lies within 42 m (`safe_radius` + `den_clear_m`) of the
+   ship, and zones hold R2's counts; a test den at exactly 42 m passes and one
+   at 40 m fails. *(Logic)*
+5. **GIVEN** the baked record, **WHEN** the bake's scene checks run, **THEN**
+   every zone has its entrance point in the record, and from 1.7 m above each
+   a line to at least one of the beacon's sample points meets no rock collider
+   (the invisible crest walls ignored); a test scene with a rock blocking
+   every line from one entrance fails naming the zone. *(Logic)*
+5b. **GIVEN** the asteroid scene, **WHEN** a capture is taken from 1.7 m above
+    each zone's entrance point facing the ship, **THEN** the beacon is in view
+    in every capture, and the captures are kept in `production/qa/evidence/`.
+    *(Visual)*
 6. **GIVEN** the run starts, **WHEN** the player is placed, **THEN** they stand
    on the ship's ramp at the landing point facing the Shallows, inside safe
    ground (`IsSafe` true), and the exit volume is at the ramp's foot.
    *(Integration with Run Flow and Player Controller)*
-7. **GIVEN** the baked record, **WHEN** validation walks every edge of
-   walkable ground, **THEN** each meets a slope steeper than 45° rising at
-   least 4 m; no walkable V of two slopes over 45° and no pit deeper than 0.45
-   m without a way out exists; a test layout with such a V fails. *(Logic)*
-8. **GIVEN** a player below the kill height in Midfield, **WHEN** Player
-   Controller asks, **THEN** F4's point is returned and they are placed there,
-   alive, with the "Unstuck" notice. *(Integration)*
-9. **GIVEN** the recovery points, **WHEN** validation runs, **THEN** consecutive
-   points are at most 30 m apart by walking distance and none lies on safe
-   ground except the landing point. *(Logic)*
+7. **GIVEN** the authored scene, **WHEN** the bake's scene checks run (R6,
+   R9), **THEN** every point of the outer edge of walkable ground meets a
+   slope steeper than 45° rising at least 4 m, with the backstop collider
+   along the bounds outline; every interior drop is walled or a one-way drop
+   of at most 3 m recorded in the route graph; and a drop straight down from
+   every point of every walkable edge lands on ground joining the main
+   walkable area within 0.5 m. Test scenes with a walkable V of two slopes
+   over 45°, a pit deeper than 0.45 m with no way out, and an unwalled 4 m
+   interior drop each fail naming the place. *(Logic)*
+8. **GIVEN** a player in Midfield, **WHEN** each of the three triggers occurs
+   in turn (outside the bounds, below the kill height, caught by Player
+   Controller's stuck rule), **THEN** each time F4's point, measured from the
+   player's last grounded position, is returned and they are placed there,
+   alive, with the "Unstuck" notice. *(Integration with Player Controller)*
+9. **GIVEN** the recovery points, **WHEN** validation runs, **THEN** every
+   route node lies within 15 m walking distance of a recovery point (the
+   coverage rule, R7), none lies on safe ground except the landing point, and
+   none lies within a den's `aggro_m` + 2 m; test layouts with a route node
+   16 m from its nearest point, and with a recovery point inside safe ground,
+   each fail naming it. *(Logic)*
 10. **GIVEN** a run is played and ended, **WHEN** the next run starts, **THEN**
     every seam is full, every creature is asleep in its den and no loose ore
     lies anywhere; no asteroid data appears in the save. *(Integration with
@@ -839,8 +868,9 @@ some need a capture (*Visual*) or playtest (*Integration*).
     *(Logic)*
 12. **F2. GIVEN** R3's seams, **THEN** the zone averages are 10, 10, 20.7,
     27.2, 27.3, 35 and 70.2 in depth order, the total is 111 pieces worth
-    3,830, and the stock check passes (111 ≥ 64); a test layout where the
-    Ridge averages more than the Deep fails. *(Logic)*
+    3,830, and the stock check passes (111 ≥ 64); test layouts where the
+    Ridge averages more than the Deep, and with 63 pieces in all, each fail
+    naming the values. *(Logic)*
 13. **F3. GIVEN** the visit shares and success rate 0.7, **THEN** expected
     yields are ochre 1.53, seaglass 1.47, gild 3.39, verdite 3.42, sunstone
     0.70, tidestone 0.70 (±0.01), `share_amber` 0.499 and `H_ref` 622; a test
@@ -869,11 +899,17 @@ some need a capture (*Visual*) or playtest (*Integration*).
     walkable ground, **WHEN** validation runs, **THEN** it fails naming the
     seam. *(Logic)*
 17. **GIVEN** a profiler capture in the Deep with every creature awake, **THEN**
-    the frame holds 60 fps on the development PC, and zone and safety queries
-    take under 0.05 ms per player per frame. *(Performance)*
+    the frame holds 60 fps on the development PC. **GIVEN** a micro-benchmark
+    of the zone and `IsSafe` queries on the shipped record, one player per
+    frame over 600 frames, **THEN** every frame's queries take under 0.05 ms
+    (maximum, not average). *(Performance)*
 18. **GIVEN** a capture of each zone, **THEN** rock saturation is at or below
-    20%, no environment surface shows a sharp highlight, seams do not move when
-    idle, and the Deep has no sunlight. *(Visual, lead sign-off)*
+    20% measured on the capture, no environment material other than ore is
+    smooth (art bible: matte rock, only ore may be smooth), and the Deep has
+    no sunlight. **GIVEN** two captures of each zone taken a few seconds apart
+    with the player and camera still, **THEN** they differ only in ore glow
+    and creature movement (seams do not move when idle). The captures are
+    kept in `production/qa/evidence/`. *(Visual, lead sign-off)*
 
 **Playtest questions** (not pass / fail): does the light tell the player how
 deep they are? Does the Shelf-or-Midfield choice change with what the home
