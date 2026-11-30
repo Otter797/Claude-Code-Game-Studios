@@ -64,6 +64,19 @@ namespace Gravelight.Player
             if (Application.isPlaying) Initialize();
         }
 
+        /// <summary>The weapon tuning in use.</summary>
+        public LongswordConfig Weapon => _config;
+
+        /// <summary>Changes the melee weapon (class change): daggers, staff, longsword.</summary>
+        public void SetWeapon(LongswordConfig config)
+        {
+            if (config == null) return;
+            Cancel();
+            _config = config;
+            _initialized = false;
+            if (Application.isPlaying) Initialize();
+        }
+
         /// <summary>Buffers an attack request for InputBufferTime seconds.</summary>
         public void RequestAttack()
         {

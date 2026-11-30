@@ -22,6 +22,8 @@ namespace Gravelight.Config
         [Min(0.1f)] public float EyeHeight = 1.6f;
         [Tooltip("An aware bandit that has not seen the player for this long gives up and walks back to its post. 0 = never.")]
         [Min(0f)] public float LoseInterestTime = 8f;
+        [Tooltip("A bandit that lost sight of the player stops this far from where it last saw them, and searches.")]
+        [Min(0.2f)] public float SearchStopDistance = 1.8f;
         [Tooltip("Speed multiplier while walking back to its post.")]
         [Range(0.1f, 1f)] public float ReturnSpeedFactor = 0.6f;
         [Tooltip("An aware bandit within this distance counts as engaged (for the Overwhelmed rule).")]

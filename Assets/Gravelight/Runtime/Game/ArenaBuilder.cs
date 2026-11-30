@@ -3,6 +3,7 @@ using Gravelight.Config;
 using Gravelight.Enemies;
 using Gravelight.Player;
 using Gravelight.Raid;
+using Gravelight.Skills;
 using Gravelight.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -24,6 +25,10 @@ namespace Gravelight.Game
         public LockpickConfig Lockpick;
         /// <summary>Greybox manor layout, used by ManorBuilder only.</summary>
         public ManorConfig Manor;
+        /// <summary>Playable classes (step 3). Null = fighter only, no skills.</summary>
+        public ClassRoster Roster;
+        public VanishConfig Vanish;
+        public BlinkConfig Blink;
     }
 
     /// <summary>Greybox materials. Any may be null (the primitive's default material is kept).</summary>
@@ -306,6 +311,8 @@ namespace Gravelight.Game
             var fighter = go.AddComponent<FighterController>();
             fighter.Configure(f, c.Overwhelmed, eyes, sword, registry);
             sword.Configure(c.Longsword, fighter, viewModel);
+            var caster = go.AddComponent<SkillCaster>();
+            caster.Configure(fighter, viewModel, c.Roster, c.Vanish, c.Blink);
             return fighter;
         }
 

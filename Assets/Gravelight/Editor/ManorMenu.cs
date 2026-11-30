@@ -47,6 +47,7 @@ namespace Gravelight.EditorTools
                 Manor = Step1GreyboxMenu.LoadOrCreate<ManorConfig>("ManorConfig"),
             };
             AssetDatabase.SaveAssets();
+            ClassAssets.Fill(ref configs);
 
             ArenaConfig a = configs.Arena;
             var materials = new ArenaMaterials

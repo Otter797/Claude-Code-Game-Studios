@@ -23,6 +23,10 @@ namespace Gravelight.Player
         public bool InteractPressed;
         /// <summary>F (gamepad west) held: channelled actions such as extracting.</summary>
         public bool InteractHeld;
+        /// <summary>Q (gamepad left shoulder): first skill slot.</summary>
+        public bool SkillQPressed;
+        /// <summary>E (gamepad right shoulder): second skill slot.</summary>
+        public bool SkillEPressed;
     }
 
     /// <summary>Source of fighter input. Swappable so tests and the demo can drive the fighter.</summary>
@@ -34,7 +38,8 @@ namespace Gravelight.Player
 
     /// <summary>
     /// Keyboard and mouse (with partial gamepad) through the Input System package.
-    /// WASD move, mouse look, Shift sprint, Ctrl/C crouch, Space dodge, RMB block, LMB attack.
+    /// WASD move, mouse look, Shift sprint, Ctrl/C crouch, Space dodge, RMB block, LMB attack,
+    /// F interact, Q and E skills.
     /// Debug: R restart, B spawn a bandit, F12 screenshot.
     /// </summary>
     public sealed class KeyboardMouseInput : IFighterInput
@@ -65,6 +70,8 @@ namespace Gravelight.Player
                 frame.ScreenshotPressed = kb.f12Key.wasPressedThisFrame;
                 frame.InteractPressed = kb.fKey.wasPressedThisFrame;
                 frame.InteractHeld = kb.fKey.isPressed;
+                frame.SkillQPressed = kb.qKey.wasPressedThisFrame;
+                frame.SkillEPressed = kb.eKey.wasPressedThisFrame;
             }
 
             if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
@@ -86,6 +93,8 @@ namespace Gravelight.Player
                 frame.AttackPressed |= pad.rightTrigger.wasPressedThisFrame;
                 frame.InteractPressed |= pad.buttonWest.wasPressedThisFrame;
                 frame.InteractHeld |= pad.buttonWest.isPressed;
+                frame.SkillQPressed |= pad.leftShoulder.wasPressedThisFrame;
+                frame.SkillEPressed |= pad.rightShoulder.wasPressedThisFrame;
             }
 
             frame.Move = Vector2.ClampMagnitude(frame.Move, 1f);
@@ -108,9 +117,18 @@ namespace Gravelight.Player
         private bool _dodge;
         private bool _attack;
         private bool _interact;
+        private bool _skillQ;
+        private bool _skillE;
 
         /// <summary>Queues an interact press for the next frame.</summary>
         public void PressInteract() => _interact = true;
+
+        /// <summary>Queues a skill press for the next frame (0 = Q, 1 = E).</summary>
+        public void PressSkill(int slot)
+        {
+            if (slot == 0) _skillQ = true;
+            else _skillE = true;
+        }
 
         /// <summary>Queues a dodge for the next frame.</summary>
         public void PressDodge() => _dodge = true;
@@ -132,7 +150,11 @@ namespace Gravelight.Player
                 AttackPressed = _attack,
                 InteractPressed = _interact,
                 InteractHeld = InteractHeld || _interact,
+                SkillQPressed = _skillQ,
+                SkillEPressed = _skillE,
             };
+            _skillQ = false;
+            _skillE = false;
             _dodge = false;
             _attack = false;
             _interact = false;

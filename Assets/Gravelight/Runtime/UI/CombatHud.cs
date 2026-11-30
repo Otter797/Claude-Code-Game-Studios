@@ -1,6 +1,7 @@
 using Gravelight.Config;
 using Gravelight.Core;
 using Gravelight.Player;
+using Gravelight.Skills;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -26,6 +27,25 @@ namespace Gravelight.UI
         private Image _flash;
         private float _flashTimer;
         private bool _built;
+
+        // Step 3: class resources and skills.
+        private SkillCaster _caster;
+        private RectTransform _manaBar;
+        private RectTransform _manaFill;
+        private readonly SkillSlotView[] _slotViews = new SkillSlotView[2];
+        private Image _vanishTint;
+        private Text _vanishLabel;
+        private Image _blinkFlash;
+        private float _blinkTimer;
+        private bool _wasHidden;
+        private float _revealTimer;
+
+        private struct SkillSlotView
+        {
+            public GameObject Root;
+            public Image CooldownFill;
+            public Text Label;
+        }
 
         /// <summary>Wires dependencies (used by ArenaBuilder).</summary>
         public void Configure(FighterController fighter, HudConfig config)
@@ -69,8 +89,12 @@ namespace Gravelight.UI
             _staminaFill = MakeBar(root, "Stamina", new Vector2(m.x, m.y), size, _config.StaminaColor, out _staminaFillImage);
             _healthFill = MakeBar(root, "Health", new Vector2(m.x, m.y + size.y + _config.BarSpacing), size, _config.HealthColor, out _);
 
+            _manaFill = MakeBar(root, "Mana", new Vector2(m.x, m.y + (size.y + _config.BarSpacing) * 2f), size, new Color(0.3f, 0.45f, 0.95f), out _);
+            _manaBar = (RectTransform)_manaFill.parent;
+            _manaBar.gameObject.SetActive(false);
+
             _engaged = MakeText(root, "Engaged", font, _config.SmallFontSize, TextAnchor.LowerLeft, Color.white);
-            Anchor(_engaged.rectTransform, Vector2.zero, new Vector2(m.x, m.y + (size.y + _config.BarSpacing) * 2f), new Vector2(400f, 30f), Vector2.zero);
+            Anchor(_engaged.rectTransform, Vector2.zero, new Vector2(m.x, m.y + (size.y + _config.BarSpacing) * 3f), new Vector2(400f, 30f), Vector2.zero);
 
             _overwhelmed = MakeText(root, "Overwhelmed", font, _config.OverwhelmedFontSize, TextAnchor.MiddleCenter, _config.OverwhelmedColor);
             _overwhelmed.text = _config.OverwhelmedText;
@@ -89,8 +113,79 @@ namespace Gravelight.UI
             var cross = MakeImage(root, "Crosshair", new Color(1f, 1f, 1f, 0.6f));
             Anchor(cross.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f), new Vector2(0.5f, 0.5f));
 
+            BuildSkillUi(root, font);
+
             _fighter.OnHitReceived += HandleHit;
             _fighter.OnDied += () => _death.enabled = ShowDeathMessage;
+        }
+
+        private void BuildSkillUi(RectTransform root, Font font)
+        {
+            _caster = _fighter.GetComponent<SkillCaster>();
+
+            _vanishTint = MakeImage(root, "VanishTint", new Color(0f, 0f, 0f, 0f));
+            Stretch(_vanishTint.rectTransform);
+            _vanishTint.transform.SetSiblingIndex(0);
+            _vanishLabel = MakeText(root, "Vanished", font, _config.SmallFontSize + 6, TextAnchor.MiddleCenter, new Color(0.7f, 0.8f, 1f));
+            Anchor(_vanishLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(600f, 40f), new Vector2(0.5f, 1f));
+            _vanishLabel.enabled = false;
+
+            _blinkFlash = MakeImage(root, "BlinkFlash", new Color(0f, 0f, 0f, 0f));
+            Stretch(_blinkFlash.rectTransform);
+
+            for (int i = 0; i < _slotViews.Length; i++)
+            {
+                var bg = MakeImage(root, "Skill" + i, new Color(0f, 0f, 0f, 0.6f));
+                Anchor(bg.rectTransform, new Vector2(0.5f, 0f), new Vector2(i == 0 ? -140f : 140f, 36f), new Vector2(260f, 56f), new Vector2(0.5f, 0f));
+                var fill = MakeImage(bg.rectTransform, "Cooldown", new Color(0.35f, 0.35f, 0.4f, 0.8f));
+                fill.rectTransform.anchorMin = Vector2.zero;
+                fill.rectTransform.anchorMax = new Vector2(0f, 1f);
+                fill.rectTransform.offsetMin = Vector2.zero;
+                fill.rectTransform.offsetMax = Vector2.zero;
+                var label = MakeText(bg.rectTransform, "Label", font, _config.SmallFontSize + 2, TextAnchor.MiddleCenter, Color.white);
+                Stretch(label.rectTransform);
+                label.supportRichText = true;
+                _slotViews[i] = new SkillSlotView { Root = bg.gameObject, CooldownFill = fill, Label = label };
+                bg.gameObject.SetActive(false);
+            }
+
+            if (_caster != null) _caster.OnSkillCast += s => { if (s is BlinkSkill) _blinkTimer = 1f; };
+        }
+
+        private void UpdateSkillUi()
+        {
+            StaminaModel mana = _caster != null ? _caster.Mana : null;
+            _manaBar.gameObject.SetActive(mana != null);
+            if (mana != null) SetFill(_manaFill, mana.Normalized);
+
+            for (int i = 0; i < _slotViews.Length; i++)
+            {
+                PlayerSkill skill = _caster != null && i < _caster.Slots.Count ? _caster.Slots[i] : null;
+                SkillSlotView view = _slotViews[i];
+                view.Root.SetActive(skill != null && !_fighter.IsDead);
+                if (skill == null) continue;
+                string key = i == 0 ? "Q" : "E";
+                CooldownTimer cd = skill.Cooldown;
+                float remaining = cd != null ? cd.Remaining : 0f;
+                string state = skill.IsActive ? "<color=#9FB8FF>active</color>"
+                    : remaining > 0f ? $"{Mathf.CeilToInt(remaining)}s"
+                    : mana != null && mana.Current < skill.ManaCost ? "<color=#8899CC>no mana</color>" : "ready";
+                view.Label.text = $"[{key}] {skill.DisplayName}  <size={_config.SmallFontSize - 2}>{state}</size>";
+                view.CooldownFill.rectTransform.anchorMax = new Vector2(cd != null ? cd.Normalized : 0f, 1f);
+            }
+
+            bool hidden = _fighter.IsHidden && !_fighter.IsDead;
+            VanishSkill vanish = _caster != null ? _caster.Find<VanishSkill>() : null;
+            Color tint = vanish != null && vanish.Config != null ? vanish.Config.ScreenTint : new Color(0.25f, 0.35f, 0.6f, 0.45f);
+            _vanishTint.color = hidden ? tint : new Color(0f, 0f, 0f, 0f);
+            if (_wasHidden && !hidden) _revealTimer = 1.5f;
+            _wasHidden = hidden;
+            _revealTimer -= Time.deltaTime;
+            _vanishLabel.enabled = hidden || _revealTimer > 0f;
+            _vanishLabel.text = hidden ? "VANISHED - unseen until you strike or loot" : "REVEALED";
+
+            _blinkTimer = Mathf.Max(0f, _blinkTimer - Time.deltaTime * 5f);
+            _blinkFlash.color = new Color(0.6f, 0.7f, 1f, 0.5f * _blinkTimer);
         }
 
         private void OnDestroy()
@@ -124,6 +219,8 @@ namespace Gravelight.UI
             int threshold = _fighter.Overwhelmed.Threshold;
             _engaged.text = $"Engaged: {_fighter.EngagedCount} / {threshold - 1} fair";
             _engaged.color = overwhelmed ? _config.OverwhelmedColor : Color.white;
+
+            UpdateSkillUi();
 
             _flashTimer -= Time.deltaTime;
             float a = _config.HitFlashDuration > 0f ? Mathf.Clamp01(_flashTimer / _config.HitFlashDuration) * 0.35f : 0f;

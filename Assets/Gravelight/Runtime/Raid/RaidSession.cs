@@ -5,6 +5,7 @@ using Gravelight.Config;
 using Gravelight.Core;
 using Gravelight.Game;
 using Gravelight.Player;
+using Gravelight.Skills;
 using Gravelight.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -44,6 +45,8 @@ namespace Gravelight.Raid
         private string _toast;
         private float _toastTimer;
 
+        private SkillCaster _caster;
+        private int _classIndex;
         private LockpickMinigame _minigame;
         private RectTransform _stashPanel;
         private Text _stashText;
@@ -82,6 +85,11 @@ namespace Gravelight.Raid
                 return _exits.Length > 0 ? _exits[0] : null;
             }
         }
+        /// <summary>The class chosen on the stash screen, or null without a roster.</summary>
+        public ClassConfig ChosenClass =>
+            _caster != null && _caster.Roster != null && _classIndex >= 0 && _classIndex < _caster.Roster.Classes.Length
+                ? _caster.Roster.Classes[_classIndex] : null;
+
         /// <summary>The chest or exit the player is aiming at, or null.</summary>
         public Component Target { get; private set; }
 
@@ -105,11 +113,57 @@ namespace Gravelight.Raid
         /// Starts a raid from a fresh starter stash that is never saved (scripted demo, tests),
         /// so the player's real stash is not touched.
         /// </summary>
-        public bool BeginEphemeralRaid()
+        public bool BeginEphemeralRaid() => BeginEphemeralRaid(null);
+
+        /// <summary>As <see cref="BeginEphemeralRaid()"/>, as <paramref name="playerClass"/> when given.</summary>
+        public bool BeginEphemeralRaid(PlayerClass? playerClass)
         {
             _persist = false;
-            Stash = StashStore.CreateStarter(_config);
+            EnsureCaster();
+            Stash = StashStore.CreateStarter(_config, _caster != null ? _caster.Roster : null);
+            if (playerClass.HasValue) SelectClass(playerClass.Value);
             return BeginRaid();
+        }
+
+        /// <summary>Chooses the class on the stash screen.</summary>
+        /// <returns>False when the class is not in the roster or not playable yet.</returns>
+        public bool SelectClass(PlayerClass playerClass)
+        {
+            EnsureCaster();
+            if (_caster == null || _caster.Roster == null) return false;
+            ClassConfig[] classes = _caster.Roster.Classes;
+            for (int i = 0; i < classes.Length; i++)
+            {
+                if (classes[i] == null || classes[i].Class != playerClass) continue;
+                if (!classes[i].Playable) return false;
+                _classIndex = i;
+                if (CurrentPhase == Phase.Stash) _caster.ApplyClass(classes[i]);   // preview the weapon
+                if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The gear taken into a raid: RaidConfig.Loadout without any class weapon, plus the
+        /// chosen class's weapon.
+        /// </summary>
+        public Dictionary<string, int> CurrentLoadout()
+        {
+            Dictionary<string, int> loadout = _config.LoadoutDictionary();
+            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            ClassConfig chosen = ChosenClass;
+            if (roster == null || chosen == null) return loadout;
+            var result = new Dictionary<string, int>();
+            foreach (KeyValuePair<string, int> pair in loadout)
+                if (!roster.IsClassWeapon(pair.Key)) result[pair.Key] = pair.Value;
+            if (!string.IsNullOrEmpty(chosen.WeaponItemId)) result[chosen.WeaponItemId] = 1;
+            return result;
+        }
+
+        private void EnsureCaster()
+        {
+            if (_caster == null && _player != null) _caster = _player.GetComponent<SkillCaster>();
         }
 
         /// <summary>Takes the loadout out of the stash and starts the raid.</summary>
@@ -117,9 +171,10 @@ namespace Gravelight.Raid
         public bool BeginRaid()
         {
             if (CurrentPhase != Phase.Stash) return false;
-            if (!RaidResolver.TryStartRaid(Stash, _config.LoadoutDictionary(), out RaidCarry carry)) return false;
+            if (!RaidResolver.TryStartRaid(Stash, CurrentLoadout(), out RaidCarry carry)) return false;
             Carry = carry;
-            if (_persist) StashStore.Save(Stash, _config);
+            if (ChosenClass != null) _caster.ApplyClass(ChosenClass);
+            Save();
 
             foreach (LockedChest chest in _chests)
             {
@@ -170,7 +225,7 @@ namespace Gravelight.Raid
             if (CurrentPhase != Phase.Raid) return;
             if (_minigame.IsActive) _minigame.Close("");
             LastSummary = RaidResolver.Extract(Stash, Carry);
-            if (_persist) StashStore.Save(Stash, _config);
+            Save();
             ShowSummary(0f);
         }
 
@@ -203,9 +258,15 @@ namespace Gravelight.Raid
             Toast(_sb.ToString(), 5f);
         }
 
+        private void Save()
+        {
+            if (_persist) StashStore.Save(Stash, _config, ChosenClass != null ? ChosenClass.Class.ToString() : null);
+        }
+
         private void OpenChest(LockedChest chest)
         {
             chest.Open(Carry);
+            _player.NotifyLooted();
             _sb.Clear();
             _sb.Append("+").Append(chest.Gold).Append(" gold");
             if (!string.IsNullOrEmpty(chest.ItemId)) _sb.Append(", ").Append(Pretty(chest.ItemId));
@@ -215,7 +276,14 @@ namespace Gravelight.Raid
         private void Start()
         {
             if (_config == null || _lockpickConfig == null || _player == null) return;
-            Stash ??= StashStore.LoadOrCreate(_config);
+            EnsureCaster();
+            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            if (Stash == null)
+            {
+                Stash = StashStore.LoadOrCreate(_config, roster, out string lastClass);
+                _classIndex = roster != null ? Mathf.Clamp(roster.DefaultIndex, 0, Mathf.Max(0, roster.Classes.Length - 1)) : 0;
+                if (!string.IsNullOrEmpty(lastClass) && System.Enum.TryParse(lastClass, out PlayerClass saved)) SelectClass(saved);
+            }
             if (_combatHud != null) _combatHud.ShowDeathMessage = false;
             if (_step1Session != null) _step1Session.AllowRestart = false;
             _player.OnDied += HandlePlayerDied;
@@ -253,6 +321,7 @@ namespace Gravelight.Raid
                 case Phase.Stash:
                     if (confirm && !BeginRaid()) Toast("Not enough gear in the stash for the loadout.");
                     if (kb != null && kb.nKey.wasPressedThisFrame) ResetStash();
+                    if (kb != null) HandleClassKeys(kb);
                     break;
 
                 case Phase.Raid:
@@ -370,7 +439,7 @@ namespace Gravelight.Raid
             if (CurrentPhase != Phase.Raid) return;
             if (_minigame.IsActive) _minigame.Close("");
             LastSummary = RaidResolver.Die(Stash, Carry);
-            if (_persist) StashStore.Save(Stash, _config);
+            Save();
             ShowSummary(1.2f);
         }
 
@@ -420,10 +489,25 @@ namespace Gravelight.Raid
             Debug.LogWarning("[Gravelight] Returning to the stash needs the scene in Build Settings (Gravelight > Build Step 1 Greybox adds it).");
         }
 
+        private void HandleClassKeys(Keyboard kb)
+        {
+            if (_caster == null || _caster.Roster == null) return;
+            ClassConfig[] classes = _caster.Roster.Classes;
+            for (int i = 0; i < classes.Length && i < 4; i++)
+            {
+                bool pressed = i == 0 ? kb.digit1Key.wasPressedThisFrame
+                    : i == 1 ? kb.digit2Key.wasPressedThisFrame
+                    : i == 2 ? kb.digit3Key.wasPressedThisFrame
+                    : kb.digit4Key.wasPressedThisFrame;
+                if (!pressed || classes[i] == null) continue;
+                if (!SelectClass(classes[i].Class)) Toast($"The {classes[i].DisplayName} is coming in a later build.");
+            }
+        }
+
         private void ResetStash()
         {
-            Stash = StashStore.CreateStarter(_config);
-            if (_persist) StashStore.Save(Stash, _config);
+            Stash = StashStore.CreateStarter(_config, _caster != null ? _caster.Roster : null);
+            Save();
             RefreshStashPanel();
             Toast("Stash reset to the starter kit.");
         }
@@ -463,8 +547,10 @@ namespace Gravelight.Raid
             foreach (KeyValuePair<string, int> pair in Stash.Items.Counts)
                 _sb.Append(Pretty(pair.Key)).Append(" x").Append(pair.Value).Append('\n');
 
+            AppendClassChoice();
+
             _sb.Append("\n<size=24>Taking into the raid: ");
-            Dictionary<string, int> loadout = _config.LoadoutDictionary();
+            Dictionary<string, int> loadout = CurrentLoadout();
             bool first = true, enough = true;
             foreach (KeyValuePair<string, int> pair in loadout)
             {
@@ -480,6 +566,41 @@ namespace Gravelight.Raid
             _sb.Append("\n<size=20>[N] Reset the stash to the starter kit</size>");
             _stashText.text = _sb.ToString();
             _stashPanel.gameObject.SetActive(true);
+        }
+
+        private void AppendClassChoice()
+        {
+            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            if (roster == null) return;
+            _sb.Append("\n<size=26>CLASS</size>\n<size=24>");
+            for (int i = 0; i < roster.Classes.Length; i++)
+            {
+                ClassConfig c = roster.Classes[i];
+                if (c == null) continue;
+                bool chosen = i == _classIndex;
+                if (i > 0) _sb.Append("    ");
+                if (chosen) _sb.Append("<color=#FFD15A>");
+                else if (!c.Playable) _sb.Append("<color=#777777>");
+                _sb.Append('[').Append(i + 1).Append("] ").Append(c.DisplayName);
+                if (!c.Playable) _sb.Append(" (coming)");
+                if (chosen || !c.Playable) _sb.Append("</color>");
+            }
+            _sb.Append("</size>\n");
+
+            ClassConfig cls = ChosenClass;
+            if (cls == null) return;
+            if (!string.IsNullOrEmpty(cls.Summary)) _sb.Append("<size=20>").Append(cls.Summary).Append("</size>\n");
+            List<SkillId> equipped = LoadoutRules.EquipSkills(cls.Class, cls.DefaultSkills, SkillCaster.IsBuilt);
+            _sb.Append("<size=22>Skills: ");
+            if (equipped.Count == 0) _sb.Append("none built yet");
+            for (int i = 0; i < equipped.Count; i++)
+            {
+                if (i > 0) _sb.Append(",  ");
+                _sb.Append(i == 0 ? "[Q] " : "[E] ").Append(ClassKits.DisplayName(equipped[i]));
+            }
+            int others = ClassKits.SkillsOf(cls.Class).Count - equipped.Count;
+            if (others > 0) _sb.Append("  <color=#888888>(").Append(others).Append(" more skills and 5 perks coming)</color>");
+            _sb.Append("</size>\n");
         }
 
         private void RefreshCarryText()

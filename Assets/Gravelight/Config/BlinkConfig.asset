@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f14ea4ec2c1ad384cbd2e9b8ec0f321f, type: 3}
+  m_Name: BlinkConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.BlinkConfig
+  Range: 8
+  WallClearance: 0.2
+  Cooldown: 5
+  ManaCost: 25
+  FlashTime: 0.18
+  FlashColor: {r: 0.6, g: 0.7, b: 1, a: 0.5}

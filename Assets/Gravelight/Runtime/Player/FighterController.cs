@@ -98,6 +98,15 @@ namespace Gravelight.Player
         /// <summary>The input source in use (so a minigame can restore it afterwards).</summary>
         public IFighterInput CurrentInput => _input;
 
+        /// <summary>True while invisible (Vanish): enemies cannot see the player.</summary>
+        public bool IsHidden { get; set; }
+
+        /// <summary>Raised when the player takes loot (reveals a vanished rogue).</summary>
+        public event Action OnLooted;
+
+        /// <summary>Tells the player they took loot.</summary>
+        public void NotifyLooted() => OnLooted?.Invoke();
+
         /// <summary>Sets the view direction directly, in degrees.</summary>
         public void SetViewAngles(float yaw, float pitch)
         {

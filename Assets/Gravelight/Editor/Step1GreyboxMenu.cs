@@ -53,6 +53,7 @@ namespace Gravelight.EditorTools
                 Lockpick = LoadOrCreate<LockpickConfig>("LockpickConfig"),
             };
             AssetDatabase.SaveAssets();
+            ClassAssets.Fill(ref configs);
 
             ArenaConfig a = configs.Arena;
             var materials = new ArenaMaterials
@@ -89,6 +90,22 @@ namespace Gravelight.EditorTools
 
         /// <summary>For -executeMethod: build if needed, play the raid demo, quit the editor when done.</summary>
         public static void RunRaidDemoFromCommandLine() => StartRaidDemo(true);
+
+        /// <summary>Opens the step-1 scene and plays the scripted class skills demo (Vanish, Blink).</summary>
+        [MenuItem("Gravelight/Play Class Skills Demo (Capture Evidence)")]
+        public static void PlaySkillDemo() => StartSkillDemo(false);
+
+        /// <summary>For -executeMethod: build if needed, play the skills demo, quit the editor when done.</summary>
+        public static void RunSkillDemoFromCommandLine() => StartSkillDemo(true);
+
+        private static void StartSkillDemo(bool exitWhenDone)
+        {
+            if (!File.Exists(ScenePath)) BuildStep1Greybox();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorPrefs.SetString(SkillDemoDirector.EditorRequestKey, Step1Session.EvidenceDirectory);
+            EditorPrefs.SetBool(SkillDemoDirector.EditorExitKey, exitWhenDone);
+            EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+        }
 
         private static void StartRaidDemo(bool exitWhenDone)
         {

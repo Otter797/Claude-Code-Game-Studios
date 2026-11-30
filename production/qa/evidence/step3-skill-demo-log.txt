@@ -1,0 +1,15 @@
+Class skills demo started 2026-11-30 09:10:23, Unity 6000.3.29f1
+Screenshot step3-01-stash-rogue.png
+Raid as Rogue: weapon DaggersConfig, slot Q Vanish, slot E empty
+Engaged before Vanish: 3
+Screenshot step3-02-rogue-engaged.png
+After Vanish 1.5 s: hidden True, engaged 0, bandits Approach(blind) Approach(blind) Approach(blind) 
+Screenshot step3-03-vanished.png
+After Vanish 5.5 s: hidden True, engaged 0, health 100, bandits Approach(blind) Approach(blind) Approach(blind) 
+After attacking: hidden False, Vanish cooldown 19.6 s of 20 s
+Screenshot step3-04-revealed.png
+Wizard: weapon StaffConfig, mana 100/100, slot Q Blink
+Screenshot step3-05-wizard-before-blink.png
+Blink 1 (clear path): -9.00 -> -1.00 (8.00 m), mana 75
+Screenshot step3-06-wizard-after-blink.png
+Blink 2 (toward the wall at z 12): 7.00 -> 11.47; body edge at 11.82

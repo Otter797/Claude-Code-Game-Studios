@@ -60,6 +60,17 @@ namespace Gravelight.Core
         }
 
         /// <summary>
+        /// Spends <paramref name="cost"/> only when the pool holds all of it (spells: mana never overdraws).
+        /// </summary>
+        /// <returns>False, with no change, when the pool holds less than the cost.</returns>
+        public bool TrySpendFull(float cost)
+        {
+            if (cost < 0f || Current < cost) return false;
+            Drain(cost);
+            return true;
+        }
+
+        /// <summary>
         /// Removes stamina unconditionally (sprinting per frame, blocking a hit), clamping at zero.
         /// Restarts the regeneration delay.
         /// </summary>

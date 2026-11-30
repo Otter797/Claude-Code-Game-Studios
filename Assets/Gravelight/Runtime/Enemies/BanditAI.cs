@@ -49,6 +49,7 @@ namespace Gravelight.Enemies
         private bool _canSee = true;
         private float _sightTimer;
         private float _unseenTime;
+        private Vector3 _lastSeen;
 
         /// <summary>Raised when the bandit dies.</summary>
         public event Action<BanditAI> OnDied;
@@ -93,6 +94,9 @@ namespace Gravelight.Enemies
         {
             IsAware = true;
             _unseenTime = 0f;
+            // An alert says where the player is; an invisible player gives nothing away.
+            if (_target != null && !_target.IsHidden) _lastSeen = _target.transform.position;
+            else if (_target != null && _lastSeen == Vector3.zero) _lastSeen = transform.position;
         }
 
         // Bandits work in groups: the one that notices the player wakes the others nearby.
@@ -170,6 +174,7 @@ namespace Gravelight.Enemies
             if (IsAware)
             {
                 _unseenTime = _canSee ? 0f : _unseenTime + dt;
+                if (_canSee) _lastSeen = _target.transform.position;
                 bool chasing = CurrentState == State.Approach || CurrentState == State.Circle;
                 if (chasing && _config.LoseInterestTime > 0f && _unseenTime >= _config.LoseInterestTime)
                 {
@@ -180,12 +185,18 @@ namespace Gravelight.Enemies
             }
             UpdateEngagement(distance);
 
-            // Through doorways when the player is in another room.
-            Vector3 moveDir = dir;
+            // Chase what it can see; otherwise head for where the player was last seen.
+            Vector3 chasePoint = _canSee || !IsAware ? _target.transform.position : _lastSeen;
+            Vector3 toChase = chasePoint - transform.position;
+            toChase.y = 0f;
+            Vector3 moveDir = _canSee || toChase.sqrMagnitude < 0.0001f ? dir : toChase.normalized;
+            bool searching = IsAware && !_canSee && toChase.magnitude < _config.SearchStopDistance;
+
+            // Through doorways when the chase point is in another room.
             bool sameRoom = true;
             if (_navigator != null)
             {
-                Vector3 way = _navigator.Steer(transform.position, _target.transform.position, out sameRoom);
+                Vector3 way = _navigator.Steer(transform.position, chasePoint, out sameRoom);
                 Vector3 toWay = way - transform.position;
                 toWay.y = 0f;
                 if (!sameRoom && toWay.sqrMagnitude > 0.01f) moveDir = toWay.normalized;
@@ -209,14 +220,14 @@ namespace Gravelight.Enemies
 
                 case State.Approach:
                     Face(moveDir, dt);
-                    velocity = moveDir * _config.MoveSpeed;
-                    if (sameRoom && distance <= _config.PreferredDistance + 0.3f) Enter(State.Circle);
+                    velocity = searching ? Vector3.zero : moveDir * _config.MoveSpeed;
+                    if (_canSee && sameRoom && distance <= _config.PreferredDistance + 0.3f) Enter(State.Circle);
                     break;
 
                 case State.Circle:
                     Face(dir, dt);
                     velocity = CircleVelocity(dir, distance, dt);
-                    if (!sameRoom || distance > _config.EngageRadius) Enter(State.Approach);
+                    if (!_canSee || !sameRoom || distance > _config.EngageRadius) Enter(State.Approach);
                     else if (_attackCooldown <= 0f && Registry != null
                              && Registry.Tracker.TryTakeAttackToken(this, _config.MaxSimultaneousAttackers))
                         Enter(State.CloseIn);
@@ -226,7 +237,7 @@ namespace Gravelight.Enemies
                     Face(dir, dt);
                     velocity = dir * _config.MoveSpeed;
                     if (distance <= _config.AttackRange * 0.9f) Enter(State.WindUp);
-                    else if (!sameRoom || _stateTime >= _config.CloseInTimeout) EndAttack();
+                    else if (!_canSee || !sameRoom || _stateTime >= _config.CloseInTimeout) EndAttack();
                     break;
 
                 case State.WindUp:
@@ -273,9 +284,15 @@ namespace Gravelight.Enemies
 
         private void UpdateSight(float dt, float distance)
         {
+            if (_target.IsHidden)
+            {
+                _canSee = false;
+                return;
+            }
             if (!_config.RequireLineOfSight)
             {
                 _canSee = true;
+                _lastSeen = _target.transform.position;
                 return;
             }
             _sightTimer -= dt;
@@ -290,6 +307,7 @@ namespace Gravelight.Enemies
             Vector3 eye = transform.position + Vector3.up * _config.EyeHeight;
             Vector3 targetEye = _target.Eyes != null ? _target.Eyes.position : _target.transform.position + Vector3.up * 1.5f;
             _canSee = ClearLine(eye, targetEye, _target.transform);
+            if (_canSee) _lastSeen = _target.transform.position;
         }
 
         // True when nothing but bandits, this bandit and 'other' lies between the two points.
@@ -394,6 +412,7 @@ namespace Gravelight.Enemies
                 new DefenseState(false, false, true, 0f), new BlockTuning(0f, 0f, 1f));
             IsAware = true;
             _unseenTime = 0f;
+            _lastSeen = hit.SourcePosition;
             Health.TakeDamage(result.HealthDamage);
             if (IsDead) return result;
 

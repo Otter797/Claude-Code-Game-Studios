@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2584e721449d0d842ac587f6b1cd18ba, type: 3}
+  m_Name: RogueClass
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ClassConfig
+  Class: 2
+  DisplayName: Rogue
+  Summary: 'Quick daggers. Vanish: unseen with no time limit until you strike or
+    loot.'
+  Playable: 1
+  Weapon: {fileID: 11400000, guid: 32c6a737d9d214645b8c854dea608488, type: 2}
+  WeaponItemId: daggers
+  StarterWeapons: 3
+  Visual:
+    BladeLength: 0.34
+    BladeWidth: 0.04
+    BladeThickness: 0.01
+    GripLength: 0.12
+    Crossguard: 1
+    Tint: {r: 0.55, g: 0.57, b: 0.62, a: 1}
+  UsesMana: 0
+  MaxMana: 100
+  ManaRegenPerSecond: 8
+  ManaRegenDelay: 1.2
+  DefaultSkills: 0b0000000d000000

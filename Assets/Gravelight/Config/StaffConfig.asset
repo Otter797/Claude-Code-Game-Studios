@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9feb7ce309fa744cabf71ec03ba4971, type: 3}
+  m_Name: StaffConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LongswordConfig
+  Steps:
+  - Damage: 18
+    StaminaCost: 18
+    Windup: 0.3
+    Active: 0.14
+    Recovery: 0.5
+    Reach: 2.8
+    ArcDegrees: 120
+    Direction: 1
+  - Damage: 26
+    StaminaCost: 24
+    Windup: 0.36
+    Active: 0.14
+    Recovery: 0.6
+    Reach: 2.9
+    ArcDegrees: 70
+    Direction: 0
+  ComboWindow: 0.5
+  InputBufferTime: 0.3
+  RecoveryCancelPoint: 0.4
