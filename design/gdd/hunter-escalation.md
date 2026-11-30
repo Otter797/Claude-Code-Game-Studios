@@ -1,8 +1,8 @@
 # Hunter Escalation
 
-> **Status**: In Design
+> **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: pressure rising with run time, and so with the pack (R1, F1). Pillar 2 by announced rises behind the player with a 1.6 s climb, never in front or on safe ground (R3 to R5, R7), and CI caps that keep a top hunter escapable by an empty pack and under the one-hit cap (F2). Pillar 3 by hunters that never give up and a costly way to send them off (R6, F3). Anti-pillar "no timers that force a run" holds: hunters time a run already chosen and never block the exit (R7). Answers Creature AI OQ1 and Health & Damage OQ2.
@@ -86,7 +86,8 @@ per-level look the art bible already specifies.
 - **systems-designer.** Two prior findings bind this system: a level-5 hunter
   at the prototype's steps outruns a sprint (Creature AI F2) and bites over
   Health & Damage's 50 hp cap. Cap the scaling at level 3: speed 5.72 m/s
-  (under 6.2), bite 42 hp.
+  (under 6.2), bite 32 hp (`bite_step` 0.15, so every level still needs 4
+  bites and passes Creature AI F1's 6 s time to kill).
 - **ai-programmer.** Rise points must be valid navigation, behind the player,
   outside safe ground and out of rock; a pool limit keeps the budget at 26
   creatures.
@@ -114,8 +115,8 @@ does not count).
 **R2. Threat level and scaling.** Each rise raises the run's **threat level**
 by 1 (the first hunter is level 1). A hunter's **scaled level** is
 `min(threat level, scale_cap_level)` (3). Its speed and bite are the burrower's
-scaled by that (F2): level 1: 4.84 m/s, 29 hp; level 2: 5.28 m/s, 35 hp;
-level 3 and above: 5.72 m/s, 42 hp. Its look follows the threat level (spines,
+scaled by that (F2): level 1: 4.84 m/s, 25 hp; level 2: 5.28 m/s, 29 hp;
+level 3 and above: 5.72 m/s, 32 hp. Its look follows the threat level (spines,
 size, points; art bible), so the player still sees the climb after the cap.
 The threat level resets to 0 at the next run.
 
@@ -128,8 +129,8 @@ the asteroid's navigation, outside safe ground by at least `rise_safe_margin_m`
 waits (R1's retry).
 
 **R4. When a hunter does not rise.** No rise while the player is on safe
-ground, dead, or while `hunter_pool` (8) hunters are already out (Rising or
-Chasing or Stunned). The schedule then retries every 6 s (R1).
+ground, dead, or while `hunter_pool` (8) hunters are already out (in any of
+Creature AI's hunter states but Gone: Rising, Chasing, Winding up, Stunned). The schedule then retries every 6 s (R1).
 
 **R5. Rising.** The hunter is created by Creature AI at the point in its Rising
 state for `rise_s` (1.6 s): it climbs out, with the rise sound and the Run HUD
@@ -163,7 +164,8 @@ this changes an MVP rule above; each item applies from the tier named.
   escalation). On planets they rise as on asteroids with the destination's
   hunter definition (`creature.brute`; Melee Combat & Bosses R13); the scaled
   bite must stay within the one-hit cap at every tier (25 × (1 + bite step ×
-  tier) ≤ 50), the same check as for burrowers.
+  tier) ≤ 50) and meet Creature AI F1, the same checks as for burrowers (the
+  brute fails F1 at level 3: Open Questions, 5).
 
 ### States and Transitions
 
@@ -225,7 +227,7 @@ out at once (R4). A 10-minute run sees 12 rises. `hunter_interval_s` is never 0
 
 The hunter_scaling formula is defined as:
 
-`k = min(threat_level, scale_cap_level)`; `speed = burrower_speed × (1 + speed_step × k)`; `bite = round(burrower_bite × (1 + bite_step × k))`; CI requires `speed < sprint_speed − escape_margin_mps` and `bite ≤ one_hit_max_share × max_health` at `k = scale_cap_level`
+`k = min(threat_level, scale_cap_level)`; `speed = burrower_speed × (1 + speed_step × k)`; `bite = round(burrower_bite × (1 + bite_step × k))`; CI requires `speed < sprint_speed − escape_margin_mps` and `bite ≤ one_hit_max_share × max_health` at `k = scale_cap_level`, and Creature AI's F1 (`t_kill ≥ time_to_kill_min_s`, with the burrower's wind-up and cooldown) at every `k` = 1 to `scale_cap_level`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -234,26 +236,32 @@ The hunter_scaling formula is defined as:
 | scale_cap_level | int, `count` | 1 to 10 | data file (3) | Highest level that still scales |
 | burrower_speed, burrower_bite | float / int | — | data file (Creature AI: 4.4 m/s, 22 hp) | The base burrower |
 | speed_step | float, `share` | 0 to 0.5 | data file (0.1) | Speed added per level |
-| bite_step | float, `share` | 0 to 1 | data file (0.3) | Bite added per level |
+| bite_step | float, `share` | 0 to 1 | data file (0.15) | Bite added per level |
+| time_to_kill_min_s | float, `s` | 3 to 20 | data file (Creature AI: 6) | Shortest time one creature may take to kill a full-health player (Creature AI F1) |
 | sprint_speed | float, `m_per_s` | 3 to 12 | data file (Player Controller: 6.2) | Sprint |
 | escape_margin_mps | float, `m_per_s` | 0 to 1 | data file (0.3) | Least an empty-pack sprint must out-pace the top hunter by |
 | one_hit_max_share, max_health | — | — | data file (Health & Damage: 0.5, 100) | The one-hit cap (50 hp) |
 
 **Output Range:**
 
-| Scaled level | Speed | Bite | Hits from full health |
-|---|---|---|---|
-| 1 | 4.84 m/s | 29 hp | 4 |
-| 2 | 5.28 m/s | 35 hp | 3 |
-| 3 (cap) | 5.72 m/s | 42 hp | 3 |
+| Scaled level | Speed | Bite | Hits from full health | Time to kill (Creature AI F1) |
+|---|---|---|---|---|
+| 1 | 4.84 m/s | 25 hp | 4 | 7.7 s |
+| 2 | 5.28 m/s | 29 hp | 4 | 7.7 s |
+| 3 (cap) | 5.72 m/s | 32 hp | 4 | 7.7 s |
 
-At the cap: 5.72 < 6.2 − 0.3 = 5.9 and 42 ≤ 50: passes. An empty-pack sprint
+At the cap: 5.72 < 6.2 − 0.3 = 5.9 and 32 ≤ 50: passes; every level takes 4
+bites, 0.8 + 3 × 2.3 = 7.7 s ≥ 6: passes. A bite of 34 or more (3 bites,
+5.4 s) fails F1, so a `bite_step` above 0.17 fails at the cap: the earlier 0.3
+(bites 29, 35, 42) failed at levels 2 and 3. The bite step is felt once the
+player has taken other hits (on a player at 64 hp a level-3 bite is the
+second of two, a level-1 bite the second of three). An empty-pack sprint
 gains 0.48 m/s on a top hunter (10 m in 21 s), a full-pack sprint (3.1 m/s)
 gains nothing, so stunning or the safe ground is the way out. A cap of 4 would
 give 6.16 m/s and fail the margin; the prototype's uncapped steps fail both
 checks at level 5 (Creature AI F2, Health & Damage F2). `speed_step` and
 `bite_step` at 0 make every hunter a plain burrower that never gives up.
-**Example:** threat level 7: k = 3: 5.72 m/s, 42 hp.
+**Example:** threat level 7: k = 3: 5.72 m/s, 32 hp.
 
 ### F3. Stuns to send away
 
@@ -268,7 +276,7 @@ The flee_stuns formula is defined as:
 | k | int, `count` | 1 to `scale_cap_level` | calculated (F2) | Scaled level |
 | stuns | int, `count` | 2 and up | calculated | Stuns before the hunter burrows away |
 
-**Output Range:** 3, 4, 5 for levels 1 to 3 and above. At 0.45 s of drilling
+**Output Range:** 3, 4, 5 for levels 1 to 3 and above. At 0.4 s of drilling
 per stun and 2.6 s of stun each, sending a level-3 hunter away takes at least
 5 stuns, about 15 s of standing and drilling with noise: a real cost, so
 running for the ship is often better.
@@ -308,12 +316,12 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
-| Creature AI (20) | Hard | Hunter behaviour (Rising, chasing, never giving up, Gone); burrower base values | Designed |
+| Creature AI (20) | Hard | Hunter behaviour (Rising, chasing, never giving up, Gone); burrower base values; F1's time to kill, met by F2 at every level | In Review |
 | Run Flow (22) | Hard | Run clock, start, end, seed | Designed |
-| Asteroid World (16) | Hard | `IsSafe`, navigation test | Designed |
-| Player Controller (6) | Hard | Position, facing; `sprint_speed` for F2 | Needs Revision |
-| Health & Damage (17) | Soft | The one-hit cap for F2 | Designed |
-| Session & Authority (2), Game Data & Tuning (1) | Hard | Tick; `tuning.hunter_escalation` | In Review |
+| Asteroid World (16) | Hard | `IsSafe`, navigation test | In Review |
+| Player Controller (6) | Hard | Position, facing; `sprint_speed` for F2 | Approved |
+| Health & Damage (17) | Soft | The one-hit cap for F2 | In Review |
+| Session & Authority (2), Game Data & Tuning (1) | Hard | Tick; `tuning.hunter_escalation` | Approved |
 
 The systems index lists Creature AI and Run Flow; the rest are named in their
 own docs as feeding hunters.
@@ -336,7 +344,7 @@ own docs as feeding hunters.
 | `hunter_interval_s` | float | 45 | 10 | 300 | 5 | s | live | Runs collapse in a minute | Pressure plateaus | Retest round 2 |
 | `scale_cap_level` | int | 3 | 1 | 10 | 1 | count | build | Late hunters no worse than early ones | Unescapable, over-cap bites (F2 fails) | F2 |
 | `speed_step` | float | 0.1 | 0 | 0.5 | 0.01 | share | live | Hunters no faster than burrowers | F2 fails | Prototype |
-| `bite_step` | float | 0.3 | 0 | 1 | 0.05 | share | live | Late hunters no deadlier | F2 fails | Prototype |
+| `bite_step` | float | 0.15 | 0 | 1 | 0.05 | share | live | Late hunters no deadlier | Creature AI F1 fails above 0.17 (3-bite kills under 6 s); F2's cap fails from 0.44 | F2, Creature AI F1 (was the prototype's 0.3) |
 | `escape_margin_mps` | float | 0.3 | 0 | 1 | 0.05 | m_per_s | build | A top hunter matches a sprint | Little room for scaling | F2 |
 | `rise_dist_m` | float | 24 | 8 | 60 | 1 | m | live | Rises on top of the player | The rise is out of earshot | Prototype |
 | `rise_arc_deg` | float | 75 | 30 | 120 | 5 | deg | live | Few valid points | Rises seen from the side, nearly in front | R3 |
@@ -403,7 +411,7 @@ eye-points as the fallback.
 
 | This document references | Doc | What | Section here |
 |---|---|---|---|
-| Hunter behaviour, F2 speed bracket, Open Question 1 | [creature-ai.md](creature-ai.md) | R9, F2, Open Questions | R2, R5, F2 |
+| Hunter behaviour, F1 time to kill, F2 speed bracket, Open Question 1 | [creature-ai.md](creature-ai.md) | R9, F1, F2, Open Questions | R2, R5, F2 |
 | One-hit cap, Open Question 2 | [health-and-damage.md](health-and-damage.md) | R6, F2 | F2 |
 | Run clock, seed, run start and end | [run-flow.md](run-flow.md) | R4, R5, F1 | R1, R8 |
 | `IsSafe`, navigation | [asteroid-world.md](asteroid-world.md) | R5, R9 | R3 |
@@ -424,11 +432,13 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 2. **GIVEN** the player on safe ground at 90 s until 100 s, **THEN** the first
    rise happens at the first retry after they leave (by 102 s at most) and the
    next 45 s after it. *(Logic)*
-3. **GIVEN** levels 1, 2, 3 and 7, **THEN** hunters get 4.84 / 29, 5.28 / 35,
-   5.72 / 42 and 5.72 / 42 (speed m/s / bite hp). *(Logic)*
-4. **GIVEN** the CI run, **THEN** F2 passes at the cap (5.72 < 5.9; 42 ≤ 50); a
-   test set with `scale_cap_level` 4 fails the margin, and one with
-   `bite_step` 0.6 fails the cap. *(Logic)*
+3. **GIVEN** levels 1, 2, 3 and 7, **THEN** hunters get 4.84 / 25, 5.28 / 29,
+   5.72 / 32 and 5.72 / 32 (speed m/s / bite hp). *(Logic)*
+4. **GIVEN** the CI run, **THEN** F2 passes at the cap (5.72 < 5.9; 32 ≤ 50) and
+   Creature AI F1 passes at levels 1 to 3 (7.7 s ≥ 6); a test set with
+   `scale_cap_level` 4 fails the margin, one with `bite_step` 0.3 fails F1 at
+   level 2 (35 hp, 5.4 s), and one with `bite_step` 0.6 fails the cap.
+   *(Logic)*
 5. **GIVEN** a rise, **THEN** the point lies within 75° of directly behind the
    player, 19.2 to 28.8 m away, on navigation, at least 38 m from the ship's
    centre, and never within 2 m of a creature. *(Logic, with a fake
@@ -456,10 +466,12 @@ Does a late run feel lost or tense?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Creature AI's Open Question 1 and Health & Damage's Open Question 2 are answered here: scaling caps at level 3. Both docs should mark them answered. | Creature AI, Health & Damage | Their next revisions |
+| 1 | Creature AI's Open Question 1 and Health & Damage's Open Question 2 are answered here: scaling caps at level 3, and `bite_step` is 0.15 (bites 25, 29, 32; 7.7 s at every level). Both docs should mark them answered and replace the 42 hp top bite with 32. | Creature AI, Health & Damage | Their next revisions |
 | 2 | Is the light dim per level affordable at 60 fps in the Deep? If not, shadows and eye-points carry it. | technical-artist | First asteroid grey-box |
 | 3 | Retest round 2 rests on one run. More runs may move `hunter_first_s` and `hunter_interval_s`. | game-designer | First Milestone B playtest |
 | 4 | Should drilling noise speed the schedule up (louder runs draw hunters sooner)? Not in the MVP. | game-designer | Playtest |
+| 5 | Later tier: a planet hunter on `creature.brute` (25 hp, 0.7 s wind-up, 1.8 s cooldown) at `bite_step` 0.15 bites 36 at level 3: 3 hits, 0.7 + 2 × 2.5 = 5.7 s, under Creature AI F1's 6 s. Give planet hunters their own bite step or cap, or a longer brute cooldown. | game-designer, Melee Combat & Bosses | Before Tier 3 planet hunters |
+| 6 | With `bite_step` 0.15 every level kills in 4 bites from full health, so the bite step is felt only after other damage; the body, speed and stun limit carry the climb. Is that enough threat by minute 4 or 5? | game-designer | First Milestone B playtest |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -470,3 +482,4 @@ Does a late run feel lost or tense?
 5. A notice per rise, no persistent threat counter.
 6. Stuns to send a hunter away grow with its level (prototype).
 7. Retest round 2 values kept (90 s, 45 s, pool 8).
+8. *(2026-11-29, design review)* `bite_step` lowered from the prototype's 0.3 to 0.15 so hunters meet Creature AI F1 at every level (Creature AI Open Questions, 1).

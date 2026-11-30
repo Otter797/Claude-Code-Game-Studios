@@ -1,8 +1,8 @@
 # Run Flow
 
-> **Status**: In Design
+> **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: death and abandoning both lose everything carried (R7, R10) with a plain death screen and no consolation; no abandon option that keeps tools. Pillar 2 by a launch prompt that cannot be skipped without showing the forecast, the preview, home readiness and the stake (R2), with nothing but the canister limit refusing a launch (R3). Pillar 1 by extraction in one press with the haul kept in the pack (R6). Anti-pillars hold: the run clock is never shown as a countdown and never ends a run (R5); no missions. Note: R1 answers the designer's open question on where runs launch (the ship in the valley); flagged for the designer's review (Open Questions, 1).
@@ -40,8 +40,9 @@ Storms or Stash itself: it raises the end of the run and Session & Authority
 carries out the sequence (storms first, then the haul, then the write), as
 ADR-0003 fixes.
 
-In Milestone A there are no runs: the ship can stand in the valley with its
-launch prompt disabled ("The asteroid run is not ready yet"), and nothing else
+In Milestone A there are no runs: the ship can stand in the valley; its launch
+prompt opens but Launch is refused with "The asteroid run is not ready yet"
+(R3, Edge Cases), and nothing else
 in the valley depends on this system.
 
 ## Player Fantasy
@@ -137,7 +138,9 @@ top to bottom, and never skippable without being shown (art bible, Section 7):
 2. **What you carry**: every tool by name ("No drill" if none: Tools & Gear,
    R11), canisters "2 of 2", and the pack's contents summary.
 3. **At risk**: Economy's at-risk worth (its R9), the number in Haul Amber.
-   In the MVP the profile's first launch prompt adds two lines under it:
+   In the MVP, every launch prompt opened while `stats.runsStarted` is 0
+   (the profile's first launch prompt, and again after a Stay or a cancelled
+   launch, which leave the count at 0) adds two lines under it:
    "Quitting or crashing from launch loses everything you carry." and
    "A crash just after extracting can lose the haul until the save lands."
    (Session & Authority owns the disclosure, its decision 32 and open
@@ -161,20 +164,29 @@ a full pack of ore are all allowed and shown (Pillar 2: the player decides the
 stake). A launch with no drill shows "No drill" in the carry list.
 
 **R4. Starting the run.** Launch sends Session & Authority's launch run
-request (its R12): the run marker (everything carried) is written and waited
-for, the run scene loads; then, in this order, in one Simulation step before
-In Run's first tick:
+request (its R12). `BeginRun(carried)` writes the run marker (everything
+carried) **and `stats.runsStarted` += 1 into the model together**, so the
+snapshot written and waited for holds both: this is the run-start write. If
+the launch is cancelled (the write fails or times out, or the scene load
+fails), the marker is removed and `stats.runsStarted` is put back in the same
+step, so the marker-free snapshot holds neither and a cancelled launch counts
+as no run. Then the run scene loads; then, in this order, in one Simulation
+step before In Run's first tick:
 
-1. Draw the run seed (F1) and start the run clock at 0.
+1. Draw the run seed (F1, from the count before this launch's increment:
+   `stats.runsStarted` − 1) and start the run clock at 0.
 2. Asteroid World loads fresh (its R8): seams full; Creature AI places every
    den's creature asleep at its den.
 3. Health & Damage `ResetForRun` (full health); Oxygen `ResetForRun` (full
    tank).
 4. Player Controller places the player at Asteroid World's landing point.
 5. Tools & Gear's arrival equip (best drill, its R7).
-6. `stats.runsStarted` += 1. If this run-start write is lost and Save & Load
-   R7 rebuilds the launch save from the play-time note, the rebuild adds the
-   same 1, so F3's counter identity still holds.
+
+The count is never raised again in this step (it rose in `BeginRun`). If the
+run-start write is lost and Save & Load R7 rebuilds the launch save from the
+play-time note, the rebuild adds the same 1, so F3's counter identity holds
+for a crash at any point: a run that reached the marker is counted started
+exactly once and resolves as extracted, died or abandoned exactly once.
 
 **R5. The run clock.** Run Flow counts the run's play time from 0 (ticks, so
 it stops while paused). It is read by Hunter Escalation (when hunters rise) and
@@ -183,7 +195,9 @@ itself (anti-pillar: no timers that force a run). Oxygen is the run's clock for
 the player.
 
 **R6. Extraction.** Inside the exit volume at the ship's ramp (Asteroid World,
-R5; always on safe ground) the prompt reads "E  Leave with [worth]". Interact
+R5; always on safe ground) the prompt reads "E  Leave with [worth]", where
+[worth] is the pack's current worth (Economy F5, the same number the Run HUD
+shows; not F3's haul, which subtracts the launch worth). Interact
 there raises the end of the run with outcome **extracted**. Nothing else
 extracts: walking past the ship does not. There is no confirmation and no hold:
 the player is safe there, and the press is the decision. The haul stays in the
@@ -195,8 +209,14 @@ pack (Stash, R6); tools and canisters come home with the player.
    world drains to grey, art bible): "Killed by a burrower" / "Suffocated" /
    "Killed by a spitter", then "Lost:" with the pack's worth, every tool by
    name and the canisters, in grey, with no consolation.
-2. After `death_screen_min_s` (3 s), any fresh press, or `death_screen_max_s`
-   (12 s), raises the end of the run with outcome **died**.
+2. After `death_screen_min_s` (3 s), a fresh press of Confirm, Interact or
+   Click (one that starts after the screen appears; a button held from before
+   does not count), or `death_screen_max_s` (12 s), raises the end of the run
+   with outcome **died**. Pause is not a dismiss press: it opens the pause
+   menu, where Quit is an abandoned run (R10). Both times are counted in
+   ticks from Died, so they stop while paused. The cause line comes from a
+   string table keyed by the cause's kind and source definition; a cause with
+   no entry shows "Killed" and logs the missing key.
 3. In the end sequence, the player's two carried containers are cleared
    through Economy's death sink: `Clear(carried.<playerId>.pack, death)` (ore,
    materials and the canisters, which ride in the pack) and
@@ -235,9 +255,12 @@ loss equals a death's; there is no other way to end a run early in the MVP.
 a recovery point**: Asteroid World's F4 choice. It is refused with "Not now:
 something is close" while any awake creature is within `recovery_refuse_m`
 (20 m) of the player, so it is never an escape (Player Controller, Open
-Questions 11). Player Controller's automatic stuck rule still applies, and
-whenever Player Controller reports the player stuck, Return to a recovery
-point is always offered, so a pit is never a softlock.
+Questions 11). The option is always listed in the pause menu on a run; the
+refusal lifts as soon as no awake creature is within `recovery_refuse_m`.
+Player Controller's automatic stuck rule (a player Sliding without net
+movement) places the player itself and is never refused; the pause option is
+for what that rule does not detect, a player standing in a pit or a ring of
+their own walls (Player Controller R9).
 
 **R12. Safe ground.** Run Flow owns `safe_radius` (34 m, `tuning.run_flow`;
 Game Data & Tuning R4), passed to Asteroid World, which answers `IsSafe`.
@@ -295,7 +318,7 @@ Run Flow's run states (inside Session & Authority's session states):
 | Home | Prompt | Interact on the ship's ramp |
 | Prompt | Home | Stay or Back |
 | Prompt | Launching | Launch, checks pass (R3) |
-| Launching | Home | Marker write or scene load failed (Session & Authority; a message names the failure) |
+| Launching | Home | Marker write or scene load failed (Session & Authority; a message names the failure); the marker and the `runsStarted` increment are both undone (R4) |
 | Launching | Out | Run scene loaded; R4's start step done |
 | Out | Ending (extracted) | Interact in the exit volume (R6) |
 | Out | Dead | Died (R7) |
@@ -339,7 +362,7 @@ The run_seed formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | profile_seed | int, 64-bit | any | save (`profileSeed`, Save & Load R2: drawn once when the profile is created) | The profile's seed |
-| runs_started | int, 64-bit, `count` | 0 and up | Save & Load `stats` | Runs started before this one |
+| runs_started | int, 64-bit, `count` | 0 and up | Save & Load `stats` (`runsStarted` − 1 at R4 step 1, since `BeginRun` already counted this run) | Runs started before this one |
 | run_seed | int, 64-bit | any | calculated | Seeds the run's generator (Creature AI's roam points; Hunter Escalation if it uses randomness) |
 
 **Output Range:** any 64-bit value; the same profile and run number always give
@@ -445,6 +468,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Storms (14), Building (11) | Soft | Forecast and preview; `IsHomeReady` for the prompt | Designed |
 | Home Valley (5) | Soft | The primary arrival point | Designed |
 | Ore & Item Economy (4) | Hard | `Clear(death)`, at risk, worth | In Review |
+| Player Controller (6) | Hard | Placement at the landing point and at the ramp on return; the stuck rule | Designed |
 
 The systems index lists Save & Load, Health & Damage, Asteroid World, Pack,
 Tools & Gear and Stash; the rest are named in their own docs as feeding Run
@@ -556,12 +580,15 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 2. **GIVEN** 3 canisters carried, **WHEN** Launch is pressed, **THEN** it is
    refused "Take at most 2 canisters" and nothing is written. *(Logic)*
 3. **GIVEN** no drill and a damaged home, **WHEN** Launch is pressed, **THEN**
-   the run launches; the prompt had shown "No drill" and "Home needs repair".
+   the run launches; the prompt had shown "No drill" and "Home not ready".
    *(Logic)*
-4. **GIVEN** a launch accepted, **THEN** the marker is written and waited for
-   before the run scene loads, and on In Run's first tick: health 100, tank 420,
-   every seam full, every den creature asleep at its den, the player at the
-   landing point holding the best drill, `runsStarted` + 1. *(Integration)*
+4. **GIVEN** a launch accepted with `runsStarted` N, **THEN** the snapshot
+   written and waited for before the run scene loads holds the marker and
+   `runsStarted` N + 1, and on In Run's first tick: health `max_health` (100),
+   tank `oxygen_tank_s` (420), every seam full, every den creature asleep at
+   its den, the player at the landing point holding the best drill,
+   `runsStarted` still N + 1, and the run seed `hash64(profile_seed, N)`.
+   *(Integration)*
 5. **GIVEN** the same profile seed and run number, **THEN** the run seed is the
    same; the next run's differs. *(Logic)*
 6. **GIVEN** the player in the exit volume, **WHEN** Interact is pressed,
@@ -574,8 +601,10 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
    *(Integration with Session & Authority, Storms, Stash)*
 8. **GIVEN** Died with cause bite from a burrower, **THEN** the death screen
    shows "Killed by a burrower" and the lost list; a press at 2 s does nothing,
-   a press at 3.5 s raises the end with outcome died; untouched, at 12 s.
-   *(Logic + UI)*
+   a press at 3.5 s raises the end with outcome died; untouched, at 12 s; a
+   Confirm held down from before Died and still held at 3.5 s does nothing;
+   pausing for 10 s at 1 s leaves the screen up until 3 s of ticks have
+   passed. *(Logic + UI)*
 9. **GIVEN** a death, **WHEN** the run ends, **THEN** the pack, tool slots and
    canisters are empty through `Clear(death)` and `deaths` + 1. *(Integration
    with Economy)*
@@ -595,6 +624,32 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     extractions + deaths + abandoned runs. *(Logic)*
 15. **GIVEN** a Milestone A build, **WHEN** Launch is pressed, **THEN** it is
     refused "The asteroid run is not ready yet". *(Logic)*
+16. **GIVEN** the session At Home with a waited write pending, **WHEN** Launch
+    is pressed, **THEN** it is refused with "Saving…" and no launch request is
+    sent. *(Logic)*
+17. **GIVEN** a launch with `runsStarted` N whose marker write fails, **THEN**
+    the player stays home with the failure message, the marker-free snapshot
+    holds no marker and `runsStarted` N, and nothing carried is lost.
+    *(Integration with Session & Authority)*
+18. **GIVEN** a crash after the run-start write landed, **WHEN** the game
+    starts again and the run resolves as abandoned, **THEN** `runsStarted`
+    equals extractions + deaths + abandoned runs. *(Integration with Save &
+    Load)*
+19. **GIVEN** `runsStarted` 0, **THEN** the launch prompt shows both
+    disclosure lines under At risk, and again after Stay is pressed and the
+    prompt reopened; **GIVEN** `runsStarted` 1, **THEN** neither line shows.
+    **GIVEN** one unsheltered stash holding items, **THEN** the prompt shows
+    "1 stashes are exposed and hold items" and Launch is still accepted.
+    *(UI + Logic)*
+20. **GIVEN** a run, **THEN** no run clock or countdown is drawn on any HUD;
+    pausing for 60 s leaves the run clock unchanged; with the clock at
+    `max_run_s` + 1 the run continues. *(Logic)*
+21. **GIVEN** an extraction whose run-end write is delayed 2 s, **THEN** no
+    haul worth, result line or statement is shown until the write returns
+    success. *(Integration with Session & Authority)*
+22. **GIVEN** the death screen, **WHEN** the player pauses and quits, **THEN**
+    at the next start the run resolves as abandoned (`abandonedRuns` + 1,
+    `deaths` unchanged). *(Integration with Save & Load)*
 
 **Playtest questions:** does the launch prompt make the stake feel chosen?
 Does extraction feel like relief?
@@ -608,6 +663,8 @@ Does extraction feel like relief?
 | 3 | A deliberate "Abandon run" (Session & Authority OQ5) is left out; revisit if playtesters ask for one. | game-designer | First Milestone B playtest |
 | 4 | Row 22 of the systems index should also list Session & Authority, Oxygen, Creature AI and Ore & Item Economy. | producer | Next systems-index update |
 | 5 | Save & Load's `stats` list (its OQ6) is settled here: runs started, extractions, deaths, abandoned runs, best haul, total haul, plus Storms' storms weathered; add `profile_seed` to the save for F1. **Resolved 2026-11-29: Save & Load format 1 holds `profileSeed`.** | Save & Load (7) | Done |
+| 6 | A player standing in a pit (not caught by the automatic stuck rule) while an awake creature that cannot reach them stays within `recovery_refuse_m` is refused Return to a recovery point until it leaves (R11). Should a pit-stuck check lift the refusal, or does Creature AI guarantee such a creature gives up and returns to its den? (design review 2026-11-29) | game-designer, Creature AI (20) | Before the recovery story |
+| 7 | Session & Authority R12 and Save & Load R7 should state that `BeginRun` raises `stats.runsStarted` in the run-start snapshot and that a cancelled launch undoes it (R4, design review 2026-11-29). | Session & Authority (2), Save & Load (7) | Next revision of both |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

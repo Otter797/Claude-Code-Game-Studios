@@ -1,8 +1,8 @@
 # Mining
 
-> **Status**: In Design
+> **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-28
+> **Last Updated**: 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: per-piece rewards with a pop (R4), worth per second rising with tier so deeper is richer per second of noise too (F2), and a full pack forcing a choice on the ground rather than losing ore (R4, R7). Pillar 2 by the seam's worth, tier and needed drill shown before the press (R2), and noise per piece through Perception (R3, R4). Pillar 3 is served elsewhere (loss on death). Concept respected: drilling takes seconds and makes noise; no weapons (stun only). Looked hardest for hidden information: none.
@@ -102,21 +102,37 @@ crosshair (chosen); (c) walking while drilling or rooted: **walking allowed**,
 progress continues while the seam stays in range and aim (chosen); (d) overflow
 when the pack is full: **onto the ground at the seam**, never lost (chosen).
 
-**R1. Aiming.** On a run, with a drill equipped and a use running (Tools &
-Gear's Using state), each
-tick Mining casts Player Controller's view ray up to `mine_range_m` (3.6 m)
-from the eye. The first thing hit is the **target**: a seam's drilling surface,
-a creature's body, or rock (nothing to drill). A seam is *in range* when the
-hit point is within `mine_range_m` of the eye and the player's reported
-position is within `mine_range_m` + 0.5 m of the seam's drilling point (host
-check against the reported position, Session & Authority R3, as Gathering's
-R3 does).
+**R1. Aiming.** Mining casts Player Controller's view ray (its R7) up to
+`mine_range_m` (3.6 m) from the eye, in two places:
+
+- **For the prompt (client, every frame on a run, whatever is in hand).** The
+  owning client casts the ray to show the seam prompt (R2) and the cream rim.
+  This is presentation only and never changes seam state.
+- **For drilling (host, every tick while a drill use is running,** Tools &
+  Gear's Using state). The host casts the ray from the reported eye point
+  (below) along the reported yaw and pitch (Player Controller, R8) and acts on
+  the target (R3).
+
+The first thing hit is the **target**: a seam's drilling surface, a creature's
+body, or rock (nothing to drill). A seam is *in range* when the hit point is
+within `mine_range_m` of the eye, and, on the host, when the **reported eye
+point** (the reported feet position, Player Controller R8, raised by
+`eye_height`, Player Controller's 1.6 m) is within `mine_range_m` +
+`range_grace_m` (0.5 m) of the seam's drilling point, straight-line distance
+(Session & Authority R3: the host trusts the reported position). The grace
+absorbs the lag between the client's smoothed camera and the last report, so
+a seam the client shows as in range is not refused by the host for being
+measured from the feet. A creature needs no extra check: the ray's length is
+its reach.
 
 **R2. The seam prompt.** When a seam is targeted and in range, the crosshair
 shows its ore name with its tier mark, how many pieces are left, the worth of
 each, and the key: "[Use Tool]  Drill · Gild ◆◆ · 4 left · 35 each". If the
-drill's tier is too low: "Gild ◆◆◆ · Needs a better drill" instead of the key.
-An empty seam shows nothing (it is a cracked socket). This is how the player
+equipped drill's tier is too low: "Gild ◆◆◆ · Needs a better drill" instead of
+the key. With no drill in hand (the hammer, bare hands) the prompt shows the
+ore, tier mark, pieces left and worth with no key: reading a seam is free
+(Pillar 2). An empty seam shows nothing (it is a cracked socket). The prompt
+reads the seam's replicated state (R5). This is how the player
 "reads what it is worth" before deciding (concept).
 
 **R3. Drilling.** Tools & Gear's begin intent starts a **use**; its end intent
@@ -128,11 +144,14 @@ press is needed (Tools & Gear, R8.4). While the use is on, every tick:
 
 1. If the target is a seam in range with pieces left and the drill's tier is
    enough (Tools & Gear's F1), the seam's current piece gains `drill_power ×
-   tick_dt_s` of progress (F1), and Perception's `Emit` is called with
-   `drill_noise × tick_dt_s` at the seam (Perception, R1).
+   tick_dt_s` of progress (F1), and Mining calls Perception's
+   `Emit(drill, seam socket, player)`: one tick of drilling. Perception owns
+   the amount (`drill_noise` × tick time) and radius; Mining passes no
+   numbers (Perception, R1).
 2. If the target is a creature, its **contact time** rises by `tick_dt_s` and
-   is sent to Creature AI (stun at its `stun_drill_s`; Creature AI, R7); drill
-   noise is emitted the same way. Contact resets to 0 when the target changes
+   is sent to Creature AI (stun at its `stun_drill_s`, 0.4 s; Creature AI, R7);
+   drill noise is emitted the same way, `Emit(drill, creature position,
+   player)`. Contact resets to 0 when the target changes
    or the use stops.
 3. If the target is rock or nothing, the drill spins with a short scrape and no
    noise (nothing bites).
@@ -153,11 +172,12 @@ ore's `toughness` (F1), in the same tick:
 
 1. The seam's `pieces_left` falls by 1 and the progress above `toughness`
    carries to the next piece (no drilling is lost between pieces).
-2. Perception's `Emit(break_noise)` is called at the seam.
+2. Mining calls `Emit(break, seam socket, player)`; Perception applies
+   `break_noise` (Perception, R1).
 3. `Add(ore, 1)` to the miner's pack (Economy, R6; Economy's faucet, R10). If
    it fits, the piece flies to the pack (Presentation) and the pack box ticks
-   up (Pack). If not (`no_room`), the piece drops at the seam's foot as a
-   **loose unit** in the world (Economy, R7's ledger; Pack, R4 can pick it up),
+   up (Pack). If not (`no_room`), the piece drops at the seam's **drop point**
+   (R7) as a **loose unit** in the world (Economy, R7's ledger; Pack, R4 can pick it up),
    and the HUD shows "Pack full" (Run HUD; Pack's hint).
 4. If `pieces_left` is now 0, the seam is **spent**: an empty, cracked socket
    for the rest of the run, and the use stops.
@@ -166,7 +186,10 @@ ore's `toughness` (F1), in the same tick:
 Asteroid World's layout) and `progress` on its current piece. Progress is
 **kept** when the player stops or turns away, so a seam half-drilled can be
 finished later in the run. Seams are reset by Asteroid World at the start of
-every run (its R8) and never saved.
+every run (its R8) and never saved. Seam state is host-owned and replicated
+to every client on the run: `pieces_left` when it changes, and the current
+piece's progress as a fraction of `toughness` (for the prompt, the drilling
+arc and the three crack stages). Clients never change it.
 
 **R6. One seam, one driller.** In solo, one player drills. In co-op (later),
 two players on one seam add their drill power to the same piece (each one's
@@ -174,7 +197,11 @@ noise is emitted) and the piece goes to whoever's drilling completed it; not
 designed further for the MVP (Open Questions, 2).
 
 **R7. Loose ore.** A piece dropped because the pack was full lies at the
-seam's foot, picked up with Interact (Pack, R4), and stays until picked up or
+seam's **drop point**: the ground point found by a downward cast from the
+drilling point, if it is walkable ground within Pack's pick-up reach of the
+miner's reported position (Pack R4: 2.5 m across, 1.5 m up or down); otherwise (a seam over a ledge,
+or above a drop) the miner's reported feet position. So the pile is always
+where the miner can pick it up. It is picked up with Interact (Pack, R4), and stays until picked up or
 the run ends (then Run Flow posts it to the left-in-the-world sink: Economy,
 R10). Several pieces from one seam stack into one loose unit by ore id
 (Economy: stacks), so a full-pack player sees one pile per ore.
@@ -259,6 +286,9 @@ The piece_time formula is defined as:
 Gear sends no drill use for it, and Mining refuses a drill use with power 0 as
 Malformed. Ticks are whole, so a piece breaks on the first tick at or past
 `toughness` (at most one tick late; the carry keeps the average exact).
+"At or past" is `progress ≥ toughness − 1e-4` (seconds at power 1), so
+floating-point sums of `tick_dt_s` do not add a tick: 105 ticks of 1/30 s
+reach 3.5. The carried excess is `progress − toughness`, floored at 0.
 **Example:** gild with the basic drill at 30 Hz: 3.5 / (1.0 / 30) = 105 ticks.
 
 ### F2. Worth per second of drilling
@@ -306,7 +336,7 @@ an observation printed by CI with the Ore pacing report, not a pass or fail.
 Specialist lens applied (systems-designer, Section E checks, in-session).
 
 - **If the pack fills on the last slot and the next piece breaks**: it drops at
-  the seam's foot as a loose unit and "Pack full" shows (R4); the player can
+  the seam's drop point (R7) as a loose unit and "Pack full" shows (R4); the player can
   drop a cheaper piece and pick it up (Pack R4, R5).
 - **If the player keeps drilling with a full pack**: every piece drops; loose
   pieces of one ore stack (R7); drilling noise continues.
@@ -317,7 +347,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If the player walks out of range while holding**: no progress, no noise
   until back in range; the use stays on.
 - **If a burrower walks between the player and the seam**: the ray hits the
-  creature: contact time starts (stun at 0.45 s); seam progress pauses.
+  creature: contact time starts (stun at 0.4 s); seam progress pauses.
 - **If drilling a creature and it moves out of the ray**: contact resets (R3).
 - **If the basic drill is held on tier-3 ore**: refused once per press; no
   progress or noise (R3.4).
@@ -346,16 +376,17 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
-| Player Controller (6) | Hard | View ray, reported position, sprinting flag | Needs Revision |
-| Pack (8) | Hard | The pack as `Add`'s target; pick-up of loose units | Designed |
-| Tools & Gear (9) | Hard | Begin and end intents, `drill_tier`, `drill_power` (read from the host's slots); "use ended" sent back | In Review |
-| Game Data & Tuning (1) | Hard | Ore and tool definitions, `tuning.mining`, validation | In Review |
-| Asteroid World (16) | Hard | Seams | Designed |
-| Ore & Item Economy (4) | Hard | `toughness`, `drill_tier`, worth; `Add`; the ledger | In Review |
-| Perception (18) | Hard | `Emit` | Designed |
-| Session & Authority (2) | Hard | Tick, authority | In Review |
-| Oxygen (19) | Soft | "Canister in use" | Designed |
-| Creature AI (20) | Soft | Receives contact time | Designed |
+| Player Controller (6) | Hard | View ray, reported position, `eye_height`, sprinting flag | Approved |
+| Pack (8) | Hard | The pack as `Add`'s target; pick-up of loose units, `pickup_range_m` | Approved |
+| Tools & Gear (9) | Hard | Begin and end intents, `drill_tier`, `drill_power` (read from the host's slots); "use ended" sent back | Approved |
+| Game Data & Tuning (1) | Hard | Ore and tool definitions, `tuning.mining`, validation | Approved |
+| Asteroid World (16) | Hard | Seams | In Review |
+| Ore & Item Economy (4) | Hard | `toughness`, `drill_tier`, worth; `Add`; the ledger | Approved |
+| Perception (18) | Hard | `Emit(kind, position, player)` | In Review |
+| Session & Authority (2) | Hard | Tick, authority | Approved |
+| Oxygen (19) | Soft | "Canister in use" | In Review |
+| Creature AI (20) | Soft | Receives contact time | In Review |
+| Run Flow (22) | Soft | Run start and end (ends a use; loose units to the sink) | Designed |
 
 ### Downstream (systems that depend on this one)
 
@@ -374,8 +405,8 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `mine_range_m` | float | 3.6 | 2 | 8 | 0.1 | m | live | Fiddly aiming; the stun window shrinks (Creature AI F3 fails at or below 2.3) | Drilling through gaps from safety; seams reached from cover | Prototype; Asteroid World validates seam reach against it |
-| `range_grace_m` | float | 0.5 | 0 | 1.5 | 0.1 | m | live | Moving slightly breaks the drill | Range checks meaningless | R1, as Gathering |
+| `mine_range_m` | float | 3.6 | 2 | 8 | 0.1 | m | live | Fiddly aiming; drill reach on a burrower shrinks (Creature AI F3's reach check fails below about 2.02 m; at the minimum, 2.0 m, reach is 2.27 m < bite reach 2.3 m) | Drilling through gaps from safety; seams reached from cover | Prototype; Asteroid World validates seam reach against it |
+| `range_grace_m` | float | 0.5 | 0 | 1.5 | 0.1 | m | live | Moving slightly breaks the drill; client and host disagree on range | Range checks meaningless | R1: grace on the host's eye-point check |
 
 ### Knobs owned elsewhere (pointed to)
 
@@ -403,10 +434,10 @@ backup).
 | Drilling a piece | The piece shakes; cracks spread in three stages as progress rises; dust and sparks at the bit | Drill whine rising in pitch with progress; rock grind; louder in the Deep (reverb) |
 | Drilling rock (nothing) | Bit skids, a few sparks | Short scrape, no grind |
 | Piece breaks free | It snaps loose with a flash of its glint and flies to the pack (Mining owns the flight; Pack ticks the worth with a pop) | A crack and a bright chime, pitched by tier |
-| Piece drops (pack full) | It snaps loose and tumbles to the seam's foot, glinting | A duller clatter |
+| Piece drops (pack full) | It snaps loose and tumbles to the drop point (R7), glinting | A duller clatter |
 | Seam spent | The last piece leaves an empty, cracked socket, no glint | The drill winds down |
 | Tier too low | The bit skids off the facets | A hard clank |
-| Drilling a creature | Sparks on its hide; it flinches (Creature AI's stun takes over at 0.45 s) | Grind with a pained sound |
+| Drilling a creature | Sparks on its hide; it flinches (Creature AI's stun takes over at 0.4 s) | Grind with a pained sound |
 
 > 📌 **Asset Spec** — Visual/Audio requirements are defined. After the art
 > bible is approved, run `/asset-spec system:mining` to produce per-asset
@@ -449,10 +480,10 @@ backup).
 | Begin and end intents, F1 gate, R9 (when tools cannot be used), "Needs a better drill" | [tools-and-gear.md](tools-and-gear.md) | R8, R9, F1, Edge Cases | R1, R3 |
 | `Add` target, pick-up, "Pack full", Mining owns the flight | [pack.md](pack.md) | R2, R4, Visual/Audio | R4, R7 |
 | Seams, reset each run, seam reach validation | [asteroid-world.md](asteroid-world.md) | R3, R8, Edge Cases | R5 |
-| `Emit`, drill and break noise, safe ground silent | [perception.md](perception.md) | R1, R7 | R3, R4 |
+| `Emit(kind, position, player)`, drill and break noise, safe ground silent, tick order | [perception.md](perception.md) | R1, R7, R11 | R3, R4 |
 | Stun by contact time | [creature-ai.md](creature-ai.md) | R7, F3 | R3 |
 | Canister in use | [oxygen.md](oxygen.md) | R5 | R3 |
-| View ray, reported position, no pits | [player-controller.md](player-controller.md) | R8, Open Questions 11 | R1, R8 |
+| View ray, reported position, `eye_height`, no pits | [player-controller.md](player-controller.md) | R7, R8, Open Questions 11 | R1, R8 |
 | "Find a seam, read what it is worth" | [game-concept.md](game-concept.md) | Core Loop | Overview, R2 |
 | Ore look, empty socket | [art bible](../art/art-bible.md) | Sections 1, 4, 6 | Visual/Audio |
 
@@ -460,18 +491,21 @@ backup).
 
 Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 
-1. **GIVEN** a gild seam 3.0 m away in the view ray with the basic drill,
-   **THEN** the prompt shows "Gild", its tier mark, pieces left, "35 each" and
-   the key; at 3.7 m, no prompt. *(Logic + UI)*
+1. **GIVEN** a gild seam whose drilling point is 3.0 m from the eye in the
+   view ray with the basic drill, **THEN** the prompt shows "Gild", its tier
+   mark, pieces left, "35 each" and the key; at 3.7 m, no prompt; with the
+   hammer in hand at 3.0 m, the same text with no key. *(Logic + UI)*
 2. **GIVEN** the basic drill held on gild at 30 Hz, **THEN** the first piece
-   breaks on tick 105, drill noise is emitted every tick at the seam, and one
-   break noise at the break. *(Logic, with a fake Perception)*
+   breaks on tick 105 (not 106), `Emit(drill, …)` is called every tick at the
+   seam, and one `Emit(break, …)` at the break, with no amounts passed.
+   *(Logic, with a fake Perception)*
 3. **GIVEN** the better drill on tidestone, **THEN** a piece takes 3.0 s; with
    the basic drill, the press is refused once with "Needs a better drill" and
    no noise or progress follows while held. *(Logic)*
 4. **GIVEN** an empty pack, **WHEN** a piece breaks, **THEN** `Add(ore, 1)`
    succeeds and the seam has one fewer piece; with a full pack, the piece is a
-   loose unit at the seam's foot, the ledger records it in the world, and
+   loose unit at the seam's drop point (R7; for a seam over a ledge, at the
+   miner's feet), the ledger records it in the world, and
    "Pack full" shows. *(Logic + Integration with Pack)*
 5. **GIVEN** three pieces dropped from one seam with a full pack, **THEN** they
    form one loose unit of 3. *(Logic)*
@@ -482,15 +516,17 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
    piece starts with 0.02 progress. *(Logic)*
 8. **GIVEN** the last piece breaks, **THEN** the seam is spent, the use stops,
    and no prompt shows on it. *(Logic)*
-9. **GIVEN** the drill on a burrower for 0.45 s continuously, **THEN** Creature
-   AI receives contact 0.45 and stuns it; a break in contact resets the time.
+9. **GIVEN** the drill on a burrower for 0.4 s continuously, **THEN** Creature
+   AI receives contact 0.4 and stuns it; a break in contact, or the ray moving
+   to another target, resets the time.
    *(Integration with Creature AI)*
 10. **GIVEN** drilling, **WHEN** the player starts sprinting or uses a
     canister, **THEN** the use ends with progress kept, and does not restart
     without a fresh press. *(Logic)*
 11. **GIVEN** the player walks while drilling and stays in range, **THEN**
-    progress continues; outside 3.6 m + 0.5 m, it pauses with no noise.
-    *(Logic)*
+    progress continues; when the reported eye point is more than 3.6 m + 0.5 m
+    from the drilling point, it pauses with no noise. A seam whose hit point
+    is 3.5 m from the eye but 4.3 m from the feet is in range. *(Logic)*
 12. **GIVEN** the CI run, **THEN** F2 prints worth per second (5, 10 basic; 10,
     20, 40 better) and passes; a test ore set breaking the order fails naming
     the ores. *(Logic)*
@@ -499,6 +535,9 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     are visible, and ore shows no movement when not drilled. *(Visual)*
 14. **GIVEN** the next run, **THEN** every seam is full again. *(Integration
     with Asteroid World)*
+15. **GIVEN** one use moved from seam A (1.0 s of progress) to seam B and back,
+    **THEN** each keeps its own progress, and the client's arc on A shows the
+    replicated fraction (1.0 / 3.5 for gild). *(Logic + Integration)*
 
 **Playtest questions:** do players read a seam's worth before drilling? Does
 the pop feel like a reward on every piece?
@@ -509,7 +548,7 @@ the pop feel like a reward on every piece?
 |---|---|---|---|
 | 1 | Should the better drill be louder per second (Tools & Gear OQ8, Perception OQ2)? F2 and Perception's F5 show it is richer and quieter per piece. | game-designer | First Milestone B playtest |
 | 2 | Co-op: two drills on one seam (R6). | Co-op Sessions (32) | Tier 2a |
-| 3 | Seam drilling points need a surface the ray can hit from walkable ground; Asteroid World's validation uses `mine_range_m`. | Asteroid World, level-designer | First asteroid grey-box |
+| 3 | Seam drilling points need a surface the ray can hit from walkable ground; Asteroid World's validation uses `mine_range_m`. Its scene check measures from a route node with a line from 1.7 m, while Mining measures eye (1.6 m) to hit point in a straight line (R1), so a drilling point near the limit can pass the bake and be out of reach; the check should use Mining's eye-point distance. `mine_range_m` also reloads live while seam reach is validated at bake. | Asteroid World, level-designer | First asteroid grey-box |
 | 4 | Whether drilling a creature should cost extra noise (it is the only fight back). Not in the MVP. | game-designer | Playtest |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
@@ -523,3 +562,13 @@ the pop feel like a reward on every piece?
 6. **Overflow ore drops at the seam's foot, never lost.**
 7. The seam prompt shows worth before drilling.
 8. One piece breaks per tick, excess carried.
+
+### Decisions taken in the first design review (2026-11-29, autonomous mode)
+
+9. The seam prompt is cast on the client every frame on a run, with any tool
+   in hand (no key without a drill); drilling is cast on the host from the
+   reported eye point. Seam state is host-owned and replicated.
+10. The host range check measures from the reported eye point with
+    `range_grace_m`, not from the feet.
+11. Overflow ore lands at a drop point the miner can always reach (R7).
+12. F1 compares with a 1e-4 tolerance so tick counts are exact.

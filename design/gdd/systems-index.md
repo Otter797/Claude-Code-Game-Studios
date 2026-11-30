@@ -83,10 +83,10 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 18 | Perception (inferred) | Gameplay | MVP | In Review | [perception.md](perception.md) | Game Data & Tuning, Asteroid World, Player Controller |
 | 19 | Oxygen | Gameplay | MVP | In Review | [oxygen.md](oxygen.md) | Player Controller, Health & Damage, Ore & Item Economy |
 | 20 | Creature AI | Gameplay | MVP | In Review | [creature-ai.md](creature-ai.md) | Player Controller, Health & Damage, Asteroid World, Perception |
-| 21 | Mining | Gameplay | MVP | Designed | [mining.md](mining.md) | Player Controller, Pack, Tools & Gear, Asteroid World, Ore & Item Economy, Perception |
-| 22 | Run Flow | Core | MVP | Designed | [run-flow.md](run-flow.md) | Save & Load, Health & Damage, Asteroid World, Pack, Tools & Gear, Stash, Session & Authority, Ore & Item Economy, Home Valley |
-| 23 | Hunter Escalation | Gameplay | MVP | Designed | [hunter-escalation.md](hunter-escalation.md) | Creature AI, Run Flow |
-| 24 | Run HUD | UI | MVP | Designed | [run-hud.md](run-hud.md) | Pack, Oxygen, Mining, Health & Damage, Run Flow, Storms |
+| 21 | Mining | Gameplay | MVP | In Review | [mining.md](mining.md) | Player Controller, Pack, Tools & Gear, Asteroid World, Ore & Item Economy, Perception |
+| 22 | Run Flow | Core | MVP | In Review | [run-flow.md](run-flow.md) | Save & Load, Health & Damage, Asteroid World, Pack, Tools & Gear, Stash, Session & Authority, Ore & Item Economy, Home Valley |
+| 23 | Hunter Escalation | Gameplay | MVP | In Review | [hunter-escalation.md](hunter-escalation.md) | Creature AI, Run Flow |
+| 24 | Run HUD | UI | MVP | In Review | [run-hud.md](run-hud.md) | Pack, Oxygen, Mining, Health & Damage, Run Flow, Storms |
 | 25 | Visual Feedback & Lighting (inferred) | UI | Vertical Slice | Designed | [visual-feedback-and-lighting.md](visual-feedback-and-lighting.md) | Pack, Creature AI, Hunter Escalation, Asteroid World, Home Valley, Storms, Run Flow, Building, Health & Damage, Player Controller, Run HUD, Oxygen |
 | 26 | Audio | Audio | Vertical Slice | Designed | [audio.md](audio.md) | Mining, Creature AI, Oxygen, Perception, Hunter Escalation, Storms, Run Flow, Health & Damage, Building, Visual Feedback & Lighting, Home HUD & Panels, Run HUD |
 | 27 | Menus & Settings (inferred) | UI | Vertical Slice | Designed | [menus-and-settings.md](menus-and-settings.md) | Input, Save & Load, Session & Authority, Player Controller, Audio, Home HUD & Panels, Run HUD |
@@ -416,7 +416,7 @@ None remaining. Two near-cycles were found and removed:
 |--------|-------|
 | Total systems identified | 35 |
 | Design docs started | 34 |
-| Design docs reviewed | 20 |
+| Design docs reviewed | 24 |
 | Design docs approved | 15 |
 | MVP systems designed | 24/24 |
 | Vertical Slice systems designed | 4/4 |

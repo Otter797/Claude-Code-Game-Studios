@@ -1,8 +1,8 @@
 # Run HUD
 
-> **Status**: In Design
+> **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: oxygen and health always visible in one widget (R1, R2), every hit pointing to its source and low health deepening at the edges (R6, F2, F3), danger notices pre-empting everything else (R4, F4), the forecast always shown. Pillar 1 by worth as the largest text, popping per piece, and the pack-full cue (R3). Pillar 3 by the drain to grey and the plain loss list (R8). The art bible's four-element run screen holds at rest (R1). Looked hardest for a hidden number: none; and no counter replaces a world cue.
@@ -147,8 +147,18 @@ the forecast (Home HUD & Panels' notice cards, R7), with a priority rank (F4):
 | 3 (place) | Zone name on first entry this run (Asteroid World) |
 
 A higher-rank notice replaces a lower one at once (the lower one is dropped,
-not queued); equal ranks queue (at most 3); a notice stays for Home HUD &
-Panels' F2 time (at least `notice_min_s`).
+not queued); equal and lower ranks wait in **one** queue of at most
+`notice_queue_max` (3) notices in all, as at home (Home HUD & Panels, R7),
+ordered by rank, then by arrival (notices raised in the same tick keep the
+order their events were published in). When the line frees, the front of the
+queue shows. A waiting rank-2 or rank-3 notice older than `notice_stale_s` is
+dropped; a waiting rank-1 notice never goes stale. When the queue is full,
+the oldest waiting notice of the lowest priority (largest rank number) is
+dropped to make room, never the one showing; if the arriving notice is of
+lower priority than every waiting one, it is the one dropped. A notice stays
+for Home HUD & Panels' F2 time (at least `notice_min_s`). The HUD's timers
+(fades, chevrons, notices, the death drain) run on Home HUD & Panels' HUD
+clock (its R15) and stop with it in Menu.
 
 **R5. The feedback line.** As at home (Home HUD & Panels, R6): one line under
 the crosshair, newest message wins, repeats within a second merge: "Needs a
@@ -167,8 +177,10 @@ frame, sits in the lower half so the ring and the forecast stay visible, and
 shows the 16 slots, worth, at risk and the next-drop slot; right click or G
 drops (Pack, R5).
 
-**R8. Death.** On Died the whole HUD drains to grey with the world in about a
-second (art bible, Section 7); the death screen (Run Flow, R7) shows the cause
+**R8. Death.** On Died the whole HUD drains to grey with the world over
+Visual Feedback & Lighting's `death_drain_s` (1.0 s; its R5 and F5, art bible
+Section 7: "about a second"), with the world's saturation curve
+(`max(0, 1 − t / death_drain_s)`), starting in the frame Died arrives; the death screen (Run Flow, R7) shows the cause
 and the "Lost:" list in grey over it, then the run ends.
 
 **R9. Busy and saving.** "Saving…" during the run-start and run-end waited
@@ -216,7 +228,8 @@ The HUD's mode follows Input's context and the run state:
 | Out or Pack open | Dead | Died (the panel closes) |
 | Out | Menu | Pause |
 | Menu | Out | Unpause |
-| Out or Dead | Frozen | Ending Run's write |
+| Out, Pack open or Dead | Frozen | Ending Run's write (the panel closes) |
+| Frozen | (Home HUD & Panels) | Home scene loaded (Run Flow, Ending → Home) |
 
 ### Interactions with Other Systems
 
@@ -258,9 +271,11 @@ The canister_preview formula is defined as:
 | canister_refill | float, `share` | 0.1 to 1 | data file (Oxygen: 0.45) | One canister's refill |
 | mark | float, `share` | 0.1 to 1 | calculated | Where the ring would be after one canister |
 
-**Output Range:** at 0.30 the mark sits at 0.75; above 0.55 the mark is at the
-full point and the waste is visible (the arc between full and share + refill
-is not drawn). No canister or a full tank: no mark.
+**Output Range:** at 0.30 the mark sits at 0.75; above 0.55 the mark sits on
+the full point, which is how the player reads that part of a canister would be
+wasted (nothing is drawn past full: the ring has no room beyond it). No
+canister, a full tank (share = 1) or Refilling (Oxygen's UI Requirements: the
+fill itself shows it): no mark.
 **Example:** share 0.62: mark 1.0; a canister now would waste 0.07 of a tank.
 
 ### F2. Hit chevron direction
@@ -277,6 +292,12 @@ The hit_chevron formula is defined as:
 | θ | float | −π to π | calculated | Direction to the source relative to the view (0 = straight ahead) |
 | chevron_inset | float, `share` | 0.6 to 0.95 | data file (0.85) | How near the edge the chevron sits |
 
+Screen position from the centre (right and up positive): `x = sin θ ×
+chevron_inset × half_width`, `y = cos θ × chevron_inset × half_height`, the
+chevron pointing outward along θ. `yaw` must be measured the same way as
+`atan2(dx, dz)`: 0 = facing world +z, increasing clockwise seen from above
+(Unity's convention); if Player Controller's published yaw differs, it is
+converted before F2. `wrap` maps to −π to π.
 **Output Range:** a source straight ahead puts the chevron at the top edge,
 behind at the bottom, left at the left. A hit with no source position
 (suffocation) shows no chevron. A source exactly at the player's position
@@ -287,38 +308,44 @@ behind at the bottom, left at the left. A hit with no source position
 
 The low_health_edge formula is defined as:
 
-`edge = clamp((low_health_share − share) / low_health_share, 0, 1) × edge_max`, with `edge = edge_floor` at the moment Low begins
+`edge = 0` while not Low; while Low (Health & Damage's flag, `hp ≤ low_hp`): `edge = max(edge_floor, clamp((low_hp − hp) / low_hp, 0, 1) × edge_max)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| share | float, `share` | 0 to 1 | calculated (Health & Damage F4) | Health now |
-| low_health_share | float, `share` | 0.1 to 0.6 | data file (Health & Damage: 0.3) | Low line |
+| hp | int, `hp` | 0 to `max_health` | calculated (Health & Damage F4) | Health now |
+| low_hp | int, `hp` | 38 to 180 | calculated (Health & Damage F4: `round(low_health_share × max_health)`, 0.45 × 100 = 45) | Low line in hp, the same integer Health & Damage compares against, so the cue starts on exactly the hit that raises Low |
 | edge_floor | float, `share` | 0 to 0.5 | data file (0.25) | Strength when Low begins, so the cue is visible at once |
 | edge_max | float, `share` | 0.3 to 1 | data file (0.7) | Strongest desaturation and blur at the edges |
 | edge | float, `share` | 0 to `edge_max` | calculated | Post-process weight |
 
-`edge = max(edge_floor, formula)` while Low. **Output Range:** 0 above the low
-line; 0.25 to 0.7 inside it, deepening as health falls; at 0 (dead) the death
-drain takes over. `low_health_share` is never 0 (its range).
-**Example:** health 12 of 100: (0.3 − 0.12) / 0.3 × 0.7 = 0.42.
+**Constraint:** `edge_floor ≤ edge_max` (otherwise the floor would exceed the
+strongest weight; Game Data & Tuning refuses a load that breaks it).
+**Output Range:** 0 above the low line; 0.25 to 0.7 inside it, deepening as
+health falls; at 0 (dead) the death drain takes over. `low_hp` is never 0
+(Health & Damage's ranges: `low_health_share` ≥ 0.45, `max_health` ≥ 85).
+**Example:** health 12 of 100: (45 − 12) / 45 × 0.7 = 0.513 → 0.51. Health 45
+(Low begins): the formula gives 0, the floor gives 0.25. Health 30: 0.233, so
+the floor 0.25 still holds; the formula passes the floor below 29 hp.
 
 ### F4. Notice priority
 
 The notice_priority formula is defined as:
 
-a new notice of rank `r_new` with one showing of rank `r_show`: if `r_new < r_show`, it replaces it at once and the old is dropped; if equal, it queues (at most `notice_queue_max`); if greater, it waits until the line is free of higher ranks, or is dropped if it waits longer than `notice_stale_s`
+a new notice of rank `r_new` with one showing of rank `r_show`: if `r_new < r_show`, it replaces it at once and the old is dropped; otherwise it joins the one queue (at most `notice_queue_max` waiting in all, ordered by rank then arrival; when full, the oldest waiting notice with the largest rank number is dropped, or the new one if its rank number is larger than every waiting one); a waiting notice with rank 2 or 3 is dropped once it has waited longer than `notice_stale_s`; rank 1 never goes stale
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | r_new, r_show | int | 1 to 3 | R4's table | Ranks (1 = danger) |
-| notice_queue_max | int, `count` | 1 to 6 | data file (Home HUD & Panels: 3) | Queue size per rank |
+| notice_queue_max | int, `count` | 1 to 6 | data file (Home HUD & Panels: 3) | Notices waiting in all (one queue, not per rank) |
 | notice_stale_s | float, `s` | 2 to 20 | data file (6) | A low-rank notice older than this is dropped |
 
 **Output Range:** a rise during a zone name: the zone name is dropped and the
 rise shows at once. Two rises in a row: the second waits its turn. A zone name
-that waits 6 s behind danger notices is dropped (stale news).
+that waits 6 s behind danger notices is dropped (stale news). With
+`notice_queue_max` 1, a rank-1 notice arriving behind a waiting zone name
+takes its place.
 **Example:** "The Ridge" showing, then "Something bigger is coming": the rise
 replaces it.
 
@@ -339,8 +366,9 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   and the death screen follow.
 - **If the zone changes twice quickly**: each zone's name shows once per run on
   first entry; returning to a zone shows nothing.
-- **If the player has no canister**: no icon count ("× 0" shown greyed with the
-  key), no preview mark.
+- **If the player has no canister**: the canister icon stays, greyed, with
+  "× 0" and the key (so the slot is never mistaken for hidden); no preview
+  mark.
 - **If oxygen and health are both low**: both cues show (magenta segmented ring,
   grey edges); the ring's triangle and the helmet crack are different shapes.
 - **If UI scale is 2.0 on 1280 × 720**: the four elements keep their corners;
@@ -371,6 +399,8 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Hunter Escalation (23) | Soft | Rise notices | Designed |
 | Asteroid World (16) | Soft | Zone names | Designed |
 | Player Controller (6), Input (3), Session & Authority (2) | Hard | Yaw, context, binding names, busy, "Saving…" | Various |
+| Ore & Item Economy (4) | Soft | Worth and at-risk values (through Pack) | Designed |
+| Visual Feedback & Lighting (25) | Soft | `death_drain_s` and the drain curve (R8); it also reads F3 (Downstream) | Designed |
 
 The systems index lists Pack, Oxygen, Mining, Health & Damage, Run Flow and
 Storms; the rest name the Run HUD in their own docs.
@@ -390,18 +420,19 @@ Storms; the rest name the Run HUD in their own docs.
 | Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `chevron_inset` | float | 0.85 | 0.6 | 0.95 | 0.05 | share | live | The chevron crowds the crosshair | It hides in the corners | F2 |
-| `edge_floor` | float | 0.25 | 0 | 0.5 | 0.05 | share | live | Low health unnoticed at first | Sudden heavy blur | F3 |
+| `edge_floor` | float | 0.25 | 0 | 0.5 | 0.05 | share | live | Low health unnoticed at first | Sudden heavy blur | F3; must be ≤ `edge_max` |
 | `edge_max` | float | 0.7 | 0.3 | 1 | 0.05 | share | live | The cue stays subtle at 1 hp | The screen unreadable near death | F3 |
 | `notice_stale_s` | float | 6 | 2 | 20 | 1 | s | live | Zone names lost | Old news shown | F4 |
 | `run_pack_idle_s` | float | 6 | 2 | 30 | 1 | s | live | The box blinks | Always on | Home HUD & Panels F3 with the run's value (a separate key: Game Data & Tuning refuses one key in two sets) |
 | `hotbar_idle_s` | float | 4 | 2 | 30 | 1 | s | live | The hotbar flickers | The art bible's four elements lost | Fade like the pack box |
-
 ### Knobs owned elsewhere (pointed to)
 
 - Text sizes, message times, `notice_min_s`, `notice_queue_max`, `fade_s`
   (Home HUD & Panels).
 - `hit_cue_s`, `low_health_share` (Health & Damage); `oxygen_low`,
   `canister_refill` (Oxygen); `result_text_s`-style hints (Pack).
+- `death_drain_s` (Visual Feedback & Lighting, F5): the HUD drains on the same
+  curve and length as the world (R8).
 
 ## Visual/Audio Requirements
 
@@ -494,8 +525,10 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 
 1. **GIVEN** a run at rest, **WHEN** captured, **THEN** the ring (with health
    arc and canister count) is bottom left, the forecast top centre, and no
-   minimap, compass, stir meter, hunter counter or run clock is shown; after
-   6 s idle the pack box is gone and after 4 s the hotbar. *(UI)*
+   minimap, compass, stir meter, hunter counter or run clock is shown; with
+   oxygen not Low, the pack box starts fading at 6 s idle (`run_pack_idle_s`)
+   and is fully gone at 6.5 s (+ `fade_s` 0.5), and the hotbar starts at 4 s
+   (`hotbar_idle_s`) and is gone at 4.5 s. *(UI)*
 2. **GIVEN** a piece entering the pack, **THEN** the pack box shows in that
    frame and the worth pops; at 16 / 16 the outline pulses once, "Pack full"
    shows and the cue plays. *(Logic + UI)*
@@ -505,8 +538,10 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
    0.75; at 0.62, at 1.0; with no canister, no mark. *(Logic)*
 5. **GIVEN** a burrower hit from behind-left, **THEN** a chevron shows at the
    lower left for `hit_cue_s`; suffocation damage shows none. *(Logic + UI)*
-6. **GIVEN** health 12, **THEN** the edge weight is 0.42; at 30 it is 0.25 (the
-   floor); at 31 it is 0. *(Logic)*
+6. **GIVEN** `max_health` 100 and `low_health_share` 0.45 (`low_hp` 45),
+   **THEN** at health 12 the edge weight is 0.513 (±0.001); at 45 it is 0.25
+   (the floor); at 46 it is 0; with a fixture of `edge_floor` 0.4 and
+   `edge_max` 0.35 (each inside its own range) the tuning load is refused. *(Logic)*
 7. **GIVEN** a zone name showing, **WHEN** a hunter rises, **THEN** the rise
    replaces it at once; two rises queue; a zone name waiting more than 6 s is
    dropped. *(Logic)*
@@ -521,14 +556,41 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
    Input)*
 10. **GIVEN** the player in the exit volume with 590 worth, **THEN** the prompt
     reads "E  Leave with 590" with the bound key. *(UI)*
-11. **GIVEN** Died, **THEN** the HUD drains to grey in about 1 s and the death
-    screen shows Run Flow's cause and list. *(Visual)*
+11. **GIVEN** Died with `death_drain_s` 1.0, **THEN** HUD saturation is 1 in
+    the frame Died arrives, 0.5 (±0.05) at 0.5 s and 0 from 1.0 s, matching
+    the world's drain, and the death screen shows Run Flow's cause and "Lost:"
+    list; a retained screenshot at 1.0 s shows it. *(Logic + Visual)*
 12. **GIVEN** UI scale 2.0 at 1280 × 720, **THEN** no element overlaps the
     crosshair or another element. *(UI)*
 13. **GIVEN** Reduce motion, **WHEN** a hit lands and a notice shows, **THEN**
     no kick or slide plays, and both still show. *(UI)*
 14. **GIVEN** a profiler capture with the pack panel open in the Deep, **THEN**
     run UI takes at most 0.5 ms per frame. *(Performance)*
+15. **GIVEN** `notice_queue_max` 3 with a rank-1 notice showing and three
+    notices waiting (ranks 1, 2, 3), **WHEN** a rank-2 notice arrives, **THEN**
+    the rank-3 notice is dropped and the queue shows them in the order rank 1,
+    rank 2 (older), rank 2 (newer); **WHEN** instead a rank-3 notice arrives,
+    **THEN** the new one is dropped. With `notice_stale_s` 6, a rank-3 notice
+    waiting 6.1 s is dropped and a rank-1 notice waiting 6.1 s is not.
+    *(Logic)*
+16. **GIVEN** a burrower and a hunter hitting within 0.3 s from different
+    sides, **THEN** two chevrons show, each for `hit_cue_s` from its own hit;
+    **WHEN** the burrower hits again 0.4 s later, **THEN** its chevron's timer
+    restarts and no third chevron appears. A hit whose source is at the
+    player's exact position places its chevron from the creature's facing
+    reversed. *(Logic)*
+17. **GIVEN** "Too far" on the feedback line, **WHEN** "Too far" is raised
+    again 0.5 s later, **THEN** it is not shown again and its timer restarts
+    (Home HUD & Panels R6.3, `repeat_merge_s` 1 s);
+    **WHEN** "No room" is raised, **THEN** it replaces "Too far" at once.
+    *(Logic)*
+18. **GIVEN** a busy cue showing, **WHEN** a second busy event arrives 1 s
+    later, **THEN** one cue shows and it stays at least 1.5 s from the second
+    event; during Ending Run's write the HUD is in Frozen and shows the
+    forecast and "Saving…". *(Logic + UI)*
+19. **GIVEN** no canister carried, **THEN** the canister icon shows greyed with
+    "× 0" and the key, and no preview mark; **GIVEN** a canister in use
+    (Refilling), **THEN** no preview mark. *(UI)*
 
 **Playtest questions:** can a player say how much oxygen, health and worth
 they have after one glance? Do they notice every hunter rise?
@@ -541,6 +603,9 @@ they have after one glance? Do they notice every hunter rise?
 | 2 | Health as the ring's inner arc answers Health & Damage OQ1; the art bible's Section 7 run-screen list should add it to the oxygen ring. | art-director | Art bible revision |
 | 3 | Perception OQ1: if the stirs prove unreadable, a small stir indicator would go beside the forecast. | game-designer | First Milestone B playtest |
 | 4 | An extraction summary (Run Flow OQ2) would be a screen here or at home. | ux-designer | `/ux-design` for the run end |
+| 5 | Health & Damage OQ7: mark a "one hunter bite" line on the health arc while a hunter is out (a level-3 bite is about 1.9 segments). (Design review 2026-11-29.) | ux-designer, game-designer | Before the Vertical Slice playtest |
+| 6 | Storms OQ10: keep the launch-time preview line frozen on the run HUD so "one more seam" weighs what is at stake at home; R1 shows none today. Oxygen OQ9: a walk-home mark on the ring. Both add to the four-element screen. (Design review 2026-11-29.) | ux-designer, art-director | `/ux-design` for `design/ux/hud.md` |
+| 7 | Later tiers not yet placed in R1: First-Run Guidance's "Next:" line and tip card on runs (Vertical Slice), Accessibility & Options' caption line anchor and solid backing (Alpha), and in co-op (Tier 2a) the Menu mode, where the game does not pause, so hits, chevrons and Died can arrive under the menu. (Design review 2026-11-29.) | ux-designer | Each feature's tier |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
