@@ -21,6 +21,8 @@ namespace Gravelight.Game
         [SerializeField] private Transform _banditParent;
         [SerializeField] private Material _banditMaterial;
         [SerializeField] private Material _steelMaterial;
+        [SerializeField] private ManorNavigator _navigator;
+        [SerializeField] private Vector3[] _extraSpawns = new Vector3[0];
 
         private int _extraSpawnIndex;
 
@@ -39,6 +41,12 @@ namespace Gravelight.Game
             _steelMaterial = steelMaterial;
         }
 
+        /// <summary>Gives extra bandits a room-and-door map (manor).</summary>
+        public void SetNavigator(ManorNavigator navigator) => _navigator = navigator;
+
+        /// <summary>Overrides ArenaConfig.ExtraBanditSpawns (manor).</summary>
+        public void SetExtraSpawns(Vector3[] spawns) => _extraSpawns = spawns ?? new Vector3[0];
+
         /// <summary>Absolute path of production/qa/evidence/ (editor: next to Assets/).</summary>
         public static string EvidenceDirectory =>
             Path.GetFullPath(Path.Combine(Application.dataPath, "..", "production", "qa", "evidence"));
@@ -46,10 +54,12 @@ namespace Gravelight.Game
         /// <summary>Spawns an alerted bandit at the next ExtraBanditSpawns point.</summary>
         public BanditAI SpawnExtraBandit()
         {
-            if (_arena == null || _arena.ExtraBanditSpawns.Length == 0) return null;
-            Vector3 pos = _arena.ExtraBanditSpawns[_extraSpawnIndex % _arena.ExtraBanditSpawns.Length];
+            Vector3[] spawns = _extraSpawns != null && _extraSpawns.Length > 0 ? _extraSpawns
+                : _arena != null ? _arena.ExtraBanditSpawns : null;
+            if (_arena == null || spawns == null || spawns.Length == 0) return null;
+            Vector3 pos = spawns[_extraSpawnIndex % spawns.Length];
             _extraSpawnIndex++;
-            return ArenaBuilder.SpawnBandit(_banditConfig, _arena, _player, pos, _banditParent, _banditMaterial, _steelMaterial, true);
+            return ArenaBuilder.SpawnBandit(_banditConfig, _arena, _player, pos, _banditParent, _banditMaterial, _steelMaterial, true, _navigator);
         }
 
         /// <summary>Saves a screenshot to the evidence folder; returns its path.</summary>

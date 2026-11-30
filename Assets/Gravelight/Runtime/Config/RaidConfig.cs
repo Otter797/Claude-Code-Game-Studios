@@ -71,6 +71,8 @@ namespace Gravelight.Config
         [Header("Exit")]
         public Vector3 ExitPosition = new Vector3(0f, 0f, 11.4f);
         public float ExitYaw = 180f;
+        [Tooltip("How many exits are open each raid, picked at random (the brief: two of four).")]
+        [Min(1)] public int OpenExitCount = 2;
         [Tooltip("Seconds F must be held at the exit to extract. Taking a hit resets it.")]
         [Min(0f)] public float ExtractHoldTime = 3f;
 

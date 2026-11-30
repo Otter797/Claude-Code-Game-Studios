@@ -1,0 +1,11 @@
+Manor tour started 2026-11-30 07:54:05, Unity 6000.3.29f1
+Raid started. Exits: Servants' Gate (barred), Crypt Tunnel (open), Chapel Door (open), Gallery Window (barred), rooms 8, doors 8, unlinked doors 0.
+Screenshot step2-manor-01-overview.png
+Screenshot step2-manor-02-gatehouse.png
+Chase: alerted bandit in Gatehouse; reached the Great Hall after 2.2 s (room now Great Hall, state Approach).
+Screenshot step2-manor-03-bandit-through-door.png
+Lose interest: gave up after 8.2 s; after 24.3 s state Idle, room Gatehouse, 0.5 m from its post.
+Open exit Crypt Tunnel: target Crypt Tunnel
+Screenshot step2-manor-04-open-exit.png
+Barred exit Servants' Gate: target Servants' Gate
+Screenshot step2-manor-05-barred-exit.png

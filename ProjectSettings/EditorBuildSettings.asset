@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Gravelight/Scenes/AshfordManorGreybox.unity
+    guid: 67bf2a492deabd3438be91e321d4aef8
+  - enabled: 1
     path: Assets/Gravelight/Scenes/Step1Greybox.unity
     guid: 0d7faa570177ac74ca43ba6f0616d35c
   - enabled: 1

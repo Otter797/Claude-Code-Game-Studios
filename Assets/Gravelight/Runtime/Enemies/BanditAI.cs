@@ -2,6 +2,7 @@ using System;
 using Gravelight.Combat;
 using Gravelight.Config;
 using Gravelight.Core;
+using Gravelight.Game;
 using Gravelight.Player;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -18,10 +19,12 @@ namespace Gravelight.Enemies
     public sealed class BanditAI : MonoBehaviour, IDamageable
     {
         /// <summary>AI states.</summary>
-        public enum State { Idle, Approach, Circle, CloseIn, WindUp, Strike, Recover, Stagger, Dead }
+        public enum State { Idle, Approach, Circle, CloseIn, WindUp, Strike, Recover, Stagger, Dead, ReturnHome }
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
+        // Shared buffer for line-of-sight raycasts (main thread only).
+        private static readonly RaycastHit[] SightHits = new RaycastHit[16];
 
         [SerializeField] private BanditConfig _config;
         [SerializeField] private FighterController _target;
@@ -29,6 +32,9 @@ namespace Gravelight.Enemies
         [SerializeField] private Transform _weaponArm;
         [SerializeField] private Color _baseColor = new Color(0.55f, 0.22f, 0.18f);
         [SerializeField] private Color _telegraphColor = new Color(1f, 0.75f, 0.2f);
+        [SerializeField] private ManorNavigator _navigator;
+        [SerializeField] private Vector3 _home;
+        [SerializeField] private Vector3 _homeForward = Vector3.forward;
 
         private CharacterController _controller;
         private MaterialPropertyBlock _block;
@@ -40,6 +46,9 @@ namespace Gravelight.Enemies
         private float _verticalVelocity;
         private Vector3 _knockback;
         private bool _struckThisAttack;
+        private bool _canSee = true;
+        private float _sightTimer;
+        private float _unseenTime;
 
         /// <summary>Raised when the bandit dies.</summary>
         public event Action<BanditAI> OnDied;
@@ -50,6 +59,10 @@ namespace Gravelight.Enemies
         public State CurrentState { get; private set; }
         /// <summary>Has noticed the player.</summary>
         public bool IsAware { get; private set; }
+        /// <summary>Had a clear line of sight to the player at the last check.</summary>
+        public bool CanSeeTarget => _canSee;
+        /// <summary>Where the bandit stood when placed; it walks back here after losing the player.</summary>
+        public Vector3 Home => _home;
         /// <summary>Counted as engaged by the player's registry.</summary>
         public bool IsEngaged => _target != null && _target.Engagement != null && _target.Engagement.Tracker.IsEngaged(this);
         /// <summary>Telegraphing an attack (the player's cue to block or dodge).</summary>
@@ -67,21 +80,34 @@ namespace Gravelight.Enemies
             _weaponArm = weaponArm;
             _baseColor = baseColor;
             _telegraphColor = telegraphColor;
+            _home = transform.position;
+            _homeForward = transform.forward;
             if (Application.isPlaying) Initialize();
         }
 
-        /// <summary>Makes the bandit aware immediately (spawned mid-fight).</summary>
-        public void Alert() => IsAware = true;
+        /// <summary>Uses a room-and-door map to walk through doorways (null = walk straight).</summary>
+        public void SetNavigator(ManorNavigator navigator) => _navigator = navigator;
+
+        /// <summary>Makes the bandit aware immediately (spawned mid-fight, or alerted by an ally).</summary>
+        public void Alert()
+        {
+            IsAware = true;
+            _unseenTime = 0f;
+        }
 
         // Bandits work in groups: the one that notices the player wakes the others nearby.
         private void AlertNearbyAllies()
         {
             if (_config.AllyAlertRadius <= 0f) return;
             float sqrRadius = _config.AllyAlertRadius * _config.AllyAlertRadius;
+            Vector3 eye = transform.position + Vector3.up * _config.EyeHeight;
             foreach (BanditAI ally in FindObjectsByType<BanditAI>(FindObjectsSortMode.None))
             {
                 if (ally == this || ally.IsDead || ally.IsAware) continue;
-                if ((ally.transform.position - transform.position).sqrMagnitude <= sqrRadius) ally.Alert();
+                if ((ally.transform.position - transform.position).sqrMagnitude > sqrRadius) continue;
+                // A shout does not carry through walls.
+                if (_config.RequireLineOfSight && !ClearLine(eye, ally.transform.position + Vector3.up * _config.EyeHeight, ally.transform)) continue;
+                ally.Alert();
             }
         }
 
@@ -133,12 +159,37 @@ namespace Gravelight.Enemies
             float distance = toTarget.magnitude;
             Vector3 dir = distance > 0.001f ? toTarget / distance : transform.forward;
 
-            if (!IsAware && distance <= _config.DetectionRadius)
+            UpdateSight(dt, distance);
+            if (!IsAware && distance <= _config.DetectionRadius && _canSee)
             {
                 IsAware = true;
+                _unseenTime = 0f;
                 AlertNearbyAllies();
             }
+
+            if (IsAware)
+            {
+                _unseenTime = _canSee ? 0f : _unseenTime + dt;
+                bool chasing = CurrentState == State.Approach || CurrentState == State.Circle;
+                if (chasing && _config.LoseInterestTime > 0f && _unseenTime >= _config.LoseInterestTime)
+                {
+                    IsAware = false;
+                    Registry?.Tracker.ReleaseAttackToken(this);
+                    Enter(State.ReturnHome);
+                }
+            }
             UpdateEngagement(distance);
+
+            // Through doorways when the player is in another room.
+            Vector3 moveDir = dir;
+            bool sameRoom = true;
+            if (_navigator != null)
+            {
+                Vector3 way = _navigator.Steer(transform.position, _target.transform.position, out sameRoom);
+                Vector3 toWay = way - transform.position;
+                toWay.y = 0f;
+                if (!sameRoom && toWay.sqrMagnitude > 0.01f) moveDir = toWay.normalized;
+            }
 
             Vector3 velocity = Vector3.zero;
             switch (CurrentState)
@@ -147,16 +198,25 @@ namespace Gravelight.Enemies
                     if (IsAware) Enter(State.Approach);
                     break;
 
+                case State.ReturnHome:
+                    if (IsAware)
+                    {
+                        Enter(State.Approach);
+                        break;
+                    }
+                    velocity = HomeVelocity(dt);
+                    break;
+
                 case State.Approach:
-                    Face(dir, dt);
-                    velocity = dir * _config.MoveSpeed;
-                    if (distance <= _config.PreferredDistance + 0.3f) Enter(State.Circle);
+                    Face(moveDir, dt);
+                    velocity = moveDir * _config.MoveSpeed;
+                    if (sameRoom && distance <= _config.PreferredDistance + 0.3f) Enter(State.Circle);
                     break;
 
                 case State.Circle:
                     Face(dir, dt);
                     velocity = CircleVelocity(dir, distance, dt);
-                    if (distance > _config.EngageRadius) Enter(State.Approach);
+                    if (!sameRoom || distance > _config.EngageRadius) Enter(State.Approach);
                     else if (_attackCooldown <= 0f && Registry != null
                              && Registry.Tracker.TryTakeAttackToken(this, _config.MaxSimultaneousAttackers))
                         Enter(State.CloseIn);
@@ -166,7 +226,7 @@ namespace Gravelight.Enemies
                     Face(dir, dt);
                     velocity = dir * _config.MoveSpeed;
                     if (distance <= _config.AttackRange * 0.9f) Enter(State.WindUp);
-                    else if (_stateTime >= _config.CloseInTimeout) EndAttack();
+                    else if (!sameRoom || _stateTime >= _config.CloseInTimeout) EndAttack();
                     break;
 
                 case State.WindUp:
@@ -207,8 +267,67 @@ namespace Gravelight.Enemies
         {
             var registry = Registry;
             if (registry == null) return;
-            if (IsAware && distance <= _config.EngageRadius) registry.Tracker.Engage(this);
+            if (IsAware && _canSee && distance <= _config.EngageRadius) registry.Tracker.Engage(this);
             else registry.Tracker.Disengage(this);
+        }
+
+        private void UpdateSight(float dt, float distance)
+        {
+            if (!_config.RequireLineOfSight)
+            {
+                _canSee = true;
+                return;
+            }
+            _sightTimer -= dt;
+            if (_sightTimer > 0f) return;
+            _sightTimer = _config.SightCheckInterval;
+            // Far beyond any range that matters for an unaware bandit: skip the raycast.
+            if (!IsAware && distance > Mathf.Max(_config.DetectionRadius, _config.EngageRadius) + 2f)
+            {
+                _canSee = false;
+                return;
+            }
+            Vector3 eye = transform.position + Vector3.up * _config.EyeHeight;
+            Vector3 targetEye = _target.Eyes != null ? _target.Eyes.position : _target.transform.position + Vector3.up * 1.5f;
+            _canSee = ClearLine(eye, targetEye, _target.transform);
+        }
+
+        // True when nothing but bandits, this bandit and 'other' lies between the two points.
+        private bool ClearLine(Vector3 from, Vector3 to, Transform other)
+        {
+            Vector3 delta = to - from;
+            float length = delta.magnitude;
+            if (length < 0.01f) return true;
+            int hits = Physics.RaycastNonAlloc(from, delta / length, SightHits, length, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                Collider c = SightHits[i].collider;
+                if (c == null) continue;
+                Transform t = c.transform;
+                if (t.IsChildOf(transform) || (other != null && t.IsChildOf(other))) continue;
+                if (c.GetComponentInParent<BanditAI>() != null) continue;
+                return false;
+            }
+            return true;
+        }
+
+        private Vector3 HomeVelocity(float dt)
+        {
+            Vector3 toHome = _home - transform.position;
+            toHome.y = 0f;
+            if (toHome.magnitude < 0.5f)
+            {
+                Face(_homeForward, dt);
+                if (Vector3.Angle(transform.forward, _homeForward) < 5f) Enter(State.Idle);
+                return Vector3.zero;
+            }
+            Vector3 way = _home;
+            if (_navigator != null) way = _navigator.Steer(transform.position, _home, out _);
+            Vector3 to = way - transform.position;
+            to.y = 0f;
+            Vector3 d = to.sqrMagnitude > 0.0001f ? to.normalized : Vector3.zero;
+            Face(d, dt);
+            return d * (_config.MoveSpeed * _config.ReturnSpeedFactor);
         }
 
         private Vector3 CircleVelocity(Vector3 dir, float distance, float dt)
@@ -274,6 +393,7 @@ namespace Gravelight.Enemies
             DamageResult result = DamageResolver.Resolve(hit.Damage,
                 new DefenseState(false, false, true, 0f), new BlockTuning(0f, 0f, 1f));
             IsAware = true;
+            _unseenTime = 0f;
             Health.TakeDamage(result.HealthDamage);
             if (IsDead) return result;
 

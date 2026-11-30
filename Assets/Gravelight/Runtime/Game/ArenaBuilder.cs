@@ -22,6 +22,8 @@ namespace Gravelight.Game
         public RaidConfig Raid;
         /// <summary>Lockpicking tuning, used with Raid.</summary>
         public LockpickConfig Lockpick;
+        /// <summary>Greybox manor layout, used by ManorBuilder only.</summary>
+        public ManorConfig Manor;
     }
 
     /// <summary>Greybox materials. Any may be null (the primitive's default material is kept).</summary>
@@ -35,6 +37,8 @@ namespace Gravelight.Game
         public Material Chest;
         public Material Gold;
         public Material Exit;
+        /// <summary>Barred (closed) exits, manor only.</summary>
+        public Material ClosedExit;
     }
 
     /// <summary>What <see cref="ArenaBuilder.Build"/> created.</summary>
@@ -46,6 +50,8 @@ namespace Gravelight.Game
         public Step1Session Session;
         /// <summary>The raid loop, or null for a plain step-1 arena.</summary>
         public RaidSession Raid;
+        /// <summary>The room-and-door map, manor only.</summary>
+        public ManorNavigator Navigator;
         public readonly List<BanditAI> Bandits = new List<BanditAI>();
     }
 
@@ -67,13 +73,34 @@ namespace Gravelight.Game
             BuildRoom(root, a, m);
             BuildLight(root, a);
 
-            refs.Player = BuildPlayer(root, c, m);
+            refs.Player = BuildPlayer(root, c, m, a.PlayerSpawn, 0f);
 
             var banditParent = new GameObject("Bandits").transform;
             banditParent.SetParent(root, false);
             foreach (Vector3 spawn in a.BanditSpawns)
                 refs.Bandits.Add(SpawnBandit(c.Bandit, a, refs.Player, spawn, banditParent, m.Bandit, m.Sword, false));
 
+            BuildHudAndSession(root, c, m, refs, banditParent, null);
+
+            if (c.Raid != null && c.Lockpick != null)
+            {
+                var parent = new GameObject("Raid").transform;
+                parent.SetParent(root, false);
+                var chests = new LockedChest[c.Raid.Chests.Length];
+                for (int i = 0; i < chests.Length; i++) chests[i] = BuildChest(parent, "LockedChest" + i, c.Raid.Chests[i], m);
+                ExitPoint exit = BuildExit(parent, "Exit", c.Raid.ExitPosition, c.Raid.ExitYaw, 2.2f, m, c.Raid.ExitColor, c.Raid.ExitColor);
+                refs.Raid = BuildRaidSession(root, c, refs, chests, new[] { exit }, null);
+            }
+
+            // Colliders were moved after creation: make physics see them before the first raycast.
+            Physics.SyncTransforms();
+            return refs;
+        }
+
+        /// <summary>Adds the combat HUD and the step-1 session (debug keys) to <paramref name="root"/>.</summary>
+        internal static void BuildHudAndSession(Transform root, ArenaConfigs c, ArenaMaterials m, ArenaRefs refs,
+            Transform banditParent, ManorNavigator navigator)
+        {
             var hudGo = new GameObject("HUD");
             hudGo.transform.SetParent(root, false);
             refs.Hud = hudGo.AddComponent<CombatHud>();
@@ -82,62 +109,86 @@ namespace Gravelight.Game
             var sessionGo = new GameObject("Step1Session");
             sessionGo.transform.SetParent(root, false);
             refs.Session = sessionGo.AddComponent<Step1Session>();
-            refs.Session.Configure(a, c.Bandit, refs.Player, banditParent, m.Bandit, m.Sword);
-
-            if (c.Raid != null && c.Lockpick != null) refs.Raid = BuildRaid(root, c, m, refs);
-
-            return refs;
+            refs.Session.Configure(c.Arena, c.Bandit, refs.Player, banditParent, m.Bandit, m.Sword);
+            refs.Session.SetNavigator(navigator);
         }
 
-        private static RaidSession BuildRaid(Transform root, ArenaConfigs c, ArenaMaterials m, ArenaRefs refs)
+        /// <summary>Adds the raid loop (stash, lockpicking, exits) wired to the given chests and exits.</summary>
+        internal static RaidSession BuildRaidSession(Transform root, ArenaConfigs c, ArenaRefs refs,
+            LockedChest[] chests, ExitPoint[] exits, ManorNavigator navigator)
         {
-            RaidConfig r = c.Raid;
-            var parent = new GameObject("Raid").transform;
-            parent.SetParent(root, false);
-
-            var chests = new LockedChest[r.Chests.Length];
-            for (int i = 0; i < r.Chests.Length; i++)
-            {
-                var go = new GameObject("LockedChest" + i);
-                go.transform.SetParent(parent, false);
-                go.transform.position = r.Chests[i].Position;
-                go.transform.rotation = Quaternion.Euler(0f, r.Chests[i].Yaw, 0f);
-                Primitive(PrimitiveType.Cube, "Body", go.transform, new Vector3(0f, 0.3f, 0f), new Vector3(1.1f, 0.6f, 0.7f), m.Chest, true);
-                // The lid hinges along the back edge (local -Z).
-                var hinge = new GameObject("LidHinge").transform;
-                hinge.SetParent(go.transform, false);
-                hinge.localPosition = new Vector3(0f, 0.6f, -0.35f);
-                Primitive(PrimitiveType.Cube, "Lid", hinge, new Vector3(0f, 0.08f, 0.35f), new Vector3(1.14f, 0.16f, 0.74f), m.Chest);
-                Primitive(PrimitiveType.Cube, "Lock", go.transform, new Vector3(0f, 0.5f, 0.36f), new Vector3(0.16f, 0.2f, 0.04f), m.Sword);
-                GameObject gold = Primitive(PrimitiveType.Cube, "Treasure", go.transform, new Vector3(0f, 0.62f, 0f), new Vector3(0.8f, 0.08f, 0.45f), m.Gold);
-                var chest = go.AddComponent<LockedChest>();
-                chest.Configure(hinge, gold);
-                chests[i] = chest;
-            }
-
-            var exitGo = new GameObject("Exit");
-            exitGo.transform.SetParent(parent, false);
-            exitGo.transform.position = r.ExitPosition;
-            exitGo.transform.rotation = Quaternion.Euler(0f, r.ExitYaw, 0f);
-            var glow = new List<Renderer>
-            {
-                Primitive(PrimitiveType.Cube, "PostLeft", exitGo.transform, new Vector3(-0.9f, 1.3f, 0f), new Vector3(0.25f, 2.6f, 0.25f), m.Exit).GetComponent<Renderer>(),
-                Primitive(PrimitiveType.Cube, "PostRight", exitGo.transform, new Vector3(0.9f, 1.3f, 0f), new Vector3(0.25f, 2.6f, 0.25f), m.Exit).GetComponent<Renderer>(),
-                Primitive(PrimitiveType.Cube, "Lintel", exitGo.transform, new Vector3(0f, 2.7f, 0f), new Vector3(2.05f, 0.25f, 0.25f), m.Exit).GetComponent<Renderer>(),
-            };
-            var exit = exitGo.AddComponent<ExitPoint>();
-            exit.Configure(glow.ToArray(), r.ExitColor);
-
             var sessionGo = new GameObject("RaidSession");
             sessionGo.transform.SetParent(root, false);
             var raid = sessionGo.AddComponent<RaidSession>();
-            raid.Configure(r, c.Lockpick, refs.Player, refs.Hud, refs.Session, chests, exit);
+            raid.Configure(c.Raid, c.Lockpick, refs.Player, refs.Hud, refs.Session, chests, exits);
+            raid.SetNavigator(navigator);
             return raid;
+        }
+
+        /// <summary>A greybox chest with a hinged lid and hidden treasure. The lock faces local +Z.</summary>
+        internal static LockedChest BuildChest(Transform parent, string name, ChestSpot spot, ArenaMaterials m)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = spot.Position;
+            go.transform.rotation = Quaternion.Euler(0f, spot.Yaw, 0f);
+            Primitive(PrimitiveType.Cube, "Body", go.transform, new Vector3(0f, 0.3f, 0f), new Vector3(1.1f, 0.6f, 0.7f), m.Chest, true);
+            // The lid hinges along the back edge (local -Z).
+            var hinge = new GameObject("LidHinge").transform;
+            hinge.SetParent(go.transform, false);
+            hinge.localPosition = new Vector3(0f, 0.6f, -0.35f);
+            Primitive(PrimitiveType.Cube, "Lid", hinge, new Vector3(0f, 0.08f, 0.35f), new Vector3(1.14f, 0.16f, 0.74f), m.Chest);
+            Primitive(PrimitiveType.Cube, "Lock", go.transform, new Vector3(0f, 0.5f, 0.36f), new Vector3(0.16f, 0.2f, 0.04f), m.Sword);
+            GameObject gold = Primitive(PrimitiveType.Cube, "Treasure", go.transform, new Vector3(0f, 0.62f, 0f), new Vector3(0.8f, 0.08f, 0.45f), m.Gold);
+            var chest = go.AddComponent<LockedChest>();
+            chest.Configure(hinge, gold);
+            return chest;
+        }
+
+        /// <summary>
+        /// A greybox exit gate: two posts and a lintel across a wall gap of <paramref name="width"/>.
+        /// Local X runs along the wall and local +Z points into the room. An invisible blocker
+        /// just outside stops the player walking out; bars close the gap while the exit is shut.
+        /// </summary>
+        internal static ExitPoint BuildExit(Transform parent, string name, Vector3 position, float yaw, float width,
+            ArenaMaterials m, Color openColor, Color closedColor)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            float half = width * 0.5f - 0.2f;
+            var glow = new List<Renderer>
+            {
+                Primitive(PrimitiveType.Cube, "PostLeft", go.transform, new Vector3(-half, 1.3f, 0f), new Vector3(0.25f, 2.6f, 0.25f), m.Exit).GetComponent<Renderer>(),
+                Primitive(PrimitiveType.Cube, "PostRight", go.transform, new Vector3(half, 1.3f, 0f), new Vector3(0.25f, 2.6f, 0.25f), m.Exit).GetComponent<Renderer>(),
+                Primitive(PrimitiveType.Cube, "Lintel", go.transform, new Vector3(0f, 2.7f, 0f), new Vector3(half * 2f + 0.25f, 0.25f, 0.25f), m.Exit).GetComponent<Renderer>(),
+            };
+
+            GameObject blocker = Primitive(PrimitiveType.Cube, "Blocker", go.transform, new Vector3(0f, 1.5f, -0.9f), new Vector3(width + 0.5f, 3f, 0.3f), null, true);
+            blocker.GetComponent<Renderer>().enabled = false;
+
+            var bars = new GameObject("Bars").transform;
+            bars.SetParent(go.transform, false);
+            Material barMat = m.ClosedExit != null ? m.ClosedExit : m.Sword;
+            Primitive(PrimitiveType.Cube, "BarCollider", bars, new Vector3(0f, 1.3f, 0f), new Vector3(half * 2f, 2.6f, 0.1f), null, true)
+                .GetComponent<Renderer>().enabled = false;
+            for (int i = 0; i < 5; i++)
+            {
+                float x = Mathf.Lerp(-half + 0.25f, half - 0.25f, i / 4f);
+                Primitive(PrimitiveType.Cube, "Bar" + i, bars, new Vector3(x, 1.3f, 0f), new Vector3(0.08f, 2.6f, 0.08f), barMat);
+            }
+            Primitive(PrimitiveType.Cube, "Crossbar", bars, new Vector3(0f, 1.6f, 0f), new Vector3(half * 2f, 0.1f, 0.1f), barMat);
+
+            var exit = go.AddComponent<ExitPoint>();
+            exit.Configure(name, glow.ToArray(), openColor, closedColor, bars.gameObject);
+            return exit;
         }
 
         /// <summary>Creates one bandit facing the target. <paramref name="alert"/> makes it aware at once.</summary>
         public static BanditAI SpawnBandit(BanditConfig config, ArenaConfig arena, FighterController target,
-            Vector3 position, Transform parent, Material bodyMaterial, Material steelMaterial, bool alert)
+            Vector3 position, Transform parent, Material bodyMaterial, Material steelMaterial, bool alert,
+            ManorNavigator navigator = null)
         {
             var go = new GameObject("Bandit");
             go.transform.SetParent(parent, false);
@@ -151,6 +202,8 @@ namespace Gravelight.Game
 
             var cc = go.AddComponent<CharacterController>();
             cc.radius = 0.35f;
+            // At high frame rates a frame's step is under the 1 mm default and would be dropped.
+            cc.minMoveDistance = 0f;
             cc.height = 1.8f;
             cc.center = new Vector3(0f, 0.9f, 0f);
 
@@ -164,6 +217,7 @@ namespace Gravelight.Game
 
             var ai = go.AddComponent<BanditAI>();
             ai.Configure(config, target, new[] { body.GetComponent<Renderer>() }, arm, arena.BanditColor, arena.BanditTelegraphColor);
+            ai.SetNavigator(navigator);
             if (alert) ai.Alert();
             return ai;
         }
@@ -187,7 +241,7 @@ namespace Gravelight.Game
             }
         }
 
-        private static void BuildLight(Transform root, ArenaConfig a)
+        internal static void BuildLight(Transform root, ArenaConfig a)
         {
             var go = new GameObject("Moonlight");
             go.transform.SetParent(root, false);
@@ -209,16 +263,18 @@ namespace Gravelight.Game
             fill.shadows = LightShadows.None;
         }
 
-        private static FighterController BuildPlayer(Transform root, ArenaConfigs c, ArenaMaterials m)
+        internal static FighterController BuildPlayer(Transform root, ArenaConfigs c, ArenaMaterials m, Vector3 spawn, float yaw)
         {
             FighterConfig f = c.Fighter;
             var go = new GameObject("Player");
             go.transform.SetParent(root, false);
-            go.transform.position = c.Arena.PlayerSpawn;
-            go.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+            go.transform.position = spawn;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             var cc = go.AddComponent<CharacterController>();
             cc.radius = 0.35f;
+            // At high frame rates a frame's step is under the 1 mm default and would be dropped.
+            cc.minMoveDistance = 0f;
             cc.height = f.StandingHeight;
             cc.center = new Vector3(0f, f.StandingHeight * 0.5f, 0f);
             cc.stepOffset = 0.3f;
@@ -259,7 +315,7 @@ namespace Gravelight.Game
             part.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        private static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 localPos,
+        internal static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 localPos,
             Vector3 scale, Material mat, bool keepCollider = false)
         {
             var go = GameObject.CreatePrimitive(type);

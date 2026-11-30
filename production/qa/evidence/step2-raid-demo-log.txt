@@ -1,13 +1,13 @@
-Raid demo started 2026-11-30 00:12:07, Unity 6000.3.29f1
+Raid demo started 2026-11-30 07:54:58, Unity 6000.3.29f1
 Screenshot step2-01-stash.png
 Raid started. Carrying 3 lockpicks, bandits removed for the demo.
 At the chest: target LockedChest0
 Screenshot step2-02-chest-prompt.png
-Straining: pick 128°, sweet spot 151°, turn 0.53, pick wear 0.30, straining True
+Straining: pick 102°, sweet spot 125°, turn 0.52, pick wear 0.30, straining True
 Screenshot step2-03-lockpick-straining.png
-Chest open: True. Gold 64, treasure ''. Carrying 64 gold, 3 lockpicks.
+Chest open: True. Gold 34, treasure ''. Carrying 34 gold, 3 lockpicks.
 Screenshot step2-04-chest-open.png
 Extracting: progress 0.47
 Screenshot step2-05-extracting.png
-Raid over: extracted True, banked 64 gold, 0 treasure, 4 gear returned. Stash now 64 gold, 9 lockpicks.
+Raid over: extracted True, banked 34 gold, 0 treasure, 4 gear returned. Stash now 34 gold, 9 lockpicks.
 Screenshot step2-06-extracted.png

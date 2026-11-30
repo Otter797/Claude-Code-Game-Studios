@@ -65,6 +65,7 @@ namespace Gravelight.EditorTools
                 Chest = MaterialAsset("Greybox_ChestWood", configs.Raid.ChestColor),
                 Gold = MaterialAsset("Greybox_Gold", configs.Raid.GoldColor, 1f, 0.6f),
                 Exit = MaterialAsset("Greybox_Exit", configs.Raid.ExitColor),
+                ClosedExit = MaterialAsset("Greybox_Steel", a.SwordColor, a.SwordMetallic, a.SwordSmoothness),
             };
 
             ArenaBuilder.Build(configs, materials);
@@ -114,7 +115,7 @@ namespace Gravelight.EditorTools
             EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
         }
 
-        private static T LoadOrCreate<T>(string name) where T : ScriptableObject
+        internal static T LoadOrCreate<T>(string name) where T : ScriptableObject
         {
             string path = $"{ConfigDir}/{name}.asset";
             var existing = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -124,7 +125,7 @@ namespace Gravelight.EditorTools
             return created;
         }
 
-        private static Material MaterialAsset(string name, Color color, float metallic = 0f, float smoothness = 0.25f)
+        internal static Material MaterialAsset(string name, Color color, float metallic = 0f, float smoothness = 0.25f)
         {
             string path = $"{MaterialDir}/{name}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -152,14 +153,20 @@ namespace Gravelight.EditorTools
             return source;
         }
 
-        private static void AddSceneToBuildSettings(string path)
+        /// <summary>Adds a scene to Build Settings: at <paramref name="index"/> when given, else kept where it is or appended.</summary>
+        internal static void AddSceneToBuildSettings(string path, int index = -1)
         {
-            var scenes = EditorBuildSettings.scenes.Where(s => s.path != path).ToList();
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            var scenes = EditorBuildSettings.scenes.ToList();
+            int existing = scenes.FindIndex(s => s.path == path);
+            if (existing >= 0 && index < 0) return;
+            if (existing >= 0) scenes.RemoveAt(existing);
+            var entry = new EditorBuildSettingsScene(path, true);
+            if (index < 0 || index > scenes.Count) scenes.Add(entry);
+            else scenes.Insert(index, entry);
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        private static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
             string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');

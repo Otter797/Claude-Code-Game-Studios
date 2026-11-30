@@ -30,7 +30,8 @@ namespace Gravelight.Raid
         [SerializeField] private CombatHud _combatHud;
         [SerializeField] private Step1Session _step1Session;
         [SerializeField] private LockedChest[] _chests = new LockedChest[0];
-        [SerializeField] private ExitPoint _exit;
+        [SerializeField] private ExitPoint[] _exits = new ExitPoint[0];
+        [SerializeField] private ManorNavigator _navigator;
 
         private readonly Dictionary<LockedChest, LockpickModel> _locks = new Dictionary<LockedChest, LockpickModel>();
         private readonly ScriptedFighterInput _idleInput = new ScriptedFighterInput();
@@ -52,6 +53,9 @@ namespace Gravelight.Raid
         private Text _prompt;
         private Image _extractFill;
         private Text _toastText;
+        private Text _roomText;
+        private string _lastRoom;
+        private float _roomTimer;
 
         /// <summary>Current phase.</summary>
         public Phase CurrentPhase { get; private set; } = Phase.Stash;
@@ -67,14 +71,23 @@ namespace Gravelight.Raid
         public LockpickMinigame Minigame => _minigame;
         /// <summary>The room's chests.</summary>
         public IReadOnlyList<LockedChest> Chests => _chests;
-        /// <summary>The exit.</summary>
-        public ExitPoint Exit => _exit;
+        /// <summary>All exits, open or barred.</summary>
+        public IReadOnlyList<ExitPoint> Exits => _exits;
+        /// <summary>The first open exit (the first exit before a raid starts), or null.</summary>
+        public ExitPoint Exit
+        {
+            get
+            {
+                foreach (ExitPoint e in _exits) if (e != null && e.IsOpen) return e;
+                return _exits.Length > 0 ? _exits[0] : null;
+            }
+        }
         /// <summary>The chest or exit the player is aiming at, or null.</summary>
         public Component Target { get; private set; }
 
         /// <summary>Wires dependencies (used by ArenaBuilder).</summary>
         public void Configure(RaidConfig config, LockpickConfig lockpick, FighterController player, CombatHud hud,
-            Step1Session step1, LockedChest[] chests, ExitPoint exit)
+            Step1Session step1, LockedChest[] chests, ExitPoint[] exits)
         {
             _config = config;
             _lockpickConfig = lockpick;
@@ -82,8 +95,11 @@ namespace Gravelight.Raid
             _combatHud = hud;
             _step1Session = step1;
             _chests = chests ?? new LockedChest[0];
-            _exit = exit;
+            _exits = exits ?? new ExitPoint[0];
         }
+
+        /// <summary>Room-and-door map, for the room name banner (manor only).</summary>
+        public void SetNavigator(ManorNavigator navigator) => _navigator = navigator;
 
         /// <summary>
         /// Starts a raid from a fresh starter stash that is never saved (scripted demo, tests),
@@ -114,6 +130,8 @@ namespace Gravelight.Raid
                     item = _config.TreasureItems[Random.Range(0, _config.TreasureItems.Length)];
                 chest.SetContents(gold, item);
             }
+
+            OpenRandomExits();
 
             CurrentPhase = Phase.Raid;
             Time.timeScale = 1f;
@@ -154,6 +172,35 @@ namespace Gravelight.Raid
             LastSummary = RaidResolver.Extract(Stash, Carry);
             if (_persist) StashStore.Save(Stash, _config);
             ShowSummary(0f);
+        }
+
+        // Opens OpenExitCount exits at random and bars the rest; tells the player which.
+        private void OpenRandomExits()
+        {
+            int n = _exits.Length;
+            if (n == 0) return;
+            int open = Mathf.Clamp(_config.OpenExitCount, 1, n);
+            var order = new int[n];
+            for (int i = 0; i < n; i++) order[i] = i;
+            for (int i = n - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (order[i], order[j]) = (order[j], order[i]);
+            }
+            for (int k = 0; k < n; k++) _exits[order[k]].SetOpen(k < open);
+            if (n <= 1) return;
+
+            _sb.Clear();
+            _sb.Append("Open exits tonight: ");
+            bool first = true;
+            foreach (ExitPoint e in _exits)
+            {
+                if (!e.IsOpen) continue;
+                if (!first) _sb.Append(", ");
+                first = false;
+                _sb.Append(e.DisplayName);
+            }
+            Toast(_sb.ToString(), 5f);
         }
 
         private void OpenChest(LockedChest chest)
@@ -235,9 +282,11 @@ namespace Gravelight.Raid
                 return;
             }
 
+            UpdateRoomBanner();
             Target = FindTarget();
             FighterInputFrame input = _player.LastInput;
-            bool atExit = Target != null && Target == _exit;
+            var exitTarget = Target as ExitPoint;
+            bool atExit = exitTarget != null && exitTarget.IsOpen;
 
             if (atExit && input.InteractHeld) _extractProgress += Time.deltaTime;
             else _extractProgress = 0f;
@@ -257,7 +306,29 @@ namespace Gravelight.Raid
             if (Target is LockedChest c)
                 _prompt.text = Carry.Gear.Count(_config.LockpickId) > 0 ? "[F] Pick the lock" : "Locked - no lockpicks left";
             else if (atExit)
-                _prompt.text = _extractProgress > 0f ? "Extracting..." : "[F] Hold to extract";
+                _prompt.text = _extractProgress > 0f ? "Extracting..." : $"[F] Hold to extract ({exitTarget.DisplayName})";
+            else if (exitTarget != null)
+                _prompt.text = $"{exitTarget.DisplayName} is barred tonight";
+        }
+
+        private void UpdateRoomBanner()
+        {
+            if (_navigator == null) return;
+            string room = _navigator.RoomName(_player.transform.position);
+            if (room != null && room != _lastRoom)
+            {
+                _lastRoom = room;
+                _roomText.text = room.ToUpperInvariant();
+                _roomTimer = 2.5f;
+            }
+            _roomTimer -= Time.deltaTime;
+            _roomText.enabled = _roomTimer > 0f;
+            if (_roomText.enabled)
+            {
+                Color c = _roomText.color;
+                c.a = Mathf.Clamp01(_roomTimer / 0.8f);
+                _roomText.color = c;
+            }
         }
 
         private Component FindTarget()
@@ -272,7 +343,8 @@ namespace Gravelight.Raid
                 if (chest == null || chest.IsOpen) continue;
                 Consider(chest, chest.InteractPoint, eyes, ref best, ref bestAngle);
             }
-            if (_exit != null) Consider(_exit, _exit.InteractPoint, eyes, ref best, ref bestAngle);
+            for (int i = 0; i < _exits.Length; i++)
+                if (_exits[i] != null) Consider(_exits[i], _exits[i].InteractPoint, eyes, ref best, ref bestAngle);
             return best;
         }
 
@@ -375,11 +447,11 @@ namespace Gravelight.Raid
             if (!string.IsNullOrEmpty(reason) && CurrentPhase == Phase.Raid) Toast(reason);
         }
 
-        private void Toast(string text)
+        private void Toast(string text, float seconds = 2.2f)
         {
             _toast = text;
             _toastText.text = _toast;
-            _toastTimer = 2.2f;
+            _toastTimer = seconds;
         }
 
         private void RefreshStashPanel()
@@ -450,6 +522,10 @@ namespace Gravelight.Raid
             _toastText = UiKit.MakeText(root, "Toast", 28, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.45f));
             UiKit.Anchor(_toastText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1000f, 40f), new Vector2(0.5f, 0.5f));
             _toastText.enabled = false;
+
+            _roomText = UiKit.MakeText(root, "RoomName", 40, TextAnchor.MiddleCenter, new Color(0.9f, 0.88f, 0.8f));
+            UiKit.Anchor(_roomText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(900f, 60f), new Vector2(0.5f, 0.5f));
+            _roomText.enabled = false;
 
             Image stash = UiKit.MakeImage(root, "StashPanel", new Color(0.03f, 0.03f, 0.05f, 0.88f));
             _stashPanel = stash.rectTransform;

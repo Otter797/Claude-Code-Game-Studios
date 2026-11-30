@@ -14,6 +14,16 @@ namespace Gravelight.Config
         [Min(0f)] public float DetectionRadius = 16f;
         [Tooltip("A bandit that notices the player alerts every other bandit within this distance (they work in groups). 0 turns it off.")]
         [Min(0f)] public float AllyAlertRadius = 8f;
+        [Tooltip("Bandits only notice the player, alert allies and count as engaged with a clear line of sight (walls block it).")]
+        public bool RequireLineOfSight = true;
+        [Tooltip("Seconds between line-of-sight checks.")]
+        [Min(0.02f)] public float SightCheckInterval = 0.2f;
+        [Tooltip("Eye height used for line-of-sight checks, metres.")]
+        [Min(0.1f)] public float EyeHeight = 1.6f;
+        [Tooltip("An aware bandit that has not seen the player for this long gives up and walks back to its post. 0 = never.")]
+        [Min(0f)] public float LoseInterestTime = 8f;
+        [Tooltip("Speed multiplier while walking back to its post.")]
+        [Range(0.1f, 1f)] public float ReturnSpeedFactor = 0.6f;
         [Tooltip("An aware bandit within this distance counts as engaged (for the Overwhelmed rule).")]
         [Min(0f)] public float EngageRadius = 7f;
 
