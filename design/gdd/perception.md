@@ -111,7 +111,7 @@ scale) and a radius. Sources in the MVP:
 
 | Source | Raised by | Amount | Radius |
 |---|---|---|---|
-| Drilling | Mining, every tick while a drill bites a seam or an awake creature (stun contact, Mining R3.2; a sleeping creature is drilled like rock and makes the seam's noise only, Mining R3) | `drill_noise` × tick time (1.0 per second), the same for every drill and on a creature (designer, 2026-11-30) | `hear_radius` (26 m) |
+| Drilling | Mining, every tick while a drill bites a seam or an awake creature (stun contact, Mining R3.2; a sleeping creature is drilled like rock: no noise, Mining R3.3) | `drill_noise` × tick time (1.0 per second), the same for every drill and on a creature (designer, 2026-11-30) | `hear_radius` (26 m) |
 | A piece breaking free | Mining, once per piece | `break_noise` (1.6) | `hear_radius` |
 | Sprinting | Perception itself, from Player Controller's sprinting flag and position, every tick | `sprint_noise` × tick time (1.2 per second) | `sprint_noise_radius_m` (12 m) |
 
