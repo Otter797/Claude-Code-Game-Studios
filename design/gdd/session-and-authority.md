@@ -1,10 +1,10 @@
 # Session & Authority
 
-> **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting a fresh-session re-review)
+> **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 4 resolved all fourth-review blockers)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28 (twice) and 2026-11-29 (twice): NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
 > **Last Updated**: 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
-> **Last Verified**: 2026-11-29 (sibling docs checked for open conflicts 1 to 7)
+> **Last Verified**: 2026-11-29 (lean re-review: open conflicts 1 to 10 checked applied in their owners' docs; 11 flagged)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
 ## Summary
@@ -1138,12 +1138,12 @@ documents. Conflicts 1 to 7 were applied by their owners on 2026-11-29
 3. Applied: `game-data-and-tuning.md` R12 batching wording and the scene-load
    case (its Edge Cases, live tuning).
 4. Applied: `menus-and-settings.md` R2 quit rules follow R13.
-5. Applied: `run-flow.md` R2 carries the line "Quitting or crashing during a
-   run loses everything you carry."
+5. Applied: `run-flow.md` R2 carries the line, now worded "Quitting or
+   crashing from launch loses everything you carry." (conflict 8).
 6. Applied: `first-run-guidance.md` Open Questions 5 closed.
 7. Applied: `systems-index.md` row 2 lists Game Data & Tuning.
 
-Open (revision 4):
+Flagged in revision 4 (8 to 10 since applied by their owners; 11 open):
 
 8. **Applied 2026-11-29.** `run-flow.md` R2: the first launch prompt needs a second line, that a
    crash just after extracting can lose the haul, and its first line should
@@ -1157,6 +1157,11 @@ Open (revision 4):
     declares on the intent type (R5 here); a select refused with Saving is not
     shown and the client reverts its predicted outline (R4 step 6); its
     "Session & Authority: requested change" note can cite R5 as applied.
+11. **Open (lean re-review, 2026-11-29).** `home-hud-and-panels.md` R13
+    lists the blocking failed-save notice it draws at home as "(Retry,
+    Quit)"; at home it also has **Keep playing** (R10, decision 26, UI
+    Requirements). It already draws "with Session & Authority's wording", so
+    the change is one word in its R13.
 
 ## Tuning Knobs
 

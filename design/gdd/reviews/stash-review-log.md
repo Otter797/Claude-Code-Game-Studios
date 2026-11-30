@@ -58,3 +58,26 @@ Reviewed-Content-Hash: design/gdd/crafting.md 6955747dd182c29dd8b8b33ec2b7fa40bd
 Reviewed-Content-Hash: design/gdd/asteroid-world.md 6cc2c86269342fa637b64add2b07b8ab19642174
 Reviewed-Content-Hash: design/gdd/systems-index.md 1346b56919cc66543ef45493843ebfd3a9d58a01
 Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: M
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review chosen by the designer, scoped to two questions: are the prior review's blockers resolved in the doc, and does any MVP rule contradict another doc or make the system impossible to build. All 13 in-doc blockers are resolved as described; the 4 cross-doc blockers and the soft-lock are settled in the other docs (Storms R6 step 3 reads Building's `shelteredAtStart`; Storms never clears the salvage crate; Economy R4 makes `salvage` a container; Economy's Edge Cases and Save & Load R5 agree a stash never keeps overflow slots; Pack R5a adds the home discard). The freshness check read CHANGED (the doc was revised), so the skill would ask for a full review; the designer's narrow scope was applied instead.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Edge Cases / Dependencies: stale "reported" wording on overflow governance and Storms step 3 (fixed in the doc this pass)
+- [RECOMMENDED] Dependencies: duplicated Upstream table header (fixed)
+- [RECOMMENDED] R7: Storms also calls `ClearStash` for the hammer rack (Tools & Gear R13); R7 now says so
+Reviewed-Content-Hash: design/gdd/stash.md 5b88b29b6a550357593ddcbffba1c8d91a944ba0
+Reviewed-Content-Hash: design/registry/entities.yaml 173365189025c05ce289328ad4992249d80a9bcc
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/storms.md b24e050fb405f6161c2e9ff7c24a1e4b81a787d3
+Reviewed-Content-Hash: design/gdd/building.md e1a912af377d6298d585ec90fdedffcf68aba4e1
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 2ec908422aa4e8683cb211067aa2eb610dd792cd
+Reviewed-Content-Hash: design/gdd/save-and-load.md 0302c0abd6529abc2b2d06b969021dce0fa7913c
+Reviewed-Content-Hash: design/gdd/pack.md 67f74348b3d4d78c30dffc3b3b621ad811af057f
+Reviewed-Content-Hash: design/gdd/run-flow.md 4e606018f567fb2e6fbcc104625b3ddd82f143f1
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md 6189011ae6e35aab38a0448213ad6d5c6ca38c93
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md 47237997d326bc8a67af0f3ff7db8ba7ca4f6a36

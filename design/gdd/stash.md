@@ -1,6 +1,6 @@
 # Stash
 
-> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; the in-doc revisions are applied, cross-doc items and designer decisions are open)
+> **Status**: Approved (lean re-review 2026-11-29: APPROVED; every blocker of the first review resolved, cross-doc items settled in Storms, Building, Economy, Save & Load and Pack)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
 > **Last Verified**: 2026-11-29
@@ -251,6 +251,8 @@ piece was destroyed) `Remove(container)` too, in the same step. It accepts the
 id of a piece already out of the model (R1). Storms calls it inside
 `AdvanceTo` for every unsheltered stash still standing (`remove` false) and
 every stash Building reports fallen (`remove` true) (ADR-0003, Decision 6).
+Storms makes the same call for the hammer rack, the other container piece
+(Tools & Gear R13); it clears the container keyed by that piece id.
 Nothing else ever clears a stash. The salvage crate (R11) is not a piece and
 never receives this call.
 
@@ -496,8 +498,9 @@ found is included.
   no overflow slot in normal play. Economy's contract still allows one (Economy,
   Edge Cases); if one exists it is listed after the slots, marked "Over
   capacity", can be moved out (Quick Move tries this stash's indexed slots
-  first, R4), never into. Which rule governs is reported to Save & Load and
-  Economy (2026-11-29); Save & Load R5 is the expected answer.
+  first, R4), never into. Settled 2026-11-29: Save & Load R5 governs for a
+  stash, and Economy's Edge Cases agree (overflow slots stay only on carried
+  containers).
 - **If a gear stack is in the stash**: it stays; moving it out is refused
   `cant_go_there` (R4). No MVP gear item exists.
 
@@ -529,8 +532,8 @@ found is included.
   never sheltered; the panel always says Not sheltered.
 - **If a roof over a stash falls in a storm**: shelter counts as it stood at
   the start of the storm (R7), so the stash keeps its contents that storm and
-  is Not sheltered from then on; the panel shows it. Storms R6 step 3 must use
-  Building's pre-damage shelter for this to hold (reported).
+  is Not sheltered from then on; the panel shows it. Storms R6 step 3 reads
+  Building's `shelteredAtStart` for this (done 2026-11-29).
 - **If a stash goes unsheltered while the player is on a run**: the next storm
   resolves at the end of the run and empties it; the player sees it in the
   storm report on arrival. Storms' preview names it at home before launch,
@@ -583,8 +586,6 @@ found is included.
 
 ### Upstream (this system depends on)
 
-| System | Hard / soft | Interface | Status |
-|---|---|---|---|
 Statuses are the systems index's on 2026-11-29.
 
 | System | Hard / soft | Interface | Status |
@@ -605,7 +606,7 @@ Statuses are the systems index's on 2026-11-29.
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Storms (14) | Hard | `ClearStash(pieceId, remove)`; shelter as at the storm's start (R7) | Designed (step 3 conflict reported) |
+| Storms (14) | Hard | `ClearStash(pieceId, remove)`; shelter as at the storm's start (R7) | Designed (step 3 reads `shelteredAtStart`, 2026-11-29) |
 | Run Flow (22) | Hard | The haul stays in the pack (R6) | Designed: agrees (Run Flow's run-end order and its Stash row) |
 | Home HUD & Panels (15) | Hard | Panel data, unpacking sequence | Designed |
 | Crafting (13) | Soft | Stashes as sources or targets, by its rules | Designed |

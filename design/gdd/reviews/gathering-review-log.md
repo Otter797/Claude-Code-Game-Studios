@@ -124,3 +124,28 @@ Reviewed-Content-Hash: design/gdd/storms.md 7455822f41b6a2ef0c6e8cbb7fb4ee9c48aa
 Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md f073a861d32476783d3e5897064dd54227ea7afd
 Reviewed-Content-Hash: design/gdd/building.md 62361c5e2582f8abd94e18c4dfac756baa4e4650
 Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: M (producer should verify before sprint planning)
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 5
+Summary: A narrow re-review the designer chose to end the loop of full reviews. Only two questions could block: (1) is each blocking item from the previous entry resolved in the doc, and (2) does any MVP rule contradict another doc or make the system impossible to build? Both answers are clean. The freshness check reported the doc CHANGED (it had been revised), which would normally call for a full review. The designer's narrow scope was applied instead.
+Prior verdict resolved: Yes. All ten in-doc items are fixed: the held-E latch (R6, criteria 17 and 17b), the simulation-time lock (R6, criterion 8c), the staged apply with rollback and clockMs (R4, criterion 30), the Gather result payload (R4), the arbiter ranking (R2, criterion 7), the local "Too far" (R3), the template table (R5 and UI Requirements agree), the durations (refusals use t_msg ≥ msg_min_s), F4 in integer milliseconds (criterion 26) and criterion 10's kill points. Of the other-owner items, Home Valley (OQ 20), Home HUD R4, R6 and F2 (OQ 21) and Accessibility R7 (OQ 22) now match, so those OQs are closed. OQ 7 (who owns the arbiter) is still open. Its rule is fully specified, so it does not block.
+Completeness: 8/8 sections present (workflow full).
+Registry values: gather_range_m, gather_lock_s, gather_height_m, host_range_slack_m (0.6), busy_tolerance_s and gather_busy_ticks match the registry. No conflicts. S&A's check order and intent table, Economy's Add(pack, gives, p, gathering), Home Valley's TakeFromSpot(spotId, n, clockMs) and Pack R5a also match.
+Findings:
+- [RECOMMENDED] Rebuild figures (pending cross-doc fix): Home Valley is adding the stash to the rebuild set (28 rock, 55 stick). The 24/47 figures, "18 presses", the 160 s bound in F2 (about 183 s with 21 pickups, still under 300 s), and the figures in criteria 13 and 20 need updating once Home Valley lands.
+- [RECOMMENDED, other owner] Home HUD Visual/Audio table: "Cream rim at the crosshair" should say "on the pile" (OQ 21 leftover).
+- [RECOMMENDED, other owner] Economy: there is still no closed list of faucet source ids (OQ 19).
+- [RECOMMENDED, other owner] Registry: gather_in_range (F3) has no entry; also check the spot_target_radius_m range and the gather_busy_ticks output range (OQ 24).
+- [RECOMMENDED] Accessibility & Options: the edge case and criterion 12 of its R7 were not re-checked against the latch (Alpha).
+Reviewed-Content-Hash: design/gdd/gathering.md 0190637196129a05dcce2ebe1a2ab1f2bff25c54
+Reviewed-Content-Hash: design/registry/entities.yaml 173365189025c05ce289328ad4992249d80a9bcc
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/home-valley.md d89ab793e8e35d3afa0e70d9743f2d345a70d12f
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 656fba5b5e9550b43b53c06d1b9d3120831cd4ba
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 2ec908422aa4e8683cb211067aa2eb610dd792cd
+Reviewed-Content-Hash: design/gdd/pack.md 67f74348b3d4d78c30dffc3b3b621ad811af057f
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md 6189011ae6e35aab38a0448213ad6d5c6ca38c93
+Reviewed-Content-Hash: design/gdd/accessibility-and-options.md a87ac8c7ba0a1aa4b8494c0d32766e86a3f54f71

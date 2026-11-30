@@ -239,3 +239,25 @@ Note: the target's hash stamps the document as reviewed (HEAD a4297a9, before re
 
 ### Revision 4 — 2026-11-29 (not a review)
 Every blocking item and most recommended items applied in the same side session, at the designer's standing approval: end intents (check order, declared flag, no-op outside play, no save point, no revision on a no-op) and held uses ended on every state change and connection leave; Select refused silently while saving with the client reverting; sequence numbers for player intents only; session controls outside R5; owning systems choose which of their reasons are shown; Keep playing on the home waited-write notice (decision 26 kept); Ending Run quit wording "may lose … Quit anyway?" until an attempt fails; disclosure "from launch" with the cancelled-launch case; R9 frame order, SyncTransforms on every peer, trigger callbacks queued; shutdown 2 s anomaly rule, editor guard, bridge component; resync limits; F1 ranges and float rounding, F2 wording, F4 integer types and D3; stale Dependencies, open conflicts (1 to 7 applied by owners, 8 to 10 new) and OQ2 closed; OQ1 verification items. Acceptance criteria: AC2 split (2b), AC13 70 cells, AC25, AC26, AC49, AC57, AC59 and AC71 updated, new AC72 to AC78; 81 in all. Not applied: splitting AC42. CD rulings are decisions 34 to 40 (not yet in production/session-logs/decision-log.md). Status In Review.
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review chosen by the designer to end the full-review loop; only two questions decided the verdict: are the fourth review's 14 blockers resolved, and does any MVP rule contradict another doc or make the system unbuildable. All 14 are resolved in revision 4 (checked: R4 check order for end intents, R5 end-intent row and paragraph, held uses ended on state changes, owning systems choose shown reasons, Keep playing at home, Ending Run "may lose" wording, disclosure from launch, R9 frame order and SyncTransforms on every peer, F1 ranges, F4 integer types, Dependencies/OQ2, AC13/25/26/71, AC72 to 78; AC25 and AC26 arithmetic re-checked). Open conflicts 8 to 10 confirmed applied in run-flow, menus-and-settings and tools-and-gear. The freshness check reported the doc CHANGED (it would insist on a full review); the designer's narrow scope was applied instead.
+Prior verdict resolved: Yes (all 14 blockers)
+Findings:
+- [RECOMMENDED] Dependencies, open conflicts: home-hud-and-panels.md R13 lists the home failed-save notice as "(Retry, Quit)", missing Keep playing; flagged as open conflict 11 (one word in Home HUD; this doc is the owner and already correct)
+- [RECOMMENDED] Dependencies, open conflicts: "Open (revision 4)" heading over applied items and conflict 5's stale "during a run" quote; fixed in this pass
+- [RECOMMENDED] Core Rules R4 step 2 / R5 table: "end intents skip the R5 cell" while the table gives them a cell; harmless (the paragraph below settles it), could be reworded
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 40b32e2604e83e227e0e8de206fdefb1a68619a2
+Reviewed-Content-Hash: design/registry/entities.yaml 173365189025c05ce289328ad4992249d80a9bcc
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/run-flow.md 4e606018f567fb2e6fbcc104625b3ddd82f143f1
+Reviewed-Content-Hash: design/gdd/menus-and-settings.md 843e4b8332ac81a99f2f8c2d876e728a075fa207
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md 47237997d326bc8a67af0f3ff7db8ba7ca4f6a36
+Reviewed-Content-Hash: design/gdd/save-and-load.md 0302c0abd6529abc2b2d06b969021dce0fa7913c
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md 6189011ae6e35aab38a0448213ad6d5c6ca38c93
+Reviewed-Content-Hash: design/gdd/gathering.md 0190637196129a05dcce2ebe1a2ab1f2bff25c54
+Note: lean narrow re-review; sibling GDDs stamped are only those re-read for open conflicts 8 to 11. Status set to Approved in the doc header; systems-index.md not edited by this session.

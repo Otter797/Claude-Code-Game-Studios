@@ -221,3 +221,25 @@ Every blocking item was revised in the same side session, under the designer's s
 - Recommended items applied: Panel exit latches a held Sprint; mode resume; F5 remainder dropped at the cap; the tool-change edge case; Tier 3 tensions; stale lines.
 
 Requests to other owners are in OQ17 (Accessibility & Options' one-handed clashes and R6 wording, Player Controller's ClearToggle triggers, Melee's Block key and Dodge in Run Pack, HUD presentation, Stash and Crafting scrolling). Status In Review; a fresh-session `/design-review` decides Approved.
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: M
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Fifth review, a narrow re-review of revision 4 chosen by the designer to end the loop of full reviews. Two questions only: are the fourth review's 13 blockers resolved in the doc, and does any MVP rule contradict another design doc or make the system unbuildable. Both answers are clean. The freshness check reported the doc changed (it would ask for a full review); the designer's narrow scope was applied instead.
+Prior verdict resolved: Yes, all 13 (AC42 toggled Sneak survives Frozen; AC38 lets Pack pick the slot; F4 in Player Controller's 0.126 degrees per count with a dy sign; MVP Options list matches Menus & Settings R4; R1 UI-action exception with gating and a Navigate latch; R11 Escape never captures, re-capture on return; R5 focus loss with no menu; R7 swap needs exactly one conflict and a clean re-check; Quick Move modifier from the snapshot, AC13 rewritten; R9 `arm_min_gap_s`; Disarm(action); R7 default-set requirement plus AC49; AC17 split by tier, AC19 names its values, AC44 uses press frame time)
+Cross-doc check (MVP): Player Controller `look_sens` 0.126 deg per count; Menus & Settings R4 options; Pack R5 cheapest-slot drop; Game Data & Tuning `tuning.input` keys including `arm_min_gap_s`; registry `msg_min_s` 1.5, `tool_slots` 3, `arm_min_gap_s` 0.25 all agree.
+Findings:
+- [RECOMMENDED] Open Questions 17: the owners' requests are still open (Accessibility & Options' one-handed sets fail R7's requirement, which blocks shipping those sets at Alpha, not the MVP; Player Controller's ClearToggle triggers; Melee's Block key and Dodge in Run Pack; HUD presentation; panel scrolling)
+- [RECOMMENDED] Acceptance Criteria: the fourth review's open AC splits and traceability gaps (AC5, AC6, AC20, AC21, AC24, AC26, AC29, AC39, AC40; unpacking-sequence latch, two actions in one frame, hint refresh after a rebind)
+- [RECOMMENDED] Open Questions 15 and 16: the input ADR (UI gating) and the Interact arbiter are needed before epics
+Reviewed-Content-Hash: design/gdd/input.md 33f47376bcbfcaa561cd2835b681cf061129d3f3
+Reviewed-Content-Hash: design/registry/entities.yaml 173365189025c05ce289328ad4992249d80a9bcc
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/player-controller.md e20b765d534c0882e9f19588b8d3eb7134973780
+Reviewed-Content-Hash: design/gdd/menus-and-settings.md 843e4b8332ac81a99f2f8c2d876e728a075fa207
+Reviewed-Content-Hash: design/gdd/pack.md 67f74348b3d4d78c30dffc3b3b621ad811af057f
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 49adb175016d5f9bf98772ec25c85d6fa9eb4905
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md 47237997d326bc8a67af0f3ff7db8ba7ca4f6a36
+Note: systems-index status not edited here (left to the orchestrating session); set Input to Approved.
