@@ -1,6 +1,6 @@
 # Player Controller
 
-> **Status**: In Review (revision 3 applied 2026-11-29 after the fourth design review's NEEDS REVISION; awaiting re-review)
+> **Status**: Approved (2026-11-29, narrow lean re-review after revision 4's AC25 and AC49 frame-indexing fix)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (revision 3: review 4 findings and the creative director's rulings; revision 2 earlier the same day: review 2 and 3 findings; later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
@@ -1566,8 +1566,9 @@ in teardown.
     for more than 2 consecutive frames and the state is never Sliding or
     Falling. *(Integration)*
 25. **GIVEN** the injected ground absent for 5 frames, **THEN** the state is
-    Grounded and the sprinting flag on; absent for 7 frames, **THEN**
-    Falling; **AND** in frame k without ground `vy` is −9.81 × k / 60 ± 0.001
+    Grounded and the sprinting flag on; absent for 8 frames, **THEN**
+    Falling (the grace timer is 7 ÷ 60 > 0.1 in the 8th frame; the 7th sits
+    exactly on the threshold and is not tested); **AND** in frame k without ground `vy` is −9.81 × k / 60 ± 0.001
     (the body falls from the first frame, with no ground stick). *(Logic)*
 26. **GIVEN** sprinting into a wall head-on, **THEN** within 2 frames of
     contact the actual speed is under 0.1 m/s, *moving* and *sprinting* are
@@ -1707,7 +1708,8 @@ in teardown.
     returns the projected displacement, **THEN** `v_h` is still at its target
     after 60 frames. *(Integration; Logic for the last part)*
 49. **GIVEN** injected ground that turns steeper than `slope_limit_deg`,
-    **THEN** the state is still Grounded on frame 5 and Sliding by frame 7,
+    **THEN** the state is still Grounded on frame 5 and Sliding on frame 8
+    (the dwell is 7 ÷ 60 > 0.1; frame 7 sits on the threshold and is not tested),
     and the sprint is not eligible from that frame; **AND GIVEN** landing on
     steep ground, **THEN** Sliding in the landing frame; **AND GIVEN** Sliding
     onto walkable ground, **THEN** Grounded that frame with `v_h` equal to the
@@ -1812,7 +1814,7 @@ in teardown.
 | 21 | **Dodge versus the escape targets (Tier 3).** With `dodge_m` 3, `dodge_s` 0.3 and `dodge_cooldown_s` 0.6, a dodge chained with sprinting averages 5.53 m/s at 15 of 16 slots and 7.47 m/s empty, faster than a burrower and than a sprint. Asked of Melee Combat & Bosses: dodge distance scaled by the pack slow, a cooldown that keeps the cycle's sustained speed under R5's targets at the crossover fill, and no sprint during the dash or the cooldown. Dodge is not implementable until AC 9's escape check includes the cycle. **Review 4 (re-check at Tier 3 entry):** under the rule "no sprint during the dash or its cooldown" the cycle at 15 of 16 slots is 4.22 m/s, not 5.53, so the figure or the rule is wrong; the dash is faster than a sprint, so it should take the sprinting slow, not `s_walk`; "not at full fill" is dodged by keeping one slot free (gate by a fill share such as 0.75); a backward dodge with no Move is the backward escape R12 forbids. | Melee Combat & Bosses (34) | Before Tier 3 |
 | 22 | **Answered (2026-11-29):** Input now keeps a toggled sprint (and sneak) through Frozen; only Panel and Menu reset it (Input R5). Was: Input's Frozen context reset a toggled sprint on every save or launch freeze. | Input (3) | Input revision |
 | 23 | **Full-pack sprint (revision 3, creative director's rationale correction).** With a full pack, sprinting no longer saves the player (caught from 6 m in 4.6 s against 3.45 s walking, for 2.4× oxygen and sprint noise); the full-pack escape is dropping ore, and the sprint's escape edge is a fill of about 0.70 (11.2 slots, F1). No mechanic changed; the tension table's claim that sprinting stays the choice when chased was removed. If the designer wants a full-pack sprint to be worth something, that is a new target (what being caught costs, Run Flow and Health & Damage). **Decided 2026-11-29 by the designer: confirmed. With a full pack, sprinting no longer saves the player from a chase; the cost of a full pack is the point. No mechanic change.** | Designer | Done |
-| 24 | **The on-a-run flag and *Not in play*.** R5 reads one on-a-run flag that Session & Authority publishes beside the frozen flag (true in Launching Run, In Run and Ending Run); R10 makes the body Inactive while the frozen flag's reason is *Not in play* or no session exists. Session & Authority's R3 must add the on-a-run flag and confirm that no flag is published in Off and Refused. | Session & Authority (2) | Its revision |
+| 24 | **The on-a-run flag and *Not in play*.** R5 reads one on-a-run flag that Session & Authority publishes beside the frozen flag (true in Launching Run, In Run and Ending Run); R10 makes the body Inactive while the frozen flag's reason is *Not in play* or no session exists. **Answered (Session & Authority R3, 2026-11-29):** it publishes the on-a-run flag (false in Starting, Loading, Resolving, At Home and Stopping) and no flag in Off and Refused. | Session & Authority (2) | Done |
 | 25 | **Drop-and-reclaim.** Five drops take a full pack to 11 slots, below the 11.2-slot escape edge; once the burrower gives up after `chase_time_s`, the player walks back and picks the ore up, so dropping costs nothing. Pack or Creature AI decides: a burrower that gave up stays near dropped ore, dropped stacks are lost, or another cost. | Pack (8), Creature AI (20) | Their revisions |
 | 26 | **Recommended, not yet applied:** cap a slide's total horizontal speed (at `slide_speed_max` 6 and 46°, slide plus sideways walk reaches 5.64 m/s, above `burrower_speed`); a floor on the airborne ramp time so `air_control` scales smoothly when `accel_time` or `decel_time` is 0; scale hand sway with fill as a third weight cue now that the bob is off by default; `fov_vertical_deg`'s minimum (55) is below the player setting's 60; Sneak only silences footsteps where `walk_noise` exists (outposts), so it should say so; AC 45 should add 60° field of view, Reduce motion, at least three motion-sensitive testers and a forced Unstuck placement. | game-designer, systems-designer, ux-designer | Next revision or first playable |
 | 27 | **Engine calls to verify at implementation** (the pinned `docs/engine-reference/unity` does not cover them; these are training-data judgements): the penetration call for overlap depth and whether it takes the `CharacterController`; `SphereCast` ignoring colliders its start overlaps; the snap's collision flags; a step-offset larger than the radius hopping up short steep wedges (add an Integration AC with a 0.4 m, 60° wedge); `Physics.SyncTransforms` after re-enabling the controller on placement; the controller's centre fixed at (0, height ÷ 2, 0); yaw on the body and pitch on the camera child; the project's maximum allowed timestep at least 0.2 s so F6's clamp, not the engine's, acts; AC 46's profiler marker scope (with `Move`, the casts and the overlap query) after 60 warm-up frames in a development build. Record in the controller's ADR or story. | unity-specialist, lead-programmer | Controller story |

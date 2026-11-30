@@ -269,3 +269,29 @@ Not applied, because they belong to other docs (in the session report):
 - the HUD, Accessibility & Options, Audio, Input and Run Flow items (Open Questions 28)
 - Melee Combat & Bosses' dodge values at Tier 3 entry (Open Questions 21)
 - the designer's confirmation of the full-pack-sprint rationale (Open Questions 23)
+
+## Review — 2026-11-29 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 1 (fixed in this session) | Recommended: 3
+Summary: Narrow re-review (two questions: are review 4's blockers resolved, and does any MVP rule contradict another doc or make the system unbuildable). The freshness check reported the doc changed, so a full review would normally run; the designer's narrow scope was applied instead. 13 of review 4's 14 blockers hold in the text. The frame-indexing blocker was only partly fixed: AC25 and AC49 still expected Falling or Sliding at frame 7, where the grace or dwell timer is exactly 0.1 s and R2 needs it greater, so it first changes at frame 8. Fixed here. No MVP rule contradicts an owning doc: Session & Authority R3 now publishes the on-a-run flag and *Not in play* reason; the registry's `move_target_speed` has the gait split; Building's 0.40 m drop fits under `step_offset` − skin (0.415).
+Prior verdict resolved: Partly. 13 of 14 held; the frame-indexing item fixed in this session.
+Findings:
+- [BLOCKING] Acceptance Criteria AC25, AC49: frame 7 sits exactly on the 0.1 s grace and slide-dwell threshold; changed to frame 8 (fixed in this session).
+- [RECOMMENDED] Open Questions 24: answered by Session & Authority R3; marked Done (applied).
+- [RECOMMENDED] Cross-doc (Pack R6, line ~294): still says Player Controller "decides from the session state" when the slow applies; it reads the on-a-run flag (Pack to reword).
+- [RECOMMENDED] Formulas F4: in a V, `v_s` carried in is set to 0 at once when the crease levels past `|c.y|` < 0.05, not eased; a playtest note.
+Reviewed-Content-Hash: design/gdd/player-controller.md 4abd9c0f804b9164ee8204add75a33a19860bc07
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 40b32e2604e83e227e0e8de206fdefb1a68619a2
+Reviewed-Content-Hash: design/gdd/pack.md 6020e0d6373f3bf184d6ca2976823c65792a8014
+Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+
+## Revision 4 — 2026-11-29 — status In Review (awaiting re-review)
+Applied in the same session as the narrow re-review: AC25 "absent for 7 frames" → 8, AC49 "Sliding by frame 7" → "on frame 8", each noting the threshold frame is untested; Open Questions 24 marked answered. Nothing else edited. A narrow re-review that checks only AC25 and AC49 should be enough to approve.
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full — narrow confirmation: AC25 and AC49 now expect frame 8 (timer 7 ÷ 60 > 0.1), consistent with R2; status set to Approved.
+Reviewed-Content-Hash: design/gdd/player-controller.md d15cc644875762a0fb015930dd6ca5d0e5cd0232
