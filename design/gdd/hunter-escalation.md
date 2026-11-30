@@ -1,8 +1,8 @@
 # Hunter Escalation
 
-> **Status**: In Review
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (narrow lean re-review, APPROVED: the recovery edge case now follows Asteroid World's chased rule and Run Flow R11); 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: pressure rising with run time, and so with the pack (R1, F1). Pillar 2 by announced rises behind the player with a 1.6 s climb, never in front or on safe ground (R3 to R5, R7), and CI caps that keep a top hunter escapable by an empty pack and under the one-hit cap (F2). Pillar 3 by hunters that never give up and a costly way to send them off (R6, F3). Anti-pillar "no timers that force a run" holds: hunters time a run already chosen and never block the exit (R7). Answers Creature AI OQ1 and Health & Damage OQ2.
@@ -296,9 +296,12 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   that is the warning working.
 - **If the player dies**: no more rises (R4); existing hunters stay until the
   run ends.
-- **If the player is recovered (Asteroid World, F4) away from hunters**: they
-  keep chasing (they never give up); the recovery point is never near an awake
-  creature.
+- **If the player is recovered (Asteroid World, R7 and F4)**: hunters keep
+  chasing (they never give up). While a hunter chases, the chosen point ignores
+  the chasers' clearance and is never closer to the ship than the player's last
+  grounded position, so recovery never shakes a hunter; the pause-menu return
+  is refused while an awake creature within 20 m has a path to the player
+  (Run Flow, R11).
 - **If a hunter cannot reach the player** (no path): Creature AI's rule; it
   waits at the nearest reachable point.
 - **If the run is paused**: the schedule stops (ticks).

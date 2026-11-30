@@ -1,6 +1,6 @@
 # Asteroid World
 
-> **Status**: In Review
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
 > **Last Verified**: 2026-11-28
@@ -236,7 +236,8 @@ far it roams and when it wakes (with Perception). Placement rules:
 
 - **The ship**, the only straight-edged, made thing on the asteroid, with its
   cream beacon visible from the entrance of every zone (validated, R9: a line
-  from 1.7 m above each zone's entrance point to at least one of the beacon's
+  from 1.6 m above each zone's entrance point (Player Controller's
+  `eye_height`) to at least one of the beacon's
   sample points meets no rock collider; the invisible crest walls do not
   block it). The Deep's entrance is at the foot of the Ridge's descent, before
   its overhangs; inside the Deep the beacon is not promised.
@@ -302,8 +303,9 @@ where they fell to:
   the ship while a creature hunts the player").
 
 The pause menu's **Return to a recovery point** (Run Flow, R11) uses the same
-choice; Run Flow refuses it while an awake creature is within
-`recovery_refuse_m`.
+choice; Run Flow refuses it while an awake creature within
+`recovery_refuse_m` has a navigation path to the player (a pit-stuck player
+may always return).
 
 **R8. Every run starts fresh.** At the start of a run the asteroid is loaded
 from the layout record: every seam full, every den's creature asleep in its
@@ -832,11 +834,11 @@ some need a capture (*Visual*) or playtest (*Integration*).
    ship, and zones hold R2's counts; a test den at exactly 42 m passes and one
    at 40 m fails. *(Logic)*
 5. **GIVEN** the baked record, **WHEN** the bake's scene checks run, **THEN**
-   every zone has its entrance point in the record, and from 1.7 m above each
+   every zone has its entrance point in the record, and from 1.6 m above each
    a line to at least one of the beacon's sample points meets no rock collider
    (the invisible crest walls ignored); a test scene with a rock blocking
    every line from one entrance fails naming the zone. *(Logic)*
-5b. **GIVEN** the asteroid scene, **WHEN** a capture is taken from 1.7 m above
+5b. **GIVEN** the asteroid scene, **WHEN** a capture is taken from 1.6 m above
     each zone's entrance point facing the ship, **THEN** the beacon is in view
     in every capture, and the captures are kept in `production/qa/evidence/`.
     *(Visual)*
@@ -902,9 +904,11 @@ some need a capture (*Visual*) or playtest (*Integration*).
 15. **F5. GIVEN** the layout's dens and `hear_radius` 26, **THEN** cover is at
     least 0.8; with `hear_radius` set to 10 in a test, validation fails and
     names the uncovered seams. *(Logic)*
-16. **GIVEN** a seam whose drilling point is more than the mining range from
-    walkable ground, **WHEN** validation runs, **THEN** it fails naming the
-    seam. *(Logic)*
+16. **GIVEN** a seam whose drilling point is more than `mine_range_m` (3.6 m)
+    in a straight line from the eye point (1.6 m above) of every walkable route
+    node, or reachable only through rock, **WHEN** the bake's scene checks run,
+    **THEN** it fails naming the seam; a seam 3.5 m from one node's eye point
+    with a clear line passes. *(Logic)*
 17. **GIVEN** a profiler capture in the Deep with every creature awake, **THEN**
     the frame holds 60 fps on the development PC. **GIVEN** a micro-benchmark
     of the zone and `IsSafe` queries on the shipped record, one player per
@@ -927,9 +931,9 @@ needs? Is a run 10 to 15 minutes?
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | Creatures need pathfinding: does the host query Unity's navigation with the asteroid scene loaded (true in solo), or baked data independent of the scene (ADR-0001's plain-C# rules)? | technical-director (`/architecture-decision`) | Before the first Creature AI story |
-| 2 | ~~Is there a pause-menu "return to a recovery point" on a run, and is it refused while a creature hunts the player?~~ **Answered** by Run Flow R11: yes, F4's choice, refused while an awake creature is within `recovery_refuse_m` (20 m), always offered when Player Controller reports the player stuck. | Run Flow (22) | Done (2026-11-29 review) |
+| 2 | ~~Is there a pause-menu "return to a recovery point" on a run, and is it refused while a creature hunts the player?~~ **Answered** by Run Flow R11: yes, F4's choice, refused while an awake creature within `recovery_refuse_m` (20 m) has a navigation path to the player (designer, 2026-11-30: a pit-stuck player may return), always offered when Player Controller reports the player stuck. | Run Flow (22) | Done (2026-11-29 review) |
 | 3 | Economy's yield price counts each ore id alone, but refine-down turns one tier-2 piece into three tier-1 (Economy, R2). With F3's yields, 8 seaglass reads as 5.4 runs while the teal family's tier 2 supplies about 10 seaglass-worth per run. Should the pacing report count refine-down supply? | Ore & Item Economy (4), economy-designer | Next Economy revision, before `/balance-check` |
-| 4 | ~~Oxygen's low warning (prototype 30%) is below "a third of a tank gets you home" (F1).~~ **Answered** by Oxygen R3: `oxygen_low` 0.35 ≥ `return_share_max` 0.333. Raising `return_share_max` above `oxygen_low` would reopen it. | Oxygen (19) | Done (2026-11-29 review) |
+| 4 | ~~Oxygen's low warning (prototype 30%) is below "a third of a tank gets you home" (F1).~~ **Answered** by Oxygen R3 and F4: `oxygen_low` 0.40 (168 s) ≥ `return_share_max` 0.333 (139.86 s) + `low_margin_s` 25 s. Raising `return_share_max` past that line would reopen it. | Oxygen (19) | Done (2026-11-29 review) |
 | 5 | `visit_share` per zone is an estimate. Replace with measured shares from Unity playtests (Run Flow or analytics can log the zone of each piece mined). | game-designer | After the first playable run |
 | 6 | Zone names are provisional ("the Shelf" replaces the prototype's "Ember Shelf", since Ember is no longer an ore). | writer, world-builder | Before the zone-name string freeze |
 | 7 | Variety: the MVP's asteroid is fixed. Tier 1a's several asteroids, or seeded seam variation, decide whether a known map wears thin. | game-designer | Tier 1a planning |

@@ -42,3 +42,22 @@ Reviewed-Content-Hash: design/gdd/accessibility-and-options.md a87ac8c7ba0a1aa4b
 Reviewed-Content-Hash: design/gdd/run-hud.md bf8af58297b7c58d40a4e50ad7383304b13c1f84
 Reviewed-Content-Hash: design/art/art-bible.md fef7cdd5f6ef0b5d0600d2913c5435ce46cb89b2
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+
+## Review — 2026-11-30 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 0 | Recommended: 2
+Summary: Narrow re-review with two questions: are the prior entry's 10 blockers resolved, and does any MVP rule contradict another doc or prove unbuildable? All 10 are resolved in the doc: awake `CanSee` takes the caller's range (R9); `seen` is 0 outside `see_m` and reset on wake and sleep (R3); hearing and aggro are measured from the den anchor (R2, R4, R12, F5); tick order, `Emit(kind, position, player)` and queueing (R1, R11); eye, chest, 3D distance, facing and whole-tick sight checks (R3, R12); `stir_step` is published host state (R8); the cue-2 cap (R6, F2); the crossing rule with hysteresis (R8, F4, States); AC2, AC4, AC7, AC8, AC9, AC10 and AC14 (R9) rewritten; the accessibility gap stated as known for the MVP (UI Requirements). The 6b55547 change (Open Questions 3 answered by Asteroid World R4, R7) and the cdaa752 decisions (spitter aggro needs a clear line, spitter throws on Creature AI's line of fire, same drill noise for every drill and on a creature, stir captions in Alpha, roaming stops at the first stir) match Creature AI R2, R6 and its edge cases, Mining R3 and Open Questions 1 and 4, Tools & Gear Open Question 8, Asteroid World R4 and R7, and the registry. AC6 tests the new clear-line rule. Nothing unbuildable found.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] F5 text, AC14 and Cross-References still pointed at the spitter using `CanSee` and at the louder-drill question as open; fixed in this pass (F5 says the better drill is not louder and points to Asteroid World R4; AC14 tests `CanSee` on an awake creature with `see_m` 0 and notes the spitter uses Creature AI's line of fire; the Creature AI and Tools & Gear cross-reference rows updated; Open Questions 2 reworded to "the usual drill noise and no extra", matching Mining R3).
+- [RECOMMENDED] R6 (co-op, Tier 2a): for a spitter's aggro the named player is "the player nearest the den anchor inside `aggro_m`"; with the clear-line rule it should be the nearest one with a clear line. Solo is unaffected; settle with Open Questions 6.
+Reviewed-Content-Hash: design/gdd/perception.md 63292696648a4f6f54a936546a9dd0ea9a070c1a
+Reviewed-Content-Hash: design/registry/entities.yaml 7c931ddf60bc71aa2453b29d9864dc8771349cf3
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/creature-ai.md c52cf0a7f908b2029ac98a85ce413f817f568003
+Reviewed-Content-Hash: design/gdd/mining.md e9d9704709ba76479c9dc1d5ff09905f67a11c63
+Reviewed-Content-Hash: design/gdd/asteroid-world.md 266bf6da8c80fb2df59a7f74f3fbc3e75174917a
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md 844e4cce8b4d836183543d67828aeaab2ed60fe7
+Note: the perception.md header Status is set to Approved; systems-index.md is left to the orchestrating session.

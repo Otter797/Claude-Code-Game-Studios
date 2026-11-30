@@ -36,3 +36,26 @@ Reviewed-Content-Hash: design/gdd/home-valley.md 931c7a46e462cad3794b62640457074
 Reviewed-Content-Hash: design/gdd/creature-ai.md 9ee35f393122401212552643b14bba0d058e4ca4
 Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md b5941fa11434ad90ee507b0c190b4616b9423b31
 Reviewed-Content-Hash: design/game-brief.md 3ded7adb7a1f925fc10ece4a62db19cab7cdf937
+
+## Review — 2026-11-30 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: M
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 0 | Recommended: 2
+Summary: Narrow re-review with two questions: are the prior entry's blockers resolved, and does any MVP rule contradict another doc or prove unbuildable after commits 6b55547 and cdaa752? All seven are resolved: `BeginRun` raises `runsStarted` in the run-start snapshot and a cancel undoes it (R4, F1, AC 4, 17, 18), AC 3 reads "Home not ready", R2's first-prompt rule keys on `runsStarted` 0, R7 defines the fresh press, Pause and tick-counted timers (AC 8), the Overview says the Milestone A prompt opens and refuses, ACs 16 to 22 exist, and Session & Authority R12 and Save & Load R7 now state the run-start count (Open Questions 7 Done). The two designer decisions are applied consistently: "Killed by a hunter" (R7) matches Health & Damage R5, AC and its decision 15; R11's path-qualified refusal matches Creature AI's Interactions row (the path query, R8), Player Controller R9's stuck text and Run HUD's refusal line, with AC 12 and the Edge Cases updated. Registry values restated here (safe_radius 34, max_run_s 900, F2 806) still match. Two stale mentions of a Storms "guarantee" were fixed in this pass.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] R13 and the Interactions table's Storms row said Storms' run guarantee reads `max_run_s`; since 6b55547 Storms only reads it for its F3 pacing warning (Storms F3, F2's own text). Fixed in this pass to "pacing warning (its F3)".
+- [RECOMMENDED] Cross-doc (Asteroid World R7, the paragraph after it on the pause-menu return): still says Run Flow refuses it "while an awake creature is within `recovery_refuse_m`"; should add "that has a navigation path to the player" (Run Flow R11, designer decision 2026-11-30). Not edited here.
+Reviewed-Content-Hash: design/gdd/run-flow.md 6fd29d6e2e9878fddde3a4c695fd3b9f5743292a
+Reviewed-Content-Hash: design/registry/entities.yaml 7c931ddf60bc71aa2453b29d9864dc8771349cf3
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/session-and-authority.md c14ceb971677fdc9189d904f957b1b9aac933aca
+Reviewed-Content-Hash: design/gdd/save-and-load.md 60951427b709ee50abf0e7f102f74faa7e6da709
+Reviewed-Content-Hash: design/gdd/health-and-damage.md f5008e36c5767e427a0a752783e1705a5d1e8a49
+Reviewed-Content-Hash: design/gdd/creature-ai.md c52cf0a7f908b2029ac98a85ce413f817f568003
+Reviewed-Content-Hash: design/gdd/player-controller.md 2534bcb68dec384dfb7d324960752872979ed987
+Reviewed-Content-Hash: design/gdd/storms.md 54999503845c19f519eafc64968b9ac7c68316f7
+Reviewed-Content-Hash: design/gdd/asteroid-world.md a82dcf0b0846f1e2e45b7507444be7c19022649c
+Reviewed-Content-Hash: design/gdd/run-hud.md 263742ac0e4c976463a3ebb614a8bb7d3a1175c7
+Note: the run-flow.md header Status is set to Approved and the hash above stamps the doc after this pass's fixes; systems-index.md is left to the orchestrating session.

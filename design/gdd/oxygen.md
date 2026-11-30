@@ -1,6 +1,6 @@
 # Oxygen
 
-> **Status**: In Design
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: the tank-only run of about seven minutes and the 0.40 low line kept, integer `o` deferred to architecture); 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
@@ -232,7 +232,7 @@ Per player, during a session:
 
 Specialist lens applied (systems-designer, `lens-systems-designer.md`,
 in-session): every variable run at its minimum, maximum and 0. Values from
-`tuning.oxygen` (the prototype's, with `oxygen_low` raised to 0.35). No
+`tuning.oxygen` (the prototype's, with `oxygen_low` raised to 0.40). No
 positive feedback loop: oxygen only falls, and canisters are a fixed, limited
 sink of ore.
 
@@ -271,7 +271,7 @@ The longest_run formula is defined as:
 |----------|------|-------|--------|-------------|
 | canister_carry | int, `count` | 0 to 5 | data file (2) | Canisters a run may take |
 | canister_refill | float, `share` | 0.1 to 1 | data file (0.45) | Share of a tank one canister gives |
-| max_health | int, `hp` | 20 to 300 | data file (Health & Damage: 100) | Full health |
+| max_health | int, `hp` | 85 to 300 | data file (Health & Damage: 100) | Full health |
 | suffocate_hp_per_s | float, `hp_per_s` | 1 to 16 | data file (12) | Suffocation rate |
 | max_run_s | float, `s` | 60 to 2,999 | data file (Run Flow: 900) | The longest run the game designs for |
 | t_max | float, `s` | calculated | calculated | Longest a run can last, walking, every canister used without waste |
@@ -280,7 +280,7 @@ The longest_run formula is defined as:
 minute mining run of the concept when both canisters are used; under Run
 Flow's `max_run_s` (900), so the check passes. With `canister_carry` 0: 428 s
 (about seven minutes), the longest a run on the tank alone can last. The knob
-ranges allow 120 × 1 + 20 / 16 = 121.25 s at the bottom and 1,200 × 6 + 300 /
+ranges allow 120 × 1 + 85 / 16 = 125.31 s at the bottom and 1,200 × 6 + 300 /
 1 = 7,500 s at the top; anything over `max_run_s` fails this check, so the
 ranges are bounded by the check, not by the table. Clearing the suffocation
 rate resets Health & Damage's `owed` (its R4a), so each suffocation spell can
@@ -394,13 +394,13 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
 | Player Controller (6) | Hard | Sprinting flag; reads "canister in use" (no sprint) | Approved |
-| Health & Damage (17) | Hard | `SetDamageRate`; `max_health` for F2 | Designed |
+| Health & Damage (17) | Hard | `SetDamageRate`; `max_health` for F2 | Approved |
 | Session & Authority (2) | Hard | Tick, requests | Approved |
 | Game Data & Tuning (1) | Hard | `tuning.oxygen` | Approved |
 | Ore & Item Economy (4), Pack (8) | Hard | `item.canister.oxygen`, `Take` | Approved / Approved |
-| Input (3) | Hard | Use Canister | Approved |
-| Asteroid World (16) | Soft | `return_share_max` for F4 | Designed |
-| Run Flow (22) | Soft | `max_run_s` for F2's check | Designed |
+| Input (3) | Hard | Use Canister | In Review |
+| Asteroid World (16) | Soft | `return_share_max` for F4 | Approved |
+| Run Flow (22) | Soft | `max_run_s` for F2's check | Approved |
 
 The systems index lists Player Controller and Health & Damage; the others are
 named in their own docs as feeding Oxygen.
@@ -506,7 +506,8 @@ than about twice a second; the oxygen ring always visible (designer's decision
 |---|---|---|---|
 | `SetDamageRate`, F3 floor, `max_health` | [health-and-damage.md](health-and-damage.md) | R4a, F3 | R4, F2 |
 | `return_share_max`, walk home | [asteroid-world.md](asteroid-world.md) | F1 | R3, F4 |
-| `interval_min_s`, `max_run_s`, the run guarantee | [storms.md](storms.md) | F3 | F2 |
+| `interval_min_s` | [storms.md](storms.md) | F3 | F2 |
+| `max_run_s`, the launch check, `ResetForRun` | [run-flow.md](run-flow.md) | R3, R4, R13, F2 | R1, R6, F2 |
 | `item.canister.oxygen`, `Take`, rebuild guarantee | [ore-and-item-economy.md](ore-and-item-economy.md) | R6, R10, R11 | R5, R7 |
 | Canister recipe and price | [crafting.md](crafting.md) | R1 | Tuning Knobs |
 | Canisters in the pack; dropping | [pack.md](pack.md) | R3, Edge Cases | R5, Edge Cases |

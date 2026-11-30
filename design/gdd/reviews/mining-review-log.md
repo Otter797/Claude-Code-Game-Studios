@@ -35,3 +35,25 @@ Reviewed-Content-Hash: design/gdd/asteroid-world.md dfbbf05570ed9080ddb5898c9e68
 Reviewed-Content-Hash: design/gdd/player-controller.md d15cc644875762a0fb015930dd6ca5d0e5cd0232
 Reviewed-Content-Hash: design/gdd/systems-index.md ee49296f711d62fbb28c3adfb70fe3442b06d3f1
 Note: the hash for mining.md is the reviewed (pre-revision) content, so the revised doc reads CHANGED and gets a full re-review. The header Status is set to In Review; systems-index.md is left to the orchestrating session.
+
+## Review — 2026-11-30 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: M
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 0 | Recommended: 1
+Summary: Narrow re-review with two questions: are the prior entry's 7 blockers resolved, and does any MVP rule contradict another doc or prove unbuildable? All 7 are resolved in the doc (the 0.4 s stun in Edge Cases, Visual/Audio and AC9; the 2.02 m reach threshold; `Emit(kind, position, player)` with no amounts in R3, R4 and AC2; the host range check from the reported eye point plus `range_grace_m` with AC11's case; the client prompt cast split from the host drilling cast and replicated seam state, R1, R2, R5; the drop point within Pack's pick-up reach, R7 and AC4; F1's 1e-4 tolerance and floored carry). The changes in 6b55547 (`mine_range_m` now `restart`, Open Question 3 answered) and cdaa752 (decisions 12 and 15: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest) agree with Perception R1 and Open Question 2, Tools & Gear Open Question 8, Creature AI R7 and F3 (stun 0.4 s, wind-up 0.8 s, reach 4.03 m, fails at 2.0 m), Asteroid World's bake check (R9, Edge Cases: eye 1.6 m, straight line, `mine_range_m`), Pack R4 (2.5 m, 1.5 m), Economy's toughness and worth, Oxygen's 420 s tank and the registry (`mine_range_m` restart note, `drill_rate` range). The three prior cross-doc items (Creature AI's R3 citation, Tools & Gear F1's per-tick wording, the registry notes) are applied. The freshness check would report the doc CHANGED, which the skill treats as a full review; this run kept the designer's narrow scope.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Cross-References, Asteroid World row: cited R3, R8 and Edge Cases for seam reach validation, which is Asteroid World R9 (its bake scene check); fixed in this pass to "R3, R8, R9, Edge Cases" with Tuning Knobs added to the sections here.
+Reviewed-Content-Hash: design/gdd/mining.md e9d9704709ba76479c9dc1d5ff09905f67a11c63
+Reviewed-Content-Hash: design/registry/entities.yaml 7c931ddf60bc71aa2453b29d9864dc8771349cf3
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/creature-ai.md c52cf0a7f908b2029ac98a85ce413f817f568003
+Reviewed-Content-Hash: design/gdd/perception.md 40cfc4442025b6583de5108455e25f8558c2ef33
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md 844e4cce8b4d836183543d67828aeaab2ed60fe7
+Reviewed-Content-Hash: design/gdd/asteroid-world.md 266bf6da8c80fb2df59a7f74f3fbc3e75174917a
+Reviewed-Content-Hash: design/gdd/pack.md fc33dcb5fba0a173d08ea5fa26bdeba74cf64966
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 3225d669312523c05cfa49b83677a80fac2ed4f3
+Reviewed-Content-Hash: design/gdd/oxygen.md 5151f7ece95b2cd1548ede4c38db495809041362
+Reviewed-Content-Hash: design/gdd/player-controller.md 2534bcb68dec384dfb7d324960752872979ed987
+Note: the mining.md hash is the content as approved (Status line and the Cross-References fix included); the mining.md header Status is set to Approved; systems-index.md is left to the orchestrating session.

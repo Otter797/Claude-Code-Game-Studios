@@ -1,6 +1,6 @@
 # Health & Damage
 
-> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; revisions applied, awaiting re-review)
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, no limit on simultaneous wind-ups, the 0.45 low-health line confirmed); 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
@@ -370,10 +370,11 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   they apply in order; the one that reaches 0 is the cause of death; the later
   ones are ignored (R4, R5).
 - **If several hits land in the same tick or a few ticks apart** (two level-3
-  hunters: 84 hp; a splash, a bite and a hunter bite: 82 hp): each is applied;
+  hunters: 64 hp; a splash, a bite and a hunter bite: 72 hp): each is applied;
   the cap is per hit, not per moment. Accepted for the MVP: every hit has its
-  own wind-up or marked landing spot (Creature AI). Whether Creature AI limits
-  how many creatures wind up on one player at once is Open Questions 8.
+  own wind-up or marked landing spot (Creature AI). Creature AI sets no limit on
+  how many creatures wind up on one player at once in the MVP; how often
+  stacked hits land is a playtest signal (Open Questions 8, decided 2026-11-30).
 - **If a lethal hit and an extraction land in the same tick**: this system
   only applies damage in the order called; which wins is Run Flow's rule (Open
   Questions, 3; recommended: the request that arrived first in the tick wins,

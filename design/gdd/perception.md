@@ -1,8 +1,8 @@
 # Perception
 
-> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; its revisions applied, awaiting re-review)
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: a spitter's aggro needs a clear line, the spitter throws on Creature AI's line of fire, drill noise the same for every drill and on a creature, stir captions stay in Alpha, roaming stops at the first stir); 2026-11-29 (design review revisions: den-anchored hearing and aggro, awake `CanSee` range, tick order and `Emit`, sight in whole ticks, crossing rule and hysteresis, cue 2 cap, published `stir_step`, acceptance criteria; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (narrow lean re-review: APPROVED; stale references to the spitter's `CanSee` and the louder-drill question updated in F5, AC14 and Cross-References; designer decisions from the Milestone B reviews: a spitter's aggro needs a clear line, the spitter throws on Creature AI's line of fire, drill noise the same for every drill and on a creature, stir captions stay in Alpha, roaming stops at the first stir); 2026-11-29 (design review revisions: den-anchored hearing and aggro, awake `CanSee` range, tick order and `Emit`, sight in whole ticks, crossing rule and hysteresis, cue 2 cap, published `stir_step`, acceptance criteria; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: deterministic, learnable noise and sight (R1 to R3, R10), alert that decays so backing off works (F2), and two stir steps shown in the world and in sound before a creature wakes (R8, Visual/Audio). Pillar 1 by every drilled piece adding noise, so richer seams among more dens cost more (F5). Pillar 4 respected: stealth stays the heist trade's; the miner's tension is the drill. Looked hardest for an unreadable wake: aggro ignores rock, but it is short (6 m for the burrower; the spitter's 11 m needs a clear line, R4, decided 2026-11-30) and fixed on the den (R4); seams and recovery points inside it are flagged to Asteroid World (Open Questions, 3). Concern noted, not blocking: removing the prototype's HUD meter needs a playtest (Open Questions, 1).
@@ -469,10 +469,10 @@ is always 1 − `noise_falloff` / 2 (0.7), so the check tests the noise values,
 decay, threshold and drill times, not `hear_radius` itself (Asteroid World's
 cover check, its F5, tests that). CI prints the table from live data and fails
 the check. The better drill is quieter per
-piece (less drilling per piece); whether it should be louder is Tools & Gear's
-Open Question 8. A seam within a creature's `aggro_m` of its den anchor wakes
-it as soon as the player stands there (R4); Asteroid World should keep seams
-out of that circle (Open Questions, 3).
+piece (less drilling per piece); it is not louder per second (designer,
+2026-11-30; Open Questions, 2). A seam within a creature's `aggro_m` of its den
+anchor wakes it as soon as the player stands there (R4); Asteroid World keeps
+seams out of that circle plus a margin (its R4; Open Questions, 3).
 **Example:** tier 2, basic drill, 15 m: f = 0.654; (3.5 + 1.6) × 0.654 − 1.4 =
 1.94 per piece; 6 / 1.94 = 3.1 pieces.
 
@@ -656,8 +656,8 @@ unless Open Questions 1 brings a meter back.
 
 None on the HUD in the MVP: alert is shown in the world and in sound (R8,
 Visual/Audio). If the first Milestone B playtest finds stirs unreadable, Run
-HUD gets a small "something stirs" indicator fed by the highest stir within
-`hear_radius` (Open Questions, 1). Accessibility: in the MVP the cues are
+HUD gets an edge chevron per creature at stir step 2, by shape and pulse (not
+the highest stir alone, which cannot say which den; Open Questions, 1). Accessibility: in the MVP the cues are
 paired sound and sight only where the creature is in view. A player who cannot
 see the creature still hears it (through rock, to `hear_radius`); a player who
 cannot hear has only the dust and eye points, which are often off-screen or
@@ -675,11 +675,11 @@ this gap is known and accepted (Open Questions, 8).
 | Sprinting flag, position | [player-controller.md](player-controller.md) | R4, Interactions | R1 |
 | Carrying is silent | [pack.md](pack.md) | Visual/Audio | R1 |
 | `Emit` callers: drilling a seam or a creature, breaks | [mining.md](mining.md) | R3, R4 | R1, R11 |
-| Roaming asleep, facings, `Slept`, spitter's use of `CanSee` | [creature-ai.md](creature-ai.md) | R1, R2, R5, R6 | R2, R4, R9, R12 |
+| Roaming asleep (stops at the first stir), facings, `Slept`, the spitter's own line of fire (not `CanSee`) | [creature-ai.md](creature-ai.md) | R1, R2, R5, R6 | R2, R4, R9, R12 |
 | Captions and outlines (Alpha) | [accessibility-and-options.md](accessibility-and-options.md) | R4, R5 | UI Requirements |
 | `IsSafe`, dens, F5 coverage | [asteroid-world.md](asteroid-world.md) | R4, R5, F5 | R7, F5 |
 | `toughness` | [ore-and-item-economy.md](ore-and-item-economy.md) | R2 | F5 |
-| Drill power; Open Question 8 (louder better drill) | [tools-and-gear.md](tools-and-gear.md) | R1, Open Questions | F5 |
+| Drill power; Open Question 8 (louder better drill: decided no, 2026-11-30) | [tools-and-gear.md](tools-and-gear.md) | R1, Open Questions | F5 |
 | Prototype noise model; retest's aggro request | [REPORT.md](../../prototypes/star-haul/REPORT.md) | Tension Retest | Overview, R4 |
 | "Every seam is a small bet" | [game-concept.md](game-concept.md) | Core Loop | Overview |
 | Magenta, creature tells | [art bible](../art/art-bible.md) | Sections 4, 6 | Visual/Audio |
@@ -753,8 +753,10 @@ tick where a value lands exactly on a threshold. Noise is raised through
     *(Logic)*
 14. **GIVEN** an awake burrower, **THEN** `CanSee(creature, player, 10)` gives
     true at 7 m (dot 0.5, clear), false with the ray blocked, true 8 m behind
-    with a clear ray (no cone), false at 12 m; for an awake spitter
-    `CanSee(creature, player, 30)` is true at 20 m with a clear ray; no alert
+    with a clear ray (no cone), false at 12 m; for an awake creature with
+    `see_m` 0, `CanSee(creature, player, 30)` is true at 20 m with a clear ray
+    (the range is the caller's; the spitter itself throws on Creature AI's line
+    of fire, R9); no alert
     is tracked and no Stirred is raised for an awake creature. *(Logic)*
 15. **GIVEN** a player seen at 7 m who then steps behind a boulder, **THEN**
     alert stops rising by the next sight check (at most 2 ticks, 0.2 extra);
@@ -798,7 +800,7 @@ pieces a seam near a den will give before it wakes?
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | Without the prototype's "something stirs" meter, are the world and sound cues enough? Pass bar: in at least 80% of step-2 events, players turn to the right creature within 2 s and stop before it wakes. If not, Run HUD adds a small indicator: an edge chevron per creature at step 2, by shape and pulse (as Run HUD's other edge markers), not the highest stir alone, which cannot say which den. Run the playtest before the art spend on the cues. | game-designer, Run HUD (24) | First Milestone B playtest |
-| 2 | Should the better drill be louder per second (Tools & Gear OQ8)? F5 shows it is quieter per piece. **Decided 2026-11-30 by the designer: no; every drill makes the same `drill_noise` (R1), and drilling a creature adds none (Mining).** | Tools & Gear, Mining | Done |
+| 2 | Should the better drill be louder per second (Tools & Gear OQ8)? F5 shows it is quieter per piece. **Decided 2026-11-30 by the designer: no; every drill makes the same `drill_noise` (R1), and drilling a creature makes the usual drill noise and no extra (Mining R3).** | Tools & Gear, Mining | Done |
 | 3 | Asteroid World should keep seams and recovery points outside `aggro_m` of every den anchor (plus a margin) and dens away from thin walls by walkable ground, and validate it. **Answered 2026-11-29: Asteroid World R4 (seams outside each den's `aggro_m` + `den_aggro_margin_m`, measured from the den anchor) and R7 (recovery points outside den aggro).** | Asteroid World (16) | Done |
 | 4 | Sight needs rays on the host: the asteroid scene's physics on the host (`IWorldQuery`, ADR-0001) is assumed loaded during a run; confirm with the navigation question in Asteroid World's Open Questions 1. | technical-director | Same ADR |
 | 5 | Per-creature wake thresholds or hearing radii (a light sleeper) are out of the MVP; the `senses` block can take them later. | Creature AI (20) | After the MVP |

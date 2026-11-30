@@ -40,3 +40,22 @@ Reviewed-Content-Hash: design/gdd/farming.md 846586ab56aa50d8f10ce7b51fb4ff96008
 Reviewed-Content-Hash: design/gdd/stealth-and-guard-ai.md 3963fa2f5e784d4023cd852fe1675e7f513dd075
 Reviewed-Content-Hash: design/gdd/melee-combat-and-bosses.md 30911d108d8f9fbfef6e70b3028eb80c2b145291
 Reviewed-Content-Hash: design/gdd/systems-index.md 0a6bfdcf39a174bed603821b3f33ef8af823cedf
+
+## Review — 2026-11-30 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: M
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 0 | Recommended: 1
+Summary: Narrow re-review with two questions: are the prior entry's 8 blockers resolved, and does any MVP rule contradict another doc or prove unbuildable after commits 6b55547 and cdaa752? All 8 are resolved: R3 defines the `Damage` result, `IsDead` and the splash position; the hunter call path runs through Creature AI with Hunter Escalation as check data only (Soft); F2, AC7 and OQ2 read the 32 hp level-3 bite (`bite_step` 0.15) with named CI inputs; R6 says "survives any one hit, death from full takes at least two"; F3 checks the rounded step, step ≥ 1 and excludes rate 0; knob floors (85, 0.45, 0.45) pass CI; the low line is 0.45 (45 ≥ 32) with a CI check; ACs are testable and cover R9, same-tick `IsDead`, owed reset and refusal after the run (AC18, 5, 21, 22). Rechecked numbers: hunter bites 25/29/32 (4 hits each), AC8 250 ticks, AC10 5.0 s, AC11 and AC13. The designer's decisions (hunter death text, no wind-up limit, 0.45 confirmed) agree with Run Flow R7, Creature AI, Run HUD and the registry. No contradiction with Hunter Escalation F2, Creature AI (22, 18), Oxygen (12 hp/s, range 1 to 16 under F3's 16.7 ceiling) or the registry.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Edge Cases (stacked hits): still used the old 42 hp bite (84 hp, 82 hp) and called OQ8 open; fixed in this pass to 64 hp and 72 hp (18 + 22 + 32) and the 2026-11-30 decision (no limit in the MVP, a playtest signal).
+Reviewed-Content-Hash: design/gdd/health-and-damage.md 90364c58ea564234deff5cc892fa6d24dabd1a48
+Reviewed-Content-Hash: design/registry/entities.yaml 7c931ddf60bc71aa2453b29d9864dc8771349cf3
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/hunter-escalation.md 779986caa8d3a9d4a2432a72de93b0eae84b1ead
+Reviewed-Content-Hash: design/gdd/creature-ai.md c52cf0a7f908b2029ac98a85ce413f817f568003
+Reviewed-Content-Hash: design/gdd/oxygen.md 5151f7ece95b2cd1548ede4c38db495809041362
+Reviewed-Content-Hash: design/gdd/run-flow.md 6fd29d6e2e9878fddde3a4c695fd3b9f5743292a
+Reviewed-Content-Hash: design/gdd/run-hud.md 263742ac0e4c976463a3ebb614a8bb7d3a1175c7
+Note: the health-and-damage.md header Status is set to Approved; systems-index.md is left to the orchestrating session.

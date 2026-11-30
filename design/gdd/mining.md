@@ -1,6 +1,6 @@
 # Mining
 
-> **Status**: In Review
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
 > **Last Verified**: 2026-11-28
@@ -483,7 +483,7 @@ backup).
 | `toughness`, `drill_tier`, worth, `Add`, ledger, faucet, left-in-the-world sink | [ore-and-item-economy.md](ore-and-item-economy.md) | R2, R3, R6, R7, R10 | R3, R4, R7, F1, F2 |
 | Begin and end intents, F1 gate, R9 (when tools cannot be used), "Needs a better drill" | [tools-and-gear.md](tools-and-gear.md) | R8, R9, F1, Edge Cases | R1, R3 |
 | `Add` target, pick-up, "Pack full", Mining owns the flight | [pack.md](pack.md) | R2, R4, Visual/Audio | R4, R7 |
-| Seams, reset each run, seam reach validation | [asteroid-world.md](asteroid-world.md) | R3, R8, Edge Cases | R5 |
+| Seams, reset each run, seam reach validation | [asteroid-world.md](asteroid-world.md) | R3, R8, R9, Edge Cases | R5, Tuning Knobs |
 | `Emit(kind, position, player)`, drill and break noise, safe ground silent, tick order | [perception.md](perception.md) | R1, R7, R11 | R3, R4 |
 | Stun by contact time | [creature-ai.md](creature-ai.md) | R7, F3 | R3 |
 | Canister in use | [oxygen.md](oxygen.md) | R5 | R3 |

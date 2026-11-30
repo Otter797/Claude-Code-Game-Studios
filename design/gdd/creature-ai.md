@@ -1,6 +1,6 @@
 # Creature AI
 
-> **Status**: In Review
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review, addendum after Open Question 10 ranges)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
@@ -231,7 +231,10 @@ like walls (Player Controller); nothing pushes anything: a step that would
 overlap another creature or a player is shortened to touching, and the
 creature stepped later in id order waits. A creature never leaves the
 asteroid's bounds. Distances in these rules (`reach_m`, `range_m`, leash) are
-horizontal, from the creature's position to the player's.
+horizontal, from the creature's position to the player's. **Has-a-path
+query:** `HasPathTo(creature, player)` is true when a path on this navigation
+data (safe ground excluded) joins the creature to the player; Run Flow's
+recovery refusal (its R11) reads it for awake creatures.
 
 **R9. Hunters.** Hunter Escalation raises a hunter (a burrower definition with
 its threat level and scaled level) at a point it chooses; it **rises** for
@@ -406,8 +409,8 @@ The stun_window formula is defined as:
 | stun_margin_s | float, `s` | 0 to 1 | data file (`tuning.creature_ai`: 0.25) | Reaction slack required |
 | mine_range_m | float, `m` | 2 to 8 | data file (Mining: 3.6) | How far the drill reaches, eye to hit point (Mining R1) |
 | eye_height | float, `m` | 1.4 to 1.6 | data file (Player Controller: 1.6) | The eye the drill's ray starts from |
-| body_height_m | float, `m` | `limits.creature` | data file (burrower: 1.0) | Creature collider height; the ray is taken to its middle |
-| body_radius_m | float, `m` | `limits.creature` | data file (burrower: 0.6) | Creature collider radius |
+| body_height_m | float, `m` | 0.5 to 3 (`limits.creature`) | data file (burrower: 1.0) | Creature collider height; the ray is taken to its middle |
+| body_radius_m | float, `m` | 0.2 to 2 (`limits.creature`) | data file (burrower: 0.6) | Creature collider radius |
 | reach_m | float, `m` | 1 to 5 | data file (creature: 2.3) | Bite reach, horizontal (R8) |
 | drill_reach_m | float, `m` | calculated | calculated | Horizontal distance from the player at which the drill still touches the creature |
 
@@ -434,7 +437,7 @@ The glob_dodge formula is defined as:
 |----------|------|-------|--------|-------------|
 | splash_m | float, `m` | 1 to 8 | data file (spitter: 3.0) | Splash radius |
 | flight_s | float, `s` | 0.6 to 4 | data file (spitter: 1.7) | Time in the air |
-| dodge_reaction_s | float, `s` | see Tuning Knobs | data file (`tuning.creature_ai`: 0.25) | Time to notice the ring before moving |
+| dodge_reaction_s | float, `s` | 0.1 to 0.5 | data file (`tuning.creature_ai`: 0.25) | Time to notice the ring before moving |
 | full_pack_walk_slow | float, `share` | 0 to 0.6 | data file (Pack: 0.3, the walk slow) | Walking speed lost with a full pack |
 | walk_speed | float, `m_per_s` | 2 to 8 | data file (Player Controller: 3.8) | Walking speed |
 
@@ -456,7 +459,7 @@ The bite_lunge formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| lunge_m | float, `m` | `limits.creature` | data file (burrower: 2.8) | Longest lunge at the end of a wind-up (R4) |
+| lunge_m | float, `m` | 0.5 to 4 (`limits.creature`) | data file (burrower: 2.8) | Longest lunge at the end of a wind-up (R4) |
 | bite_grace_m | float, `m` | 0 to 1.5 | data file (`tuning.creature_ai`: 0.5) | Slack past `reach_m` at which the bite still lands |
 | walk_speed | float, `m_per_s` | 2 to 12 | data file (Player Controller: 3.8) | Walking speed |
 | windup_s | float, `s` | 0.2 to 1.5 | data file (creature: 0.8) | Held tell before a bite |
@@ -563,13 +566,14 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | `bite_grace_m` | float | 0.5 | 0 | 1.5 | 0.1 | m | live | Bites miss a player who barely moved | Stepping back never dodges | R4 |
 | `notice_s` | float | 0.4 | 0.1 | 1.5 | 0.1 | s | live | The wake is missed | A woken creature hesitates oddly | R3 |
 | `roam_wait_min_s` / `roam_wait_max_s` | float | 3 / 8 | 0.5 / 1 | 10 / 20 | 0.5 | s | live | Jittery creatures | Statue-like dens (art bible: never statues) | R2; load check `roam_wait_min_s ≤ roam_wait_max_s` |
-| `repath_interval_s` | float | 0.25 | — | — | — | s | live | Path queries eat the tick budget | Chasers lag behind a turning player | R8 |
-| `repath_move_m` | float | 1 | — | — | — | m | live | Repaths on every small step | Chasers run to where the player was | R8 |
-| `lost_fire_s` | float | 6 | — | — | — | s | live | A spitter sleeps the moment the player ducks behind rock | A spitter stays awake behind rock | R6 |
-| `dodge_reaction_s` | float | 0.25 | — | — | — | s | build | F4 assumes an instant reaction | Globs must be slow or small to pass F4 | F4 |
+| `repath_interval_s` | float | 0.25 | 0.1 | 1 | 0.05 | s | live | Path queries eat the tick budget | Chasers lag behind a turning player | R8 |
+| `repath_move_m` | float | 1 | 0.25 | 4 | 0.25 | m | live | Repaths on every small step | Chasers run to where the player was | R8 |
+| `lost_fire_s` | float | 6 | 1 | 20 | 0.5 | s | live | A spitter sleeps the moment the player ducks behind rock | A spitter stays awake behind rock | R6 |
+| `dodge_reaction_s` | float | 0.25 | 0.1 | 0.5 | 0.05 | s | build | F4 assumes an instant reaction | Globs must be slow or small to pass F4 | F4 |
 
-The four new knobs' ranges (—) are not set yet: they go in `limits` at the
-re-review (Open Questions, 10).
+Ranges for the last four set 2026-11-30 (Open Questions, 10). At the top of
+its range, `dodge_reaction_s` 0.5 still passes F4 with the spitter's values
+(3.0 / 1.2 = 2.5 ≤ 2.66 m/s); F4 fails above about 0.57 s.
 
 ### Knobs on definitions (`creature.*`)
 
@@ -589,7 +593,20 @@ skipped, never failed. **Apply** (Game Data & Tuning R1):
 every numeric field of `limits.creature` is `live`, in development builds; an
 action already started keeps the values it started with (Game Data & Tuning
 R12): a windup, bite, spit or stun in progress finishes on its start values,
-and a chase keeps the `chase_time_s` it began with. No exception.
+and a chase keeps the `chase_time_s` it began with. One exception (set
+2026-11-30): `body_radius_m` and `body_height_m` are `restart`, because the
+navigation data is baked for the body sizes (Interactions, Asteroid World) and
+a live change would let a creature clip rock its navigation never allowed for.
+
+Ranges set 2026-11-30 (Open Questions, 10) for the fields added by the
+2026-11-29 review; each keeps F3, F5 and the `step_offset` check passing at
+the defaults:
+
+| Field | Type | Min | Max | Step | Unit | Apply | Check at the defaults |
+|---|---|---|---|---|---|---|---|
+| `lunge_m` | float | 0.5 | 4 | 0.1 | m | live | F5: 2.8 + 0.5 = 3.3 ≥ 3.24; F5 rejects anything below 2.74 at today's walk and wind-up |
+| `body_radius_m` | float | 0.2 | 2 | 0.05 | m | restart | F3: 4.03 m (burrower) ≥ 2.3; even at 0.2, 3.63 m passes |
+| `body_height_m` | float | 0.5 | 3 | 0.05 | m | restart | Above `step_offset` 0.45 at its minimum, so R1's check cannot fail inside the range; F3 at 0.5 or 3: 3.34 / 3.60 m + radius, passes |
 
 | Field | Too low | Too high |
 |---|---|---|
@@ -727,7 +744,8 @@ world with a fake navigation and a fake Health & Damage.
     (F4) and a 2.4 m `lunge_m` (F5) each fail naming the values. *(Logic)*
 13. **GIVEN** Hunter Escalation's values at `k` = 1 to `scale_cap_level` (3),
     **WHEN** CI runs F1 and F2, **THEN** F2 passes at every level (4.84,
-    5.28, 5.72 < 5.9) and F1 prints each level's `t_kill`; a test set with
+    5.28, 5.72 < 5.9) and F1 prints each level's `t_kill` and passes at
+    every level (bites 25, 29, 32: 7.7 s ≥ 6); a test set with
     `scale_cap_level` 4 fails F2 naming level 4 (6.16 ≥ 5.9). *(Logic)*
 14. **GIVEN** each state in the asteroid scene, **WHEN** captured and recorded,
     **THEN** the idle, notice, wind-up, stun and glob-ring tells are visible
@@ -780,7 +798,7 @@ Is the drill stun learnable within a few runs?
 | 7 | Den wake loop: a player standing inside a den's `aggro_m` wakes a burrower the moment it gets home (R5, Perception R4), and each waking resets its stun count. Should a returned creature rest before it can wake again? **Decided 2026-11-30 by the designer: no rest at the den after waking in the MVP.** | game-designer | Done |
 | 8 | Dead-end trap: creatures block like walls (R8), so a hunter that never gives up (R9) can pin a player in a dead-end passage, a death with no choice in it. Does Asteroid World avoid dead ends, or does a hunter yield? **Decided 2026-11-30 by the designer: a playtest signal to watch; no rule change (Hunter Escalation, Decisions).** | game-designer, Asteroid World (16) | Done |
 | 9 | Stun immunity: two stuns always send a den burrower home, and in co-op two drills could keep a spitter stunned for good. Add immunity after a stun, or a rest? **Decided 2026-11-30 by the designer: no stun immunity in the MVP; the co-op part stays with Co-op Sessions.** | game-designer, Co-op Sessions (32) | Done (MVP part); Tier 2a (co-op) |
-| 10 | Ranges (min, max, step) for `repath_interval_s`, `repath_move_m`, `lost_fire_s` and `dodge_reaction_s`, and for the new definition fields `lunge_m`, `body_radius_m`, `body_height_m` in `limits.creature`. | systems-designer | Creature AI re-review |
+| 10 | Ranges (min, max, step) for `repath_interval_s`, `repath_move_m`, `lost_fire_s` and `dodge_reaction_s`, and for the new definition fields `lunge_m`, `body_radius_m`, `body_height_m` in `limits.creature`. **Decided 2026-11-30 (systems-designer, designer's standing approval):** `repath_interval_s` 0.1 to 1 step 0.05; `repath_move_m` 0.25 to 4 step 0.25; `lost_fire_s` 1 to 20 step 0.5; `dodge_reaction_s` 0.1 to 0.5 step 0.05 (F4 passes at 0.5); `lunge_m` 0.5 to 4 step 0.1 (live); `body_radius_m` 0.2 to 2 step 0.05 and `body_height_m` 0.5 to 3 step 0.05 (both `restart`, navigation is baked for body sizes; 0.5 keeps the `step_offset` check passing). F3, F4, F5 pass at the defaults (Tuning Knobs). | systems-designer | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

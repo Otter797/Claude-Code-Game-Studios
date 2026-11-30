@@ -1,8 +1,8 @@
 # Run HUD
 
-> **Status**: In Review
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: oxygen and health always visible in one widget (R1, R2), every hit pointing to its source and low health deepening at the edges (R6, F2, F3), danger notices pre-empting everything else (R4, F4), the forecast always shown. Pillar 1 by worth as the largest text, popping per piece, and the pack-full cue (R3). Pillar 3 by the drain to grey and the plain loss list (R8). The art bible's four-element run screen holds at rest (R1). Looked hardest for a hidden number: none; and no counter replaces a world cue.
@@ -111,7 +111,7 @@ F1 text size:
 
 | Place | Element | Shown |
 |---|---|---|
-| Bottom left | **Oxygen ring** (Oxygen): share of tank, Haze Sky → magenta and segmented when Low, warning triangle; **health** as its inner arc (Health & Damage); canister icon × count and the key beside it, with a faint preview mark on the ring (F1) | Always |
+| Bottom left | **Oxygen ring** (Oxygen): share of tank, Haze Sky → magenta and segmented when Low, warning triangle; **health** as its inner arc (Health & Damage); canister icon × count and the key beside it, with a faint preview mark on the ring (F1) and a tick at the low line (`oxygen_low`, Oxygen R3) | Always |
 | Bottom right | **Pack box** (Pack, R8): worth (largest text), at risk (smaller), fill "13 / 16" in 16 segments, amber brightness, the next-drop item with its key | Fades when idle (Home HUD & Panels' F3); returns on any change, when the pack panel opens, and while oxygen is Low |
 | Centre | Crosshair; **interaction prompt** (the shared pattern): seam prompt and drilling arc (Mining), "E  Pick up [item] × [n]" (Pack), "E  Leave with [worth]" (Run Flow); feedback line under it | When something is targeted |
 | Top centre | **Forecast** (Storms): glyph, countdown, pips; the glyph turns magenta with the warning triangle added when On the way (Storms' icon, its R4); **Passed** (the storm came due during the run): no countdown, "Storm hit home, Strong: see on return" with the pips until the run ends; no preview line on a run (Storms, R4) | Always |

@@ -1,6 +1,6 @@
 # Run Flow
 
-> **Status**: In Review
+> **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, R11's refusal only for an awake creature with a path to the player); 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
@@ -270,7 +270,7 @@ their own walls (Player Controller R9).
 Game Data & Tuning R4), passed to Asteroid World, which answers `IsSafe`.
 
 **R13. The longest run.** `max_run_s` (provisional 900 s) is the longest a run
-can last; Storms' run guarantee reads it. A CI check requires it to be at
+can last; Storms' pacing warning (its F3) reads it. A CI check requires it to be at
 least Oxygen's longest run and less than Storms' shortest interval (F2).
 
 
@@ -343,7 +343,7 @@ Run Flow's run states (inside Session & Authority's session states):
 | Creature AI (20) | Both | Out: run start (spawn asleep), seed, run end. In: whether an awake creature has a navigation path to the player (R11) | Creature AI |
 | Pack (8), Tools & Gear (9), Ore & Item Economy (4) | Out | The death sink `Clear(death)`; carried list and at risk for the prompt; arrival equips | Economy owns sinks |
 | Stash (12) | None directly | The haul stays in the pack (Stash, R6) | Stash |
-| Storms (14) | None directly | Forecast and preview on the prompt (read); `max_run_s` for its guarantee; Session & Authority calls `AdvanceTo` | Storms |
+| Storms (14) | None directly | Forecast and preview on the prompt (read); `max_run_s` for its pacing warning (F3); Session & Authority calls `AdvanceTo` | Storms |
 | Building (11) | In | `IsHomeReady` for the prompt | Building |
 | Home Valley (5) | In | The primary arrival point (the ship's place and the player's return) | Home Valley |
 | Hunter Escalation (23) | Out | The run clock, run start and end | Hunter Escalation |
