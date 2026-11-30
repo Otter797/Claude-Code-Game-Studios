@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: all eight blockers of the second review resolved; no MVP rule contradicts another design doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C2: the Stash dependency row replaced by Ore & Item Economy's item-container contract); 2026-11-29 (re-review revisions: column ownership by cells, Blocks the doorway, stair foot, footprint inside support, cell cover and eaves, instant repair and the partial panel, readiness by `SimulateStorm`, `TryUpgrade` completed, structure frame, integer F3, acceptance criteria 57 to 62; before that, design-review revisions: geometry and lattice, stairs, shelter snapshot and `SimulateStorm`, inner-wall exposure, amber repair basis, partial repair, readiness, refusal strings, F5 and F6, acceptance criteria; earlier the same day, later-tier additions requested by Visual Feedback & Lighting, Farming, Melee Combat & Bosses, Market & Trading)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C7: R12 says a run or load meets at most one storm; no combined "ready" line (Info); Cross-References gain Pack, Stash, Storms, Gathering; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C2: the Stash dependency row replaced by Ore & Item Economy's item-container contract); 2026-11-29 (re-review revisions: column ownership by cells, Blocks the doorway, stair foot, footprint inside support, cell cover and eaves, instant repair and the partial panel, readiness by `SimulateStorm`, `TryUpgrade` completed, structure frame, integer F3, acceptance criteria 57 to 62; before that, design-review revisions: geometry and lattice, stairs, shelter snapshot and `SimulateStorm`, inner-wall exposure, amber repair basis, partial repair, readiness, refusal strings, F5 and F6, acceptance criteria; earlier the same day, later-tier additions requested by Visual Feedback & Lighting, Farming, Melee Combat & Bosses, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: amber pieces cost run ore and carry its trim (R3; Visual/Audio), so the haul becomes the walls; the home is walked through, never a menu. Pillar 2 by damage that reads by silhouette, a shelter rule a player can check by walking round (R8), a one-action repair (R10) and a CI-enforced guarantee that a ready home survives any one storm (F2, R12). Pillar 3 by stick homes falling after two unrepaired storms and unsheltered furnishings being exposed (R7, R9), with nothing softening it. Pillar 1 by amber pieces giving run ore a home use. Anti-pillar "no busywork upkeep" holds: nothing decays without a storm, one repair fixes all, amber needs none at strength 1. Not a pillar issue but a feasibility risk: F5 needs nearly flat building ground (Open Questions, 1). Re-checked after the 2026-11-28 revision with Storms (damage capped at one per storm): Pillar 2's guarantee is now held for both storm strengths, and strong storms give amber pieces a readable reason to repair; APPROVED stands.
@@ -625,12 +625,13 @@ Building answers `IsHomeReady()` for the run launch prompt and the forecast
 (art bible, Section 7: whether "home ready / not ready" is shown is Storms'
 and Run Flow's call). Readiness covers pieces only; whether every non-empty
 **container piece** (a stash, the hammer rack) is sheltered is `IsSheltered`,
-and Storms composes its own "ready" line from both. By construction a ready home survives any one storm without a piece
-falling, so a run shorter than Storms' minimum interval (50 minutes), which
-meets at most one storm, cannot flatten a home that was ready at launch
-(concept). A run longer than the minimum interval, or a load after an
-abandoned run that resolves several storms (Storms, R6), can meet more than
-one.
+and Storms' preview (its R5) names every non-empty container piece that
+would be emptied or lost; there is no combined "ready" line. By construction
+a ready home survives any one storm without a piece falling, and a run of any
+length, or a load after an abandoned run, meets at most one storm (Storms R6:
+one `AdvanceTo` resolves at most one storm; R9 and F1), so no run can flatten
+a home that was ready at launch (concept; aligned with Storms 2026-11-30,
+cross-GDD review C7).
 
 **R13. Limits.** At most `max_home_pieces` pieces in the home (ADR-0003's
 design target of 2,000), at most `max_levels` levels. Every change raises the
@@ -1098,23 +1099,23 @@ found is included.
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
 | Home Valley (5) | Hard | `CheckFootprint`, ground heights, arrival clearance | Designed |
-| Ore & Item Economy (4) | Hard | `TakeCost`, `Add`, container create and `Remove`, `not_empty`, recurrence tags, family use (R2) | Designed (Needs Revision) |
-| Session & Authority (2) | Hard | Requests, home-action gate, save points | Designed (Needs Revision) |
-| Input (3) | Hard | Build Mode, Place, Rotate, Cycle, Next/Previous, Remove Piece hold, Interact, Use Tool | Designed (Needs Revision) |
-| Player Controller (6) | Hard | View ray, position, capsule, `step_offset` | Designed (being revised in another session) |
+| Ore & Item Economy (4) | Hard | `TakeCost`, `Add`, container create and `Remove`, `not_empty`, recurrence tags, family use (R2) | Approved |
+| Session & Authority (2) | Hard | Requests, home-action gate, save points | Approved |
+| Input (3) | Hard | Build Mode, Place, Rotate, Cycle, Next/Previous, Remove Piece hold, Interact, Use Tool | Approved |
+| Player Controller (6) | Hard | View ray, position, capsule, `step_offset` | Approved |
 | Tools & Gear (9) | Hard | The hammer's `repair` use | Designed |
-| Save & Load (7) | Hard | The `home` part | In Review |
-| Pack (8) | Hard | The pack as the first source for costs and the target of refunds (R4, R6) | In Review |
-| Ore & Item Economy (4): item-container contract | Hard | Containers within `cost_stash_range_m` (today the stash pieces' containers) as cost sources and refund targets (R4, R6), found through the contract and never through Stash; "N from stash" is the build bar's label for the part those containers pay. Stash depends on Building, not the reverse (systems index, Circular Dependencies; cross-GDD review C2, 2026-11-30) | Designed (Needs Revision) |
-| Gathering (10) | Soft | None directly: Gathering fills the pack with the rock and sticks every stick piece costs | In Review |
-| Game Data & Tuning (1) | Hard | `piece` definitions, `tuning.building` | Designed (Needs Revision) |
+| Save & Load (7) | Hard | The `home` part | Approved |
+| Pack (8) | Hard | The pack as the first source for costs and the target of refunds (R4, R6) | Approved |
+| Ore & Item Economy (4): item-container contract | Hard | Containers within `cost_stash_range_m` (today the stash pieces' containers) as cost sources and refund targets (R4, R6), found through the contract and never through Stash; "N from stash" is the build bar's label for the part those containers pay. Stash depends on Building, not the reverse (systems index, Circular Dependencies; cross-GDD review C2, 2026-11-30) | Approved |
+| Gathering (10) | Soft | None directly: Gathering fills the pack with the rock and sticks every stick piece costs | Approved |
+| Game Data & Tuning (1) | Hard | `piece` definitions, `tuning.building` | Approved |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Storms (14) | Hard | `ApplyStorm` and its `StormResult` (with `shelteredAtStart`), `SimulateStorm` for the preview, `IsSheltered`, `IsHomeReady` | In Review; its R5 calls `SimulateStorm` and its R6 step 3 reads `shelteredAtStart`, matching R7. Its "ready" line names every container piece (stash and hammer rack) and reads `IsHomeReady` as `SimulateStorm(max)`, as R12 does (done 2026-11-29) |
-| Stash (12) | Hard | Stash pieces, their containers keyed by piece id, `IsSheltered` | In Review; its edge case "a stash keeps its contents the storm its roof falls" matches R7 (Storms reads `shelteredAtStart`) |
+| Storms (14) | Hard | `ApplyStorm` and its `StormResult` (with `shelteredAtStart`), `SimulateStorm` for the preview, `IsSheltered`, `IsHomeReady` | Approved; its R5 calls `SimulateStorm` and its R6 step 3 reads `shelteredAtStart`, matching R7. Its preview line (R5) names every container piece (stash and hammer rack) and reads `IsHomeReady` as `SimulateStorm(max)`, as R12 does (done 2026-11-29) |
+| Stash (12) | Hard | Stash pieces, their containers keyed by piece id, `IsSheltered` | Approved; its edge case "a stash keeps its contents the storm its roof falls" matches R7 (Storms reads `shelteredAtStart`) |
 | Crafting (13) | Hard | Workbench pieces | Designed |
 | Home HUD & Panels (15) | Hard | Build bar, ghost (fits, can't afford, refused, upgrade), refusal strings (now with **Blocks the doorway** and the Not sheltered warning), the instant repair's **Repaired N** line, the partial Repair panel with "This repair: …, fixes N of M" | Designed; its R9 draws the Upgrade ghost, and its R11 Repair panel, instant repair line and new strings match R10 and R4 (done 2026-11-29) |
 | Run Flow (22) | Soft | `IsHomeReady` at launch | Designed |
@@ -1132,9 +1133,8 @@ cost's `recurrence`", matching (amber pieces, `one_off`, `per_storm`). Tools &
 Gear routes the hammer's `repair` verb here, matching R10. Player Controller
 lists Building for colliders, view ray and capsule, matching. Save & Load's R2
 names the `home` part with its next piece id and Building as its owner,
-matching. The systems index lists Player Controller, Home Valley, Tools &
-Gear, Ore & Item Economy, Save & Load, Input and Session & Authority
-(Open Questions 6, closed). Gathering supplies the valley materials and the
+matching. The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only. Gathering supplies the valley materials and the
 gather feedback the build bar's counts depend on. Accessibility & Options supplies
 the hold alternatives R6 cites (through Input).
 
@@ -1303,6 +1303,10 @@ run `/ux-design` for the build bar, ghost states and the Repair panel
 | `design/gdd/tools-and-gear.md` | R8 | The hammer's `repair` use |
 | `design/gdd/session-and-authority.md` | R4, R10; intent table | Requests and save points |
 | `design/gdd/save-and-load.md` | R2, R5 | The `home` part; removed ids |
+| `design/gdd/pack.md` | R3, R11 | The pack as the first cost source and refund target |
+| `design/gdd/stash.md` | R7, R12 | Stash pieces read shelter; the exposed-stash warning reads `IsSheltered` |
+| `design/gdd/storms.md` | R5, R6, R9 | The caller of `ApplyStorm`, `SimulateStorm` and `IsHomeReady`; at most one storm per `AdvanceTo` (R12) |
+| `design/gdd/gathering.md` | R7, R9 | Rocks and sticks reaching the pack; the rebuild path |
 | `design/art/art-bible.md` | Sections 1, 3, 6, 7 | Edge quality by tier, damage silhouettes, visible roofs, build menu, repair panel |
 
 ## Acceptance Criteria

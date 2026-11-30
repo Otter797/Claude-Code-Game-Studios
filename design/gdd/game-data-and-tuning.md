@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 5 resolved all fifth-review blockers. Open Questions 9 and 10 were decided by the designer on 2026-11-29 and are carried through the whole document)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27, 2026-11-28 and 2026-11-29, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: R1 marks a key read only by a CI or load check `restart`); 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: R1 marks a key read only by a CI or load check `restart`); 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
 > **Last Verified**: 2026-11-29 (downstream design docs and their id kinds checked against this document)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes); serves every pillar indirectly
 
@@ -1475,36 +1475,36 @@ dependent cannot run without it.
 
 | System | Hard / soft | Interface | Design doc |
 |---|---|---|---|
-| Session & Authority (2) | Hard | Loads the catalog, builds systems from it (R10), live tuning through its request queue (R12), fingerprint check (R13); `tuning.session_and_authority` | [session-and-authority.md](session-and-authority.md) (in review) |
-| Input (3) | Hard | `tuning.input`, read every frame on each player's machine (R10); it holds `stick_deadzone`, `max_steps_per_frame`, `busy_cue_interval_s`, `hold_release_grace_s` (0.1 s) and `arm_min_gap_s` (0.25 s, 0.1 to 1.0; never below `hold_release_grace_s`, a set constraint) | [input.md](input.md) (in review) |
-| Ore & Item Economy (4) | Hard | `ore`, `material`, `item` definitions; the four holdable fields on `tool` and `gear` (R2); `limits.holdable`, `limits.ore` (R1); `tuning.ore_and_item_economy` | [ore-and-item-economy.md](ore-and-item-economy.md) (in review) |
+| Session & Authority (2) | Hard | Loads the catalog, builds systems from it (R10), live tuning through its request queue (R12), fingerprint check (R13); `tuning.session_and_authority` | [session-and-authority.md](session-and-authority.md) (approved) |
+| Input (3) | Hard | `tuning.input`, read every frame on each player's machine (R10); it holds `stick_deadzone`, `max_steps_per_frame`, `busy_cue_interval_s`, `hold_release_grace_s` (0.1 s) and `arm_min_gap_s` (0.25 s, 0.1 to 1.0; never below `hold_release_grace_s`, a set constraint) | [input.md](input.md) (approved) |
+| Ore & Item Economy (4) | Hard | `ore`, `material`, `item` definitions; the four holdable fields on `tool` and `gear` (R2); `limits.holdable`, `limits.ore` (R1); `tuning.ore_and_item_economy` | [ore-and-item-economy.md](ore-and-item-economy.md) (approved) |
 | Home Valley (5) | Hard | `gatherable` definitions; `tuning.home_valley`; its layout record (R1, kind `layout`) | [home-valley.md](home-valley.md) (designed) |
-| Player Controller (6) | Hard | `tuning.player_controller`, read on every peer | [player-controller.md](player-controller.md) (needs revision) |
+| Player Controller (6) | Hard | `tuning.player_controller`, read on every peer | [player-controller.md](player-controller.md) (approved) |
 | Save & Load (7) | Hard | Id lookup and retired list; `tuning.save_and_load` (play-time note interval) | [save-and-load.md](save-and-load.md) (designed) |
 | Pack (8) | Hard | `tuning.pack` (owns `full_pack_slow` and `full_pack_walk_slow`, passed to Player Controller, R4, `drop_regrab_s` and `drop_regrab_cone_deg`); Pack's escape and walk checks (its F4 to F6) span sets (Pack's and Player Controller's), so they are Pack's own CI tests reading the loaded catalog, never runtime warnings (R3; open conflict below) | [pack.md](pack.md) (designed) |
 | Tools & Gear (9) | Hard | `tool`, `gear` definitions; `tuning.tools_and_gear` | [tools-and-gear.md](tools-and-gear.md) (designed) |
-| Gathering, Building, Stash, Crafting, Storms (10 to 14) | Hard | Their definitions (`recipe`, `piece`, `storm`) and tuning sets | Designed. Their systems-index rows do not list Game Data & Tuning because every Simulation system depends on it implicitly (see below) |
+| Gathering, Building, Stash, Crafting, Storms (10 to 14) | Hard | Their definitions (`recipe`, `piece`, `storm`) and tuning sets | Approved. Their systems-index rows list Game Data & Tuning (Depends On re-derived 2026-11-30 from each doc's Hard upstream rows) |
 | Asteroid World (16) | Hard | `zone` definitions; `tuning.asteroid_world`; its layout record (R1, kind `layout`) | [asteroid-world.md](asteroid-world.md) (designed) |
 | Health & Damage (17) | Hard | `tuning.health_and_damage` | [health-and-damage.md](health-and-damage.md) (designed) |
 | Perception (18) | Hard | `tuning.perception` | [perception.md](perception.md) (designed) |
-| Oxygen, Creature AI, Mining, Run Flow, Hunter Escalation (19 to 23) | Hard | Their definitions (`creature`) and tuning sets | Designed (implicit dependency, as above) |
+| Oxygen, Creature AI, Mining, Run Flow, Hunter Escalation (19 to 23) | Hard | Their definitions (`creature`) and tuning sets | Approved; listed in their index rows since 2026-11-30 |
 | Ship & Destination Map, Farming (30, 31) | Hard | `dest`, `upgrade` definitions; Farming's `item.seed.*`, `item.crop.*`, `item.meal.*` content; their tuning sets | Designed (Alpha) |
 | Stealth & Guard AI, Melee Combat & Bosses, Market & Trading (33 to 35) | Hard | `creature.guard.*` and `good` content; `boss` definitions; their tuning sets | Designed (Full Vision) |
 | Home HUD & Panels, Run HUD, Visual Feedback & Lighting, Audio, Menus & Settings, First-Run Guidance, Accessibility & Options (15, 24 to 29) | Soft | Display view by id; they work with placeholder names and icons | Designed |
 | Co-op Sessions (32) | Hard | Fingerprint comparison on join (R13) | Not started |
 
-**Bidirectional check.** The systems index lists Game Data & Tuning as a
-dependency of rows 4, 5, 6, 7, 9, 16, 17 and 18, which matches the table.
+**Bidirectional check.** Since 2026-11-30 the systems index lists Game Data &
+Tuning in every MVP row whose design doc has a Hard upstream row for it (rows
+2 to 23; Run HUD's link is Soft), which matches the table.
 Checked 2026-11-29: every written design doc except Mining, Stash, Market &
 Trading, Melee Combat & Bosses, Audio and Visual Feedback & Lighting names
 Game Data & Tuning. The four Simulation docs among them (Mining, Stash, Market
 & Trading, Melee Combat & Bosses) should add it to their upstream
 dependencies at their next revision (Open conflicts below); for Audio and
 Visual Feedback & Lighting the display view is a soft dependency.
-**Every Simulation system depends on Game Data & Tuning implicitly**, whether
-or not its systems-index row says so; the index lists it only where it is the
-system's first or main data dependency, and `/consistency-check` should not
-flag the others. Each design doc not yet written must list Game Data & Tuning
+**Every Simulation system depends on Game Data & Tuning implicitly**, and since
+2026-11-30 the systems index lists it for every MVP Simulation system (its
+Depends On column is each doc's Hard upstream rows). Each design doc not yet written must list Game Data & Tuning
 under its upstream dependencies when written.
 
 ### Open conflicts flagged to owners

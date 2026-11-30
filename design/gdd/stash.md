@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review 2026-11-29: APPROVED; every blocker of the first review resolved, cross-doc items settled in Storms, Building, Economy, Save & Load and Pack)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C3: `ExposedStashes` and the launch line count the hammer rack (R12, AC 53); C1: `reserved_slots` applies `restart`); 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: Save & Load downstream row Soft; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: `ExposedStashes` and the launch line count the hammer rack (R12, AC 53); C1: `reserved_slots` applies `restart`); 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the haul stays in the pack until the player unpacks it at a stash in one press, with a count-up that is the run's payoff (R5, R6, F2). Pillar 5 by contents shown on the piece in the world, ore glossy and bright (R8, F3), not only in a panel. Pillar 3 by an unsheltered stash losing everything to a storm through the one clearing call (R7), with the shelter line shown every time the panel opens. Pillar 2 by that line and by shelter being visible from outside. No anti-pillar crossed: nothing decays, no timer. Keeping the haul in the pack to dodge storms is allowed and has a cost (Edge Cases). Re-checked after the 2026-11-28 revision with Home HUD & Panels (count-up runs fast while held, never skipped): the payoff is kept and never becomes a wait; APPROVED stands.
@@ -598,16 +598,16 @@ Statuses are the systems index's on 2026-11-29.
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
 | Building (11) | Hard | Stash piece, container lifecycle, `IsSheltered` (and the pre-damage shelter R7 needs), removal rule | Designed |
-| Ore & Item Economy (4) | Hard | Container contract, `Move`, `Clear`, `Remove`, reason codes, F2, F3, F5 | In Review |
+| Ore & Item Economy (4) | Hard | Container contract, `Move`, `Clear`, `Remove`, reason codes, F2, F3, F5 | Approved |
 | Pack (8) | Hard | The pack's container beside the stash; `too_far` | Designed |
-| Save & Load (7) | Hard | `containers` part; `salvage` part (R11); R5's removal at load | In Review |
+| Save & Load (7) | Hard | `containers` part; `salvage` part (R11); R5's removal at load | Approved |
 | Tools & Gear (9) | Soft | Tool slots in the panel | Designed |
-| Session & Authority (2) | Hard | Requests, home-action gate, save points | In Review |
-| Input (3) | Hard | Interact, panel actions | In Review |
-| Player Controller (6) | Soft | View ray, position | Needs Revision |
+| Session & Authority (2) | Hard | Requests, home-action gate, save points | Approved |
+| Input (3) | Hard | Interact, panel actions | Approved |
+| Player Controller (6) | Soft | View ray, position | Approved |
 | Asteroid World (16) | Soft (F1 only) | `expected_yield` | Designed |
 | Home HUD & Panels (15) | Soft | The shared panel frame, `unpack_fast_mult`, the screen during the sequence | Designed |
-| Game Data & Tuning (1) | Hard | The stash piece's `container` fields, `tuning.stash`, validation | In Review |
+| Game Data & Tuning (1) | Hard | The stash piece's `container` fields, `tuning.stash`, validation | Approved |
 
 ### Downstream (systems that depend on this one)
 
@@ -617,7 +617,7 @@ Statuses are the systems index's on 2026-11-29.
 | Run Flow (22) | Hard | The haul stays in the pack (R6) | Designed: agrees (Run Flow's run-end order and its Stash row) |
 | Home HUD & Panels (15) | Hard | Panel data, unpacking sequence | Designed |
 | Crafting (13) | Soft | Stashes as sources or targets, by its rules | Designed |
-| Save & Load (7) | Hard | Salvage crate presentation and take rules (R11) | In Review |
+| Save & Load (7) | Soft | Salvage crate presentation and take rules (R11); Stash depends on Save & Load (upstream row), not the reverse | Approved |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | World display, unpack beats | Designed |
 | Farming, Market & Trading (later tiers) | Soft | Stashes as sources, destinations, chit display | Designed |
 
@@ -631,9 +631,9 @@ by R6. Tools & Gear lists the tool slots beside the stash, matching. Save & Load
 lists Stash as owner of `containers` and of the salvage crate's presentation,
 met by R11. Storms calls `ClearStash`, matching, and its step 3 reads `shelteredAtStart`
 (R7). Run Flow keeps the haul in the pack, matching R6. Home HUD &
-Panels R10 to R12 match R3 to R5. The systems index lists Building, Save &
-Load, Pack, Ore & Item Economy, Input, Session & Authority, Asteroid World and
-Home HUD & Panels as Depends On (Open Questions 5, closed 2026-11-29).
+Panels R10 to R12 match R3 to R5. The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only. Asteroid World and Home HUD & Panels, Soft here, left the
+index row on 2026-11-30 (Home HUD & Panels depends on Stash).
 
 ## Tuning Knobs
 

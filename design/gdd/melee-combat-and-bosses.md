@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (save change approved by the designer and made in Save & Load, format version 3)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: report-only keys apply `restart (report only)` (Info)); 2026-11-29 (save change approved by the designer and made in Save & Load, format version 3)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every enemy and boss attack has a wind-up of at least 0.6 s with a visible tell, no single hit exceeds Health & Damage's cap (F3), and a boss never leaves its arena, so retreat is always a choice (R9). Pillar 1: kills drop nothing; fighting is the price of reaching a planet's haul and the boss cache (R11), and dodging spends oxygen, the run's clock (R5, F4). Pillar 3: weapons are carried tools lost on death, and the boss cache is the game's biggest stake. Pillar 4: the cache and planet seams pay in the shared families. No anti-pillar crossed: no timers end a run, no gear is granted.
@@ -501,8 +501,8 @@ dependencies too (Open Questions 8).
 | `phase3_speed_mult` | float | 0.8 | 0.5 | 1 | 0.05 | share | live | F3 fails | Phase 3 feels the same | R9, F3 |
 | `boss_cooldown_s` | float | 2.0 | 0.5 | 5 | 0.1 | s | live | Relentless boss | No pressure | R8 |
 | `boss_stun_s` | float | 2.5 | 0.5 | 6 | 0.1 | s | live | No opening | Charge is a free win | R8 |
-| `club_hits_max_ratio` | float | 2.5 | 1 | 5 | 0.1 | share | live (report) | — | — | F2 |
-| `uptime_ref`, `boss_fight_min_s`, `boss_fight_max_s` | float | 0.25, 60, 180 | 0.05, 10, 10 | 1, 600, 600 | — | share, s, s | live (report) | — | — | F5 |
+| `club_hits_max_ratio` | float | 2.5 | 1 | 5 | 0.1 | share | restart (report only) | — | — | F2 |
+| `uptime_ref`, `boss_fight_min_s`, `boss_fight_max_s` | float | 0.25, 60, 180 | 0.05, 10, 10 | 1, 600, 600 | — | share, s, s | restart (report only) | — | — | F5 |
 
 ### Knobs on definitions
 

@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (narrow lean re-review: APPROVED; stale references to the spitter's `CanSee` and the louder-drill question updated in F5, AC14 and Cross-References; designer decisions from the Milestone B reviews: a spitter's aggro needs a clear line, the spitter throws on Creature AI's line of fire, drill noise the same for every drill and on a creature, stir captions stay in Alpha, roaming stops at the first stir); 2026-11-29 (design review revisions: den-anchored hearing and aggro, awake `CanSee` range, tick order and `Emit`, sight in whole ticks, crossing rule and hysteresis, cue 2 cap, published `stir_step`, acceptance criteria; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C11: Mining removed from upstream, Creature AI Soft; Run Flow upstream (Soft); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (narrow lean re-review: APPROVED; stale references to the spitter's `CanSee` and the louder-drill question updated in F5, AC14 and Cross-References; designer decisions from the Milestone B reviews: a spitter's aggro needs a clear line, the spitter throws on Creature AI's line of fire, drill noise the same for every drill and on a creature, stir captions stay in Alpha, roaming stops at the first stir); 2026-11-29 (design review revisions: den-anchored hearing and aggro, awake `CanSee` range, tick order and `Emit`, sight in whole ticks, crossing rule and hysteresis, cue 2 cap, published `stir_step`, acceptance criteria; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: deterministic, learnable noise and sight (R1 to R3, R10), alert that decays so backing off works (F2), and two stir steps shown in the world and in sound before a creature wakes (R8, Visual/Audio). Pillar 1 by every drilled piece adding noise, so richer seams among more dens cost more (F5). Pillar 4 respected: stealth stays the heist trade's; the miner's tension is the drill. Looked hardest for an unreadable wake: aggro ignores rock, but it is short (6 m for the burrower; the spitter's 11 m needs a clear line, R4, decided 2026-11-30) and fixed on the den (R4); seams and recovery points inside it are flagged to Asteroid World (Open Questions, 3). Concern noted, not blocking: removing the prototype's HUD meter needs a playtest (Open Questions, 1).
@@ -545,12 +545,15 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Game Data & Tuning (1) | Hard | `tuning.perception`; `creature` definitions with the `senses` block | Approved |
 | Asteroid World (16) | Hard | `IsSafe`; den positions in the layout (den anchors) | Designed |
 | Player Controller (6) | Hard | Positions (feet), sprinting flag | Approved |
-| Mining (21) | Hard (as a caller) | `Emit(kind, position, player)` for drilling and breaks | Designed |
-| Creature AI (20) | Hard (data) | Creature positions, facings in every state, sleep state, `Slept`, `senses` values | Designed |
+| Run Flow (22) | Soft | `safe_radius` through `IsSafe`; run start and end | Approved |
+| Creature AI (20) | Soft (data) | Creature positions, facings in every state, sleep state, `Slept`, `senses` values, read through the listener view this system defines and Creature AI supplies | Approved |
 
-The systems index row lists Game Data & Tuning, Asteroid World and Player
-Controller; Session & Authority, Mining and Creature AI are dependencies too
-(reported for the index).
+Decided 2026-11-30 (designer's standing approval, cross-GDD review C11): a call
+is not a dependency. Mining calls `Emit`, so Mining depends on Perception and is
+listed downstream only; Creature AI calls `CanSee` and receives Woke, so it
+depends on Perception, and this system's read of creature data is a soft link
+through an interface it owns. The systems index row lists Session & Authority,
+Game Data & Tuning, Asteroid World and Player Controller, matching.
 
 ### Downstream (systems that depend on this one)
 

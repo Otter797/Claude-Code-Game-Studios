@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean re-review: the second review's 9 blocking items hold; no MVP rule contradicts another doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C3: R13 says the preview and launch line name the rack); 2026-11-29 (revised after the second `/design-review`, verdict NEEDS REVISION: a host-side waiting begin (`pendingBegin`), the re-press flag moved to the client, the equipped slot's contents changing without a selection, stow reasons split by who can see them, `repair` as a single press, Take hammer equips it, the rack's id rule, acceptance criteria extended; see the review log. Before that, revised after the first `/design-review`, verdict NEEDS REVISION: host-owned selection and equip timer, an orthogonal stow model, the swap guarantee restated, refusals routed through Session & Authority, acceptance criteria rebuilt; see the review log. Earlier the same day: later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: Save & Load downstream row removed (upstream only); Stash row Soft; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: R13 says the preview and launch line name the rack); 2026-11-29 (revised after the second `/design-review`, verdict NEEDS REVISION: a host-side waiting begin (`pendingBegin`), the re-press flag moved to the client, the equipped slot's contents changing without a selection, stow reasons split by who can see them, `repair` as a single press, Take hammer equips it, the rack's id rule, acceptance criteria extended; see the review log. Before that, revised after the first `/design-review`, verdict NEEDS REVISION: host-owned selection and equip timer, an orthogonal stow model, the swap guarantee restated, refusals routed through Session & Authority, acceptance criteria rebuilt; see the review log. Earlier the same day: later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the better drill alone opens tier 3 ore (R1, F1) and is twice as fast, with a warning if a later tier stops feeling better (F2). Pillar 3 by every carried tool being lost on death and on an abandoned run, the hammer included, with no durability or insurance softening it (R10). Pillar 2 by the launch prompt naming every carried tool and "No drill" (R11), since a hammer adds 0 to at risk. Pillar 5 by tools coming only from recipes and being moved only through stashes, which show their contents in the world (R4; Stash's rule); the "Made, not given" framing is held as a constraint, not left to fantasy text. No anti-pillar crossed: no upkeep (no durability, R2, States), no timer, nothing granted. Pillar 4 is not served directly and need not be.
@@ -905,29 +905,28 @@ found is included.
 
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
-| Game Data & Tuning (1) | Hard | `tool` and `gear` definitions, `limits.tool`, `tuning.tools_and_gear`; display data (R7) | In Review |
-| Ore & Item Economy (4) | Hard | Holdable fields (R1), ore `drill_tier` and `toughness` (R3), container contract and operations (R4, R6), death sink (R8), replacement worth (R9) | In Review |
-| Session & Authority (2) | Hard | Requests (a select intent accepted At Home and In Run, end intents always accepted: both now in its R4 state table); the per-frame drain; the change list for "use ended"; the Wrong place check; the Frozen flag; `tick_rate_hz` | In Review |
-| Input (3) | Hard | Use Tool, Select Tool 1 to 3, Cycle Tool; contexts and their release of held buttons (R5); the latch; `ClearToggle` | In Review |
-| Save & Load (7) | Hard | The tool slots in `carried` at home; the rack's contents in `containers` | In Review |
-| Player Controller (6) | Soft | Sprinting flag (published each tick, its R4 step 12), hand motion | In Review |
-| Pack (8) | Soft | The pack refuses tools (Pack, R1); the re-make hint line (R11) | In Review |
+| Game Data & Tuning (1) | Hard | `tool` and `gear` definitions, `limits.tool`, `tuning.tools_and_gear`; display data (R7) | Approved |
+| Ore & Item Economy (4) | Hard | Holdable fields (R1), ore `drill_tier` and `toughness` (R3), container contract and operations (R4, R6), death sink (R8), replacement worth (R9) | Approved |
+| Session & Authority (2) | Hard | Requests (a select intent accepted At Home and In Run, end intents always accepted: both now in its R4 state table); the per-frame drain; the change list for "use ended"; the Wrong place check; the Frozen flag; `tick_rate_hz` | Approved |
+| Input (3) | Hard | Use Tool, Select Tool 1 to 3, Cycle Tool; contexts and their release of held buttons (R5); the latch; `ClearToggle` | Approved |
+| Save & Load (7) | Hard | The tool slots in `carried` at home; the rack's contents in `containers` | Approved |
+| Player Controller (6) | Soft | Sprinting flag (published each tick, its R4 step 12), hand motion | Approved |
+| Pack (8) | Soft | The pack refuses tools (Pack, R1); the re-make hint line (R11) | Approved |
 | Oxygen (19) | Soft | "Canister in use" as a host stow reason (its R5.3) | Designed |
 | Creature AI (20) | Soft | Attack `windup_s` for F4 | Designed |
-| Building (11) | Soft | `piece.rack.hammer` and its container's creation (R13) | In Review |
-| Storms (14) | Soft | Clearing the rack's container like a stash's (R13) | In Review |
+| Building (11) | Soft | `piece.rack.hammer` and its container's creation (R13) | Approved |
+| Storms (14) | Soft | Clearing the rack's container like a stash's (R13) | Approved |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
 | Mining (21) | Hard | Begin and end intents (tool resolved by the host); F1; reports a use it ends itself; the per-tick order (R8.6) | Designed: its R3 and Interactions match and it owns creature contact (closes Open Questions 9). Its R1 (Using), its States (a refusal stays inside the use, R8.4) and its list of ends (the canister is a stow reason here) were matched on 2026-11-29 |
-| Building (11) | Hard | Begin intent for the hammer (`repair`, a single press); Build mode stows the tool | In Review: its R10 matches; its R3 lists `piece.rack.hammer` and names this doc as owner of the rack's container |
-| Crafting (13) | Hard | The tool slots as an output target; tool ids for recipes | In Review: `recipe.hammer` now `per_death` (closes Open Questions 13); full slots go to the nearest stash in range, else No room (closes Open Questions 1) |
+| Building (11) | Hard | Begin intent for the hammer (`repair`, a single press); Build mode stows the tool | Approved: its R10 matches; its R3 lists `piece.rack.hammer` and names this doc as owner of the rack's container |
+| Crafting (13) | Hard | The tool slots as an output target; tool ids for recipes | Approved: `recipe.hammer` now `per_death` (closes Open Questions 13); full slots go to the nearest stash in range, else No room (closes Open Questions 1) |
 | Run Flow (22) | Hard | Tools listed at launch (R11); `Clear(death)` on the slots (R10); arrival for R7 | Designed: its R2 lists tools and "No drill" |
-| Stash (12) | Hard | The tool slots beside the stash for `Move`; its R3 targeting, reused by the rack (R13) | In Review |
-| Run HUD (24), Home HUD & Panels (15) | Hard | Slot contents, equipped index, state | Designed (Run HUD); In Review (Home HUD & Panels) |
-| Save & Load (7) | Hard | Tool slots' contents; the rack's container in `containers` | In Review: its R2 names Tools & Gear as an owner of `carried`, matching |
+| Stash (12) | Soft | The tool slots beside the stash for `Move`; its R3 targeting, reused by the rack (R13) | Approved (Stash lists Tools & Gear as Soft) |
+| Run HUD (24), Home HUD & Panels (15) | Hard | Slot contents, equipped index, state | Designed (Run HUD); Approved (Home HUD & Panels) |
 | Visual Feedback & Lighting (25) | Soft | Held-tool state | Designed |
 | Ship & Destination Map (30), Melee Combat & Bosses (34) | Soft (later) | Drill tiers; a later weapon verb | Designed |
 
@@ -940,9 +939,8 @@ of Use Tool, matching R8's routing. Save & Load's R2 lists Pack and Tools &
 Gear as owners of `carried`, matching. Mining, Building, Crafting, Run Flow
 and Stash name Tools & Gear as a dependency, matching (checked 2026-11-29).
 Session & Authority now lists the select intent and always-accepted end
-intents (its R4 state table), matching. The systems index's Depends On for
-Tools & Gear now lists Game Data & Tuning, Ore & Item Economy, Session &
-Authority, Input and Save & Load (closes Open Questions 4). The second
+intents (its R4 state table), matching. The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only. (closes Open Questions 4) The second
 review's mismatches were fixed in the owners' docs on 2026-11-29: Mining (see
 its row); Oxygen R5.3 now names Tools & Gear as a reader of the canister
 flag; Creature AI names Tools & Gear as a reader of `windup_s` (F4); Ore &

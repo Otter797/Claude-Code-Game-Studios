@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `drone_cap_level` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: positional cues audible to Perception's earshot (R2, F1), warnings on a bus that is never ducked or stolen and always 6 dB over the bed (R4, F2), every warning with a visual counterpart, and no run music that could leak or mask danger (R3). Pillar 1 by tiered chimes and unpacking pops. Pillar 3 by death as silence. Concern noted, not blocking: no music on runs needs a playtest (Open Questions, 1).
@@ -394,7 +394,7 @@ Questions, 3).
 | `duck_attack_s` / `duck_release_s` | float | 0.05 / 0.6 | 0.01 / 0.05 | 0.5 / 2 | 0.01 | s | live | Clicks / pumping | Late duck / long dip | F2 |
 | `warning_floor_db` | float | 6 | 3 | 15 | 1 | dB | live | Warnings lost under a loud bed | Warnings jarring | F2 |
 | `drone_step_semitones` | float | 2 | 0 | 4 | 0.5 | level | live | No escalation cue | Muddy low end | F3 |
-| `drone_cap_level` | int | 3 | 1 | 10 | 1 | count | restart | — | — | Matches Hunter Escalation's cap |
+| `drone_cap_level` | int | 3 | 1 | 10 | 1 | count | restart | — | — | Matches Hunter Escalation's cap. `restart` because it must equal `scale_cap_level`, which is `restart`; a live change here alone would split the drone from the hunters' scaling (cross-GDD review N2) |
 | `sheltered_hz` / `sheltered_db` | float | 900 / −9 | 200 / −20 | 5,000 / 0 | 50 / 1 | Hz / dB | live | Inside sounds muffled to nothing | Inside no different | F4 |
 | `snapshot_blend_s` | float | 1.0 | 0.1 | 5 | 0.1 | s | live | Abrupt | Laggy | R6 |
 | `max_voices` | int | 48 | 16 | 128 | 4 | count | restart | Cues stolen | CPU cost | F5 |

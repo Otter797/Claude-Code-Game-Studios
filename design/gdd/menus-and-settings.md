@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N1: R2 notes the death-screen exception; N2: `fov_min_deg`/`fov_max_deg` give their `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: the title opens on the player's own live valley (R1). Pillar 2 by a pause that stops every clock and by run-ending choices that always name the cost (R2, R8). Pillar 3 respected: no reload, restart or keep-your-gear option (R2, R10). No anti-pillar touched. Note: R4 adds a small Options page to the MVP build to meet Player Controller's comfort floor.
@@ -133,7 +133,12 @@ packed. Quit anyway?"), and the quit cancels the launch; **Ending Run after an
 extraction**, while the run-end write is unconfirmed, the one confirmation
 "Quitting now may lose this haul. Quit anyway?" until a save attempt has
 failed, and "Quitting now loses this haul" once one has (Session & Authority
-R13); **Ending Run after a death**, no confirmation.
+R13); **Ending Run after a death**, no confirmation. **The death screen is the
+one exception to the "Quit during a run" confirmation above** (Run Flow R7,
+Session & Authority R13): Quit there first raises the end of the run with
+outcome died, so the quit is handled as Ending Run after a death, with no
+confirmation, and counts as a death, not an abandoned run (cross-GDD review
+N1, 2026-11-30).
 
 There is no "restart run", "reload" or "abandon and keep your gear" (Run Flow,
 Pillar 3). Escape on the top screen resumes.
@@ -383,7 +388,7 @@ in their own docs (Open Questions, 3).
 |---|---|---|---|---|---|---|---|---|---|---|
 | `video_revert_s` | float | 15 | 5 | 30 | 1 | s | live | No time to find Keep on a blank screen | A broken mode lingers | R5 |
 | `slider_big_step` | int | 10 | 2 | 20 | 1 | count | live | Slow adjustment | Coarse | R9: steps with a modifier |
-| `fov_min_deg` / `fov_max_deg` | float | 60 / 90 | 50 / 80 | 70 / 110 | 1 | deg | restart | — | — | Player Controller OQ12's range |
+| `fov_min_deg` / `fov_max_deg` | float | 60 / 90 | 50 / 80 | 70 / 110 | 1 | deg | restart | — | — | Player Controller OQ12's range. `restart` because the Settings slider's range and the clamp on the saved field-of-view setting are built from these when the menu is built; a live change would leave a saved value outside the drawn range (cross-GDD review N2) |
 
 Player settings' defaults are their owners' designer values (Input R8, Player
 Controller R11, Audio, Session & Authority R9), never duplicated here (Game

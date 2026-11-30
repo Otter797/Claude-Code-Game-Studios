@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: report-only keys apply `restart (report only)` (Info)); 2026-11-29 (later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 5 (Home is the scoreboard), Pillar 4 (Three trades, one fortune)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: a further destination pays more per run only by being more dangerous, and that step is checked in data (F3, F4). Pillar 2: every destination shows calculated richness and danger pips and the best drill it needs before launch (R4, F4); nothing refuses a launch that the player can reach (R6). Pillar 5: the ship's range is built from run ore at the ship and the ship visibly changes with each tier (R7, R8). Pillar 3 untouched: every destination keeps Run Flow's loss rules. No anti-pillar crossed: no fuel, no upkeep, no timers, travel costs no play time (R10).
@@ -529,8 +529,8 @@ Questions 7).
 | Knob | Type | Default | Min | Max | Step | Unit | Applies | Too low | Too high | Source |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `ship_tier_max` | int | 3 | 1 | 5 | 1 | count | restart | Fewer rings than the catalog names (catalog check fails) | Tiers with nothing to reach | Alpha has three rings |
-| `ship_price_min_runs` | float | 2.0 | 0.5 | 10 | 0.1 | runs | live (report only) | An upgrade is a trivial purchase | — | F2; a ring should cost several good runs |
-| `ship_price_max_runs` | float | 4.0 | 1 | 10 | 0.1 | runs | live (report only) | — | The next ring feels out of reach | F2 |
+| `ship_price_min_runs` | float | 2.0 | 0.5 | 10 | 0.1 | runs | restart (report only) | An upgrade is a trivial purchase | — | F2; a ring should cost several good runs |
+| `ship_price_max_runs` | float | 4.0 | 1 | 10 | 0.1 | runs | restart (report only) | — | The next ring feels out of reach | F2 |
 | `min_reward_step` | float | 1.3 | 1.05 | 3 | 0.05 | share | restart (CI) | A further ring is not worth its danger | Layouts must be extreme; little room | F3; Tools & Gear uses 1.5 for drill speed |
 | `flight_min_s` | float | 2.0 | 0.5 | 6 | 0.1 | s | live | The flight flashes by unread | Adds waiting (anti-pillar) | F5 |
 | `dest_default` | id | `dest.rock.near` | — | — | — | — | restart | — | — | R4, Edge Cases |

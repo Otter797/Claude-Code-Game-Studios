@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean re-review after Revision 2)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C13: Game Data & Tuning upstream; Save & Load moved upstream; C5 gaps marked reconciled; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: 16 one-ore slots (R1), fill slows the player (R6, F2, with the F4 crossover check), worth is the largest number and the glow is on the player's back (R7, R8). Pillar 3 by the death sink emptying the whole pack (R3, States) with nothing softening it. Pillar 2 by worth and at risk always shown on a run (R8). No drop at home (R5) avoids a hidden loss. No anti-pillar crossed; Pillars 4 and 5 are not served directly and need not be. Re-checked after the 2026-11-28 revision (slow raised to 0.5, run only, F5 escape times): Pillars 1 and 3 are served more strongly, the home payoff no longer drags; APPROVED stands, with the harsher crossover named in Open Question 7.
@@ -785,7 +785,9 @@ found is included. Cases added by the 2026-11-29 design review are marked
 | Session & Authority (2) | Hard | Requests (`PickUp` and `Drop` as run actions, `Discard` as a home action), the session check and its refusal order, state publication | Designed |
 | Input (3) | Hard | Open Pack, Drop Item, Interact, Alternate Click, Navigate, Pause / Back; Run Pack and Panel contexts | Designed |
 | Player Controller (6) | Soft | Position for the pick-up range | Designed |
-| Creature AI (20) | Soft | Burrower `move_speed_mps`, `chase_time_s`, `aggro_m` for the escape checks (F4, F5) | Designed |
+| Creature AI (20) | Soft | Burrower `move_speed_mps`, `chase_time_s`, `aggro_m` for the escape checks (F4, F5) | Approved |
+| Game Data & Tuning (1) | Hard | `tuning.pack` (`pack_slots`, `full_pack_slow`, `full_pack_walk_slow`, `drop_regrab_s`, `drop_regrab_cone_deg`), validation, the F4 to F6 CI checks | Approved |
+| Save & Load (7) | Hard | The pack in `carried` saved at home; items removed at load (overflow to the `salvage` crate) | Approved; its R2 names Pack as owner of `carried`, matching (moved from Downstream 2026-11-30, cross-GDD review: Save & Load lists Pack as its dependent) |
 
 ### Downstream (systems that depend on this one)
 
@@ -800,23 +802,26 @@ Status as checked by the 2026-11-29 re-review (all these docs exist).
 | Run Flow (22) | Hard | `Clear(death)`; worth at launch and extraction; canister check; left-in-the-world sink | Designed; lists Pack |
 | Oxygen (19) | Hard | Canisters in the pack; `canister_carry` | Designed; lists Pack |
 | Run HUD (24), Home HUD & Panels (15) | Hard | The pack box and panel (R8, R9); full cue (Run HUD R3); idle fade | Designed; both list Pack |
-| Save & Load (7) | Hard | The pack in `carried`; items removed at load (overflow to the `salvage` crate) | Designed; its R2 names Pack as owner of `carried`, matching |
 | Visual Feedback & Lighting (25) | Soft | Glow level (F3); the dropped pack at death | Designed; lists Pack; its F4 uses F3 |
 | Crafting (13) | Soft | The pack as a cost source and output target | Designed; lists Pack |
 | Building (11) | Hard | The pack as first cost source and refund target | Designed; lists Pack (hard) |
 | Creature AI (20), Asteroid World (16) | Soft | `full_pack_slow` (and, after this revision, `full_pack_walk_slow`) for their checks | Designed; both list Pack (soft) |
 | Tools & Gear (9) | Soft | The pack refuses tools (`cant_go_there`) | Designed; lists Pack (soft); its Interactions row numbers Pack "(5)", not (8) |
 | Farming (Alpha) | Hard | Seeds, harvest, Eat | Designed; lists Pack (hard) |
-| Input (3), Session & Authority (2) | — | Read Pack's requests and published state | Designed; both list Pack. Session & Authority's R5 home-action row does not yet name Discard (R5a); Input's decision text near its line 1310 still says On Foot drops the last slot |
+
+Input (3) and Session & Authority (2) are upstream (above), not dependents: they
+read Pack's requests and published state. Reconciled 2026-11-30 (cross-GDD
+review C5): Session & Authority's home-action row names Discard, and Input's
+Drop Item row uses the cheapest-slot drop target, so neither gap remains.
 
 Bidirectional check: Ore & Item Economy's Interactions list "Pack (8)", with
 `Add` from the world and `TakeSlot` to the world, matching. Game Data &
 Tuning lists `tuning.pack` (pack_slots 16, `full_pack_slow` 0.5, pointing to
 this doc) with Pack as owner, also listing `full_pack_walk_slow` and
 `drop_regrab_s`, matching; `drop_regrab_cone_deg` (added by the re-review) is
-not yet listed. Building, Tools & Gear and Farming list Pack. The systems
-index lists Pack's Depends On as Session & Authority, Ore & Item Economy and
-Input (Open Questions, 4).
+not yet listed. Building, Tools & Gear and Farming list Pack. The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only. Since 2026-11-30 that adds
+Game Data & Tuning and Save & Load (Open Questions, 4).
 
 ## Tuning Knobs
 

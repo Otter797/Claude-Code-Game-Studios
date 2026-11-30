@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature is drilled like rock (R3, decision 16); C11: depends on Creature AI (Hard), Perception downstream row removed; Input upstream; column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (designer decisions from the Milestone B reviews: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: per-piece rewards with a pop (R4), worth per second rising with tier so deeper is richer per second of noise too (F2), and a full pack forcing a choice on the ground rather than losing ore (R4, R7). Pillar 2 by the seam's worth, tier and needed drill shown before the press (R2), and noise per piece through Perception (R3, R4). Pillar 3 is served elsewhere (loss on death). Concept respected: drilling takes seconds and makes noise; no weapons (stun only). Looked hardest for hidden information: none.
@@ -149,14 +149,15 @@ press is needed (Tools & Gear, R8.4). While the use is on, every tick:
    the amount (`drill_noise` × tick time) and radius; Mining passes no
    numbers (Perception, R1). Every drill tier makes the same noise per second;
    the better drill is not louder (designer, 2026-11-30).
-2. If the target is a creature, its **contact time** rises by `tick_dt_s` and
+2. If the target is an awake creature, its **contact time** rises by `tick_dt_s` and
    is sent to Creature AI (stun at its `stun_drill_s`, 0.4 s; Creature AI, R7);
    drill noise is emitted the same way, `Emit(drill, creature position,
    player)`, and nothing more: drilling a creature makes no extra noise
    (designer, 2026-11-30). Contact resets to 0 when the target changes
    or the use stops.
-3. If the target is rock or nothing, the drill spins with a short scrape and no
-   noise (nothing bites).
+3. If the target is rock, nothing or a **sleeping creature** (treated as rock:
+   Creature AI R7, decided 2026-11-30, cross-GDD review C9), the drill spins
+   with a short scrape and no noise (nothing bites); no contact time builds.
 4. If the tier is too low, the seam is refused once per press with "Needs a
    better drill" (Tools & Gear's edge case: never repeated every tick); no
    progress, no noise. The refusal stays inside the drilling use and does not
@@ -381,15 +382,16 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
 | Player Controller (6) | Hard | View ray, reported position, `eye_height`, sprinting flag | Approved |
+| Input (3) | Hard | Use Tool held to drill (through Tools & Gear's begin and end intents) | Approved |
 | Pack (8) | Hard | The pack as `Add`'s target; pick-up of loose units, `pickup_range_m` | Approved |
 | Tools & Gear (9) | Hard | Begin and end intents, `drill_tier`, `drill_power` (read from the host's slots); "use ended" sent back | Approved |
 | Game Data & Tuning (1) | Hard | Ore and tool definitions, `tuning.mining`, validation | Approved |
-| Asteroid World (16) | Hard | Seams | In Review |
+| Asteroid World (16) | Hard | Seams | Approved |
 | Ore & Item Economy (4) | Hard | `toughness`, `drill_tier`, worth; `Add`; the ledger | Approved |
-| Perception (18) | Hard | `Emit(kind, position, player)` | In Review |
+| Perception (18) | Hard | `Emit(kind, position, player)` | Approved |
 | Session & Authority (2) | Hard | Tick, authority | Approved |
-| Oxygen (19) | Soft | "Canister in use" | In Review |
-| Creature AI (20) | Soft | Receives contact time | In Review |
+| Oxygen (19) | Soft | "Canister in use" | Approved |
+| Creature AI (20) | Hard | The stun response, called with the contact time (R3.2); creature bodies to drill | Approved |
 | Run Flow (22) | Soft | Run start and end (ends a use; loose units to the sink) | Designed |
 
 ### Downstream (systems that depend on this one)
@@ -397,17 +399,21 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | System | Hard / Soft | What it needs from this system |
 |---|---|---|
 | Run HUD (24) | Hard | Seam prompt, drilling arc, refusals, "Pack full" |
-| Creature AI (20) | Hard | Contact time for the stun |
-| Perception (18) | Hard | Drilling and break noise events |
+| Creature AI (20) | Soft | `mine_range_m` for its F3 check |
 | Ore & Item Economy (4) | Soft | Faucet events for the ledger and pacing |
 | Hunter Escalation (23) | Soft (if it reads drilling) | — (it does not in the prototype) |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Feedback events |
+
+Decided 2026-11-30 (designer's standing approval, cross-GDD review C11): a call
+is not a dependency. This system calls Perception's `Emit` and Creature AI's
+stun response, so it depends on both (upstream rows); neither depends on Mining
+for them. Creature AI reads only `mine_range_m`, for its F3 check (Soft above).
 
 ## Tuning Knobs
 
 ### This system's tuning set: `tuning.mining`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `mine_range_m` | float | 3.6 | 2 | 8 | 0.1 | m | restart | Fiddly aiming; drill reach on a burrower shrinks (Creature AI F3's reach check fails below about 2.02 m; at the minimum, 2.0 m, reach is 2.27 m < bite reach 2.3 m) | Drilling through gaps from safety; seams reached from cover | Prototype; `restart` because Asteroid World validates seam reach against it at bake (its R9, Edge Cases), so a live change could leave a baked seam out of reach; a new value must pass that check at the next bake |
 | `range_grace_m` | float | 0.5 | 0 | 1.5 | 0.1 | m | live | Moving slightly breaks the drill; client and host disagree on range | Range checks meaningless | R1: grace on the host's eye-point check |
@@ -586,3 +592,7 @@ the pop feel like a reward on every piece?
     (R3; Open Questions, 4).
 15. Whether drill, wait, drill dominates is deferred to the playtest (Open
     Questions, 5; Perception, Open Questions 9).
+16. Decided 2026-11-30 (designer's standing approval, cross-GDD review C9,
+    option a): **a sleeping creature is drilled like rock** (R3.3): no
+    contact time, no stun, no noise, matching Creature AI R7's "cannot be
+    drilled asleep" for a sleeping roamer met away from its den.

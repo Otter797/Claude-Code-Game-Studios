@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D2 run length made a Milestone B playtest item); 2026-11-30 (narrow lean re-review, APPROVED: the recovery edge case now follows Asteroid World's chased rule and Run Flow R11); 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `scale_cap_level` gives its `restart` reason; C11: Creature AI is called, not a dependent; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D2 run length made a Milestone B playtest item); 2026-11-30 (narrow lean re-review, APPROVED: the recovery edge case now follows Asteroid World's chased rule and Run Flow R11); 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: pressure rising with run time, and so with the pack (R1, F1). Pillar 2 by announced rises behind the player with a 1.6 s climb, never in front or on safe ground (R3 to R5, R7), and CI caps that keep a top hunter escapable by an empty pack and under the one-hit cap (F2). Pillar 3 by hunters that never give up and a costly way to send them off (R6, F3). Anti-pillar "no timers that force a run" holds: hunters time a run already chosen and never block the exit (R7). Answers Creature AI OQ1 and Health & Damage OQ2.
@@ -319,23 +319,27 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
-| Creature AI (20) | Hard | Hunter behaviour (Rising, chasing, never giving up, Gone); burrower base values; F1's time to kill, met by F2 at every level | In Review |
+| Creature AI (20) | Hard | Hunter behaviour (Rising, chasing, never giving up, Gone); burrower base values; F1's time to kill, met by F2 at every level | Approved |
 | Run Flow (22) | Hard | Run clock, start, end, seed | Designed |
-| Asteroid World (16) | Hard | `IsSafe`, navigation test | In Review |
+| Asteroid World (16) | Hard | `IsSafe`, navigation test | Approved |
 | Player Controller (6) | Hard | Position, facing; `sprint_speed` for F2 | Approved |
-| Health & Damage (17) | Soft | The one-hit cap for F2 | In Review |
+| Health & Damage (17) | Soft | The one-hit cap for F2 | Approved |
 | Session & Authority (2), Game Data & Tuning (1) | Hard | Tick; `tuning.hunter_escalation` | Approved |
 
-The systems index lists Creature AI and Run Flow; the rest are named in their
-own docs as feeding hunters.
+The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only.
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / Soft | What it needs from this system |
 |---|---|---|
-| Creature AI (20) | Hard | When and where to raise a hunter, its scaled values and flee limit |
 | Run HUD (24) | Soft | Rise notices |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Threat level, rise events |
+
+Creature AI is called, not a dependent (cross-GDD review C11, 2026-11-30: a
+call is not a dependency): this system passes when and where to raise a hunter,
+its scaled values and flee limit in its call, and depends on Creature AI
+(upstream row).
 
 ## Tuning Knobs
 
@@ -345,7 +349,7 @@ own docs as feeding hunters.
 |---|---|---|---|---|---|---|---|---|---|---|
 | `hunter_first_s` | float | 90 | 20 | 600 | 10 | s | live | No time to scout before pressure | Leaving is easy (retest round 1 at 150: "leaving felt easy") | Retest round 2 |
 | `hunter_interval_s` | float | 45 | 10 | 300 | 5 | s | live | Runs collapse in a minute | Pressure plateaus | Retest round 2 |
-| `scale_cap_level` | int | 3 | 1 | 10 | 1 | count | restart | Late hunters no worse than early ones | Unescapable, over-cap bites (F2 fails) | F2 |
+| `scale_cap_level` | int | 3 | 1 | 10 | 1 | count | restart | Late hunters no worse than early ones | Unescapable, over-cap bites (F2 fails) | F2. `restart` because F2's CI and load checks (escape margin, one-hit cap, Creature AI F1) are proved only for levels 1 to this cap, and hunters already raised hold values scaled from it; a live change would scale hunters past a level no check ran (cross-GDD review N2) |
 | `speed_step` | float | 0.1 | 0 | 0.5 | 0.01 | share | live | Hunters no faster than burrowers | F2 fails | Prototype |
 | `bite_step` | float | 0.15 | 0 | 1 | 0.05 | share | live | Late hunters no deadlier | Creature AI F1 fails above 0.17 (3-bite kills under 6 s); F2's cap fails from 0.44 | F2, Creature AI F1 (was the prototype's 0.3) |
 | `escape_margin_mps` | float | 0.3 | 0 | 1 | 0.05 | m_per_s | restart | A top hunter matches a sprint | Little room for scaling | F2 |

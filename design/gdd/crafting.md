@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review, 2026-11-29)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (design-review revisions: known-recipe rule, re-priced better drill, canister and blade, `made` by simulation, output target and refusal order, batch limits, F2 against Home Valley's summed rebuild set, F3 integer test, hammer `per_death`, acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C12: Home Valley row Soft; Oxygen, Player Controller, Gathering upstream (Soft); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (design-review revisions: known-recipe rule, re-priced better drill, canister and blade, `made` by simulation, output target and refusal order, batch limits, F2 against Home Valley's summed rebuild set, F3 integer test, hammer `per_death`, acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: run ore becomes the better drill that opens tier 3 and the canisters that stretch a run (R1), with recipes appearing as their ore is first held (R3). Pillar 3 by the better drill priced to sting when lost (0.94 runs after the 2026-11-29 re-costs, R1) while the hammer and basic drill stay valley-made and always known, so a loss never ends a save (R3, R7, F2). Pillar 5 by crafting only at a placed workbench with the result shown on the bench (R2, Visual/Audio). Pillar 4's link rule is kept by the amber share in teal recipes (F3). No anti-pillar crossed: crafting is instant (no waiting), nothing is sold or granted.
@@ -530,15 +530,18 @@ found is included.
 
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
-| Ore & Item Economy (4) | Hard | `Exchange`, F3, refusals, ledger, refine rule, coverage, F4 prices, CI rules | In Review |
-| Building (11) | Hard | Workbench pieces | In Review |
-| Stash (12) | Hard | Stashes as sources and targets | In Review |
-| Tools & Gear (9) | Hard | Tool definitions and tool slots | In Review |
-| Pack (8) | Hard | Source and target | In Review |
-| Save & Load (7) | Hard | The `recipes` part | In Review |
-| Session & Authority (2) | Hard | Requests, home-action gate, save points | In Review |
-| Input (3) | Hard | Interact, Click, Confirm, Quick Move, Back | In Review |
-| Game Data & Tuning (1) | Hard | `recipe` definitions | In Review |
+| Ore & Item Economy (4) | Hard | `Exchange`, F3, refusals, ledger, refine rule, coverage, F4 prices, CI rules | Approved |
+| Building (11) | Hard | Workbench pieces | Approved |
+| Stash (12) | Hard | Stashes as sources and targets | Approved |
+| Tools & Gear (9) | Hard | Tool definitions and tool slots | Approved |
+| Pack (8) | Hard | Source and target | Approved |
+| Save & Load (7) | Hard | The `recipes` part | Approved |
+| Session & Authority (2) | Hard | Requests, home-action gate, save points | Approved |
+| Input (3) | Hard | Interact, Click, Confirm, Quick Move, Back | Approved |
+| Game Data & Tuning (1) | Hard | `recipe` definitions | Approved |
+| Oxygen (19) | Soft | What a canister does, to price its recipe (Oxygen lists Crafting downstream, Soft; it names Crafting as the canister's maker) | Approved |
+| Player Controller (6) | Soft | The player's position and view for the bench's reach | Approved |
+| Gathering (10) | Soft | Rocks and sticks reaching the pack and stashes, which its valley recipes cost; the rebuild path (Gathering R9) | Approved |
 
 (Statuses as the systems index read on 2026-11-29.)
 
@@ -546,8 +549,7 @@ found is included.
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Home Valley (5) | Hard | The hammer and basic drill recipe costs for its F3 and F4 (F2) | In Review: its F3 sums them from the catalog, matching |
-| Oxygen (19) | Hard | Canisters made here | Designed: names Crafting as the canister's maker, matching |
+| Home Valley (5) | Soft | The hammer and basic drill recipe costs for its F3 and F4 (F2), read by validation | Approved: its F3 sums them from the catalog and its upstream table lists Crafting (Soft), matching |
 | Run Flow (22) | Soft | A basic drill always re-makeable after a death | Designed |
 | Home HUD & Panels (15) | Hard | Workbench panel | Designed: draws the panel from Crafting R3 to R5, matching |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Craft events | Designed |
@@ -559,9 +561,8 @@ recipe; the Ore & Item Economy CI test's recipe rules (R13)", matching R1, R4,
 R6 and F3. Tools & Gear's Open Questions 1 and 2 are answered by R5 and R1.
 Building's workbench piece is the station, matching; Building's Open Question
 10 (a teal workbench) stays open. Save & Load names Crafting as owner of
-`recipes`, matching R3. The systems index lists Building, Stash, Tools & Gear
-and Ore & Item Economy; Pack, Save & Load, Input and Session & Authority are
-missing (Open Questions, 5).
+`recipes`, matching R3. The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only. (Open Questions, 5)
 
 ## Tuning Knobs
 
@@ -792,7 +793,7 @@ per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
 | 2 | Prices read Economy's F4 (`H` 622 from Asteroid World, success rate 0.7, yield prices), both still estimates. Re-price at the first Milestone B playtest and run `/balance-check`. | economy-designer | First Milestone B playtest |
 | 3 | A teal workbench for later recipes (Building, Open Questions 10); every MVP recipe uses the stick workbench. | Designer | Tier 1a planning |
 | 4 | ~~Should unknown recipes be hinted?~~ **Closed at design review (2026-11-29):** R3 now makes a recipe known when any of its ore is first held, with never-held inputs shown as "0 / n", so the goal is on screen without a hint. Whether the "New" marker should survive a reload before the panel is opened (it would need a saved seen flag, a save change) is left for the first playable. | ux-designer, designer | First playable |
-| 5 | The systems index's Depends On for Crafting omits Pack, Save & Load, Input and Session & Authority. | `/map-systems` (producer) | Next systems-index update |
+| 5 | ~~The systems index's Depends On for Crafting omits Pack, Save & Load, Input and Session & Authority.~~ **Closed 2026-11-30:** the index now lists every Hard upstream row. | `/map-systems` (producer) | Next systems-index update |
 | 6 | ~~Home Valley's F3 and F4 use provisional 40 and 40.~~ **Resolved 2026-11-29:** Home Valley's F3 now sums the catalog costs of the flattened-home rebuild set (24 rock, 47 stick; 28 rock, 55 stick with the stash since 2026-11-29), Crafting's recipes included. | — | Closed |
 | 7 | Tier 1a gear recipes (suits, pack upgrades) and Economy's lasting-sink candidate (an ore trophy) will add recipes here. | Designer | Tier 1a planning |
 | 8 | Should the last crafted tool stay on the bench as decoration until the next craft (Pillar 5: "tools on it"), rather than for `craft_show_s` only? Presentation only. | art-director, designer | First playable |

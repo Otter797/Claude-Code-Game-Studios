@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; first review 2026-11-29 NEEDS REVISION, revisions applied)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: no home-wide wealth total, no minimap, worth shown only on the stash in use, panels opened only by using a piece (R1, R10, R14). Pillar 2 by a forecast with its exact preview line visible in every mode (R3) and the next storm's detail in two panels (R11). The one exception is the unpacking sequence, at most 4 s (1 s held) inside a modal panel where nothing at home can change; accepted as the art bible's own rule. Pillar 3 by grey statements with no softening, never auto-hidden before 10 s and kept for re-reading (R8, F6). Pillar 1 by the count-up being the only screen that clears everything (R11). Anti-pillars hold: the countdown sets a deadline for preparing, and no HUD element prompts a run. Looked hardest for a counter replacing the home: none.
@@ -246,7 +246,9 @@ with no softening and no consolation (Pillar 3; art bible, Section 7):
 
 - Storms' aftermath statement after the storm show ("The home held", or the
   list of what was damaged, destroyed or lost, and why: "not under a roof",
-  "fell after two storms");
+  "fell after two storms"). A cleared hammer rack is worded to match the
+  preview's "the hammer will be lost" (Storms R5): "The hammer rack was
+  emptied: the hammer is lost" (decided 2026-11-30, cross-GDD review Info);
 - on arriving home after a run (Run Flow, Milestone B): "While you were away:
   …" (Storms, R8);
 - the abandoned-run notice (Save & Load owns its text; Session & Authority's
@@ -769,10 +771,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | System | Hard / Soft | What this system needs | Status |
 |---|---|---|---|
-| Session & Authority (2) | Hard | Published state, change lists, refusal reasons, "Saving…", failed-save notices, frozen flag | In Review |
-| Input (3) | Hard | Contexts, binding display names, busy events, hold progress; Panel context covering the Repair panel (Open Questions, 1) | In Review |
-| Game Data & Tuning (1) | Hard | Display view by id; `tuning.home_hud` | In Review |
-| Ore & Item Economy (4) | Hard | Contents, worth, refusal reasons | In Review |
+| Session & Authority (2) | Hard | Published state, change lists, refusal reasons, "Saving…", failed-save notices, frozen flag | Approved |
+| Input (3) | Hard | Contexts, binding display names, busy events, hold progress; Panel context covering the Repair panel (Open Questions, 1) | Approved |
+| Game Data & Tuning (1) | Hard | Display view by id; `tuning.home_hud` | Approved |
+| Ore & Item Economy (4) | Hard | Contents, worth, refusal reasons | Approved |
 | Building (11) | Hard | Catalog and costs, ghost fit and reason, damaged count and repair cost, have counts | Designed |
 | Storms (14) | Hard | Forecast, preview line and detail, notices, statements | Designed |
 | Stash (12) | Hard | Panel data, shelter line, unpacking timing (with R5's revision to "held to run fast") | Designed |
@@ -780,15 +782,13 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Gathering (10) | Hard | Target and range, result lines, `result_text_s` | Designed |
 | Pack (8) | Hard | Pack box and pack panel data, hints | Designed |
 | Tools & Gear (9) | Hard | Hotbar data | Designed |
-| Player Controller (6) | Soft | View ray (through owners), "Unstuck" notice | Needs Revision |
+| Player Controller (6) | Soft | View ray (through owners), "Unstuck" notice | Approved |
 | Home Valley (5) | Soft | Building ground outline | Designed |
 | Save & Load (7) | Soft | Abandoned-run notice text and timing | Designed |
-| Run Flow (22) | Soft (Milestone B) | Arrival after a run; uses the forecast block on its launch prompt | Not Started: provisional |
+| Run Flow (22) | Soft (Milestone B) | Arrival after a run; uses the forecast block on its launch prompt | Approved |
 
-The systems index lists Building, Storms, Stash, Crafting, Gathering and Run
-Flow; Session & Authority, Input, Game Data & Tuning, Economy, Pack and Tools &
-Gear are added here because their own design docs name Home HUD & Panels as a
-dependent (Open Questions, 3).
+The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only.
 
 ### Downstream (systems that depend on this one)
 
@@ -1208,7 +1208,7 @@ like a reward?
 |---|---|---|---|
 | 1 | **Closed (2026-11-29):** Input's context table now lists the Repair panel in Panel. Input's Panel context named "a stash, workbench or pack panel"; the Repair panel must be added so it is modal with the same close-only actions. | Input owner (ux-designer) | Next Input revision |
 | 2 | **Closed (2026-11-29):** Stash R5 now says the sequence is held to run fast, never skipped. Stash R5 said "any key or click skips" the count-up; revised here (2026-11-28) to "held to run fast, never skipped" per the art bible's designer decision. Stash's own text is updated in the same commit; its review should confirm. | Stash, art-director | `/design-review stash.md` |
-| 3 | The systems index lists six dependencies; Session & Authority, Input, Game Data & Tuning, Economy, Pack and Tools & Gear also feed this system and name it. Add them to row 15's Depends On. | producer (`/map-systems`) | Next systems-index update |
+| 3 | ~~The systems index lists six dependencies; Session & Authority, Input, Game Data & Tuning, Economy, Pack and Tools & Gear also feed this system and name it. Add them to row 15's Depends On.~~ **Closed 2026-11-30:** row 15 lists every Hard upstream row. | producer (`/map-systems`) | Next systems-index update |
 | 4 | Stash's Open Question 7 (a home-wide wealth total on the HUD) is answered **no** here (R1, Pillar 5); Stash should mark it answered. | Stash | `/design-review stash.md` |
 | 5 | The typeface is not chosen (art bible, Section 7); F1's sizes assume a typical x-height and may move by one step. | art-director | Before the HUD UX spec |
 | 6 | Whether the Run HUD shares exactly this feedback line and notice card system (likely), or needs a run-specific priority (oxygen warnings over refusals). | Run HUD (24) | Run HUD design doc |
@@ -1259,3 +1259,10 @@ Owned by other docs; this doc only places them: the home pack panel's Discard
 button (Pack R5a), the ghost's Upgrade state (Building R6a), "+N" in the
 count-up (Stash R5) and the exposed-stash line on the launch prompt (Stash
 R12).
+
+### Decisions taken 2026-11-30 (designer's standing approval)
+
+9. The storm aftermath statement words a cleared hammer rack as "The hammer
+   rack was emptied: the hammer is lost" (R8), so the statement after a storm
+   matches Storms R5's preview ("the hammer will be lost"); cross-GDD review,
+   Info.

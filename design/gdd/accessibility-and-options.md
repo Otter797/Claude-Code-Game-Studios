@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: Tuning column headed Apply (Info)); 2026-11-29
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every danger cue gets a second channel a player can turn up (captions with direction, stronger threat outlines; R4, R5), and no option can hide a warning (R10). Pillar 3 is protected: options change how the game is seen, heard and controlled, never the risk (R10; the assist-mode question is left open, Open Questions 1). No anti-pillar touched.
@@ -539,7 +539,7 @@ Input; the rest are named here (Open Questions, 5).
 
 ### This system's tuning set: `tuning.access`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `hold_min_s` / `hold_max_s` | float | 0.2 / 3.0 | 0.1 / 2 | 0.5 / 5 | 0.1 | s | live | — | Holds feel stuck | F1 |
 | `arm_window_s` | float | 3 | 1 | 10 | 0.5 | s | live | Slow players lose the arm | An armed removal lingers | R6 |

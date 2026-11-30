@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D5 accepted for the MVP, Open Questions 9 closed); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: run length note says canisters are needed (Info); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D5 accepted for the MVP, Open Questions 9 closed); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: value rises with depth, enforced by validation (R3, F2), the richest ore is placed furthest from the exit, and the asteroid holds about seven packs so the pack fills first (F2). Pillar 2 by a walk home capped at a third of a tank (F1), dens that can be scouted (R4), the beacon visible from every zone entrance (R5), and no falls or traps (R6). Pillar 3 by the Deep holding the best ore among eight dens. Pillar 4's link by both families at every depth with a branch leaning each way (R3). Looked hardest for an unreadable death: none on the ground; the danger is creatures and hunters, owned elsewhere. Concern noted, not blocking: a fixed layout may wear thin over many runs (Open Questions, 7).
@@ -658,7 +658,8 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Creature AI (20) | Soft | Creature states (F4's chased rule), creature agent sizes (R9) | Designed |
 | Run Flow (22) | Soft | `safe_radius` (R4, R5) | Designed (34) |
 
-The systems index lists Game Data & Tuning only; the soft rows are values
+The systems index (Depends On re-derived 2026-11-30) lists Game Data & Tuning
+and Ore & Item Economy, the Hard rows; the soft rows are values
 passed in for layout checks (Game Data & Tuning, R4: the Authority layer
 passes the owner's value; this system keeps no copy), so they add no
 dependency on behaviour.
@@ -769,8 +770,9 @@ the environment. The Deep's lighting and the per-zone light states need a
   that looks walkable and is not (R6). A stuck player is placed within about
   15 m (F4), with Player Controller's "Unstuck" notice.
 - **Scale suits the run.** The furthest seam is about a minute and a half's full-pack
-  walk from the ship (F1), so a 10 to 15 minute run (the MVP's hypothesis)
-  holds several trips' worth of decisions, not a hike.
+  walk from the ship (F1), so a 10 to 15 minute run (the MVP's hypothesis; it needs canisters,
+  since the tank alone lasts about seven minutes, Oxygen F2 and Open Questions
+  6) holds several trips' worth of decisions, not a hike.
 - **Performance budget.** The asteroid scene holds at 60 fps on the
   development PC with every creature awake: target at most 4 ms of the frame
   for terrain, rock and lighting rendering in the Deep, measured in a

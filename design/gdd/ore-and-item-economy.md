@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean `/design-review` of revision 4; see the review log)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review: C3 rack row; D1 Open Questions 1 retargeted past Milestone B; D5 decision); 2026-11-29 (revision 4: the salvage container finished as a container and the load rules made one; F4 prices first builds and `per_death` costs at basic-drill yields; stale lines from the 2026-11-29 decision pass corrected; criteria for salvage and the home discard)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: Storms, Asteroid World and Mining upstream (Soft, report only); decision 49 marked superseded in part (C4); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review: C3 rack row; D1 Open Questions 1 retargeted past Milestone B; D5 decision); 2026-11-29 (revision 4: the salvage container finished as a container and the load rules made one; F4 prices first builds and `per_death` costs at basic-drill yields; stale lines from the 2026-11-29 decision pass corrected; criteria for salvage and the home discard)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: Pillar 4 served only by the fantasy text with no rule (R2 now requires every family to be shared by at least two trades); the recurring-cost band in F4 could soften Pillar 3's sting (now named in Open Question 8). Pillars 1, 2, 3 and 5 and the anti-pillars are otherwise served by rules in R2, R6, R8, R9 and R10. Not re-run after revision 1. Second `/design-review` (2026-11-28): the creative-director ruled NEEDS REVISION with nine blocking items and rulings (a) to (n); all are applied in revision 2 (decisions 26 to 39), with the deferred items in Open Questions 1 and 13 to 18.
@@ -1261,7 +1261,8 @@ degenerate strategies. Revised after the first reviews.
 
 | System | Hard / soft | Interface | Design doc |
 |---|---|---|---|
-| Game Data & Tuning (1) | Hard | Loads every holdable definition, `limits.holdable`, `limits.ore` and `tuning.ore_and_item_economy` and checks them (its R9; cross-kind and cross-system rules are this system's CI test, its R3); hands them over as plain values (its R10); the kinds `ore`, `material`, `item` are assigned to this system by its R2 | [game-data-and-tuning.md](game-data-and-tuning.md) (in review) |
+| Game Data & Tuning (1) | Hard | Loads every holdable definition, `limits.holdable`, `limits.ore` and `tuning.ore_and_item_economy` and checks them (its R9; cross-kind and cross-system rules are this system's CI test, its R3); hands them over as plain values (its R10); the kinds `ore`, `material`, `item` are assigned to this system by its R2 | [game-data-and-tuning.md](game-data-and-tuning.md) (approved) |
+| Storms (14), Asteroid World (16), Mining (21) | Soft (report only) | `storm_rate` (Storms F5); `expected_yield` and `share_f` (Asteroid World F3); faucet events (Mining) for the pacing figures | [storms.md](storms.md), [asteroid-world.md](asteroid-world.md), [mining.md](mining.md) |
 | Session & Authority (2) | Hard, Authority side only | Container operations run only inside a request it has accepted (its R4, R5); the rules themselves never depend on it (ADR-0001's assembly rule, as the systems index notes) | [session-and-authority.md](session-and-authority.md) |
 
 Constraints from accepted ADRs:
@@ -1300,9 +1301,10 @@ needs an engine feature.
 **Bidirectional check (revision 4).** Every downstream doc above is written
 and names this system (Pack, Tools & Gear, Gathering, Building, Stash,
 Crafting, Mining, Storms, Oxygen, Run Flow, Save & Load, Asteroid World,
-the two HUDs and Market & Trading). The systems index lists Ore & Item
-Economy as a dependency of rows 7 to 15, 19, 21, 22, 30 and 35, and row 4
-lists Session & Authority (Open Questions 4, answered). Game Data & Tuning
+the two HUDs and Market & Trading). The systems index (Depends On re-derived 2026-11-30)
+lists Ore & Item Economy wherever a doc's upstream row for it is Hard, and
+row 4 lists Game Data & Tuning and Session & Authority (Open Questions 4,
+answered). Game Data & Tuning
 lists this system as a hard dependent and Session & Authority lists the
 owning systems' `Try…` methods, which call these operations; both match. The
 contract mismatches found in the third review were fixed in their docs (Open
@@ -2132,7 +2134,8 @@ third `/design-review`; also logged in the decision log:
 Decided by the designer (2026-11-29):
 
 49. **Home discard**: a new R10 sink row, "Discarded at home (rock and stick
-    only)", owner Pack (Open Questions 15; Pack R5a).
+    only)", owner Pack (Open Questions 15; Pack R5a). *Superseded in part by
+    decision 61 (surplus canisters added); noted 2026-11-30, cross-GDD review C4.*
 50. **At risk stays on screen all run** (Open Questions 16). Decision 48's
     "not applied" for it is settled: the current design stands.
 51. **Solo or crew best-haul tag**: deferred to the co-op ADR; no save change

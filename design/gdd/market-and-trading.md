@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (save change approved by the designer and made in Save & Load, format version 3)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: report-only keys apply `restart (report only)` (Info)); 2026-11-29 (save change approved by the designer and made in Save & Load, format version 3)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 1 is protected by a checked cap: everything a stay-home player can sell in an hour buys at most a quarter of what an average hour of runs brings home (F4), and tier 3 ore, tools, weapons and ship upgrades are never sold (R6). Pillar 5: money is a physical item (chits) that piles up visibly in stashes, and the market's lasting sink is decor the player places and walks past (R7). Pillar 4: every trade's goods sell into the same chits. Anti-pillars held: no real money, no gear sold outside play, no timers (demand recovers with play time but never blocks a sale that has a price; R4).
@@ -391,8 +391,8 @@ Farming, Storms and Save & Load are dependencies too (Open Questions 7).
 | `sell_share` | float | 0.5 | 0.1 | 1 | 0.05 | share | live | Selling is pointless | F5 fails; market is a faucet | F1, F5 |
 | `buy_markup` | float | 2.0 | 1.1 | 10 | 0.1 | share | live | F5 fails | Buying is pointless | F3, F5 |
 | `sat_full_h` | float | 2 | 0.25 | 10 | 0.25 | h | live | Prices crash after a few units | Demand barely matters; F4 risk | F1 |
-| `steady_share` | float | 0.75 | 0.5 | 1 | 0.05 | share | live (report) | — | — | F4 |
-| `home_income_share` | float | 0.25 | 0.05 | 1 | 0.05 | share | live (report) | Stay-home path is hollow | Runs stop mattering | F4 |
+| `steady_share` | float | 0.75 | 0.5 | 1 | 0.05 | share | restart (report only) | — | — | F4 |
+| `home_income_share` | float | 0.25 | 0.05 | 1 | 0.05 | share | restart (report only) | Stay-home path is hollow | Runs stop mattering | F4 |
 | `round_trip_loss_min` | float | 0.5 | 0 | 1 | 0.05 | share | restart (CI) | — | — | F5 |
 
 ### Knobs on definitions

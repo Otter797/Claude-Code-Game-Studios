@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: oxygen and health always visible in one widget (R1, R2), every hit pointing to its source and low health deepening at the edges (R6, F2, F3), danger notices pre-empting everything else (R4, F4), the forecast always shown. Pillar 1 by worth as the largest text, popping per piece, and the pack-full cue (R3). Pillar 3 by the drain to grey and the plain loss list (R8). The art bible's four-element run screen holds at rest (R1). Looked hardest for a hidden number: none; and no counter replaces a world cue.
@@ -277,6 +277,9 @@ wasted (nothing is drawn past full: the ring has no room beyond it). No
 canister, a full tank (share = 1) or Refilling (Oxygen's UI Requirements: the
 fill itself shows it): no mark.
 **Example:** share 0.62: mark 1.0; a canister now would waste 0.07 of a tank.
+**Left out on purpose:** the base drain during the 0.8 s use (Oxygen's
+`canister_use_s`), about 0.002 of a tank, too small to draw (cross-GDD
+review Info, 2026-11-30).
 
 ### F2. Hit chevron direction
 
@@ -401,9 +404,11 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Player Controller (6), Input (3), Session & Authority (2) | Hard | Yaw, context, binding names, busy, "Saving…" | Various |
 | Ore & Item Economy (4) | Soft | Worth and at-risk values (through Pack) | Designed |
 | Visual Feedback & Lighting (25) | Soft | `death_drain_s` and the drain curve (R8); it also reads F3 (Downstream) | Designed |
+| Game Data & Tuning (1) | Soft | Display view by id (names and icons); `tuning.run_hud` | Approved |
+| Perception (18) | Soft (only if a meter returns) | Highest stir in earshot | Approved |
 
-The systems index lists Pack, Oxygen, Mining, Health & Damage, Run Flow and
-Storms; the rest name the Run HUD in their own docs.
+The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only.
 
 ### Downstream (systems that depend on this one)
 
@@ -417,7 +422,7 @@ Storms; the rest name the Run HUD in their own docs.
 
 ### This system's tuning set: `tuning.run_hud`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `chevron_inset` | float | 0.85 | 0.6 | 0.95 | 0.05 | share | live | The chevron crowds the crosshair | It hides in the corners | F2 |
 | `edge_floor` | float | 0.25 | 0 | 0.5 | 0.05 | share | live | Low health unnoticed at first | Sudden heavy blur | F3; must be ≤ `edge_max` |

@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review, addendum after Open Question 10 ranges)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature cannot be drilled (Mining treats it like rock, decision 16); C11: Mining and Perception links Soft; Run Flow downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling past level 3 would create one, flagged to Hunter Escalation (Open Questions, 1; answered by its cap at level 3).
@@ -208,9 +208,12 @@ A creature can be stunned in **Noticing, Chasing, Winding up, Returning** and
 **Lobbing**; after the stun it goes back to Chasing (burrower), Lobbing
 (spitter) or Returning (if it was returning). It cannot be stunned while
 **Rising** (it is in the rock; contact is ignored) or **Gone**. It cannot be
-drilled asleep: every creature's `aggro_m` exceeds the drill's horizontal
-reach (load check, Tuning Knobs), so any player close enough to drill has
-already woken it.
+drilled asleep: Mining treats a sleeping creature like rock (no contact time,
+no stun, no drill noise; Mining R3). At its den every creature's `aggro_m`
+exceeds the drill's horizontal reach (load check, Tuning Knobs), but aggro is
+centred on the den anchor (Perception R4) and a burrower roams up to `roam_m`
+asleep, so a player can reach a sleeping roamer without waking it; the rock
+rule covers that case (decision 16).
 
 A den burrower stunned `stuns_to_flee` (2) times in one waking returns to its
 den when the second stun ends; stuns while Returning do not count. A spitter
@@ -540,7 +543,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Perception (18) | Hard | Woke, `CanSee`, the `senses` block's meaning | Designed |
 | Session & Authority (2) | Hard | Tick, host authority, navigation queries | Approved |
 | Game Data & Tuning (1) | Hard | `creature` kind, `tuning.creature_ai` | Approved |
-| Mining (21) | Hard | Drill contact time on creatures; `mine_range_m` (F3) | Designed |
+| Mining (21) | Soft | `mine_range_m` for F3 (a check); drill contact time arrives in Mining's call to the stun response | Approved |
 | Pack (8) | Soft | `full_pack_slow` (escape checks), `full_pack_walk_slow` (F4) | Approved |
 | Run Flow (22) | Soft | Run start, seed, run end | Designed |
 
@@ -549,9 +552,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | System | Hard / Soft | What it needs from this system |
 |---|---|---|
 | Hunter Escalation (23) | Hard | The burrower's behaviour for hunters; F1's time to kill and F2's speed bracket at every scaled level, and the one-hit cap it must meet |
-| Perception (18) | Hard | Creature positions, facings, states, `senses` values |
+| Perception (18) | Soft | Creature positions, facings, states, `senses` values, read through Perception's own listener view (cross-GDD review C11) |
 | Mining (21) | Hard | Creature bodies to drill; the stun response |
 | Tools & Gear (9) | Soft | Attack `windup_s` values for its swap check (F4) |
+| Run Flow (22) | Hard | Spawning at run start |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | States, tells, globs |
 | Stealth & Guard AI (33), Melee Combat & Bosses (34) | Soft (Full Vision) | The same state-machine pattern |
 
@@ -831,3 +835,9 @@ Is the drill stun learnable within a few runs?
     Questions 7 and 9).
 15. **Hunters pinning a player in a dead end** are a playtest signal, not a
     rule change (Open Questions 8; Hunter Escalation).
+16. Decided 2026-11-30 (designer's standing approval, cross-GDD review C9,
+    option a): **a sleeping creature cannot be drilled.** Mining treats it like
+    rock (its R3), so the den-side load check is not the only guard: a
+    sleeping roamer reached away from its den gives no contact, no stun and no
+    noise. Contact waking a creature (option b) would be a new rule and was not
+    taken.

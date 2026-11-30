@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; the re-review's blocking items are resolved and no MVP rule contradicts another doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: `aim_s` applies `restart` (validation only)); 2026-11-29 (re-review revision: held-E latch, lock clock, staged apply, Gather result, arbiter ranking, local Too far and Pack full, F4 in whole milliseconds, criteria rewritten)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C8: F2's worst case recomputed (≈196 s); stash cost 4 rock and 8 stick; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: `aim_s` applies `restart` (validation only)); 2026-11-29 (re-review revision: held-E latch, lock clock, staged apply, Gather result, arbiter ranking, local Too far and Pack full, F4 in whole milliseconds, criteria rewritten)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes: a loss never ends a save), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3's "never ends a save" is served by rules: gathering needs no tool, is blocked only by a full pack, and keeps the rebuild inside Home Valley's 300 s gathering budget (R1, R8, R9, F2, criterion 20). Pillar 5 by the home being built from units the player carried by hand, with walking to spots kept meaningful (stock, not pick rate, limits a session: F2). Pillar 1 is protected, not weakened: gathered things are worth 0 and never glow (R7). Pillar 2 is untouched (no danger at home from gathering). No anti-pillar crossed: no upkeep, no timer forcing anything, nothing granted. The Player Fantasy's moment (rebuilding after a death) is delivered by R4 and R9, not only by fantasy text.
@@ -329,7 +329,7 @@ sticks have worth 0 (Economy, R11), so they never make the pack glow or count
 as haul. **Stockpiling is accepted and uncapped:** a player may fill stashes
 with rocks and sticks at the valley's regrowth rate (Home Valley F2, at most
 7.2 rocks and 12 sticks a minute). Stash space is not a real cap (a stash
-costs 4 rock and holds thousands of units); the stockpile is harmless because
+costs 4 rock and 8 stick, Building R3, and holds thousands of units); the stockpile is harmless because
 the units are worth 0 and the rate is bounded, and it softens a later
 rebuild, which suits Pillar 3.
 
@@ -478,11 +478,12 @@ lock costs less real time than F2 charges; adding it in full errs on the safe
 side of the 300 s check. Home Valley's F4 is optimistic in its route instead
 (its own note); the playtest (criterion 20) is the real check.
 **Boundaries:** `v_walk` ≥ 2 keeps the division safe. With `gather_lock_s` 1.5
-and `aim_s` 2, `t_pick` = 3.5 s and Home Valley's F4 for the MVP rebuild (18
-pickups, `d_hop` 15, `d_home` 50) becomes 18 × (3.5 + 3.95) + 26.3 ≈ **160 s**,
-still under 300 s. That bound covers Gathering's own knobs at their maximum
+and `aim_s` 2, `t_pick` = 3.5 s and Home Valley's F4 for the MVP rebuild (21
+pickups, `d_hop` 15, `d_home` 75, its F4 example) becomes 21 × (3.5 + 3.95) +
+39.5 ≈ **196 s**, still under 300 s (recomputed 2026-11-30 with Home Valley's
+current inputs, cross-GDD review C8; was 160 s on 18 pickups and `d_home` 50). That bound covers Gathering's own knobs at their maximum
 on the MVP layout only: no `tuning.gathering` value alone can raise the
-warning. A slow layout (`d_hop` 30, `walk_speed` 2: about 383 s) can, and
+warning. A slow layout (`d_hop` 30, `walk_speed` 2: about 464 s) can, and
 Home Valley's F4 warning catches it.
 **Example:** see Output Range.
 
@@ -714,23 +715,23 @@ found is included.
 
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
-| Home Valley (5) | Hard | Spots, `gatherable` definitions, `TakeFromSpot`, Already taken | In Review |
-| Pack (8) | Hard | The pack as the target of `Add`; `accepts` | In Review |
-| Ore & Item Economy (4) | Hard | `room` (F3), `Add` (R6), No room, `cant_go_there`, the faucet row (R10) | In Review |
-| Player Controller (6) | Hard | View ray, reported position (feet point, R8), `sprint_speed` for the host slack | In Review |
-| Input (3) | Hard | Interact, contexts; the arbiter's owner question (its Open Questions 16) | In Review |
-| Session & Authority (2) | Hard | Requests, home-action gate, exactly one result per request, simulation ticks, save point (R10) | In Review |
-| Game Data & Tuning (1) | Hard | `tuning.gathering`, validation of F5 | In Review |
-| Home HUD & Panels (15) | Soft | F2's message time for refusal lines (R5) | In Review |
-| Tools & Gear (9) | Soft | Gathering works with any tool or none (its R5) | In Review |
+| Home Valley (5) | Hard | Spots, `gatherable` definitions, `TakeFromSpot`, Already taken | Approved |
+| Pack (8) | Hard | The pack as the target of `Add`; `accepts` | Approved |
+| Ore & Item Economy (4) | Hard | `room` (F3), `Add` (R6), No room, `cant_go_there`, the faucet row (R10) | Approved |
+| Player Controller (6) | Hard | View ray, reported position (feet point, R8), `sprint_speed` for the host slack | Approved |
+| Input (3) | Hard | Interact, contexts; the arbiter's owner question (its Open Questions 16) | Approved |
+| Session & Authority (2) | Hard | Requests, home-action gate, exactly one result per request, simulation ticks, save point (R10) | Approved |
+| Game Data & Tuning (1) | Hard | `tuning.gathering`, validation of F5 | Approved |
+| Home HUD & Panels (15) | Soft | F2's message time for refusal lines (R5) | Approved |
+| Tools & Gear (9) | Soft | Gathering works with any tool or none (its R5) | Approved |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Building (11), Crafting (13) | Hard | Rocks and sticks reaching the pack; the rebuild path (R9) | In Review; both name Gathering |
-| Home Valley (5) | Soft | `t_pick` for its F4 | In Review: its F4 reads `t_pick` from F2 ("Gathering F2: `gather_lock_s + aim_s`"), matching |
-| Home HUD & Panels (15) | Hard | Prompt, result line, refusals | In Review; names Gathering, but its R4 and R6 lag this doc (Open Questions, 21) |
+| Building (11), Crafting (13) | Soft | Rocks and sticks reaching the pack; the rebuild path (R9) | Approved; both list Gathering upstream (Soft): they take materials from containers, not from this system |
+| Home Valley (5) | Soft | `t_pick` for its F4 | Approved: its F4 reads `t_pick` from F2 ("Gathering F2: `gather_lock_s + aim_s`"), matching |
+| Home HUD & Panels (15) | Hard | Prompt, result line, refusals | Approved; names Gathering, but its R4 and R6 lag this doc (Open Questions, 21) |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Pick-up events | Designed; both list Gathering |
 | Accessibility & Options (29) | Soft | R6's latch for Repeat gather while held | Designed; names Gathering (10); its R7, edge case and criterion 12 describe a different repeat (Open Questions, 22) |
 
@@ -740,10 +741,9 @@ definitions", matching. Pack's R2 lists "Gathering adds rocks or sticks from a
 valley spot (`Add`, partial)", matching. Ore & Item Economy's Interactions
 list Gathering's faucet posting only `p`, matching R4. Player Controller lists
 Gathering as a user of the view ray and position, matching. Input lists
-Gathering as an owner of Interact's effect, matching. The systems index lists
-Player Controller, Home Valley, Pack, Ore & Item Economy and Input as Depends
-On, matching (Session & Authority and Game Data & Tuning are implicit for
-every Simulation system).
+Gathering as an owner of Interact's effect, matching. The
+systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only.
 
 ## Tuning Knobs
 

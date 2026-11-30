@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-28
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `dim_cap_level` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-28
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: depth, escalation and the incoming storm read from light, each a function of the same state the HUD shows (R1, R2, R6, F2, F6), and the dark never hides a threat (F2's floor, Game Feel). Pillar 3 by the drain to grey with the pack last (R5, F5). Pillar 5 by sheltered spaces keeping their colour in a storm (R7). Art bible respected: light and value, never hue (R9). Concern noted, not blocking: three effects await the 60 fps check, with fallbacks written (Open Questions, 1).
@@ -399,7 +399,7 @@ Run HUD and Oxygen name this system in their own docs (Open Questions, 3).
 | `dim_blend_s` | float | 1.5 | 0.1 | 10 | 0.1 | s | live | A jarring dip | The rise's light cue is missed | F1 |
 | `storm_blend_s` | float | 4.0 | 0.5 | 20 | 0.5 | s | live | Abrupt weather | Weather lags the show | F1 |
 | `lamp_fade_s` | float | 0.3 | 0.05 | 2 | 0.05 | s | live | Flicker | Lamp lags the dark | F1 |
-| `dim_cap_level` | int | 3 | 1 | 10 | 1 | count | restart | Late levels look the same | The Deep goes black | Matches Hunter Escalation's cap |
+| `dim_cap_level` | int | 3 | 1 | 10 | 1 | count | restart | Late levels look the same | The Deep goes black | Matches Hunter Escalation's cap. `restart` because it must equal `scale_cap_level`, which is `restart`; a live change here alone would split the dimming from the hunters' scaling (cross-GDD review N2) |
 | `dim_step` | float | 0.12 | 0 | 0.3 | 0.01 | share | live | No escalation cue | Darkness hides the threat (Pillar 2) | F2 |
 | `temp_step` | float | 300 | 0 | 1,000 | 50 | level (K) | live | — | Blue cast | F2 |
 | `lamp_on_level` / `lamp_off_level` | float | 0.25 / 0.35 | 0 / 0 | 1 / 1 | 0.05 | level | live | Lamp rarely on | Lamp in daylight | F3 |

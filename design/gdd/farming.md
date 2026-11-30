@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (save change approved by the designer and made in Save & Load, format version 2)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: report-only keys apply `restart (report only)` (Info)); 2026-11-29 (save change approved by the designer and made in Save & Load, format version 2)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: farming's only output is meals, and a meal's only use is a larger health margin on the next run, checked to be worth at least one more bite (F4); the concept's "farming and crafting feed the haul". Pillar 5: plots, planter beds and the cookfire are pieces built and walked past, with crops visibly growing (R1, R2). Pillar 2: the meal is eaten at home and shown on the launch prompt, so the stake is chosen. Anti-pillar "NOT busywork upkeep" held: ripe crops never spoil, nothing needs watering, and nothing comes due (R6). Pillar 3 looked at hardest: health still never comes back during a run (R9); the meal raises the starting margin only. Flagged as a major decision for the designer (Open Questions 1).
@@ -463,8 +463,8 @@ Questions 7).
 |---|---|---|---|---|---|---|---|---|---|---|
 | `seed_return` | int | 1 | 0 | 3 | 1 | count | live | A garden needs constant seed gathering | Seeds pile up; wild spots pointless | F2 |
 | `fed_max_share` | float | 0.5 | 0 | 1 | 0.05 | share | restart (catalog check) | Meals cannot buy a bite (F4 fails) | Fed runs ignore danger (Pillar 3) | F3 |
-| `farm_cycle_s` | float | 1,200 | 300 | 3,600 | 60 | s | live (report only) | — | — | F5; a 10 to 15 minute run plus home time |
-| `farm_plots_target` | int | 4 | 1 | 12 | 1 | count | live (report only) | Farming must be tiny | A farm is a chore of many plots | F5 |
+| `farm_cycle_s` | float | 1,200 | 300 | 3,600 | 60 | s | restart (report only) | — | — | F5; a 10 to 15 minute run plus home time |
+| `farm_plots_target` | int | 4 | 1 | 12 | 1 | count | restart (report only) | Farming must be tiny | A farm is a chore of many plots | F5 |
 
 ### Knobs on definitions
 

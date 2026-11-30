@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION; second `/design-review` 2026-11-28: NEEDS REVISION, rulings applied in revision 2; third `/design-review` 2026-11-29: NEEDS REVISION, rulings applied in revision 3; fourth `/design-review` 2026-11-29: NEEDS REVISION, rulings a to m applied in revision 4; see `design/gdd/reviews/input-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-29 (revision 4: stale cross-doc values fixed (AC38, AC42, F4 units, MVP Options list); UI actions, cursor capture, co-op focus loss, swap, shift-click modifier, arm gap and Disarm, default-set requirement; acceptance criteria 47 to 52)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C4: Discard includes surplus canisters); 2026-11-29 (revision 4: stale cross-doc values fixed (AC38, AC42, F4 units, MVP Options list); UI actions, cursor capture, co-op focus loss, swap, shift-click modifier, arm gap and Disarm, default-set requirement; acceptance criteria 47 to 52)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice); accessibility floor (remappable input)
 
@@ -121,7 +121,7 @@ document, requested by its owner.
 | Sprint | Button (hold, or toggle by setting) | On Foot, Build, Run Pack (Locomotion group, R4) | Left Shift | Player Controller, Oxygen |
 | Use Tool | Button (hold, or toggle by setting) | On Foot | Left mouse button; F | The equipped tool: Mining (drill), Building (hammer, repair: one press repairs at once when the player can pay for everything, and opens the Repair panel only for a partial repair, Building R10); from Tier 3 Melee Combat & Bosses (strike, a charge action, R9) |
 | Interact | Button | On Foot, Build; Panel (close only, R4) | E | Gathering, Stash, Crafting, Pack (pick up), Run Flow (exits). In Build it only leaves build mode; a second press acts on the target (no panel opens from Build) |
-| Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in Pack's drop target, the cheapest slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses; Pack's home **Discard** (rock and sticks only, Pack R5a, decided 2026-11-29) is a button in the pack panel, reached with Click or Navigate and Confirm, with no key binding of its own |
+| Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in Pack's drop target, the cheapest slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses; Pack's home **Discard** (rock, sticks and surplus canisters, Pack R5a, decided 2026-11-29; canisters added per cross-GDD review C4, 2026-11-30) is a button in the pack panel, reached with Click or Navigate and Confirm, with no key binding of its own |
 | Select Tool 1 / 2 / 3 | Button | On Foot | 1 / 2 / 3 | Tools & Gear (a key on an empty slot unequips: hands empty, Tools & Gear R5) |
 | Cycle Tool | Axis 1D | On Foot | Scroll wheel | Tools & Gear |
 | Use Canister | Button | On Foot, Run Pack (run only) | Q | Oxygen |
@@ -811,8 +811,8 @@ The systems index's row 3 lists Game Data & Tuning (Open Questions 3, answered).
 written. Player Controller, Pack, Tools & Gear, Accessibility & Options,
 Stealth & Guard AI and Melee Combat & Bosses list Input in their own
 Dependencies or Interactions; the other rows' back-references are for the
-next `/consistency-check`. The index's row 8 (Pack) does not yet list Input
-(for the producer, as Open Questions 3).
+next `/consistency-check`. The index's row 8 (Pack) lists Input, matching
+(Open Questions 3, answered).
 
 ## Tuning Knobs
 

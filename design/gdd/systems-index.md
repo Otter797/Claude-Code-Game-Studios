@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-26
-> **Last Updated**: 2026-11-29 (Depends On columns completed from the Milestone A design reviews' cross-doc fixes; dependency rows 25 to 31 and 33 to 35 completed; Market & Trading, Melee Combat & Bosses, Stealth & Guard AI, Farming, Ship & Destination Map, Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
+> **Last Updated**: 2026-11-30 (technical-setup gate concerns 2 and 3: Depends On now lists each MVP doc's Hard upstream rows, checked both ways against every MVP Dependencies table; the Perception, Creature AI and Mining cycle broken by "a call is not a dependency" (cross-GDD review C11); Save & Load, Storms, Crafting and Home Valley directions fixed (C10, C12); tension retest marked done); 2026-11-29 (Depends On columns completed from the Milestone A design reviews' cross-doc fixes; dependency rows 25 to 31 and 33 to 35 completed; Market & Trading, Melee Combat & Bosses, Stealth & Guard AI, Farming, Ship & Destination Map, Accessibility & Options, First-Run Guidance, Menus & Settings, Audio, Visual Feedback & Lighting, Run HUD, Hunter Escalation, Run Flow, Mining, Creature AI, Oxygen, Perception, Health & Damage, Asteroid World, Home HUD & Panels, Storms, Crafting, Stash, Building, Gathering, Tools & Gear, Pack, Save & Load, Player Controller, Home Valley and Ore & Item Economy designed; on 2026-11-27 Game Data & Tuning, Session & Authority and Input designed; earlier the same day reworked for the designer's pivot: the home is a buildable valley, built first)
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -61,32 +61,39 @@ cannot work without them.
 Numbers are the recommended design order. Systems 1 to 15 are Milestone A (the
 valley home); 16 to 24 are Milestone B (the asteroid run).
 
+**Depends On** (rows 1 to 24, re-derived 2026-11-30) lists the MVP systems in
+the **Hard** rows of that design doc's Upstream table, and every one of them
+lists the system back in its Downstream table. Soft links (a check-only read, a
+value shown, a report) can run the other way and are kept in the design docs
+only. A system that calls another depends on it; being called is not a
+dependency. Rows 25 to 35 keep their earlier lists.
+
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Game Data & Tuning (inferred) | Core | MVP | Approved | [game-data-and-tuning.md](game-data-and-tuning.md) | — |
 | 2 | Session & Authority | Core | MVP | Approved | [session-and-authority.md](session-and-authority.md) | Game Data & Tuning |
 | 3 | Input (inferred) | Core | MVP | Approved | [input.md](input.md) | Game Data & Tuning |
 | 4 | Ore & Item Economy (inferred) | Economy | MVP | Approved | [ore-and-item-economy.md](ore-and-item-economy.md) | Game Data & Tuning, Session & Authority |
-| 5 | Home Valley | Gameplay | MVP | Approved | [home-valley.md](home-valley.md) | Game Data & Tuning |
-| 6 | Player Controller (inferred) | Gameplay | MVP | Approved | [player-controller.md](player-controller.md) | Session & Authority, Game Data & Tuning, Input, Home Valley, Pack, Asteroid World |
-| 7 | Save & Load | Persistence | MVP | Approved | [save-and-load.md](save-and-load.md) | Session & Authority, Game Data & Tuning, Ore & Item Economy, Home Valley |
-| 8 | Pack | Gameplay | MVP | Approved | [pack.md](pack.md) | Session & Authority, Ore & Item Economy, Input |
-| 9 | Tools & Gear | Progression | MVP | Approved | [tools-and-gear.md](tools-and-gear.md) | Game Data & Tuning, Ore & Item Economy, Session & Authority, Input, Save & Load |
-| 10 | Gathering | Gameplay | MVP | Approved | [gathering.md](gathering.md) | Player Controller, Home Valley, Pack, Ore & Item Economy, Input |
-| 11 | Building | Progression | MVP | Approved | [building.md](building.md) | Player Controller, Home Valley, Tools & Gear, Ore & Item Economy, Save & Load, Input, Session & Authority |
-| 12 | Stash | Economy | MVP | Approved | [stash.md](stash.md) | Building, Save & Load, Pack, Ore & Item Economy, Input, Session & Authority, Asteroid World, Home HUD & Panels |
-| 13 | Crafting | Progression | MVP | Approved | [crafting.md](crafting.md) | Building, Stash, Tools & Gear, Ore & Item Economy, Pack, Save & Load, Input, Session & Authority |
-| 14 | Storms | Gameplay | MVP | Approved | [storms.md](storms.md) | Building, Stash, Home Valley, Save & Load, Run Flow, Ore & Item Economy, Session & Authority, Game Data & Tuning |
-| 15 | Home HUD & Panels (inferred) | UI | MVP | Approved | [home-hud-and-panels.md](home-hud-and-panels.md) | Building, Storms, Stash, Crafting, Gathering, Run Flow, Session & Authority, Input, Game Data & Tuning, Ore & Item Economy, Pack, Tools & Gear |
-| 16 | Asteroid World | Gameplay | MVP | Approved | [asteroid-world.md](asteroid-world.md) | Game Data & Tuning |
-| 17 | Health & Damage (inferred) | Gameplay | MVP | Approved | [health-and-damage.md](health-and-damage.md) | Session & Authority, Game Data & Tuning |
-| 18 | Perception (inferred) | Gameplay | MVP | Approved | [perception.md](perception.md) | Game Data & Tuning, Asteroid World, Player Controller, Session & Authority, Mining, Creature AI |
-| 19 | Oxygen | Gameplay | MVP | Approved | [oxygen.md](oxygen.md) | Player Controller, Health & Damage, Ore & Item Economy |
-| 20 | Creature AI | Gameplay | MVP | Approved | [creature-ai.md](creature-ai.md) | Player Controller, Health & Damage, Asteroid World, Perception |
-| 21 | Mining | Gameplay | MVP | Approved | [mining.md](mining.md) | Player Controller, Pack, Tools & Gear, Asteroid World, Ore & Item Economy, Perception |
-| 22 | Run Flow | Core | MVP | Approved | [run-flow.md](run-flow.md) | Save & Load, Health & Damage, Asteroid World, Pack, Tools & Gear, Stash, Session & Authority, Ore & Item Economy, Home Valley |
-| 23 | Hunter Escalation | Gameplay | MVP | Approved | [hunter-escalation.md](hunter-escalation.md) | Creature AI, Run Flow |
-| 24 | Run HUD | UI | MVP | Approved | [run-hud.md](run-hud.md) | Pack, Oxygen, Mining, Health & Damage, Run Flow, Storms |
+| 5 | Home Valley | Gameplay | MVP | Approved | [home-valley.md](home-valley.md) | Game Data & Tuning, Session & Authority |
+| 6 | Player Controller (inferred) | Gameplay | MVP | Approved | [player-controller.md](player-controller.md) | Game Data & Tuning, Session & Authority, Input, Home Valley, Pack, Asteroid World |
+| 7 | Save & Load | Persistence | MVP | Approved | [save-and-load.md](save-and-load.md) | Game Data & Tuning, Session & Authority, Ore & Item Economy, Home Valley |
+| 8 | Pack | Gameplay | MVP | Approved | [pack.md](pack.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Save & Load |
+| 9 | Tools & Gear | Progression | MVP | Approved | [tools-and-gear.md](tools-and-gear.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Save & Load |
+| 10 | Gathering | Gameplay | MVP | Approved | [gathering.md](gathering.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Home Valley, Player Controller, Pack |
+| 11 | Building | Progression | MVP | Approved | [building.md](building.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Home Valley, Player Controller, Save & Load, Pack, Tools & Gear |
+| 12 | Stash | Economy | MVP | Approved | [stash.md](stash.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Save & Load, Pack, Building |
+| 13 | Crafting | Progression | MVP | Approved | [crafting.md](crafting.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Save & Load, Pack, Tools & Gear, Building, Stash |
+| 14 | Storms | Gameplay | MVP | Approved | [storms.md](storms.md) | Game Data & Tuning, Session & Authority, Save & Load, Building, Stash |
+| 15 | Home HUD & Panels (inferred) | UI | MVP | Approved | [home-hud-and-panels.md](home-hud-and-panels.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Pack, Tools & Gear, Gathering, Building, Stash, Crafting, Storms |
+| 16 | Asteroid World | Gameplay | MVP | Approved | [asteroid-world.md](asteroid-world.md) | Game Data & Tuning, Ore & Item Economy |
+| 17 | Health & Damage (inferred) | Gameplay | MVP | Approved | [health-and-damage.md](health-and-damage.md) | Game Data & Tuning, Session & Authority |
+| 18 | Perception (inferred) | Gameplay | MVP | Approved | [perception.md](perception.md) | Game Data & Tuning, Session & Authority, Player Controller, Asteroid World |
+| 19 | Oxygen | Gameplay | MVP | Approved | [oxygen.md](oxygen.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Player Controller, Pack, Health & Damage |
+| 20 | Creature AI | Gameplay | MVP | Approved | [creature-ai.md](creature-ai.md) | Game Data & Tuning, Session & Authority, Player Controller, Asteroid World, Health & Damage, Perception |
+| 21 | Mining | Gameplay | MVP | Approved | [mining.md](mining.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Player Controller, Pack, Tools & Gear, Asteroid World, Perception, Creature AI |
+| 22 | Run Flow | Core | MVP | Approved | [run-flow.md](run-flow.md) | Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Player Controller, Save & Load, Pack, Tools & Gear, Stash, Asteroid World, Health & Damage, Oxygen, Creature AI |
+| 23 | Hunter Escalation | Gameplay | MVP | Approved | [hunter-escalation.md](hunter-escalation.md) | Game Data & Tuning, Session & Authority, Player Controller, Asteroid World, Creature AI, Run Flow |
+| 24 | Run HUD | UI | MVP | Approved | [run-hud.md](run-hud.md) | Session & Authority, Input, Player Controller, Pack, Tools & Gear, Storms, Home HUD & Panels, Health & Damage, Oxygen, Mining, Run Flow |
 | 25 | Visual Feedback & Lighting (inferred) | UI | Vertical Slice | Designed | [visual-feedback-and-lighting.md](visual-feedback-and-lighting.md) | Pack, Creature AI, Hunter Escalation, Asteroid World, Home Valley, Storms, Run Flow, Building, Health & Damage, Player Controller, Run HUD, Oxygen |
 | 26 | Audio | Audio | Vertical Slice | Designed | [audio.md](audio.md) | Mining, Creature AI, Oxygen, Perception, Hunter Escalation, Storms, Run Flow, Health & Damage, Building, Visual Feedback & Lighting, Home HUD & Panels, Run HUD |
 | 27 | Menus & Settings (inferred) | UI | Vertical Slice | Designed | [menus-and-settings.md](menus-and-settings.md) | Input, Save & Load, Session & Authority, Player Controller, Audio, Home HUD & Panels, Run HUD |
@@ -226,32 +233,32 @@ Narrative is not used: the concept has no story campaign (anti-pillar).
 ### Core Layer (depends on foundation)
 
 1. Ore & Item Economy — depends on: Game Data & Tuning, Session & Authority
-2. Home Valley — depends on: Game Data & Tuning
-3. Asteroid World — depends on: Game Data & Tuning
-4. Player Controller — depends on: Session & Authority, Game Data & Tuning, Input, Home Valley, Pack, Asteroid World
-5. Health & Damage — depends on: Session & Authority, Game Data & Tuning
-6. Perception — depends on: Game Data & Tuning, Asteroid World, Player Controller
-7. Save & Load — depends on: Session & Authority, Game Data & Tuning, Ore & Item Economy, Home Valley
+2. Home Valley — depends on: Game Data & Tuning, Session & Authority
+3. Asteroid World — depends on: Game Data & Tuning, Ore & Item Economy
+4. Player Controller — depends on: Game Data & Tuning, Session & Authority, Input, Home Valley, Pack, Asteroid World
+5. Health & Damage — depends on: Game Data & Tuning, Session & Authority
+6. Perception — depends on: Game Data & Tuning, Session & Authority, Player Controller, Asteroid World
+7. Save & Load — depends on: Game Data & Tuning, Session & Authority, Ore & Item Economy, Home Valley
 
 ### Feature Layer (depends on core)
 
-1. Pack — depends on: Session & Authority, Ore & Item Economy, Input
-2. Tools & Gear — depends on: Game Data & Tuning, Ore & Item Economy, Session & Authority, Input, Save & Load
-3. Gathering — depends on: Player Controller, Home Valley, Pack, Ore & Item Economy, Input
-4. Building — depends on: Player Controller, Home Valley, Tools & Gear, Ore & Item Economy, Save & Load, Input, Session & Authority
-5. Stash — depends on: Building, Save & Load, Pack, Ore & Item Economy, Input, Session & Authority, Asteroid World, Home HUD & Panels
-6. Crafting — depends on: Building, Stash, Tools & Gear, Ore & Item Economy, Pack, Save & Load, Input, Session & Authority
-7. Oxygen — depends on: Player Controller, Health & Damage, Ore & Item Economy
-8. Creature AI — depends on: Player Controller, Health & Damage, Asteroid World, Perception
-9. Mining — depends on: Player Controller, Pack, Tools & Gear, Asteroid World, Ore & Item Economy, Perception
-10. Run Flow — depends on: Save & Load, Health & Damage, Asteroid World, Pack, Tools & Gear, Stash, Session & Authority, Ore & Item Economy, Home Valley
-11. Storms — depends on: Building, Stash, Home Valley, Save & Load, Run Flow, Ore & Item Economy, Session & Authority, Game Data & Tuning
-12. Hunter Escalation — depends on: Creature AI, Run Flow
+1. Pack — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Save & Load
+2. Tools & Gear — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Save & Load
+3. Gathering — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Home Valley, Player Controller, Pack
+4. Building — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Home Valley, Player Controller, Save & Load, Pack, Tools & Gear
+5. Stash — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Save & Load, Pack, Building
+6. Crafting — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Save & Load, Pack, Tools & Gear, Building, Stash
+7. Oxygen — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Player Controller, Pack, Health & Damage
+8. Creature AI — depends on: Game Data & Tuning, Session & Authority, Player Controller, Asteroid World, Health & Damage, Perception
+9. Mining — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Player Controller, Pack, Tools & Gear, Asteroid World, Perception, Creature AI
+10. Run Flow — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Player Controller, Save & Load, Pack, Tools & Gear, Stash, Asteroid World, Health & Damage, Oxygen, Creature AI
+11. Storms — depends on: Game Data & Tuning, Session & Authority, Save & Load, Building, Stash
+12. Hunter Escalation — depends on: Game Data & Tuning, Session & Authority, Player Controller, Asteroid World, Creature AI, Run Flow
 
 ### Presentation Layer (depends on features)
 
-1. Home HUD & Panels — depends on: Building, Storms, Stash, Crafting, Gathering, Run Flow, Session & Authority, Input, Game Data & Tuning, Ore & Item Economy, Pack, Tools & Gear
-2. Run HUD — depends on: Pack, Oxygen, Mining, Health & Damage, Run Flow, Storms
+1. Home HUD & Panels — depends on: Game Data & Tuning, Session & Authority, Input, Ore & Item Economy, Pack, Tools & Gear, Gathering, Building, Stash, Crafting, Storms
+2. Run HUD — depends on: Session & Authority, Input, Player Controller, Pack, Tools & Gear, Storms, Home HUD & Panels, Health & Damage, Oxygen, Mining, Run Flow
 3. Visual Feedback & Lighting — depends on: Pack, Creature AI, Hunter Escalation, Asteroid World, Home Valley, Storms, Run Flow
 4. Audio — depends on: Mining, Creature AI, Oxygen, Perception, Hunter Escalation, Storms, Run Flow
 5. Menus & Settings — depends on: Input, Save & Load
@@ -270,8 +277,9 @@ Narrative is not used: the concept has no story campaign (anti-pillar).
 5. Melee Combat & Bosses — depends on: Health & Damage, Creature AI, Tools & Gear
 6. Market & Trading — depends on: Ore & Item Economy, Stash
 
-**Milestone A note.** Storms and Home HUD & Panels list Run Flow, which is a
-Milestone B system. In Milestone A there are no runs, so their design docs must
+**Milestone A note.** Storms and Home HUD & Panels read Run Flow, a Milestone B
+system, through Soft links (Storms F3's pacing check on `max_run_s`; the launch
+prompt and arrival). In Milestone A there are no runs, so their design docs
 work with no run in progress and state what changes when Run Flow exists.
 
 ### Technical Director Notes (TD-SYSTEM-BOUNDARY)
@@ -380,7 +388,11 @@ them. ADR-0003 amends ADR-0002 clause by clause; ADR-0002 stays Accepted.
 
 ## Circular Dependencies
 
-None remaining. Two near-cycles were found and removed:
+None among Hard dependencies: the Depends On column (rows 1 to 24) was checked
+for cycles on 2026-11-30 and has none. Soft links may point back (for example
+Asteroid World reads Run Flow's `safe_radius` for a check, while Run Flow
+depends on Asteroid World); they never order the design or the build. Three
+near-cycles were found and removed:
 
 - **Stash and Building.** Building needs materials that may sit in a stash, and
   a stash is a built piece. Ore & Item Economy owns an "item container"
@@ -391,6 +403,13 @@ None remaining. Two near-cycles were found and removed:
   creatures threaten the mining player. Perception owns the noise-event
   contract; Mining and Player Controller emit to it and Creature AI reads from
   it.
+- **Perception, Creature AI and Mining** (cross-GDD review C11, 2026-11-30).
+  Their docs listed each other both ways. Resolved by "a call is not a
+  dependency": Mining calls Perception's `Emit` and Creature AI's stun
+  response, so it depends on both; Creature AI calls `CanSee` and receives
+  Woke, so it depends on Perception. Perception reads creature positions,
+  facings and senses through a listener view it owns (Soft), and Creature AI
+  reads Mining's `mine_range_m` only for a check (Soft).
 
 ---
 
@@ -402,7 +421,7 @@ None remaining. Two near-cycles were found and removed:
 | Save & Load, with ADR-0003 | Technical | Saving hundreds of built pieces, the storm clock and storms during a run; a background save writer and a 1 ms snapshot budget that is not yet measured | ADR-0003 (Accepted) covers the design; measure the snapshot with a generated 2,000-piece home early in Milestone A |
 | Storms | Design | Storms can destroy what the player built and take an unsheltered stash; they run during runs. If they feel unfair or like a chore, they break the rewritten anti-pillars | Always forecast, with strength shown; one repair action fixes the whole home; stronger tiers from run materials need little or no repair; test the 50 to 70 minute cycle and the two-storm rule early in Milestone A |
 | Session & Authority | Technical | A networked host on a post-cutoff engine version, on the developer's first 3D game; every mechanic pays its cost | ADR-0001's fallback (in-process host behind `ISessionHost`); reassess after the first mechanic is built end to end |
-| The asteroid run's tension | Design | The unproven half of the core hypothesis ("No, not really" after a few minutes of play). With the valley built first it is not tested in Unity until Milestone B | Retest it in the browser prototype before the first `/design-system` run (gate in the Producer Note above): full runs, two rounds of tuning `config.js` (`prototypes/star-haul/REPORT.md`) |
+| The asteroid run's tension | Design | The unproven half of the core hypothesis ("No, not really" after a few minutes of play). With the valley built first it is not tested in Unity until Milestone B | Retested in the browser prototype on 2026-11-27: passed on round 2, on one run (`prototypes/star-haul/REPORT.md`, Tension Retest). Still to do: confirm it over more runs and record run length at the first Milestone B playtest |
 | Creature AI and Perception | Scope | The largest share of Milestone B; the producer's earlier likely cut point was "halfway through the AI work" | Design one creature fully before the second |
 | Ore & Item Economy | Design | Read by Pack, Tools & Gear, Gathering, Building, Stash, Crafting and Mining. Open question from the art bible: is teal worth the same as amber per tier? | Start from the prototype's `config.js` values; `/balance-check` before stories |
 | Home Valley and Asteroid World | Scope | Two hand-made maps on a first 3D game | Grey-box both; the asteroid can be cut to the landing area plus one zone |
@@ -429,7 +448,7 @@ None remaining. Two near-cycles were found and removed:
 
 - [x] Review and approve this systems enumeration (designer, 2026-11-27)
 - [x] Write the home and storm persistence ADR (`/architecture-decision`): ADR-0003, Accepted 2026-11-27
-- [ ] Retest the run's tension in the browser prototype (two tuning rounds; kill condition in the Producer Note) before the first `/design-system` run
+- [x] Retest the run's tension in the browser prototype (two tuning rounds; kill condition in the Producer Note) before the first `/design-system` run: passed on round 2, on one run, 2026-11-27 (`prototypes/star-haul/REPORT.md`)
 - [ ] Design MVP-tier systems first (use `/design-system [system-name]`), starting with Game Data & Tuning
 - [ ] Run `/design-review` on each completed GDD
 - [ ] Run `/gate-check technical-setup` when MVP systems are designed

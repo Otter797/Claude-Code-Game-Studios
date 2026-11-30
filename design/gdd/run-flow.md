@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; S2: a quit from the death screen counts as a death (R7, AC 22); C3: the launch line names the hammer rack; D2 playtest item); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, R11's refusal only for an awake creature with a path to the player); 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N1: AC 22 holds once the run-end write lands; N2: `safe_radius` gives its `restart` reason; C13: Game Data & Tuning upstream; Input, Crafting, Home HUD upstream, Mining, Oxygen downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; S2: a quit from the death screen counts as a death (R7, AC 22); C3: the launch line names the hammer rack; D2 playtest item); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, R11's refusal only for an awake creature with a path to the player); 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: death and abandoning both lose everything carried (R7, R10) with a plain death screen and no consolation; no abandon option that keeps tools. Pillar 2 by a launch prompt that cannot be skipped without showing the forecast, the preview, home readiness and the stake (R2), with nothing but the canister limit refusing a launch (R3). Pillar 1 by extraction in one press with the haul kept in the pack (R6). Anti-pillars hold: the run clock is never shown as a countdown and never ends a run (R5); no missions. Note: R1 answers the designer's open question on where runs launch (the ship in the valley); flagged for the designer's review (Open Questions, 1).
@@ -482,17 +482,21 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Pack (8) | Hard | Contents, death sink, at risk | Designed |
 | Tools & Gear (9) | Hard | Carried tools, arrival and home equips, death sink | Designed |
 | Stash (12) | Hard (rule) | The haul stays in the pack (R6 there) | Designed |
-| Session & Authority (2) | Hard | Launch and end sequences, quit confirmation | In Review |
+| Session & Authority (2) | Hard | Launch and end sequences, quit confirmation | Approved |
 | Oxygen (19) | Hard | `ResetForRun`, `canister_carry`, F2 | Designed |
 | Creature AI (20) | Hard | Spawning at run start | Designed |
 | Storms (14), Building (11) | Soft | Forecast and preview; `IsHomeReady` for the prompt | Designed |
 | Home Valley (5) | Soft | The primary arrival point | Designed |
-| Ore & Item Economy (4) | Hard | `Clear(death)`, at risk, worth | In Review |
-| Player Controller (6) | Hard | Placement at the landing point and at the ramp on return; the stuck rule | Designed |
+| Ore & Item Economy (4) | Hard | `Clear(death)`, at risk, worth | Approved |
+| Player Controller (6) | Hard | Placement at the landing point and at the ramp on return; the stuck rule | Approved |
+| Game Data & Tuning (1) | Hard | `tuning.run_flow` (`safe_radius`, `max_run_s` and the rest of this doc's knobs), validation, the F2 load check | Approved |
+| Input (3) | Hard | Interact at exits (its R2); Pause / Back on the death screen | Approved |
+| Crafting (13) | Soft | A basic drill always re-makeable after a death (the launch rules assume it) | Approved |
+| Home HUD & Panels (15) | Soft | The forecast block at large size for the launch prompt | Approved |
 
-The systems index lists Save & Load, Health & Damage, Asteroid World, Pack,
-Tools & Gear and Stash; the rest are named in their own docs as feeding Run
-Flow (Open Questions, 4).
+The systems index (2026-11-30) lists this doc's Hard rows; Soft rows are
+checks and reads and are kept here only (cross-GDD review C13 and the
+dependency pass).
 
 ### Downstream (systems that depend on this one)
 
@@ -504,6 +508,8 @@ Flow (Open Questions, 4).
 | Home HUD & Panels (15) | Soft | The launch prompt content; arrival statements order |
 | Asteroid World (16) | Soft | `safe_radius` |
 | Perception (18), Creature AI (20) | Soft | `safe_radius` through `IsSafe`; run start and end |
+| Mining (21) | Soft | Run start and end (ends a use; loose units to the sink) |
+| Oxygen (19) | Soft | `max_run_s` for its F2 check |
 
 ## Tuning Knobs
 
@@ -511,7 +517,7 @@ Flow (Open Questions, 4).
 
 | Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `safe_radius` | float | 34 | 10 | 60 | 1 | m | restart | Creatures crowd the ship; extraction becomes a fight | The Shallows become safe; landing seams free | Prototype; Asteroid World validates dens and points against it |
+| `safe_radius` | float | 34 | 10 | 60 | 1 | m | restart | Creatures crowd the ship; extraction becomes a fight | The Shallows become safe; landing seams free | Prototype; Asteroid World validates dens and points against it. `restart` because Asteroid World's layout check (no den within `safe_radius` + `den_clear_m`, its R5) is run against it at load, and a live change could put a den or a sleeping creature inside safe ground that check never saw (cross-GDD review N2) |
 | `max_run_s` | float | 900 | 60 | 2,999 | 30 | s | restart | F2 fails (below Oxygen's longest run) | F2 fails at Storms' interval | F2 |
 | `death_screen_min_s` | float | 3 | 1 | 6 | 0.5 | s | live | The loss flashes past (Pillar 3) | The player feels stuck | R7 |
 | `death_screen_max_s` | float | 12 | 6 | 30 | 1 | s | live | The list cannot be read | A wait | R7 |
@@ -672,7 +678,9 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     success. *(Integration with Session & Authority)*
 22. **GIVEN** the death screen, **WHEN** the player pauses and quits, **THEN**
     the run ends as died before the quit (`deaths` + 1, `abandonedRuns`
-    unchanged) and the next start loads at home with no abandoned-run notice.
+    unchanged) and, once the run-end write lands, the next start loads at
+    home with no abandoned-run notice (if that write fails, the run resolves
+    as abandoned: Edge Cases).
     *(Integration with Session & Authority and Save & Load)*
 
 **Playtest questions:** does the launch prompt make the stake feel chosen?

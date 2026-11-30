@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29: design review and re-review NEEDS REVISION, revisions applied; narrow lean re-review APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (revisions from the first design review and from the re-review: see `reviews/home-valley-review-log.md`)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C12: Crafting listed upstream (Soft); Building F5 budget −0.15/+0.20 m; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revisions from the first design review and from the re-review: see `reviews/home-valley-review-log.md`)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: R5 let a Partial spot never regrow, so a player whose pack was always nearly full could leave the valley holding less than a rebuild needs, weakening the concept's "never ends a save" that Pillar 3's sting relies on (R5, States, F5, Edge Cases, AC 11). Revised: the regrow timer now starts at the first take from a Full spot. Pillars 2 and 5 are served by rules (R3 and R7 storm horizon and arrival framing, AC 22, now AC 25; R1 and R10 a plain valley, AC 30, now AC 4 and 35); Pillar 1 is kept with the haul by the valley holding only worth-0 materials (R4); Pillar 4 does not apply to the valley; no anti-pillar is crossed (regrowth comes due for nobody). Not re-run after revision.
@@ -160,7 +160,7 @@ profile. Its layout, in bands from the middle out:
 
 | Band | What it is | Size and shape targets |
 |---|---|---|
-| **Building ground** | One contiguous, level area of the valley floor where the home can stand | Area 3,600 to 6,000 m² (target about 81 × 60 m, 4,860 m², a whole number of Building's 3 m cells each way); at least 30 m wide everywhere; **every ground height inside it within ±0.10 m of one reference height** (half of Building F5's ±0.20 m budget, so foundations fit anywhere); no trees, rocks or other props on it; never a cave, overhang or water |
+| **Building ground** | One contiguous, level area of the valley floor where the home can stand | Area 3,600 to 6,000 m² (target about 81 × 60 m, 4,860 m², a whole number of Building's 3 m cells each way); at least 30 m wide everywhere; **every ground height inside it within ±0.10 m of one reference height** (inside Building F5's −0.15/+0.20 m budget, so foundations fit anywhere); no trees, rocks or other props on it; never a cave, overhang or water |
 | **Wild margin** | Grass and the foot of the slopes around the building ground | 5 to 30 m wide, widened where a landing pocket sits (R3); holds every gather spot (R4); walkable, at most 10° slope; where it meets the building ground no step is higher than Player Controller's `step_offset` (0.45 m) |
 | **Slopes and rim** | Wooded slopes rising to the rim crest | The rim crest encloses the whole valley (target about 260 × 220 m inside the crest), rising 25 to 40 m above the floor. Cross-section: wooded slope 15° to 35° up to the tree line, then at least 55° from the tree line to the crest (steeper than Player Controller's 45° walkable limit, with room for noisy terrain normals: R6) |
 
@@ -943,16 +943,18 @@ zero, maximum, simultaneous and degenerate cases; every case found is included.
 | Game Data & Tuning (1) | Hard | The `gatherable` kind and definitions, the layout record and the `set` records loaded with the catalog, `tuning.home_valley`, validation (D1), seconds to milliseconds (D3) | Designed. Its R2 names the `gatherable` owner as "Home Valley / Gathering"; this doc takes the definitions and Gathering the action |
 | Session & Authority (2) | Hard | Construction of the valley model as session-level Simulation state (its R11), session states for At Home and Dormant, the tick, the request path for gathering (R4), the save point after a home action (R10) | Designed. Not in the systems index's Depends On for this row, since every Simulation system depends on it implicitly (Game Data & Tuning, Dependencies) |
 | The play-time clock (ADR-0003, Decision 4) | Hard | The clock's value, passed in by the Authority layer to `RegrowTo` and `TakeFromSpot` | The clock is owned by Storms (ADR-0003, Decision 6), but Home Valley takes its value as an argument and does not depend on Storms, so no cycle |
+| Ore & Item Economy (4) | Soft | Rock and stick definitions its gatherables give; their stack sizes and worth for the F3 rebuild check | Approved |
+| Player Controller (6), Gathering (10), Building (11) | Soft | Values its checks read: Player Controller's speeds (its Interactions and Tuning Knobs), Gathering's `t_pick` (F4), Building's reference shelter and workbench costs (F3, F6) | Approved |
+| Crafting (13) | Soft | The hammer and basic drill recipe costs, read by the F3 and F6 checks (run by validation) | Approved. Moved from Downstream 2026-11-30 (cross-GDD review C12): Crafting lists Home Valley as its dependent |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs from Home Valley | Status |
 |---|---|---|---|
 | Player Controller (6) | Hard | `PlacementFor` (R3), the bounds box, kill height; the scene's walkable ground | Designed; its R9 calls `PlacementFor` and lists Home Valley, matching |
-| Save & Load (7) | Hard | The non-full spot entries (R8) in format version 1 | In Review; its index row lists Home Valley |
+| Save & Load (7) | Hard | The non-full spot entries (R8) in format version 1 | Approved; its index row lists Home Valley |
 | Gathering (10) | Hard | Spots, `TakeFromSpot`, Already taken, the `gatherable` definitions | Designed; lists Home Valley, matching |
 | Building (11) | Hard | `CheckFootprint` and its two refusals, ground heights | Designed; lists Home Valley, matching. Its OQ 1 (flat ground) is answered by R1's ±0.10 m; its F6 now publishes the reference shelter, workbench and stick stash (22 rock, 47 stick) that F3 sums from `set.rebuild`, and its F5 uses `H_ref` and R1's datum corner |
-| Crafting (13) | Soft | The F3 and F6 checks against its recipe costs | Designed. Its index row does not list Home Valley; the checks are run by validation, so a soft link |
 | Storms (14) | Soft | The storm horizon bearing, for Presentation | Designed; lists Home Valley |
 | Home HUD & Panels (15) | Soft | The building ground outline while placing | Designed |
 | Run Flow (22) | Soft | The valley going Dormant and back; the primary arrival point for the ship and the player's return | Designed; lists Home Valley (its R1). Must supply the ship's footprint (Open Questions, 11) |

@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: the tank-only run of about seven minutes and the 0.40 low line kept, integer `o` deferred to architecture); 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: D2: F4's margin covers terrain, not a hunter chase; playtest criterion (decision 4); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: the tank-only run of about seven minutes and the 0.40 low line kept, integer `o` deferred to architecture); 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: every second spent drilling is oxygen not spent walking home (R2), and canisters cost run ore (Crafting) with a carry limit (R6). Pillar 2 by a ring that is always visible and a low line checked by CI to sit above Asteroid World's walk-home share (R3, F4), a steady drain with one heard multiplier (R2, R8), and a suffocation window long enough to use a canister (R4). Pillar 3 by no regeneration and no refill at the ship (R2), and suffocation losing the pack. Anti-pillar "no timers that force a run" is not crossed: the tank times a run already chosen, never forces one to start. Looked hardest for a softened loss: none. *Re-confirmed 2026-11-29 (design review 1, creative-director):* the low line now keeps `low_margin_s` (25 s) above the walk home (R3, F4), so the Pillar 2 evidence holds with a real margin.
@@ -338,6 +338,14 @@ a creature for several seconds (each sprinting second costs 2.4), and far more f
 `low_margin_s` 25 the check passes for `oxygen_low` 0.40 and fails at 0.39
 (163.8 < 164.86): the warning would come too close to the point of no return
 (Pillar 2).
+**The margin covers terrain, not hunters** (stated 2026-11-30, cross-GDD
+review D2). The 25 s (about 28 s at MVP values) pays for a worse route, a
+finished drill or a few seconds of sprinting. It does not pay for a full-pack
+walk home from the furthest seam with a level-3 hunter chasing: sending one
+away takes about 15 s of standing and drilling (Hunter Escalation F3), and a
+longer chase costs more. In that worst case Asteroid World F1's "turn back
+now and you will make it" can fail; whether it does in play is a first
+Milestone B playtest item (decision 4). No value changes.
 **Example:** `o` 170: Normal; `o` 168: Low (≤).
 
 ## Edge Cases
@@ -398,12 +406,13 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Session & Authority (2) | Hard | Tick, requests | Approved |
 | Game Data & Tuning (1) | Hard | `tuning.oxygen` | Approved |
 | Ore & Item Economy (4), Pack (8) | Hard | `item.canister.oxygen`, `Take` | Approved / Approved |
-| Input (3) | Hard | Use Canister | In Review |
+| Input (3) | Hard | Use Canister | Approved |
 | Asteroid World (16) | Soft | `return_share_max` for F4 | Approved |
 | Run Flow (22) | Soft | `max_run_s` for F2's check | Approved |
+| Storms (14) | Soft | `interval_min_s` for F2's longest-run check | Approved |
 
-The systems index lists Player Controller and Health & Damage; the others are
-named in their own docs as feeding Oxygen.
+The systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only.
 
 ### Downstream (systems that depend on this one)
 
@@ -646,3 +655,9 @@ does a run on the tank alone (about six to seven minutes) feel too short?
    confirmed; no value change; Open Questions, 7).
 3. Whether `o` is stored as whole numbers is deferred to architecture (Open
    Questions, 8).
+4. Decided 2026-11-30 (designer's standing approval, cross-GDD review D2):
+   **the low-line margin is sized for terrain, not for a hunter chase** (F4).
+   First Milestone B playtest criterion: from the furthest seam with a full
+   pack and one level-3 hunter chasing, a player who turns back at the low
+   warning reaches the ship. If not, retune `low_margin_s` or `oxygen_low`
+   then; no value changes now.

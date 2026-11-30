@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 4 resolved all fourth-review blockers)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28 (twice) and 2026-11-29 (twice): NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
 > **Last Verified**: 2026-11-29 (lean re-review: open conflicts 1 to 10 checked applied in their owners' docs; 11 flagged)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
@@ -1113,15 +1113,15 @@ The systems index row 2 lists Game Data & Tuning under Depends On (checked
 
 | System | Hard / soft | What it needs from this system | Design doc |
 |---|---|---|---|
-| Input (3) | Soft | Session state (to choose its Frozen context), pause and quit | [input.md](input.md) (in review) |
-| Ore & Item Economy (4) | Hard, Authority side only | Container operations run only inside an accepted request; its refusal reasons are returned as the owning system's | [ore-and-item-economy.md](ore-and-item-economy.md) (in review) |
+| Input (3) | Soft | Session state (to choose its Frozen context), pause and quit | [input.md](input.md) (approved) |
+| Ore & Item Economy (4) | Hard, Authority side only | Container operations run only inside an accepted request; its refusal reasons are returned as the owning system's | [ore-and-item-economy.md](ore-and-item-economy.md) (approved) |
 | Home Valley (5) | Hard | Construction of the valley model (R11), the At Home and dormant states, the tick, the gather request path (R4: Gathering's accepted request calls Home Valley's `TakeFromSpot(spotId, n, clockMs)`, with the play-time clock the Authority layer passes in), the save point after a home action (R10) | [home-valley.md](home-valley.md) |
 | Player Controller (6) | Hard | The one published frozen flag (R3), the host's trust of its position; new tuning values when the catalog revision changes | [player-controller.md](player-controller.md) |
 | Save & Load (7) | Hard | Its only caller; the load at start-up and every save point; it owns the abandoned-run notice's detection and text | [save-and-load.md](save-and-load.md) |
 | Pack (8) | Hard | Requests (pick up, drop), the session check, and published pack state | [pack.md](pack.md) |
 | Health & Damage (17) | Hard | Tick and host-only damage | [health-and-damage.md](health-and-damage.md) |
 | Run Flow (22) | Hard | The launch request, `BeginRun` / `EndRun`, the run-start and run-end sequences and their waits, the quit confirmation, the same-tick order (Edge Cases) | [run-flow.md](run-flow.md) |
-| Building, Stash, Crafting, Gathering, Storms, Mining, Oxygen, Creature AI, Perception, Hunter Escalation | Hard (networked part only) | Construction (R11), requests (R4), the tick (R6), save points (R10), `AdvanceTo` (Storms) | Each has its doc in `design/gdd/`. Per the systems index TD note, "rules never depend on Session & Authority"; only their networked parts do |
+| Tools & Gear, Building, Stash, Crafting, Gathering, Storms, Mining, Oxygen, Creature AI, Perception, Hunter Escalation | Hard (networked part only) | Construction (R11), requests (R4), the tick (R6), save points (R10), `AdvanceTo` (Storms) | Each has its doc in `design/gdd/`. Per the systems index TD note, "rules never depend on Session & Authority"; only their networked parts do |
 | Home HUD & Panels, Run HUD, Menus & Settings, First-Run Guidance | Hard | Published state, refusal reasons, "Saving…", notices, pause, auto-pause and quit; the Refused screens; the unbanked-run disclosure | [home-hud-and-panels.md](home-hud-and-panels.md), [run-hud.md](run-hud.md), [menus-and-settings.md](menus-and-settings.md), [first-run-guidance.md](first-run-guidance.md) |
 | Co-op Sessions (32) | Hard | The whole session model | Not written; blocked on the co-op ADR |
 
@@ -1132,9 +1132,8 @@ Session & Authority: `input.md`, `ore-and-item-economy.md`, `home-valley.md`,
 `storms.md`, `mining.md`, `oxygen.md`, `creature-ai.md`, `perception.md`,
 `hunter-escalation.md`, `home-hud-and-panels.md`, `run-hud.md`,
 `menus-and-settings.md` and `first-run-guidance.md`; Game Data & Tuning's doc
-lists it as its first downstream system. The systems index lists Session &
-Authority under rows 6, 7, 8, 17, 22 and 32; Home Valley (5) and the others
-are dependents by their own docs. Co-op Sessions must list it when written.
+lists it as its first downstream system. The systems index (Depends On re-derived 2026-11-30)
+lists Session & Authority wherever a doc's upstream row for it is Hard. Co-op Sessions must list it when written.
 
 **Open conflicts flagged to owners.** This document does not edit other
 documents. Conflicts 1 to 7 were applied by their owners on 2026-11-29
@@ -1181,7 +1180,7 @@ Flagged in revision 4 (8 to 10 since applied by their owners; 11 open):
 
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `tick_rate_hz` | int | 30 | 20 | 60 | 1 | `hz` | `restart` | Coarse timing: a 0.55 s creature wind-up lands on 16 or 17 ticks; drill and oxygen steps feel lumpy | More CPU per second for the same game; little gain for a slow-paced game | Half the target frame rate; fine enough for the prototype's shortest timings (0.45 s stun drill). `restart`: a live change would reinterpret every tick-counted timer mid-run |
+| `tick_rate_hz` | int | 30 | 20 | 60 | 1 | `hz` | `restart` | Coarse timing: at 20 Hz Tools & Gear's `equip_time_s` minimum (0.1 s) is only 2 ticks; drill and oxygen steps feel lumpy | More CPU per second for the same game; little gain for a slow-paced game | Half the target frame rate; fine enough for the current shortest tick-counted timings (Creature AI `windup_s` 0.8 s = 24 ticks, `stun_drill_s` 0.4 s = 12, Tools & Gear `equip_time_s` 0.3 s = 9), which stay whole ticks at the 20 Hz minimum (16, 8, 6). Input's `hold_release_grace_s` (0.1 s) is counted in frames on the player's machine, not in ticks (restated 2026-11-30, cross-GDD review C6). `restart`: a live change would reinterpret every tick-counted timer mid-run |
 | `max_frame_dt_s` | float | 0.25 | 0.1 | 1 | 0.05 | `s` | `live` | Ordinary slow frames lose time (minimum 0.1 since revision 3: at 0.05 play slowed below 20 frames per second, an ordinary hitch rate) | A stall turns into a burst of ticks | A quarter second: anything longer is a stall, not play. The tick cap is derived from it (F1) |
 | `waited_write_timeout_s` | float | 10 | 5 | 30 | 1 | `s` | `live` | A slow disk fails launches and run ends that would have succeeded | The player watches "Saving…" for a long time before being told | Long enough for a slow disk and a cloud-sync tool; ADR-0003 requires a time limit. Minimum 5 s (raised from 3 in revision 2) keeps Save & Load's in-writer replace retries well inside one attempt (Dependencies, open conflict 2) |
 | `retry_base_s` | float | 1 | 0.25 | 5 | 0.25 | `s` | `live` | Retries hammer a disk that is busy | The player waits after a brief glitch | F3 |

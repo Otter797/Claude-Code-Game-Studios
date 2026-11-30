@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29: design review NEEDS REVISION, revisions applied; lean re-review NEEDS REVISION on the preview line order, fixed; confirming check APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: D4: Player Fantasy 2 reworded (decision 13); C10: Run Flow and Ore & Item Economy upstream (Soft); `interval_max_s` minimum a number; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls that normal storms (three in four) never touch and that only a third strong storm could fell (R3); amber repair spends no ore (Building F3), so the payoff is less upkeep, not a saving at repair (design review note: strength matters only once the home has amber, Open Questions 8). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any run (R9, F1). Looked hardest for a surprise loss: none; the preview equals the result.
@@ -64,17 +64,23 @@ afterwards to see what stood.
    home holds. *Pillar 2: "they are always forecast, with their strength shown
    and time to prepare."* Asks of the design: an exact preview, ten minutes of
    warning, and strength the player can read.
-2. **"One more seam, or home to the roof."** *Moment:* deep on the asteroid,
-   the run HUD says "Storm at home in 9:40, strong"; the player weighs the
-   tidestone seam against a stash left outside. *Pillar 1: "getting it home
-   more tense."* Asks of the design: the forecast visible on runs; the storm
-   resolving at the run's end with the same result.
+2. **"I knew what I left out."** *Moment:* deep on the asteroid, the run HUD
+   says "Storm at home in 9:40, strong"; the player remembers the launch
+   prompt's warning that a stash is exposed and holds items, the stake they
+   chose when they left, and goes
+   for the tidestone seam anyway: the home they readied will stand, and only
+   that stash is at risk. *Pillar 2: the storm is a deadline for preparing the
+   home, not for leaving it* (concept anti-pillar; R9, decision 11). Asks of
+   the design: the forecast and the launch preview visible on runs; the storm
+   resolving at the run's end with the same result; a run of any length
+   meeting at most one storm (F1). (Reworded 2026-11-30, cross-GDD review D4,
+   decision 13.)
 3. **"The rubble tells the story."** *Moment:* the player returns to a leaning
    lean-to and a rubble mound where last week's shed stood. *Pillar 3: "this
    pillar picks the sting".* Asks of the design: no softening, damage left
    standing until repaired.
 
-**Chosen: 1, "I saw it coming", with 2 as its pull on runs** (logged). The
+**Chosen: 1, "I saw it coming", with 2 as its echo on runs** (logged). The
 storm only works under Pillar 2 if it is never a surprise; the exact preview
 makes preparing a real, readable choice. Framing 3 holds through Building's
 damage shapes.
@@ -615,25 +621,27 @@ found is included.
 
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
-| Building (11) | Hard | `ApplyStorm` and its `StormResult` (`shelteredAtStart`), `SimulateStorm` for `Preview`, `IsHomeReady` | In Review (its R7 asks for R5 and R6 step 3 as now written) |
-| Stash (12) | Hard | `ClearStash` | In Review (its R7 shelter timing now met) |
-| Session & Authority (2) | Hard | Tick and clock (its F2), pause, calls to `AdvanceTo` (its R7) | In Review |
-| Save & Load (7) | Hard | `clock` part (`playTimeMs`, `previousStormAtMs`, `nextStormAtMs`, strength, generator), `profileSeed`, `stats` | In Review |
-| Game Data & Tuning (1) | Hard | `storm` definitions, `tuning.storms`, the Storms catalog checks (R3, F2, F3) | In Review |
-| Home Valley (5) | Soft | Storm horizon bearing | In Review |
+| Building (11) | Hard | `ApplyStorm` and its `StormResult` (`shelteredAtStart`), `SimulateStorm` for `Preview`, `IsHomeReady` | Approved (its R7 asks for R5 and R6 step 3 as now written) |
+| Stash (12) | Hard | `ClearStash` | Approved (its R7 shelter timing now met) |
+| Session & Authority (2) | Hard | Tick and clock (its F2), pause, calls to `AdvanceTo` (its R7) | Approved |
+| Save & Load (7) | Hard | `clock` part (`playTimeMs`, `previousStormAtMs`, `nextStormAtMs`, strength, generator), `profileSeed`, `stats` | Approved |
+| Game Data & Tuning (1) | Hard | `storm` definitions, `tuning.storms`, the Storms catalog checks (R3, F2, F3) | Approved |
+| Home Valley (5) | Soft | Storm horizon bearing | Approved |
+| Run Flow (22) | Soft | `max_run_s` for F3's pacing warning (a check only); the run's end reaches Storms through Session & Authority, never from Run Flow | Approved |
+| Ore & Item Economy (4) | Soft | The item-container contract, reached through Stash's `ClearStash` (R6 steps 2 and 3); the storm sink rows it reports | Approved |
 
 ### Downstream (systems that depend on this one)
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Run Flow (22) | Hard | Forecast and preview at launch; storms resolved first at run end | Designed |
+| Run Flow (22) | Soft | Forecast and preview at launch; storms resolved first at run end | Approved (its upstream row lists Storms as Soft) |
 | Home HUD & Panels (15), Run HUD (24) | Hard | Forecast, preview line and its order, Passed state, notices, statements | Designed |
 | Visual Feedback & Lighting (25), Audio (26) | Hard | Forecast state, approach progress, storm show | Designed |
 | First-Run Guidance (28) | Hard | Forecast anchor; the first storm; `interval_min_s` for its F5 | Designed |
 | Oxygen (19) | Soft | `interval_min_s` for its F2 longest-run check | Designed |
 | Accessibility & Options (29) | Soft | Reduced weather that never hides the forecast | Designed |
 | Farming (31) | Hard (Alpha) | `playTimeMs` for growth; preview naming plots | Designed |
-| Ore & Item Economy (4) | Soft | `storm_rate` (F5) | In Review: its F4 names Storms as owner, matching |
+| Ore & Item Economy (4) | Soft | `storm_rate` (F5) | Approved: its F4 names Storms as owner, matching |
 
 Bidirectional check (re-run at design review, 2026-11-29): Building names
 Storms as the caller of `ApplyStorm`, `SimulateStorm`, `IsSheltered` and
@@ -645,9 +653,8 @@ the generator from `profileSeed`, matching R2. Session & Authority calls
 `AdvanceTo` at home ticks, on entering At Home, at run end and when resolving,
 matching R6. Run Flow, both HUDs, Visual Feedback & Lighting, Audio, First-Run
 Guidance, Oxygen, Accessibility & Options and Farming each list Storms. The
-systems index lists Building, Stash, Home Valley, Save & Load and Run Flow;
-Session & Authority and Game Data & Tuning are missing (reported, not edited
-here).
+systems index (Depends On re-derived 2026-11-30) lists this doc's Hard
+upstream rows, matching; Soft rows are kept here only.
 
 ## Tuning Knobs
 
@@ -656,13 +663,13 @@ here).
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `interval_min_s` | int | 3,000 | 600 | 7,200 | 60 | s | next_run (the storm already scheduled keeps its time and strength) | Storms become upkeep; F3 warns | Storms rare; the home rarely tested | Concept: 50 to 70 minutes |
-| `interval_max_s` | int | 4,200 | `interval_min_s` | 10,800 | 60 | s | next_run (the storm already scheduled keeps its time and strength) | The schedule feels mechanical | Long quiet spells | Concept |
+| `interval_max_s` | int | 4,200 | 600 | 10,800 | 60 | s | next_run (the storm already scheduled keeps its time and strength) | The schedule feels mechanical | Long quiet spells | Concept |
 | `warning_lead_s` | int | 600 | 60 | 1,800 | 30 | s | live | No time to repair or move a stash | The warning loses urgency | Ten minutes: a repair, a stash move and a run decision |
 | `storm_show_s` | float | 60 | 15 | 180 | 5 | s | live | The storm is a blink | It drags on | One minute of weather |
 | ~~`aftermath_s`~~ | — | — | — | — | — | — | — | — | — | Moved (consistency fix 2026-11-28): the statement's timing is Home HUD & Panels' (`statement_min_s` 10, F6); not a Storms knob |
 | `pacing_cycle_s` | float | 1,200 | 300 | 3,600 | 60 | s | restart (report only) | F5 understates storms | F5 overstates | Estimate: a 15-minute run plus 5 at home |
 
-**Constraints:** `interval_min_s ≤ interval_max_s`; `warning_lead_s <
+**Constraints:** `interval_min_s ≤ interval_max_s` (so `interval_max_s`'s own minimum is the number 600, `interval_min_s`'s minimum; corrected 2026-11-30, cross-GDD review Info); `warning_lead_s <
 interval_min_s`. **Interacts:** `interval_min_s` with Run Flow's `max_run_s`
 (F3, a pacing warning only); `warning_lead_s` with F1's `max` rule; storm strengths with Building's `storm_resist`, `storm_hp` and
 `max_damage_per_storm` (Building, F1 and F2).
@@ -966,3 +973,8 @@ logged. The designer reviews them at the first playable.
     `interval_max_s` apply `next_run` (the storm already scheduled keeps its
     time and strength) and `pacing_cycle_s` applies `restart` (report only),
     under Game Data & Tuning R1 (cross-GDD review C1).
+13. Decided 2026-11-30 (designer's standing approval, cross-GDD review D4):
+    **Player Fantasy 2 no longer sells the storm as a reason to leave a run.**
+    The stake on a run is the one chosen at launch (R5's preview, R9); the
+    storm is a deadline for preparing the home, not for leaving it
+    (`game-concept.md`, anti-pillars). Wording only; no rule changes.
