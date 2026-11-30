@@ -1,0 +1,146 @@
+using System.IO;
+using System.Linq;
+using Gravelight.Config;
+using Gravelight.DebugTools;
+using Gravelight.Game;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Gravelight.EditorTools
+{
+    /// <summary>
+    /// Editor entry points for build step 1:
+    /// - Gravelight > Build Step 1 Greybox: creates the six config assets (if missing),
+    ///   greybox materials and Assets/Gravelight/Scenes/Step1Greybox.unity, and puts the
+    ///   scene first in Build Settings. Re-running rebuilds the scene but keeps tuned configs.
+    /// - Gravelight > Play Demo Fight (Capture Evidence): plays a scripted fight and saves
+    ///   screenshots to production/qa/evidence/.
+    /// Command line (no -batchmode, so the Game view renders):
+    ///   Unity.exe -projectPath . -executeMethod Gravelight.EditorTools.Step1GreyboxMenu.RunDemoFightFromCommandLine
+    /// </summary>
+    public static class Step1GreyboxMenu
+    {
+        private const string Root = "Assets/Gravelight";
+        private const string ConfigDir = Root + "/Config";
+        private const string MaterialDir = Root + "/Materials";
+        private const string SceneDir = Root + "/Scenes";
+        /// <summary>Path of the step-1 scene.</summary>
+        public const string ScenePath = SceneDir + "/Step1Greybox.unity";
+
+        /// <summary>Creates configs, materials and the greybox scene.</summary>
+        [MenuItem("Gravelight/Build Step 1 Greybox")]
+        public static void BuildStep1Greybox()
+        {
+            EnsureFolder(ConfigDir);
+            EnsureFolder(MaterialDir);
+            EnsureFolder(SceneDir);
+
+            var configs = new ArenaConfigs
+            {
+                Fighter = LoadOrCreate<FighterConfig>("FighterConfig"),
+                Longsword = LoadOrCreate<LongswordConfig>("LongswordConfig"),
+                Bandit = LoadOrCreate<BanditConfig>("BanditConfig"),
+                Overwhelmed = LoadOrCreate<OverwhelmedConfig>("OverwhelmedConfig"),
+                Arena = LoadOrCreate<ArenaConfig>("ArenaConfig"),
+                Hud = LoadOrCreate<HudConfig>("HudConfig"),
+            };
+            AssetDatabase.SaveAssets();
+
+            ArenaConfig a = configs.Arena;
+            var materials = new ArenaMaterials
+            {
+                Floor = MaterialAsset("Greybox_Floor", a.FloorColor),
+                Wall = MaterialAsset("Greybox_Wall", a.WallColor),
+                Pillar = MaterialAsset("Greybox_Pillar", a.PillarColor),
+                Bandit = MaterialAsset("Greybox_Bandit", a.BanditColor),
+                Sword = MaterialAsset("Greybox_Steel", a.SwordColor, 0.9f, 0.75f),
+            };
+
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            ArenaBuilder.Build(configs, materials);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddSceneToBuildSettings(ScenePath);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Gravelight] Built {ScenePath}. Press Play: WASD, mouse, Shift, Ctrl, Space, LMB, RMB. B spawns a bandit, R restarts, F12 screenshots.");
+        }
+
+        /// <summary>Opens the scene (building it if missing) and plays the scripted demo fight.</summary>
+        [MenuItem("Gravelight/Play Demo Fight (Capture Evidence)")]
+        public static void PlayDemoFight() => StartDemo(false);
+
+        /// <summary>For -executeMethod: build if needed, play the demo, quit the editor when done.</summary>
+        public static void RunDemoFightFromCommandLine() => StartDemo(true);
+
+        /// <summary>For -batchmode -executeMethod: (re)build the scene and assets, then exit.</summary>
+        public static void BuildFromCommandLine()
+        {
+            BuildStep1Greybox();
+            EditorApplication.Exit(0);
+        }
+
+        private static void StartDemo(bool exitWhenDone)
+        {
+            if (!File.Exists(ScenePath)) BuildStep1Greybox();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorPrefs.SetString(DemoFightDirector.EditorRequestKey, Step1Session.EvidenceDirectory);
+            EditorPrefs.SetBool(DemoFightDirector.EditorExitKey, exitWhenDone);
+            EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+        }
+
+        private static T LoadOrCreate<T>(string name) where T : ScriptableObject
+        {
+            string path = $"{ConfigDir}/{name}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (existing != null) return existing;
+            var created = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(created, path);
+            return created;
+        }
+
+        private static Material MaterialAsset(string name, Color color, float metallic = 0f, float smoothness = 0.25f)
+        {
+            string path = $"{MaterialDir}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(PipelineDefaultMaterial());
+                AssetDatabase.CreateAsset(mat, path);
+            }
+
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        // The render pipeline's default lit material (HDRP/Lit in an HDRP project), taken
+        // from a temporary primitive so no pipeline-specific API is needed.
+        private static Material PipelineDefaultMaterial()
+        {
+            var temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Material source = temp.GetComponent<Renderer>().sharedMaterial;
+            Object.DestroyImmediate(temp);
+            return source;
+        }
+
+        private static void AddSceneToBuildSettings(string path)
+        {
+            var scenes = EditorBuildSettings.scenes.Where(s => s.path != path).ToList();
+            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
+            if (!string.IsNullOrEmpty(parent) && !AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+        }
+    }
+}

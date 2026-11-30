@@ -1,0 +1,53 @@
+using UnityEngine;
+
+namespace Gravelight.Config
+{
+    /// <summary>Tuning for the bandit cutthroat: simple melee AI.</summary>
+    [CreateAssetMenu(menuName = "Gravelight/Bandit Config", fileName = "BanditConfig")]
+    public sealed class BanditConfig : ScriptableObject
+    {
+        [Header("Health")]
+        [Min(1f)] public float MaxHealth = 70f;
+
+        [Header("Awareness")]
+        [Tooltip("Distance at which an idle bandit notices the player.")]
+        [Min(0f)] public float DetectionRadius = 16f;
+        [Tooltip("An aware bandit within this distance counts as engaged (for the Overwhelmed rule).")]
+        [Min(0f)] public float EngageRadius = 7f;
+
+        [Header("Movement")]
+        [Min(0f)] public float MoveSpeed = 3.4f;
+        [Min(0f)] public float CircleSpeed = 1.7f;
+        [Tooltip("Distance a circling bandit tries to keep from the player.")]
+        [Min(0.5f)] public float PreferredDistance = 3.0f;
+        [Tooltip("Degrees per second.")]
+        [Min(1f)] public float TurnSpeed = 420f;
+        [Tooltip("Seconds between random changes of circling direction (min, max).")]
+        public Vector2 CircleFlipInterval = new Vector2(1.5f, 3.5f);
+        public float Gravity = -20f;
+
+        [Header("Attack")]
+        [Min(0.5f)] public float AttackRange = 2.0f;
+        [Min(0f)] public float AttackDamage = 16f;
+        [Tooltip("Telegraph time before the strike lands — the player's window to block or dodge.")]
+        [Min(0f)] public float AttackWindup = 0.65f;
+        [Min(0.01f)] public float AttackActive = 0.15f;
+        [Min(0f)] public float AttackRecovery = 0.7f;
+        [Tooltip("Half-angle in front of the bandit the strike can hit, degrees.")]
+        [Range(5f, 180f)] public float AttackArcHalfAngle = 60f;
+        [Tooltip("Seconds between attacks per bandit (random between x and y).")]
+        public Vector2 AttackCooldown = new Vector2(1.2f, 2.6f);
+        [Tooltip("Seconds a bandit may spend closing in before giving up its attack.")]
+        [Min(0.1f)] public float CloseInTimeout = 2.0f;
+        [Tooltip("How many bandits may attack at the same time; the rest circle.")]
+        [Min(1)] public int MaxSimultaneousAttackers = 1;
+
+        [Header("Reactions")]
+        [Tooltip("Seconds a bandit is interrupted when hit.")]
+        [Min(0f)] public float StaggerDuration = 0.55f;
+        [Tooltip("Metres a hit pushes the bandit back.")]
+        [Min(0f)] public float HitKnockback = 0.4f;
+        [Tooltip("Seconds the death fall takes.")]
+        [Min(0.05f)] public float DeathFallTime = 0.5f;
+    }
+}

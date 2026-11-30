@@ -25,3 +25,37 @@ framework:
 # here. `/project-settings --local <key>=<value>` writes there; `/project-settings <key>=<value>`
 # edits this file. See `.claude/docs/config-resolution.md` for the full
 # precedence order.
+
+engine:
+  name: "Unity"
+  version: "6.3 LTS"
+  language: "C#"
+  rendering: "HDRP"     # user's choice (photoreal, high-end PC); overrides the URP default
+  physics: "PhysX"
+  # TODO(PC session): add `path:` with the full Unity.exe path, e.g.
+  # path: "C:/Program Files/Unity/Hub/Editor/6000.3.<x>f1/Editor/Unity.exe"
+
+specialists:
+  code: "unity-specialist"
+  shader: "unity-shader-specialist"
+  ui: "unity-ui-specialist"
+  additional: ["unity-dots-specialist", "unity-addressables-specialist"]
+
+naming:
+  classes: PascalCase
+  variables: camelCase
+  constants: SCREAMING_SNAKE   # UNVERIFIED — not sourceable from
+                               # docs/engine-reference/unity/; confirm before relying on it
+  signals: PascalCase On<Event>
+  files: PascalCase
+  scenes: PascalCase
+
+commands:
+  # TODO(PC session): replace <UNITY_EXE> with the installed editor's full path
+  # (C:/Program Files/Unity/Hub/Editor/6000.3.<x>f1/Editor/Unity.exe). The cloud
+  # session that wrote this had no editor to probe. Build target Win64 is the
+  # brief's platform (high-end Windows PC); confirm the flags on first build.
+  build: '"<UNITY_EXE>" -batchmode -quit -projectPath . -buildTarget Win64 -buildWindows64Player Builds/Win64/Gravelight.exe'
+  test: '"<UNITY_EXE>" -batchmode -runTests -projectPath . -testPlatform EditMode -testResults test-results/editmode.xml'
+  run: 'Builds/Win64/Gravelight.exe -screen-width 1280 -screen-height 720 -screen-fullscreen 0'
+  smoke: '"<UNITY_EXE>" -batchmode -quit -projectPath . -logFile -'

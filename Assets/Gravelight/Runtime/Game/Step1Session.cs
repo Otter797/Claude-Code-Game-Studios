@@ -1,0 +1,95 @@
+using System.IO;
+using Gravelight.Config;
+using Gravelight.Enemies;
+using Gravelight.Player;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Gravelight.Game
+{
+    /// <summary>
+    /// Step-1 session glue: locks the cursor, R restarts after death (or any time),
+    /// B spawns an extra alerted bandit to test the Overwhelmed rule, F12 saves a
+    /// screenshot to production/qa/evidence/, Esc frees the cursor.
+    /// </summary>
+    public sealed class Step1Session : MonoBehaviour
+    {
+        [SerializeField] private ArenaConfig _arena;
+        [SerializeField] private BanditConfig _banditConfig;
+        [SerializeField] private FighterController _player;
+        [SerializeField] private Transform _banditParent;
+        [SerializeField] private Material _banditMaterial;
+        [SerializeField] private Material _steelMaterial;
+
+        private int _extraSpawnIndex;
+
+        /// <summary>Wires dependencies (used by ArenaBuilder).</summary>
+        public void Configure(ArenaConfig arena, BanditConfig bandit, FighterController player, Transform banditParent,
+            Material banditMaterial, Material steelMaterial)
+        {
+            _arena = arena;
+            _banditConfig = bandit;
+            _player = player;
+            _banditParent = banditParent;
+            _banditMaterial = banditMaterial;
+            _steelMaterial = steelMaterial;
+        }
+
+        /// <summary>Absolute path of production/qa/evidence/ (editor: next to Assets/).</summary>
+        public static string EvidenceDirectory =>
+            Path.GetFullPath(Path.Combine(Application.dataPath, "..", "production", "qa", "evidence"));
+
+        /// <summary>Spawns an alerted bandit at the next ExtraBanditSpawns point.</summary>
+        public BanditAI SpawnExtraBandit()
+        {
+            if (_arena == null || _arena.ExtraBanditSpawns.Length == 0) return null;
+            Vector3 pos = _arena.ExtraBanditSpawns[_extraSpawnIndex % _arena.ExtraBanditSpawns.Length];
+            _extraSpawnIndex++;
+            return ArenaBuilder.SpawnBandit(_banditConfig, _arena, _player, pos, _banditParent, _banditMaterial, _steelMaterial, true);
+        }
+
+        /// <summary>Saves a screenshot to the evidence folder; returns its path.</summary>
+        public static string CaptureEvidence(string name)
+        {
+            Directory.CreateDirectory(EvidenceDirectory);
+            string path = Path.Combine(EvidenceDirectory, name.EndsWith(".png") ? name : name + ".png");
+            ScreenCapture.CaptureScreenshot(path);
+            Debug.Log($"[Gravelight] Screenshot -> {path}");
+            return path;
+        }
+
+        private void Start()
+        {
+            if (!Application.isBatchMode) LockCursor(true);
+        }
+
+        private void Update()
+        {
+            if (_player == null) return;
+            FighterInputFrame input = _player.LastInput;
+
+            if (input.RestartPressed) Restart();
+            if (input.SpawnBanditPressed) SpawnExtraBandit();
+            if (input.ScreenshotPressed) CaptureEvidence($"step1-manual-{System.DateTime.Now:yyyyMMdd-HHmmss}");
+
+            var kb = Keyboard.current;
+            var mouse = Mouse.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) LockCursor(false);
+            else if (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
+        }
+
+        private static void LockCursor(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+
+        private static void Restart()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.buildIndex >= 0) SceneManager.LoadScene(scene.buildIndex);
+            else Debug.LogWarning("[Gravelight] Restart needs the scene in Build Settings (Gravelight > Build Step 1 Greybox adds it).");
+        }
+    }
+}
