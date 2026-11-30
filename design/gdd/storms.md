@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29: design review NEEDS REVISION, revisions applied; lean re-review NEEDS REVISION on the preview line order, fixed; confirming check APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls that normal storms (three in four) never touch and that only a third strong storm could fell (R3); amber repair spends no ore (Building F3), so the payoff is less upkeep, not a saving at repair (design review note: strength matters only once the home has amber, Open Questions 8). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any run (R9, F1). Looked hardest for a surprise loss: none; the preview equals the result.
@@ -200,8 +200,9 @@ until the run ends. A second storm cannot come due on a run (F3).
 for the next storm's strength (Building R7: the same steps `ApplyStorm`
 commits, run on a scratch overlay) and derives R6's steps 2, 3 and 6 from its
 `StormResult` and the stash contents as they stand: pieces that would be
-damaged, pieces that would fall (including the cascade), stashes that would be
-emptied (with their worth) or lost. It never runs steps 4 and 5: it draws
+damaged, pieces that would fall (including the cascade), container pieces
+(every stash and the hammer rack, Tools & Gear R13) that would be emptied
+(with their worth) or lost. It never runs steps 4 and 5: it draws
 nothing from the generator, changes no stat and no schedule, and changes
 nothing at all. It is recomputed after every home change (place, remove,
 repair, stash move, deposit, withdrawal, craft) and shown as one line.
@@ -214,11 +215,19 @@ named by their kind ("walls", "roofs", "floors"; mixed kinds as "pieces"),
 singular for 1. Examples: "2 walls will fall · 1 stash will be emptied (worth
 610) · 3 pieces chipped"; with no loss but some damage, **"Nothing will be
 lost · 4 pieces chipped"**; with nothing at all, **"Nothing will be lost"**.
+**The hammer rack is a container like a stash** *(decided 2026-11-30 by the
+designer, cross-GDD review C3, option a)*: a rack holding the hammer that
+would be emptied (unsheltered at the storm's start) or lost (its piece falls)
+adds **"the hammer will be lost"** in the place its stash equivalent would
+take (lost with the falls, emptied with the stashes emptied), with no worth
+figure; an empty rack is never named. "Nothing will be lost" shows only when
+no piece would fall and no container piece that holds anything, stash or
+rack, would be emptied or lost.
 **The HUD form.** `Preview()` also returns a second form of the line for
 the home HUD: no worth figure (Pillar 5: worth appears only on the stash in
 use), each emptied or lost stash named by where it stands instead (for
 example "1 stash will be emptied (by the workshop)"; the wording is Home HUD
-& Panels'), and items in the same order (falls first: stashes lost, then
+& Panels'), the rack named as in the line ("the hammer will be lost"), and items in the same order (falls first: stashes lost, then
 pieces that fall; then stashes emptied; then pieces damaged), so a cut never
 hides the worst. The launch prompt and the Next storm detail keep the worth.
 Home HUD & Panels owns the shortening ("· +n more") and where the detail lives
@@ -646,12 +655,12 @@ here).
 
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `interval_min_s` | int | 3,000 | 600 | 7,200 | 60 | s | next storm | Storms become upkeep; F3 warns | Storms rare; the home rarely tested | Concept: 50 to 70 minutes |
-| `interval_max_s` | int | 4,200 | `interval_min_s` | 10,800 | 60 | s | next storm | The schedule feels mechanical | Long quiet spells | Concept |
+| `interval_min_s` | int | 3,000 | 600 | 7,200 | 60 | s | next_run (the storm already scheduled keeps its time and strength) | Storms become upkeep; F3 warns | Storms rare; the home rarely tested | Concept: 50 to 70 minutes |
+| `interval_max_s` | int | 4,200 | `interval_min_s` | 10,800 | 60 | s | next_run (the storm already scheduled keeps its time and strength) | The schedule feels mechanical | Long quiet spells | Concept |
 | `warning_lead_s` | int | 600 | 60 | 1,800 | 30 | s | live | No time to repair or move a stash | The warning loses urgency | Ten minutes: a repair, a stash move and a run decision |
 | `storm_show_s` | float | 60 | 15 | 180 | 5 | s | live | The storm is a blink | It drags on | One minute of weather |
 | ~~`aftermath_s`~~ | — | — | — | — | — | — | — | — | — | Moved (consistency fix 2026-11-28): the statement's timing is Home HUD & Panels' (`statement_min_s` 10, F6); not a Storms knob |
-| `pacing_cycle_s` | float | 1,200 | 300 | 3,600 | 60 | s | live (report only) | F5 understates storms | F5 overstates | Estimate: a 15-minute run plus 5 at home |
+| `pacing_cycle_s` | float | 1,200 | 300 | 3,600 | 60 | s | restart (report only) | F5 understates storms | F5 overstates | Estimate: a 15-minute run plus 5 at home |
 
 **Constraints:** `interval_min_s ≤ interval_max_s`; `warning_lead_s <
 interval_min_s`. **Interacts:** `interval_min_s` with Run Flow's `max_run_s`
@@ -786,8 +795,11 @@ pieces with 40 chests.
 7. **GIVEN** `preview_a`, **THEN** the preview reads exactly "2 walls will fall
    · 1 stash will be emptied (worth 610)"; **WHEN** both walls are repaired and
    a roof is placed over the chest, **THEN** it reads "Nothing will be lost"
-   plus the chipped count for any exposed piece. *(Integration with Building
-   and Stash)*
+   plus the chipped count for any exposed piece; **AND GIVEN** a hammer rack
+   on open ground holding the hammer, **THEN** it reads "the hammer will be
+   lost" and never "Nothing will be lost", and the storm then empties the
+   rack (R5, cross-GDD review C3, 2026-11-30). *(Integration with Building,
+   Stash and Tools & Gear)*
 8. **GIVEN** a preview, **WHEN** the storm resolves with no home change in
    between, **THEN** the report lists exactly the pieces and stashes the
    preview listed. *(Integration with Building and Stash)*
@@ -940,3 +952,17 @@ logged. The designer reviews them at the first playable.
    `strength` at least 1 and `storm.normal` the lowest. *None changes the save
    format: `previousStormAtMs` keeps its meaning (when the last storm was
    due).*
+
+### Decisions by the designer (2026-11-30, cross-GDD review)
+
+10. Decided 2026-11-30 by the designer: **the hammer rack is counted like a
+    stash** in the preview, the HUD form and the launch warning (R5; Stash
+    R12; cross-GDD review C3, option a). "Nothing will be lost" shows only
+    when no container piece that holds anything would be emptied or lost.
+11. Decided 2026-11-30 by the designer: **storms that do nothing to an
+    all-amber home are the reward for upgrading**, not a gap to close
+    (cross-GDD review D3). No new strength or effect is added.
+12. Decided 2026-11-30 by the designer: `interval_min_s` and
+    `interval_max_s` apply `next_run` (the storm already scheduled keeps its
+    time and strength) and `pacing_cycle_s` applies `restart` (report only),
+    under Game Data & Tuning R1 (cross-GDD review C1).

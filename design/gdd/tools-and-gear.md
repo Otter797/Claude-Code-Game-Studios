@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean re-review: the second review's 9 blocking items hold; no MVP rule contradicts another doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (revised after the second `/design-review`, verdict NEEDS REVISION: a host-side waiting begin (`pendingBegin`), the re-press flag moved to the client, the equipped slot's contents changing without a selection, stow reasons split by who can see them, `repair` as a single press, Take hammer equips it, the rack's id rule, acceptance criteria extended; see the review log. Before that, revised after the first `/design-review`, verdict NEEDS REVISION: host-owned selection and equip timer, an orthogonal stow model, the swap guarantee restated, refusals routed through Session & Authority, acceptance criteria rebuilt; see the review log. Earlier the same day: later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (cross-GDD review C3: R13 says the preview and launch line name the rack); 2026-11-29 (revised after the second `/design-review`, verdict NEEDS REVISION: a host-side waiting begin (`pendingBegin`), the re-press flag moved to the client, the equipped slot's contents changing without a selection, stow reasons split by who can see them, `repair` as a single press, Take hammer equips it, the rack's id rule, acceptance criteria extended; see the review log. Before that, revised after the first `/design-review`, verdict NEEDS REVISION: host-owned selection and equip timer, an orthogonal stow model, the swap guarantee restated, refusals routed through Session & Authority, acceptance criteria rebuilt; see the review log. Earlier the same day: later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the better drill alone opens tier 3 ore (R1, F1) and is twice as fast, with a warning if a later tier stops feeling better (F2). Pillar 3 by every carried tool being lost on death and on an abandoned run, the hammer included, with no durability or insurance softening it (R10). Pillar 2 by the launch prompt naming every carried tool and "No drill" (R11), since a hammer adds 0 to at risk. Pillar 5 by tools coming only from recipes and being moved only through stashes, which show their contents in the world (R4; Stash's rule); the "Made, not given" framing is held as a constraint, not left to fantasy text. No anti-pillar crossed: no upkeep (no durability, R2, States), no timer, nothing granted. Pillar 4 is not served directly and need not be.
@@ -466,6 +466,11 @@ In a storm it is treated as a stash's contents are (Stash R7; Storms, step 3:
 cleared when unsheltered at the storm's start, lost when the piece falls), so
 a rack on open ground loses its hammer every storm; that is the same readable
 rule as a stash, and the hammer costs only valley materials to re-make. The
+player is told as for a stash *(decided 2026-11-30 by the designer, cross-GDD
+review C3, option a)*: Storms' preview reads "the hammer will be lost" for a
+rack holding the hammer that would be emptied or fall (Storms R5), and the
+launch prompt names an exposed rack holding the hammer (Stash R12,
+`ExposedStashes`), so "Nothing will be lost" never hides the hammer. The
 rack costs more than the hammer it holds (3 rock, 4 stick against 2 rock, 4
 stick) on purpose: it buys convenience (no panel, no slot to manage), not
 protection, so do not "balance" it below the hammer.
@@ -1507,3 +1512,10 @@ creative director's recommended option; the review log has the findings.
 
 45. **The better drill is not louder** than the basic drill (Mining's
     decision; Open Questions 8).
+
+### Decisions by the designer (2026-11-30, cross-GDD review)
+
+46. Decided 2026-11-30 by the designer: **the player is told the rack's
+    hammer is at risk** as for a stash: Storms' preview and the launch
+    warning name it (R13; cross-GDD review C3, option a). Storms still clears
+    an unsheltered rack.

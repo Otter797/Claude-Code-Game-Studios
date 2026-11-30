@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (narrow lean re-review, APPROVED: the recovery edge case now follows Asteroid World's chased rule and Run Flow R11); 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D2 run length made a Milestone B playtest item); 2026-11-30 (narrow lean re-review, APPROVED: the recovery edge case now follows Asteroid World's chased rule and Run Flow R11); 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: pressure rising with run time, and so with the pack (R1, F1). Pillar 2 by announced rises behind the player with a 1.6 s climb, never in front or on safe ground (R3 to R5, R7), and CI caps that keep a top hunter escapable by an empty pack and under the one-hit cap (F2). Pillar 3 by hunters that never give up and a costly way to send them off (R6, F3). Anti-pillar "no timers that force a run" holds: hunters time a run already chosen and never block the exit (R7). Answers Creature AI OQ1 and Health & Damage OQ2.
@@ -341,14 +341,14 @@ own docs as feeding hunters.
 
 ### This system's tuning set: `tuning.hunter_escalation`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `hunter_first_s` | float | 90 | 20 | 600 | 10 | s | live | No time to scout before pressure | Leaving is easy (retest round 1 at 150: "leaving felt easy") | Retest round 2 |
 | `hunter_interval_s` | float | 45 | 10 | 300 | 5 | s | live | Runs collapse in a minute | Pressure plateaus | Retest round 2 |
-| `scale_cap_level` | int | 3 | 1 | 10 | 1 | count | build | Late hunters no worse than early ones | Unescapable, over-cap bites (F2 fails) | F2 |
+| `scale_cap_level` | int | 3 | 1 | 10 | 1 | count | restart | Late hunters no worse than early ones | Unescapable, over-cap bites (F2 fails) | F2 |
 | `speed_step` | float | 0.1 | 0 | 0.5 | 0.01 | share | live | Hunters no faster than burrowers | F2 fails | Prototype |
 | `bite_step` | float | 0.15 | 0 | 1 | 0.05 | share | live | Late hunters no deadlier | Creature AI F1 fails above 0.17 (3-bite kills under 6 s); F2's cap fails from 0.44 | F2, Creature AI F1 (was the prototype's 0.3) |
-| `escape_margin_mps` | float | 0.3 | 0 | 1 | 0.05 | m_per_s | build | A top hunter matches a sprint | Little room for scaling | F2 |
+| `escape_margin_mps` | float | 0.3 | 0 | 1 | 0.05 | m_per_s | restart | A top hunter matches a sprint | Little room for scaling | F2 |
 | `rise_dist_m` | float | 24 | 8 | 60 | 1 | m | live | Rises on top of the player | The rise is out of earshot | Prototype |
 | `rise_arc_deg` | float | 75 | 30 | 120 | 5 | deg | live | Few valid points | Rises seen from the side, nearly in front | R3 |
 | `rise_s` | float | 1.6 | 0.3 | 5 | 0.1 | s | live | No warning (Pillar 2) | A free head start | Prototype |
@@ -495,3 +495,11 @@ Does a late run feel lost or tense?
     5).
 11. Whether hunters feel threatening enough by minutes 4 and 5 is deferred to
     the playtest (Open Questions, 6).
+
+### Decisions by the designer (2026-11-30, cross-GDD review)
+
+12. Decided 2026-11-30 by the designer: **the median run length (about 5
+    minutes, against the concept's 10 to 15) is a playtest item for the
+    first Milestone B playtest**; `hunter_first_s` and `hunter_interval_s`
+    are tuned there, with Run Flow (cross-GDD review D2; see also Open
+    Questions, 6). No rule changes now.

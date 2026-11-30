@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: the title opens on the player's own live valley (R1). Pillar 2 by a pause that stops every clock and by run-ending choices that always name the cost (R2, R8). Pillar 3 respected: no reload, restart or keep-your-gear option (R2, R10). No anti-pillar touched. Note: R4 adds a small Options page to the MVP build to meet Player Controller's comfort floor.
@@ -379,11 +379,11 @@ in their own docs (Open Questions, 3).
 
 ### This system's tuning set: `tuning.menus`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `video_revert_s` | float | 15 | 5 | 30 | 1 | s | live | No time to find Keep on a blank screen | A broken mode lingers | R5 |
 | `slider_big_step` | int | 10 | 2 | 20 | 1 | count | live | Slow adjustment | Coarse | R9: steps with a modifier |
-| `fov_min_deg` / `fov_max_deg` | float | 60 / 90 | 50 / 80 | 70 / 110 | 1 | deg | build | — | — | Player Controller OQ12's range |
+| `fov_min_deg` / `fov_max_deg` | float | 60 / 90 | 50 / 80 | 70 / 110 | 1 | deg | restart | — | — | Player Controller OQ12's range |
 
 Player settings' defaults are their owners' designer values (Input R8, Player
 Controller R11, Audio, Session & Authority R9), never duplicated here (Game

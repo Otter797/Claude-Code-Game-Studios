@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review 2026-11-29: APPROVED; every blocker of the first review resolved, cross-doc items settled in Storms, Building, Economy, Save & Load and Pack)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
+> **Last Updated**: 2026-11-30 (cross-GDD review C3: `ExposedStashes` and the launch line count the hammer rack (R12, AC 53); C1: `reserved_slots` applies `restart`); 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the haul stays in the pack until the player unpacks it at a stash in one press, with a count-up that is the run's payoff (R5, R6, F2). Pillar 5 by contents shown on the piece in the world, ore glossy and bright (R8, F3), not only in a panel. Pillar 3 by an unsheltered stash losing everything to a storm through the one clearing call (R7), with the shelter line shown every time the panel opens. Pillar 2 by that line and by shelter being visible from outside. No anti-pillar crossed: nothing decays, no timer. Keeping the haul in the pack to dodge storms is allowed and has a cost (Edge Cases). Re-checked after the 2026-11-28 revision with Home HUD & Panels (count-up runs fast while held, never skipped): the payoff is kept and never becomes a wait; APPROVED stands.
@@ -315,12 +315,17 @@ range), so R11's moves answer to `Move` and `TakeSlot` like any container.
 
 **R12. The exposed-stash warning at launch** *(decided 2026-11-29 by the
 designer, Open Questions 9)*. Stash offers Run Flow one read, `ExposedStashes`:
-the number N of stash pieces that hold anything (an indexed or overflow slot
-filled) and are not sheltered (Building's `IsSheltered`). When N is at least
-1, Run Flow's launch prompt (its R2) shows "N stashes are exposed and hold
-items" ("1 stash is exposed and holds items" for one) in the warning style.
-It is information only: it never refuses or delays a launch. The salvage
-crate (R11) is never counted.
+every container piece a storm can empty that holds anything (an indexed or
+overflow slot filled) and is not sheltered (Building's `IsSheltered`), **the
+hammer rack included** (Tools & Gear R13; decided 2026-11-30 by the designer,
+cross-GDD review C3, option a). It returns the number N of such stash pieces
+and whether the hammer rack is one of them. When either is non-zero, Run
+Flow's launch prompt (its R2) shows one line in the warning style: "N stashes
+are exposed and hold items" ("1 stash is exposed and holds items" for one);
+with the rack too, "N stashes and the hammer rack are exposed and hold items"
+("1 stash and the hammer rack …" for one); the rack alone, "The hammer rack
+is exposed and holds the hammer". It is information only: it never refuses
+or delays a launch. The salvage crate (R11) is never counted.
 
 ### States and Transitions
 
@@ -537,7 +542,8 @@ found is included.
 - **If a stash goes unsheltered while the player is on a run**: the next storm
   resolves at the end of the run and empties it; the player sees it in the
   storm report on arrival. Storms' preview names it at home before launch,
-  and the launch prompt warns "N stashes are exposed and hold items" (R12).
+  and the launch prompt warns "N stashes are exposed and hold items" (R12;
+  the hammer rack is named in the same line when it is exposed too).
 
 **Data**
 
@@ -640,7 +646,7 @@ Home HUD & Panels as Depends On (Open Questions 5, closed 2026-11-29).
 | `unpack_max_s` | float | 4.0 | 1 | 8 | 0.5 | s | live | Big hauls flash past | A huge haul keeps the player waiting | Caps future bigger packs |
 | `unpack_min_beat_s` | float | 0.04 | 0.02 | 0.1 | 0.01 | s | live | Pops merge into a buzz | Grouped pops lose the one-per-ore feel | Above one 60 fps frame (F2) |
 | `display_models_max` | int | 5 | 1 | 10 | 1 | count | live | Fullness unreadable | Render cost in big homes | Reads empty, some, half, most, full |
-| `reserved_slots` | int | 4 | 0 | 20 | 1 | count | live (report only) | F1 over-states fill time | F1 under-states it | Rocks, sticks, a tool and canisters usually sit in a stash |
+| `reserved_slots` | int | 4 | 0 | 20 | 1 | count | restart (report only) | F1 over-states fill time | F1 under-states it | Rocks, sticks, a tool and canisters usually sit in a stash |
 | `runs_to_fill_min` / `runs_to_fill_max` | float | 5 / 40 | 1 / 10 | 20 / 200 | 1 | count | live | Warns too rarely | Warns on sane stashes | F1's warning band, in successful runs |
 
 **Constraint:** `runs_to_fill_min < runs_to_fill_max`; `16 × unpack_step_s ≤
@@ -739,7 +745,8 @@ layout and the small per-item display models.
 - **Salvage panel** (R11): title "Salvage", rows and worth, no shelter line,
   no Unpack button.
 - **Launch prompt line** (R12, shown by Run Flow): "N stashes are exposed and
-  hold items" in the warning style.
+  hold items", "N stashes and the hammer rack are exposed and hold items" or
+  "The hammer rack is exposed and holds the hammer", in the warning style.
 - **Accessibility:** shelter shown by words, not colour; tier marks by shape,
   in the panel and in the world; the count-up runs fast while a fresh press is
   held (never a wait); Reduce motion replaces the ore arcs with fades and the
@@ -970,7 +977,12 @@ slots) and tool slots empty, no write pending.
     1 and the launch prompt shows "1 stash is exposed and holds items" in the
     warning style; **AND WHEN** launch is confirmed, **THEN** the run starts;
     **AND GIVEN** every stash sheltered or empty, **THEN** returns 0 and no
-    line shows. *(Logic + Integration with Run Flow)*
+    line shows. **GIVEN** every stash sheltered or empty and an unsheltered
+    hammer rack holding the hammer, **THEN** `ExposedStashes` returns 0
+    stashes with the rack and the prompt shows "The hammer rack is exposed
+    and holds the hammer"; **AND GIVEN** the rack empty, **THEN** no line
+    shows (cross-GDD review C3, 2026-11-30). *(Logic + Integration with Run
+    Flow)*
 
 ## Open Questions
 
@@ -1038,3 +1050,10 @@ recommended option.
     Questions 9).
 19. **"+N" beside the stash worth** during the count-up (R5; Open Questions
     11).
+
+### Decisions by the designer (2026-11-30, cross-GDD review)
+
+20. Decided 2026-11-30 by the designer: **`ExposedStashes` counts the
+    hammer rack** with the stashes, and the launch line names it (R12, AC 53;
+    cross-GDD review C3, option a). `reserved_slots` applies `restart`
+    (report only; C1).

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: the stake is told before the first launch, never hidden (T4, T5). Pillar 3 by the death tip, which says plainly what was lost and what was kept (T11). The concept's onboarding curve is the goal chain (R2). No anti-pillar touched: nothing pauses, blocks, rewards or forces a step (R8).
@@ -485,7 +485,7 @@ and Oxygen; the rest are named here (Open Questions, 3).
 
 ### This system's tuning set: `tuning.guidance`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `nudge_s` | float | 120 | 30 | 600 | 10 | s | live | Nags players who are exploring | Lost players stay lost | F2 |
 | `first_tip_delay_s` | float | 10 | 0 | 60 | 1 | s | live | T1 lands before the player has looked around | The forecast goes unexplained | R4 T1, T6 |
@@ -495,10 +495,10 @@ and Oxygen; the rest are named here (Open Questions, 3).
 | `tip_gap_s` | float | 20 | 5 | 120 | 5 | s | live | Tips pile up | Tips miss their moment | F4 |
 | `tip_wait_max_s` | float | 30 | 5 | 120 | 5 | s | live | Tips dropped too often | Tips show after the moment | F4 |
 | `tip_queue_max` | int | 2 | 1 | 4 | 1 | count | live | Tips lost | Stale tips | F4 |
-| `tip_words_max` | int | 30 | 15 | 50 | 1 | count | build | Tips too terse | Tips become paragraphs | R9 (validation) |
-| `t_launch_target_s` | float | 1200 | 300 | 2400 | 60 | s | build | F6 fails | F5 fails | F5, F6 |
-| `t_place` / `t_craft` / `t_ship` | float | 8 / 3 / 20 | 2 / 1 / 5 | 30 / 20 / 120 | 1 | s | build | — | — | F6 (design check only) |
-| `k_new` | float | 4 | 1 | 8 | 0.5 | multiplier | build | Over-optimistic check | Check always fails | F6; set by the first playtest |
+| `tip_words_max` | int | 30 | 15 | 50 | 1 | count | restart | Tips too terse | Tips become paragraphs | R9 (validation) |
+| `t_launch_target_s` | float | 1200 | 300 | 2400 | 60 | s | restart | F6 fails | F5 fails | F5, F6 |
+| `t_place` / `t_craft` / `t_ship` | float | 8 / 3 / 20 | 2 / 1 / 5 | 30 / 20 / 120 | 1 | s | restart | — | — | F6 (design check only) |
+| `k_new` | float | 4 | 1 | 8 | 0.5 | multiplier | restart | Over-optimistic check | Check always fails | F6; set by the first playtest |
 
 Knobs owned elsewhere: `interval_min_s` (Storms), `max_run_s` (Run Flow),
 `hint_fade_s` (Home HUD & Panels; this system only asks the strip back),

@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; the re-review's blocking items are resolved and no MVP rule contradicts another doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (re-review revision: held-E latch, lock clock, staged apply, Gather result, arbiter ranking, local Too far and Pack full, F4 in whole milliseconds, criteria rewritten)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: `aim_s` applies `restart` (validation only)); 2026-11-29 (re-review revision: held-E latch, lock clock, staged apply, Gather result, arbiter ranking, local Too far and Pack full, F4 in whole milliseconds, criteria rewritten)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes: a loss never ends a save), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3's "never ends a save" is served by rules: gathering needs no tool, is blocked only by a full pack, and keeps the rebuild inside Home Valley's 300 s gathering budget (R1, R8, R9, F2, criterion 20). Pillar 5 by the home being built from units the player carried by hand, with walking to spots kept meaningful (stock, not pick rate, limits a session: F2). Pillar 1 is protected, not weakened: gathered things are worth 0 and never glow (R7). Pillar 2 is untouched (no danger at home from gathering). No anti-pillar crossed: no upkeep, no timer forcing anything, nothing granted. The Player Fantasy's moment (rebuilding after a death) is delivered by R4 and R9, not only by fantasy text.
@@ -758,7 +758,7 @@ every Simulation system).
 | `spot_target_radius_m` | float | 0.6 | 0.4 | 1.0 | 0.05 | m | live | Hard to aim at a few sticks | Neighbouring spots steal the target | About the size of a pile of up to five sticks (playtest the stick pile: Open Questions, 10) |
 | `gather_lock_s` | float | 0.5 | 0.1 | 1.5 | 0.05 | s | live | Pick-up feels weightless; requests stream | Gathering feels sluggish | Long enough to read the animation |
 | `busy_tolerance_s` | float | 0.1 | 0 | 0.2 | 0.05 | s | live | Tick rounding or a lagging client tick drops legitimate presses as a silent Busy | A cheating client could gather a little faster | Three ticks at 30 Hz covers tick rounding and the client's tick lag (F4) |
-| `aim_s` | float | 0.5 | 0 | 2 | 0.1 | s | live (validation only) | F2 under-states the pick time | F2 over-states it | An estimate for F2 and Home Valley's F4 warning; no gameplay rule reads it |
+| `aim_s` | float | 0.5 | 0 | 2 | 0.1 | s | restart (validation only) | F2 under-states the pick time | F2 over-states it | An estimate for F2 and Home Valley's F4 warning; no gameplay rule reads it |
 | `result_text_s` | float | 1.0 | 0.5 | 3.0 | 0.1 | s | live | The "+3 Rocks" line is missed | A stale line lingers (a new one replaces it: R5) | One beat after each pick; accepted "+{p}" lines only, every other line uses Home HUD F2 (R5) |
 
 **Constraints:** F5 (`target_ray_m` reaches every spot F3 calls in range;

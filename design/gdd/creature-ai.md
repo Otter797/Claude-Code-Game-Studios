@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review, addendum after Open Question 10 ranges)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling past level 3 would create one, flagged to Hunter Escalation (Open Questions, 1; answered by its cap at level 3).
@@ -559,17 +559,17 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 ### This system's tuning set: `tuning.creature_ai`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `time_to_kill_min_s` | float | 6 | 3 | 20 | 0.5 | s | build | One creature kills before the player can react | Creatures must be toothless | F1 |
-| `stun_margin_s` | float | 0.25 | 0 | 1 | 0.05 | s | build | The stun needs frame-perfect timing | Fast creatures cannot be designed | F3 |
+| `time_to_kill_min_s` | float | 6 | 3 | 20 | 0.5 | s | restart | One creature kills before the player can react | Creatures must be toothless | F1 |
+| `stun_margin_s` | float | 0.25 | 0 | 1 | 0.05 | s | restart | The stun needs frame-perfect timing | Fast creatures cannot be designed | F3 |
 | `bite_grace_m` | float | 0.5 | 0 | 1.5 | 0.1 | m | live | Bites miss a player who barely moved | Stepping back never dodges | R4 |
 | `notice_s` | float | 0.4 | 0.1 | 1.5 | 0.1 | s | live | The wake is missed | A woken creature hesitates oddly | R3 |
 | `roam_wait_min_s` / `roam_wait_max_s` | float | 3 / 8 | 0.5 / 1 | 10 / 20 | 0.5 | s | live | Jittery creatures | Statue-like dens (art bible: never statues) | R2; load check `roam_wait_min_s ≤ roam_wait_max_s` |
 | `repath_interval_s` | float | 0.25 | 0.1 | 1 | 0.05 | s | live | Path queries eat the tick budget | Chasers lag behind a turning player | R8 |
 | `repath_move_m` | float | 1 | 0.25 | 4 | 0.25 | m | live | Repaths on every small step | Chasers run to where the player was | R8 |
 | `lost_fire_s` | float | 6 | 1 | 20 | 0.5 | s | live | A spitter sleeps the moment the player ducks behind rock | A spitter stays awake behind rock | R6 |
-| `dodge_reaction_s` | float | 0.25 | 0.1 | 0.5 | 0.05 | s | build | F4 assumes an instant reaction | Globs must be slow or small to pass F4 | F4 |
+| `dodge_reaction_s` | float | 0.25 | 0.1 | 0.5 | 0.05 | s | restart | F4 assumes an instant reaction | Globs must be slow or small to pass F4 | F4 |
 
 Ranges for the last four set 2026-11-30 (Open Questions, 10). At the top of
 its range, `dodge_reaction_s` 0.5 still passes F4 with the spitter's values

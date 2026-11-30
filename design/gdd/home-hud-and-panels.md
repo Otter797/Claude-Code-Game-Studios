@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; first review 2026-11-29 NEEDS REVISION, revisions applied)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: no home-wide wealth total, no minimap, worth shown only on the stash in use, panels opened only by using a piece (R1, R10, R14). Pillar 2 by a forecast with its exact preview line visible in every mode (R3) and the next storm's detail in two panels (R11). The one exception is the unpacking sequence, at most 4 s (1 s held) inside a modal panel where nothing at home can change; accepted as the art bible's own rule. Pillar 3 by grey statements with no softening, never auto-hidden before 10 s and kept for re-reading (R8, F6). Pillar 1 by the count-up being the only screen that clears everything (R11). Anti-pillars hold: the countdown sets a deadline for preparing, and no HUD element prompts a run. Looked hardest for a counter replacing the home: none.
@@ -374,7 +374,9 @@ lists them in full):
   slots, no drop; a **Discard** button on the focused slot when it holds rock,
   sticks or surplus canisters (beyond `canister_carry`), never on ore, other items or tools (Pack R5a, decided 2026-11-29); and a **Next storm** column: countdown, strength and the
   preview detail (which pieces would be damaged or fall, which stashes would
-  be emptied and their worth), plus the last statement of each kind (R8)
+  be emptied and their worth, and "the hammer will be lost" when the hammer
+  rack holding the hammer would be emptied or fall: Storms R5, cross-GDD
+  review C3, 2026-11-30), plus the last statement of each kind (R8)
   under "Last storm", "While you were away" and "Abandoned run".
 - **Repair panel** (Building, R10): opens **only for a partial repair**, when
   the sources cannot pay for every damaged piece (a full repair is instant,
@@ -806,7 +808,7 @@ Tools & Gear, Input, Session & Authority, Economy, Game Data & Tuning).
 
 ### This system's tuning set: `tuning.home_hud`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `design_px.label` | int | 16 | 16 | 24 | 1 | px | live | (16 is the floor; CI refuses less) | Labels crowd panels | Art bible floor |
 | `design_px.value` | int | 22 | 16 | 32 | 1 | px | live | Values blur into labels | Rows grow, fewer fit | One step above labels |
@@ -829,7 +831,7 @@ Tools & Gear, Input, Session & Authority, Economy, Game Data & Tuning).
 | `busy_show_s` | float | 1.5 | 1.5 | 3 | 0.1 | s | live | (1.5 is Input's floor) | The cue outlasts the wait | Input's busy-cue paragraph |
 | `unpack_fast_mult` | float | 4 | 2 | 8 | 0.5 | multiplier | live | Holding hardly helps (a wait) | It is a skip in all but name | Art bible: held runs fast, never skipped |
 | `world_dim` | float | 0.3 | 0 | 0.6 | 0.05 | share | live | Panel text competes with the bright valley | The home disappears behind a panel | Slate panel already gives contrast |
-| `text_floor_px` | int | 16 | 16 | 16 | — | px | build | — | — | Fixed by the art bible; a CI constant, not a knob |
+| `text_floor_px` | int | 16 | 16 | 16 | — | px | restart | — | — | Fixed by the art bible; a CI constant, not a knob |
 
 **Interacting knobs:** `msg_min_s` and `notice_min_s` both bound F2 (the
 larger wins for cards); at defaults `statement_min_s` decides F6 for
@@ -968,8 +970,11 @@ to get a UX spec before epics:
    (Pack R5a), with its message-line strings "Discarded [item] × [n]" and
    "Only rock, sticks and spare canisters can be discarded" (Pack R5a: the panel's message
    line, R10.2); "+N" beside the stash worth in the count-up (Stash R5); the
-   launch prompt's warning-style line "N stashes are exposed and hold items"
-   (Stash R12, Run Flow R2), information only.
+   launch prompt's warning-style line "N stashes are exposed and hold items",
+   with the rack "N stashes and the hammer rack are exposed and hold items",
+   the rack alone "The hammer rack is exposed and holds the hammer" (Stash
+   R12, Run Flow R2; the rack added 2026-11-30, cross-GDD review C3),
+   information only.
 10. **Toggles, crosshair and hint strip** (from Input's and Player
     Controller's reviews, 2026-11-29), for spec 1: each toggled action shows
     whether it is on (a small marker by the hotbar for a latched Sprint, Use

@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D5 accepted for the MVP, Open Questions 9 closed); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: value rises with depth, enforced by validation (R3, F2), the richest ore is placed furthest from the exit, and the asteroid holds about seven packs so the pack fills first (F2). Pillar 2 by a walk home capped at a third of a tank (F1), dens that can be scouted (R4), the beacon visible from every zone entrance (R5), and no falls or traps (R6). Pillar 3 by the Deep holding the best ore among eight dens. Pillar 4's link by both families at every depth with a branch leaning each way (R3). Looked hardest for an unreadable death: none on the ground; the danger is creatures and hunters, owned elsewhere. Concern noted, not blocking: a fixed layout may wear thin over many runs (Open Questions, 7).
@@ -684,20 +684,20 @@ own docs; the undesigned downstream systems must name it when written.
 
 ### This system's tuning set: `tuning.asteroid_world`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `return_share_max` | float | 0.333 | 0.2 | 0.5 | 0.01 | share | build | A small, cramped asteroid | The walk home eats the run; deaths on the way back feel unreadable | F1: "a third of a tank gets you home" |
-| `stock_min_packs` | float | 4 | 2 | 6 | 0.5 | count | build | The rock runs out before the pack fills | (only a floor) | F2 |
-| `den_clear_m` | float | 8 | 0 | 30 | 1 | m | build | Dens at the edge of safety | The Shallows lose their first den | R4 |
-| `den_cover_min` | float | 0.8 | 0.5 | 1 | 0.05 | share | build | Safe seams at depth 1 or more; no bet | Every seam must sit by a den; layouts get crowded | F5, the concept's "every seam a small bet" |
-| `recovery_spacing_max_m` | float | 30 | 10 | 60 | 5 | m | build | Many points to author | A recovery becomes a free trip | R7 |
+| `return_share_max` | float | 0.333 | 0.2 | 0.5 | 0.01 | share | restart | A small, cramped asteroid | The walk home eats the run; deaths on the way back feel unreadable | F1: "a third of a tank gets you home" |
+| `stock_min_packs` | float | 4 | 2 | 6 | 0.5 | count | restart | The rock runs out before the pack fills | (only a floor) | F2 |
+| `den_clear_m` | float | 8 | 0 | 30 | 1 | m | restart | Dens at the edge of safety | The Shallows lose their first den | R4 |
+| `den_cover_min` | float | 0.8 | 0.5 | 1 | 0.05 | share | restart | Safe seams at depth 1 or more; no bet | Every seam must sit by a den; layouts get crowded | F5, the concept's "every seam a small bet" |
+| `recovery_spacing_max_m` | float | 30 | 10 | 60 | 5 | m | restart | Many points to author | A recovery becomes a free trip | R7 |
 | `recovery_clear_m` | float | 12 | 0 | 30 | 1 | m | live | A stuck player lands next to a creature | The point chosen is far from where they were | F4 |
-| `edge_wall_min_m` | float | 4 | 2 | 10 | 0.5 | m | build | The edge looks walkable | (only a floor) | R6 |
-| `den_aggro_margin_m` | float | 2 | 0 | 10 | 0.5 | m | build | Seams and recovery points at the edge of a den's aggro | Dens pushed away from seams; F5 harder to meet | R4, R7 (Perception OQ3) |
-| `kill_margin_m` | float | 5 | 1 | 20 | 1 | m | build | Uneven ground triggers it | A long fall before recovery | R6 |
-| `drop_max_m` | float | 3 | 0.5 | 6 | 0.5 | m | build | Raised ground must be walled | Drops become escapes from pursuers | R6 |
-| `route_node_spacing_m` | float | 2 | 0.5 | 5 | 0.5 | m | build | Large record, slow bake | Distances too coarse for F4 | R9 |
-| `h_ref_warn_share` | float | 0.15 | 0.05 | 0.5 | 0.05 | share | build | Warnings for every estimate | Real drift unnoticed | F3 against Economy's H |
+| `edge_wall_min_m` | float | 4 | 2 | 10 | 0.5 | m | restart | The edge looks walkable | (only a floor) | R6 |
+| `den_aggro_margin_m` | float | 2 | 0 | 10 | 0.5 | m | restart | Seams and recovery points at the edge of a den's aggro | Dens pushed away from seams; F5 harder to meet | R4, R7 (Perception OQ3) |
+| `kill_margin_m` | float | 5 | 1 | 20 | 1 | m | restart | Uneven ground triggers it | A long fall before recovery | R6 |
+| `drop_max_m` | float | 3 | 0.5 | 6 | 0.5 | m | restart | Raised ground must be walled | Drops become escapes from pursuers | R6 |
+| `route_node_spacing_m` | float | 2 | 0.5 | 5 | 0.5 | m | restart | Large record, slow bake | Distances too coarse for F4 | R9 |
+| `h_ref_warn_share` | float | 0.15 | 0.05 | 0.5 | 0.05 | share | restart | Warnings for every estimate | Real drift unnoticed | F3 against Economy's H |
 
 ### Knobs on definitions (`zone.*`)
 
@@ -938,7 +938,7 @@ needs? Is a run 10 to 15 minutes?
 | 6 | Zone names are provisional ("the Shelf" replaces the prototype's "Ember Shelf", since Ember is no longer an ore). | writer, world-builder | Before the zone-name string freeze |
 | 7 | Variety: the MVP's asteroid is fixed. Tier 1a's several asteroids, or seeded seam variation, decide whether a known map wears thin. | game-designer | Tier 1a planning |
 | 8 | The Deep's light and overhangs need a 60 fps check; if it fails, overhangs go first, the lamp stays. | technical-artist | First asteroid grey-box |
-| 9 | The Deep alone holds 29 pieces (more than a pack); with the better drill its best haul is about 1,580, 2.5 × `H_ref`, so a straight run to the Deep may dominate. Cap the Deep below a pack, or accept it as Pillar 2's risk past eight dens? Deferred to playtest (2026-11-29 review, designer's standing approval). | game-designer | First Milestone B playtest |
+| 9 | The Deep alone holds 29 pieces (more than a pack); with the better drill its best haul is about 1,580, 2.5 × `H_ref`, so a straight run to the Deep may dominate. Cap the Deep below a pack, or accept it as Pillar 2's risk past eight dens? Deferred to playtest (2026-11-29 review, designer's standing approval). **Decided 2026-11-30 by the designer: accepted for the MVP; a straight run to the Deep is a playtest signal (log per-zone pack composition), not a rule change (cross-GDD review D5).** | game-designer | Done |
 | 10 | Should F1 also have a floor (a minimum walk home) so the walk stays meaningful? Not for the MVP (2026-11-29 review); tune after playtest. | game-designer | First Milestone B playtest |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
@@ -963,3 +963,10 @@ needs? Is a run 10 to 15 minutes?
     `den_aggro_margin_m` (2 m) beyond each den's `aggro_m` (R4's "a bet, not a
     fight"); a den-free route reaches every zone's entrance (R4's "a way
     through"); `stock_min_packs` ranges 2 to 6 (F2).
+
+### Decisions by the designer (2026-11-30, cross-GDD review)
+
+12. Decided 2026-11-30 by the designer: **a straight dive to the Deep is
+    acceptable for the MVP** and is a playtest signal (Open Questions, 9;
+    cross-GDD review D5). The tuning table's "build" cells now read
+    `restart` (Game Data & Tuning R1; C1).

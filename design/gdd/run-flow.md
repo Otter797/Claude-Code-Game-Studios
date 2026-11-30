@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, R11's refusal only for an awake creature with a path to the player); 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; S2: a quit from the death screen counts as a death (R7, AC 22); C3: the launch line names the hammer rack; D2 playtest item); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, R11's refusal only for an awake creature with a path to the player); 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: death and abandoning both lose everything carried (R7, R10) with a plain death screen and no consolation; no abandon option that keeps tools. Pillar 2 by a launch prompt that cannot be skipped without showing the forecast, the preview, home readiness and the stake (R2), with nothing but the canister limit refusing a launch (R3). Pillar 1 by extraction in one press with the haul kept in the pack (R6). Anti-pillars hold: the run clock is never shown as a countdown and never ends a run (R5); no missions. Note: R1 answers the designer's open question on where runs launch (the ship in the valley); flagged for the designer's review (Open Questions, 1).
@@ -145,9 +145,12 @@ top to bottom, and never skippable without being shown (art bible, Section 7):
    "A crash just after extracting can lose the haul until the save lands."
    (Session & Authority owns the disclosure, its decision 32 and open
    conflict 8: "from launch" covers a cancelled launch too.)
-   When any stash holding items is not sheltered, a line in the warning
-   style: "N stashes are exposed and hold items" (Stash R12, decided
-   2026-11-29). Information only: it never refuses a launch (R3).
+   When any stash holding items, or the hammer rack holding the hammer, is
+   not sheltered, a line in the warning style: "N stashes are exposed and
+   hold items", "N stashes and the hammer rack are exposed and hold items"
+   or "The hammer rack is exposed and holds the hammer" (Stash R12, decided
+   2026-11-29; the rack added 2026-11-30, cross-GDD review C3). Information
+   only: it never refuses a launch (R3).
 4. Buttons: **Launch** (Confirm) and **Stay** (Back).
 
 **R3. Launch checks.** Launch is refused, with the reason on the prompt's
@@ -214,7 +217,11 @@ pack (Stash, R6); tools and canisters come home with the player.
    Click (one that starts after the screen appears; a button held from before
    does not count), or `death_screen_max_s` (12 s), raises the end of the run
    with outcome **died**. Pause is not a dismiss press: it opens the pause
-   menu, where Quit is an abandoned run (R10). Both times are counted in
+   menu, where Quit first raises the end of the run with outcome **died**, as
+   a dismiss would, and then quits: a quit from the death screen counts as a
+   death (decided 2026-11-30 by the designer, cross-GDD review S2), and
+   Session & Authority handles it as a quit in Ending Run after a death (no
+   confirmation; the run-end write is waited for). Both times are counted in
    ticks from Died, so they stop while paused. The cause line comes from a
    string table keyed by the cause's kind and source definition; a cause with
    no entry shows "Killed" and logs the missing key.
@@ -437,9 +444,11 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If the player dies on the same tick they press Leave**: R8: whichever
   Session & Authority processed first.
 - **If the player presses Leave while dead**: ignored (the death screen is up).
-- **If the player quits from the death screen**: the run is abandoned with the
-  same loss (R10); at the next start it resolves as an abandoned run, not a
-  death (the statistics record it as abandoned).
+- **If the player quits from the death screen**: it counts as a death (R7,
+  decided 2026-11-30): the end of the run is raised with outcome died before
+  the quit, so `deaths` rises, not `abandonedRuns`. A crash or power loss
+  while the death screen shows, before that end is raised, still leaves only
+  the marker and resolves as an abandoned run (R10).
 - **If the player crashes during Ending Run after the write landed**: the save
   has the outcome; the next start loads at home (Session & Authority).
 - **If a canister is in use at extraction**: the run ends; nothing is saved
@@ -497,10 +506,10 @@ Flow (Open Questions, 4).
 
 ### This system's tuning set: `tuning.run_flow`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `safe_radius` | float | 34 | 10 | 60 | 1 | m | build | Creatures crowd the ship; extraction becomes a fight | The Shallows become safe; landing seams free | Prototype; Asteroid World validates dens and points against it |
-| `max_run_s` | float | 900 | 60 | 2,999 | 30 | s | build | F2 fails (below Oxygen's longest run) | F2 fails at Storms' interval | F2 |
+| `safe_radius` | float | 34 | 10 | 60 | 1 | m | restart | Creatures crowd the ship; extraction becomes a fight | The Shallows become safe; landing seams free | Prototype; Asteroid World validates dens and points against it |
+| `max_run_s` | float | 900 | 60 | 2,999 | 30 | s | restart | F2 fails (below Oxygen's longest run) | F2 fails at Storms' interval | F2 |
 | `death_screen_min_s` | float | 3 | 1 | 6 | 0.5 | s | live | The loss flashes past (Pillar 3) | The player feels stuck | R7 |
 | `death_screen_max_s` | float | 12 | 6 | 30 | 1 | s | live | The list cannot be read | A wait | R7 |
 | `recovery_refuse_m` | float | 20 | 0 | 40 | 1 | m | live | The recovery is an escape | A stuck player cannot get out | R11 |
@@ -648,7 +657,9 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     disclosure lines under At risk, and again after Stay is pressed and the
     prompt reopened; **GIVEN** `runsStarted` 1, **THEN** neither line shows.
     **GIVEN** one unsheltered stash holding items, **THEN** the prompt shows
-    "1 stashes are exposed and hold items" and Launch is still accepted.
+    "1 stash is exposed and holds items" and Launch is still accepted;
+    **GIVEN** only an unsheltered hammer rack holding the hammer, **THEN**
+    it shows "The hammer rack is exposed and holds the hammer".
     *(UI + Logic)*
 20. **GIVEN** a run, **THEN** no run clock or countdown is drawn on any HUD;
     pausing for 60 s leaves the run clock unchanged; with the clock at
@@ -657,8 +668,9 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     haul worth, result line or statement is shown until the write returns
     success. *(Integration with Session & Authority)*
 22. **GIVEN** the death screen, **WHEN** the player pauses and quits, **THEN**
-    at the next start the run resolves as abandoned (`abandonedRuns` + 1,
-    `deaths` unchanged). *(Integration with Save & Load)*
+    the run ends as died before the quit (`deaths` + 1, `abandonedRuns`
+    unchanged) and the next start loads at home with no abandoned-run notice.
+    *(Integration with Session & Authority and Save & Load)*
 
 **Playtest questions:** does the launch prompt make the stake feel chosen?
 Does extraction feel like relief?
@@ -697,3 +709,13 @@ Does extraction feel like relief?
 11. **A pit-stuck player may return to a recovery point whenever no nearby
     awake creature has a path to them** (R11; Open Questions, 6); decision 8
     now counts only creatures with a path.
+
+### Decisions by the designer (2026-11-30, cross-GDD review)
+
+12. Decided 2026-11-30 by the designer: **a quit from the death screen
+    counts as a death** (R7, Edge Cases, AC 22; cross-GDD review S2).
+13. Decided 2026-11-30 by the designer: **the median run length (about 5
+    minutes under current hunter pacing, against the concept's 10 to 15) is
+    a playtest item for the first Milestone B playtest**; hunter pacing is
+    tuned there, with Hunter Escalation (cross-GDD review D2). No rule
+    changes now.

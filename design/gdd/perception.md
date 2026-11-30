@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (narrow lean re-review: APPROVED; stale references to the spitter's `CanSee` and the louder-drill question updated in F5, AC14 and Cross-References; designer decisions from the Milestone B reviews: a spitter's aggro needs a clear line, the spitter throws on Creature AI's line of fire, drill noise the same for every drill and on a creature, stir captions stay in Alpha, roaming stops at the first stir); 2026-11-29 (design review revisions: den-anchored hearing and aggro, awake `CanSee` range, tick order and `Emit`, sight in whole ticks, crossing rule and hysteresis, cue 2 cap, published `stir_step`, acceptance criteria; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (narrow lean re-review: APPROVED; stale references to the spitter's `CanSee` and the louder-drill question updated in F5, AC14 and Cross-References; designer decisions from the Milestone B reviews: a spitter's aggro needs a clear line, the spitter throws on Creature AI's line of fire, drill noise the same for every drill and on a creature, stir captions stay in Alpha, roaming stops at the first stir); 2026-11-29 (design review revisions: den-anchored hearing and aggro, awake `CanSee` range, tick order and `Emit`, sight in whole ticks, crossing rule and hysteresis, cue 2 cap, published `stir_step`, acceptance criteria; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: deterministic, learnable noise and sight (R1 to R3, R10), alert that decays so backing off works (F2), and two stir steps shown in the world and in sound before a creature wakes (R8, Visual/Audio). Pillar 1 by every drilled piece adding noise, so richer seams among more dens cost more (F5). Pillar 4 respected: stealth stays the heist trade's; the miner's tension is the drill. Looked hardest for an unreadable wake: aggro ignores rock, but it is short (6 m for the burrower; the spitter's 11 m needs a clear line, R4, decided 2026-11-30) and fixed on the den (R4); seams and recovery points inside it are flagged to Asteroid World (Open Questions, 3). Concern noted, not blocking: removing the prototype's HUD meter needs a playtest (Open Questions, 1).
@@ -566,7 +566,7 @@ Controller; Session & Authority, Mining and Creature AI are dependencies too
 
 ### This system's tuning set: `tuning.perception`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `hear_radius` | float | 26 | 8 | 60 | 1 | m | live | Seams far from dens are free; no bet | Every den hears every seam | Prototype; Asteroid World F5 depends on it |
 | `noise_falloff` | float | 0.6 | 0 | 1 | 0.05 | share | live | Distance stops mattering | Only adjacent seams matter | F1 |
@@ -584,7 +584,7 @@ Controller; Session & Authority, Mining and Creature AI are dependencies too
 | `stir_step_2` | float | 0.8 | 0.3 | 0.95 | 0.05 | share | live | — | No time to react after cue 2 | F4: a stop signal, the next piece wakes the den (F5) |
 | `stir_hysteresis` | float | 0.05 | 0 | 0.1 | 0.01 | share | live | Cues flicker at a step | Cues linger after the den calms | R8 |
 | `skip_cap` | float | 0.95 | `stir_step_2` + 0.05 | 0.99 | 0.01 | share | live | Cue 2 bands squeeze together | Cue 2 shows for only a tick before a wake | R6: cue 2 is never skipped |
-| `pieces_min` | float | 2 | 1 | 5 | 0.5 | count | build | — | Dens must sit far from seams | F5 check; the check runs on every tuning load, not only in CI, since its inputs reload live |
+| `pieces_min` | float | 2 | 1 | 5 | 0.5 | count | restart | — | Dens must sit far from seams | F5 check; the check runs on every tuning load, not only in CI, since its inputs reload live |
 
 **Interacting knobs:** `drill_noise` and `noise_decay` together decide whether
 drilling alone can wake (drill heard must beat decay); `sight_alert` must beat

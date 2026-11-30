@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (designer decisions from the Milestone B reviews: the tank-only run of about seven minutes and the 0.40 low line kept, integer `o` deferred to architecture); 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: the tank-only run of about seven minutes and the 0.40 low line kept, integer `o` deferred to architecture); 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: every second spent drilling is oxygen not spent walking home (R2), and canisters cost run ore (Crafting) with a carry limit (R6). Pillar 2 by a ring that is always visible and a low line checked by CI to sit above Asteroid World's walk-home share (R3, F4), a steady drain with one heard multiplier (R2, R8), and a suffocation window long enough to use a canister (R4). Pillar 3 by no regeneration and no refill at the ship (R2), and suffocation losing the pack. Anti-pillar "no timers that force a run" is not crossed: the tank times a run already chosen, never forces one to start. Looked hardest for a softened loss: none. *Re-confirmed 2026-11-29 (design review 1, creative-director):* the low line now keeps `low_margin_s` (25 s) above the walk home (R3, F4), so the Pillar 2 evidence holds with a real margin.
@@ -421,12 +421,12 @@ named in their own docs as feeding Oxygen.
 
 ### This system's tuning set: `tuning.oxygen`
 
-| Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
+| Knob | Type | Default | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `oxygen_tank_s` | float | 420 | 120 | 1,200 | 10 | s | live | Runs too short to reach the Deep | Runs drag; leaving is easy (round-1 retest: 540 was "leaving felt easy") | Retest round 2 |
 | `sprint_oxygen_mult` | float | 2.4 | 1 | 5 | 0.1 | multiplier | live | Sprinting free | Fleeing a chase empties the tank | Prototype |
 | `oxygen_low` | float | 0.40 | 0.1 | 0.6 | 0.05 | share | live | The warning comes too close to the safe point (CI fails below the walk home plus `low_margin_s`: 0.39 with MVP values) | The warning is on for half the run | F4 |
-| `low_margin_s` | float | 25 | 10 | 60 | 5 | s | build | A detour or a short sprint after the warning kills | The low line rises until the warning is ignored | F4; design review 1 |
+| `low_margin_s` | float | 25 | 10 | 60 | 5 | s | restart | A detour or a short sprint after the warning kills | The low line rises until the warning is ignored | F4; design review 1 |
 | `suffocate_hp_per_s` | float | 12 | 1 | 16 | 1 | hp_per_s | live | Suffocation is a stroll | Death before a canister can be used (ceiling `max_health / suffocate_grace_min_s`: 16.7 at 100 hp; Health & Damage F3 fails above it) | Prototype |
 | `canister_refill` | float | 0.45 | 0.1 | 1 | 0.05 | share | live | Canisters not worth their ore | One canister is a second tank | Prototype; price 0.12 runs (Crafting) |
 | `canister_carry` | int | 2 | 0 | 5 | 1 | count | live | No canister runs only | Runs stretch past `max_run_s` (F2 fails at 3 with MVP values: 995 s); above `stack_max` the canisters need a second slot | F2 |

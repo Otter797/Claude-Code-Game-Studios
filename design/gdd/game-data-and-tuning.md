@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 5 resolved all fifth-review blockers. Open Questions 9 and 10 were decided by the designer on 2026-11-29 and are carried through the whole document)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27, 2026-11-28 and 2026-11-29, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
+> **Last Updated**: 2026-11-30 (cross-GDD review C1: R1 marks a key read only by a CI or load check `restart`); 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
 > **Last Verified**: 2026-11-29 (downstream design docs and their id kinds checked against this document)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes); serves every pillar indirectly
 
@@ -110,6 +110,11 @@ data either: they are not in the catalog and not fingerprinted. **Performance
 budgets and test budgets are not game data**: a load-time budget, a save-size
 budget or a frame budget lives in the owning design doc and in the test that
 measures it, never in a tuning set, since no rule of the game reads it.
+**A key that only a CI or load check reads** (a threshold, a margin or
+another check input, read by no rule of the running game) is a tuning value
+like any other and is marked **`restart`** (decided 2026-11-30 by the
+designer, cross-GDD review C1), as Ore & Item Economy's pacing and band keys
+already are: there is no fourth `apply` value, and "build" is not one.
 
 Where a number belongs: a number that describes **one thing** (a creature's
 speed and bite, an ore's toughness and worth, a recipe's input counts) is a
