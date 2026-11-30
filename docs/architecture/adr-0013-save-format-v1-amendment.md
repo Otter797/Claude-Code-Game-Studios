@@ -31,7 +31,7 @@ ADR-0003 fixed format version 1 of the save before the Building, Stash, Storms, 
 | **Knowledge Risk** | HIGH — Unity 6.3 LTS is after the LLM knowledge cutoff (VERSION.md); this ADR itself uses no engine API |
 | **References Consulted** | `docs/engine-reference/unity/VERSION.md`; ADR-0002 and ADR-0003 (Engine Compatibility rows); `docs/architecture/architecture.md` (ADR Audit, Required ADRs row 4, QQ-01) |
 | **Post-Cutoff APIs Used** | None. The format is plain data. The serializer that writes it is ADR-0002's amendment (Required ADRs row 5), not this ADR. |
-| **Verification Required** | (1) A stored sample save holding a 64-bit value above 2^53 in every int64 field round-trips exactly, written and read under an English and a German Windows culture (Save & Load AC 44). (2) The stored format-1 sample save and sample note contain every field in the tables below and nothing else. (3) A loaded edge entry written as S or W is normalised to the neighbour's N or E, and two entries normalising to one edge are reported Malformed (Building R2). |
+| **Verification Required** | (1) A stored sample save holding a 64-bit value above 2^53 in every int64 field round-trips exactly, written and read under an English and a German Windows culture (Save & Load AC 44), and an unsigned 64-bit generator word above 2^63 round-trips through its `long` bit pattern. (2) The stored format-1 sample save and sample note contain every field in the tables below and nothing else. (3) A loaded edge entry written as S or W is normalised to the neighbour's N or E, and two entries normalising to one edge are reported Malformed (Building R2). |
 
 ## ADR Dependencies
 
@@ -40,7 +40,7 @@ ADR-0003 fixed format version 1 of the save before the Building, Stash, Storms, 
 | **Depends On** | ADR-0003 (Accepted) — the ADR this amends; ADR-0002 (Accepted, amended by ADR-0003) — document, store, backups, migrations |
 | **Enables** | The ADR-0002 amendment (serializer and Windows write path): it can now choose a writer against a fixed field list. ADR-0005 (tick order and determinism primitives): it names the generator algorithm this format stores by name. |
 | **Blocks** | The first save story and the first play-time-note story (format 1 freezes at the first save story); every Building, Stash, Storms, Home Valley and Run Flow story that writes a saved field |
-| **Ordering Note** | Must be Accepted before the first save story. It amends ADR-0003 without replacing it: ADR-0003 stays Accepted and in force except for the clauses listed under "What this changes in ADR-0003". The generator's algorithm name must be fixed (ADR-0005 or the first Storms story) before format 1 freezes. |
+| **Ordering Note** | Must be Accepted before the first save story. It amends ADR-0003 without replacing it: ADR-0003 stays Accepted and in force except for the clauses listed under "What this changes in ADR-0003". Format 1 must not freeze until (a) the generator's algorithm name is fixed (ADR-0005 or the first Storms story) and (b) ADR-0007's 2,000-piece / 1 ms home-snapshot spike has run, since its result may change how `home` is stored. |
 
 ## Context
 
@@ -65,6 +65,7 @@ ADR-0003 fixed format version 1 of the save before the Building, Stash, Storms, 
 ### Number rules (all parts, both files)
 - Every 64-bit value (clocks, the seed, counters, ids) **must** be written as a plain JSON integer literal, never a string and never a double, with no exponent, no fraction and no grouping, identical under every Windows culture; it **must** be read back as a 64-bit integer, never through a double (Save & Load R1, OQ17).
 - Every clock is an integer count of milliseconds of play time (`int64 ms`).
+- An unsigned 64-bit word (for example a generator's state, such as PCG's) **must** be stored as its two's-complement `long` bit pattern (`unchecked((long)u)`) and read back with `unchecked((ulong)l)`, so a value above 2^63 still fits a JSON integer and a C# `long` (TD-ADR review, 2026-11-30).
 - Keys of keyed parts (piece ids) are invariant decimal strings of the integer id; a duplicate key makes the file inconsistent.
 
 ### The main document (`save.json`), format version 1
@@ -87,7 +88,7 @@ ADR-0003 fixed format version 1 of the save before the Building, Stash, Storms, 
 | `home.pieces[id].type` | string, a stable piece type id (`"piece.wall.stick"`) | Building (R2) |
 | `home.pieces[id].structure` | int64, a structure id | Building (R2) |
 | `home.pieces[id].cell` | `x`, `y`, `level` (int; may be negative), in the structure's frame | Building (R1, R2) |
-| `home.pieces[id].edge` | edge pieces only: string `"N"` or `"E"` (canonical form: each shared edge once, on the cell with lower x, then lower y; S and W never written) | Building (R2) |
+| `home.pieces[id].edge` | edge pieces only: string `"N"` or `"E"` (canonical form, within the same `level`: each shared edge once, on the cell with lower x, then lower y; S and W never written) | Building (R2) |
 | `home.pieces[id].rotation` | int 0–3 (edge pieces: 0 or 2) | Building (R1) |
 | `home.pieces[id].condition` | int 0 to `storm_hp` − 1 | Building (R7) |
 | `home.nextPieceId` | int64 | Building (R2) |
@@ -196,9 +197,10 @@ Names are provisional until the first save story; the shapes are the contract.
 - The generator algorithm must be named before format 1 freezes, earlier than Storms OQ2 planned.
 
 ## Risks
-- **The generator is not chosen before the freeze.** Mitigation: ADR-0005 or the first Storms story names it; this ADR's acceptance can proceed, but the first save story's readiness check must see a name.
+- **The generator is not chosen before the freeze.** Mitigation: ADR-0005 or the first Storms story names it; this ADR's acceptance can proceed, but the first save story's `/story-readiness` check must find a non-empty `clock.generator.algorithm` value in the stored sample save.
+- **The snapshot spike changes the `home` layout.** Mitigation: format 1 does not freeze until ADR-0007's 2,000-piece / 1 ms snapshot spike has run (Ordering Note).
 - **`profileId`'s form is not fixed by any GDD.** Mitigation: settle it at the first save story (proposed: a string); it never changes after creation.
-- **Home Valley's F5 variable table types `regrow_at` as `double`**, against the int64-ms rule here and Save & Load OQ11(c). Mitigation: a one-line consistency fix in Home Valley before the first Valley story.
+- ~~Home Valley's F5 variable table types `regrow_at` as `double`~~ Fixed 2026-11-30: `regrow_at` is int64 ms (floor of `regrow_ms`).
 - **Id widths** (piece and structure ids as int64) are this ADR's choice; no GDD fixes them. Mitigation: confirm at acceptance; narrowing later is a migration.
 
 ## GDD Requirements Addressed

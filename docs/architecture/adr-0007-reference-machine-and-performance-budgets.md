@@ -33,7 +33,7 @@ Fifteen performance acceptance criteria across fourteen GDDs measure against a m
 | **Knowledge Risk** | HIGH — Unity 6.3 LTS is after the LLM knowledge cutoff (VERSION.md) |
 | **References Consulted** | `docs/engine-reference/unity/VERSION.md`; `.claude/docs/technical-preferences.md` (Target Framerate 60 fps, Frame Budget 16.6 ms); `docs/architecture/architecture.md` (Engine Knowledge Gap Summary, Required ADRs row 7, Appendix A) |
 | **Post-Cutoff APIs Used** | None mandated. Measurement uses Profiler markers and `ProfilerRecorder`, which `architecture.md` lists as unverified for 6.3 (HIGH risk, Core / scripting runtime). |
-| **Verification Required** | (1) `ProfilerRecorder` and custom `ProfilerMarker`s read correctly in an IL2CPP Windows development player on 6000.3.29f1. (2) A first measurement of every budget below on the reference machine, recorded with the machine's details and drive. |
+| **Verification Required** | (1) `ProfilerRecorder`, custom `ProfilerMarker`s and `FrameTimingManager` (including GPU frame time on the RTX 5060 Ti with URP 17.3) read correctly in an IL2CPP Windows development player on 6000.3.29f1. (2) A first measurement of every budget below on the reference machine, recorded with the machine's details and drive. |
 
 ## ADR Dependencies
 
@@ -71,7 +71,7 @@ Fifteen performance acceptance criteria across fourteen GDDs measure against a m
 | OS | Windows 11 Pro |
 | Drive | Not specified by the decision; recorded with each evidence run (Game Data & Tuning AC 33 asks for it) |
 
-Every performance AC is measured on this machine, at 1920×1080 where an AC concerns rendering, in the build type the AC names (Release, IL2CPP development player, and so on). "Dev PC", "development PC", "target PC", "min-spec", "minimum-spec PC/hardware/target/machine" and "reference machine" in the GDDs all mean this machine until a minimum spec is decided. A lower minimum spec is not decided; until it is, no AC is measured on any other machine.
+Every performance AC is measured on this machine, at 1920×1080 where an AC concerns rendering, in the build type the AC names (Release, IL2CPP development player, and so on). Every frame-time measurement runs with **VSync off and `Application.targetFrameRate` uncapped (-1)**, or frame time locks to the display's 16.6 ms and every frame budget looks met; each evidence record states the VSync and frame-rate settings it ran with. "Dev PC", "development PC", "target PC", "min-spec", "minimum-spec PC/hardware/target/machine" and "reference machine" in the GDDs all mean this machine until a minimum spec is decided. A lower minimum spec is not decided; until it is, no AC is measured on any other machine.
 
 This machine is well above a typical player's PC. Passing a budget here does not prove the game runs at 60 fps on lower hardware; that is the later minimum-spec decision's job.
 
@@ -82,7 +82,7 @@ This machine is well above a typical player's PC. Passing a budget here does not
 | Budget | Source |
 |---|---|
 | Whole frame p95 ≤ 16.6 ms with up to 4,800 stash display models, 2,000-piece home, 1080p | Stash AC 50 (TR-stash-007) |
-| Storm show at home: 1% low frame time ≤ 16.7 ms over 60 s, also with reduced weather | Storms AC 24 |
+| Storm show at home: 1% low frame time ≤ 16.7 ms over 60 s, also with reduced weather (the other frame budgets say 16.6 ms; the Storms owner aligns it) | Storms AC 24 |
 | The Deep holds 60 fps with every creature awake; rendering ≤ 4 ms of the frame | Asteroid World AC 17, Performance budget (TR-asteroid-008) |
 | Zone and `IsSafe` queries < 0.05 ms per player per frame (maximum) | Asteroid World AC 17 (TR-asteroid-005) |
 | Home UI ≤ 0.5 ms per frame with a panel open, ≤ 2 ms on a panel's first frame; 0 bytes GC per frame (binding) | Home HUD & Panels Game Feel, AC 28 (TR-homehud-004) |
@@ -148,7 +148,7 @@ Whether each AC that calls itself advisory "until the machine is named" becomes 
 ### Implementation Guidelines
 - Every performance AC **must** be measured on the reference machine and the evidence **must** record CPU, GPU, RAM, OS, drive, build type and resolution.
 - A budget **must never** be judged in the Editor; only in the build type the AC names.
-- A budget **must** be measured with a named profiler marker, never with wall-clock timing around a call.
+- A budget **must** be measured with the tool that fits it (TD-ADR review, 2026-11-30): a named `ProfilerMarker` for a per-system budget; `FrameTimingManager` or `ProfilerRecorder` for a frame budget (p95, 1% low); `Stopwatch` timestamps inside the player for a load or cold-start budget (Game Data & Tuning AC 33, Save & Load AC 25). Never wall-clock timing around a call from outside the player.
 - No story **may** close a performance AC by measuring on another machine.
 
 ## Alternatives Considered
@@ -176,7 +176,7 @@ Whether each AC that calls itself advisory "until the machine is named" becomes 
 - Fifteen AC wordings change on acceptance.
 
 ## Risks
-- **Budgets pass here and fail on players' PCs.** Mitigation: the later minimum-spec decision; until then, treat any budget used at over half its value here as a warning.
+- **Budgets pass here and fail on players' PCs.** Mitigation: the later minimum-spec decision; until then, treat any budget whose p95 measurement uses over half its value here as a warning.
 - **Budgets are unmeasured.** Some may be unreachable (the 2,000-piece / 1 ms snapshot, LP-FEASIBILITY concern 3). Mitigation: the snapshot and tick spikes run before the save format and ADR-0005/0008 are accepted.
 - **Profiler APIs on 6.3 are unverified.** Mitigation: Verification 1 before the first performance story.
 
@@ -194,7 +194,7 @@ GDD sync: checked the 14 GDDs in the table; no interface names are renamed by th
 - **CPU / Memory / Load Time / Network**: This ADR adds no runtime cost; it fixes where costs are measured.
 
 ## Migration Plan
-On acceptance: add the `performance` block to `project.yaml`; update the wording in the fifteen places above (each GDD's owner decides whether an advisory AC becomes BLOCKING); close Home HUD & Panels OQ 8 and mark Save & Load OQ 14 measured at the first save story; add the budgets to `docs/registry/architecture.yaml` with the user's approval.
+On acceptance: add the `performance` block to `project.yaml` (a config change: asked separately at that time); update the wording in the fifteen places above (each GDD's owner decides whether an advisory AC becomes BLOCKING); close Home HUD & Panels OQ 8 and mark Save & Load OQ 14 measured at the first save story; add the budgets to `docs/registry/architecture.yaml` with the user's approval.
 
 ## Validation Criteria
 - First measurement of every budget above on the reference machine, retained as evidence with the machine's details (first story that owns each AC).
