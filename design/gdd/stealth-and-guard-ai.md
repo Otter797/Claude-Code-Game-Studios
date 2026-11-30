@@ -440,7 +440,7 @@ minutes never passes level 0.
 
 The heist_longest_run formula is defined as:
 
-`t_max_heist = oxygen_tank_s × (1 + canister_carry × canister_refill) / indoor_drain_mult`, and the check `t_max_heist ≤ max_run_s(heist) < interval_min_s`
+`t_max_heist = oxygen_tank_s × (1 + canister_carry × canister_refill) / indoor_drain_mult + max_health / suffocate_hp_per_s` (the suffocation window at 0 oxygen, as Oxygen's F2), and the check `t_max_heist ≤ max_run_s(heist) < interval_min_s`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -451,10 +451,11 @@ The heist_longest_run formula is defined as:
 | `indoor_drain_mult` | float | 0.25 to 1 | `tuning.stealth` (0.5) | Drain inside interior volumes |
 | `max_run_s(heist)` | float, s | — | Run Flow (requested: per trade, heist 1,800; Melee Combat & Bosses' F4) | Longest heist run |
 | `interval_min_s` | float, s | — | Storms (3,000) | Shortest storm interval |
+| `max_health` / `suffocate_hp_per_s` | float, s | — | Health & Damage (100) / Oxygen (12) | Suffocation window at 0 oxygen (8.33 s) |
 
 **Output Range:** seconds; the worst case assumes the whole run indoors.
-**Example:** 420 × (1 + 2 × 0.45) / 0.5 = 420 × 1.9 / 0.5 = **1,596 s** (26.6
-minutes), inside the concept's 20 to 30 minutes. It needs a heist
+**Example:** 420 × (1 + 2 × 0.45) / 0.5 + 100 / 12 = 1,596 + 8.33 = **1,604 s**
+(26.7 minutes), inside the concept's 20 to 30 minutes. It needs a heist
 `max_run_s` of 1,800 (still below 3,000, so Storms' guarantee holds). With
 Melee Combat & Bosses, this doc asks Run Flow for a per-trade `max_run_s`
 (mining 900, heist 1,800, planet 2,700): First-Run Guidance's F5 reads
@@ -666,7 +667,7 @@ the HUD and the warden's threat outline when that option is on
    moves 1 m sideways during the wind-up is not hit. *Integration.*
 7. **GIVEN** the catalog, **WHEN** the Stealth CI test runs, **THEN** F3 gives
    4.8 s and 14.0 s and fails if either falls below its floor; F5 gives
-   1,596 s and fails if it exceeds `max_run_s(heist)` or that reaches
+   1,604 s and fails if it exceeds `max_run_s(heist)` or that reaches
    `interval_min_s`. *Logic.*
 8. **GIVEN** a run at 780 s with one alarm, **WHEN** the level is computed,
    **THEN** it is 2, two reserve wardens are active, and sight is +20%.

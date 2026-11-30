@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: a CI-enforced one-hit cap so death needs at least two hits (R6, F2), a suffocation floor long enough to use a canister (F3), health always visible with a hit-direction cue and a low-health cue a hit or two before death (R7, F4). Pillar 3 by no regeneration and no healing during a run (R8) and death costing everything carried through Run Flow (R5). No anti-pillar touched. Looked hardest for a softened loss: health resets at the next run, which is a fresh attempt, not a softening; the cost of death is the haul. Flagged for Hunter Escalation: its prototype scaling breaks the cap at tier 5 (Open Questions, 2; answered 2026-11-29: Hunter Escalation caps scaling at level 3, bite 42 hp).
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: a CI-enforced one-hit cap so death needs at least two hits (R6, F2), a suffocation floor long enough to use a canister (F3), health always visible with a hit-direction cue and a low-health cue a hit or two before death (R7, F4). Pillar 3 by no regeneration and no healing during a run (R8) and death costing everything carried through Run Flow (R5). No anti-pillar touched. Looked hardest for a softened loss: health resets at the next run, which is a fresh attempt, not a softening; the cost of death is the haul. Flagged for Hunter Escalation: its prototype scaling breaks the cap at tier 5 (Open Questions, 2; answered 2026-11-29: Hunter Escalation caps scaling at level 3, bite 32 hp with `bite_step` 0.15).
 
 ## Summary
 
@@ -167,7 +167,7 @@ integers. This is checked at build time, not clamped at run time: a CI check
 reads every damage source's largest possible single amount and fails the build
 if any exceeds `one_hit_max_hp`. Its inputs are every `creature.*` definition's
 `damage_hp` (bites and splashes, Creature AI) and Hunter Escalation's F2 bite
-evaluated at `k = scale_cap_level` (42 hp), through the same function Hunter
+evaluated at `k = scale_cap_level` (32 hp), through the same function Hunter
 Escalation's own check uses, so the two checks cannot drift apart. Suffocation
 is not one hit: it is checked by F3. So a player at full health survives any
 one hit and death from full takes at least two hits (Pillar 2). From lower
@@ -184,7 +184,7 @@ same tick can together exceed it (Edge Cases).
   max_health)` (0.45 × 100 = 45 hp, compared as integers), with the tick it
   became true. It is raised once on entry; later hits while Low raise no new
   entry. A CI check requires `low_hp` ≥ the largest single hit of any MVP
-  source (R6's inputs: 42 hp, the level-3 hunter), so a single hit can never
+  source (R6's inputs: 32 hp, the level-3 hunter), so a single hit can never
   kill a player who is not yet Low;
 - **Died** with its cause.
 
@@ -295,12 +295,12 @@ The hits_to_die formula is defined as:
 
 **Output Range:** with Creature AI's and Hunter Escalation's values: burrower
 bite 22 → **5 hits**; spitter splash 18 → **6 hits**; a hunter at level k
-biting `round(22 × (1 + 0.3 k))` with k capped at `scale_cap_level` 3 (Hunter
-Escalation F2) → level 1: 29 (4 hits), level 2: 35 (3), level 3 and above: 42
-(3). The largest MVP hit is 42 ≤ 50: passes. The prototype's uncapped steps
+biting `round(22 × (1 + 0.15 k))` with k capped at `scale_cap_level` 3 (Hunter
+Escalation F2) → level 1: 25 (4 hits), level 2: 29 (4), level 3 and above: 32
+(4). The largest MVP hit is 32 ≤ 50: passes. The prototype's uncapped steps
 would reach 55 at level 5 and fail (answered by Hunter Escalation's cap, Open
-Questions 2). At `one_hit_max_share` 0.45, its minimum, the cap is 45 and 42
-still passes; below 0.45 the level-3 hunter fails. Above 0.5 a single hit could
+Questions 2). At `one_hit_max_share` 0.45, its minimum, the cap is 45 and 32
+still passes; the level-3 hunter would fail only below 0.32. Above 0.5 a single hit could
 take more than half of full health, against the rule this system exists for
 (Pillar 2, CD review), so 0.5 is the maximum.
 **Example:** a new creature with a 60 hp lunge fails the build: "creature.x
@@ -352,9 +352,10 @@ The health_share formula is defined as:
 | share | float, `share` | 0 to 1 | calculated | What Run HUD draws as the inner arc |
 
 **Output Range:** share 0 to 1. At 100 hp, Low starts at 45 hp. Above 45 no
-single MVP hit can kill (the largest is 42), so a one-hit death always comes
+single MVP hit can kill (the largest is 32), so a one-hit death always comes
 after the low cue. With burrowers Low comes on after three bites (34 hp), two
-bites from death; against a level-3 hunter it means "the next bite can kill".
+bites from death; against a level-3 hunter (32 hp) it means two bites can
+kill, and one can at 32 hp or less.
 Because Low is on for longer than at the prototype's 0.3, its cues stay quiet
 (Visual/Audio), not an alarm. At 0 the player is dead and the low flag no
 longer matters. `max_health` is never 0 (its range).
@@ -437,7 +438,7 @@ it as Soft (check only), matching this table.
 | Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `max_health` | int | 100 | 85 | 300 | 5 | hp | build | A couple of bites kill; every den is avoided | Creatures stop mattering; the walk back is safe | Prototype value; 5 burrower bites |
-| `one_hit_max_share` | float | 0.5 | 0.45 | 0.5 | 0.05 | share | build | The level-3 hunter (42) fails the cap | One hit takes more than half of full health (Pillar 2) | F2: always at least two hits from full |
+| `one_hit_max_share` | float | 0.5 | 0.45 | 0.5 | 0.05 | share | build | The level-3 hunter (32) fails the cap below 0.32 | One hit takes more than half of full health (Pillar 2) | F2: always at least two hits from full |
 | `low_health_share` | float | 0.45 | 0.45 | 0.6 | 0.05 | share | live | A single hit can kill before the cue (CI fails) | The cue is on most of the run and stops meaning anything | F4: Low before any one hit can kill |
 | `suffocate_grace_min_s` | float | 6 | 3 | 20 | 1 | s | build | Suffocation kills before a canister can be used | (only a floor) | F3 |
 | `hit_cue_s` | float | 0.6 | 0.3 | 1.5 | 0.1 | s | live | The direction cue is missed | It lingers past the next hit | Visual/Audio |
@@ -445,10 +446,10 @@ it as Soft (check only), matching this table.
 **Interacting knobs:** `one_hit_max_share` and `max_health` together set the
 largest allowed hit (`one_hit_max_hp`, 50 hp); raising `max_health` loosens the
 cap for every source. `low_health_share` and `max_health` set `low_hp` (45),
-which CI requires to be at least the largest single MVP hit (42); a bigger
+which CI requires to be at least the largest single MVP hit (32); a bigger
 bite or a smaller `max_health` must raise the share. The ranges above are per
-knob: combinations are CI-gated (R6, R7, F3), so for example `max_health` 85
-needs `low_health_share` 0.5 (43 ≥ 42).
+knob: combinations are CI-gated (R6, R7, F3); for example `max_health` 85
+gives `low_hp` 38 at 0.45 (38 ≥ 32: passes).
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
@@ -549,7 +550,7 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`). Most are automated
    12 hp/s rate runs for 30 ticks, **THEN** `hp` stays 0, `owed` stays 0, and no
    Damaged or Died event is raised. *(Logic)*
 7. **GIVEN** the shipped `creature.*` definitions and Hunter Escalation's F2 at
-   `scale_cap_level` (42), **WHEN** the CI check runs, **THEN** it passes; a test
+   `scale_cap_level` (32), **WHEN** the CI check runs, **THEN** it passes; a test
    definition with a 51 hp lunge fails naming "creature.x lunge 51 > 50"; a test
    set with `bite_step` 0.6 (62 at level 3) fails naming the hunter. *(Logic)*
 8. **GIVEN** `SetDamageRate(p, 12, suffocation)` at 30 ticks per second from
@@ -603,7 +604,7 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`). Most are automated
     `Damage(p, 10, bite)` is called, **THEN** it returns RefusedNoRun and
     `IsDead` is false. *(Logic)*
 23. **GIVEN** the shipped tuning, **WHEN** CI runs, **THEN** `low_hp` (45) ≥ the
-    largest single MVP hit (42) passes; a test set with `low_health_share` 0.3
+    largest single MVP hit (32) passes; a test set with `low_health_share` 0.3
     fails naming both values. *(Logic)*
 24. **GIVEN** a 12 hp/s rate with `owed` 800, **WHEN** the session pauses for
     100 ticks and resumes, **THEN** `owed` is still 800 on resume. *(Logic)*
@@ -618,13 +619,13 @@ from the arc alone?
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | Health as the inner arc of the oxygen ring keeps the art bible's four HUD elements; the art bible (Section 7) and Run HUD must agree, or a fifth element is added. **Answered 2026-11-29: Run HUD chose the inner arc (its R2); the art bible's Section 7 addition is Run HUD's Open Question 2.** | art-director, Run HUD (24) | Done |
-| 2 | With the prototype's hunter bite step (+30% per tier), tier 5 breaks the one-hit cap. Hunter Escalation must cap its tiers at 4, cap the bite at 50, or use a smaller step. **Answered 2026-11-29: Hunter Escalation caps scaling at level 3 (bite 42 hp, its F2); R6 reads that value.** | Hunter Escalation (23) | Done |
+| 2 | With the prototype's hunter bite step (+30% per tier), tier 5 breaks the one-hit cap. Hunter Escalation must cap its tiers at 4, cap the bite at 50, or use a smaller step. **Answered 2026-11-29: Hunter Escalation caps scaling at level 3 with `bite_step` 0.15 (bites 25, 29, 32 hp, its F2); R6 reads the 32 hp top bite.** | Hunter Escalation (23) | Done |
 | 3 | A lethal hit and an extraction request in the same tick: which wins? Recommended: whichever Session & Authority processed first. **Answered 2026-11-29: Run Flow R8, the one processed first wins.** | Run Flow (22) | Done |
 | 4 | Whether suffocation can happen on safe ground, and whether the ship refills oxygen, is Oxygen's call; this system applies whatever is called. | Oxygen (19) | Oxygen design doc |
 | 5 | Healing items (Tier 1a gear) would use the reserved `Heal`; the Low → Alive transition exists only then. | Tools & Gear, game-designer | Tier 1a |
 | 6 | Co-op's downed state (revive by a teammate) sits between Alive and Dead; not designed. | Co-op Sessions (32) | Tier 2a |
-| 7 | The arc is drawn in burrower-bite segments; a level-3 hunter bite is about 1.9 segments. Should Run HUD mark a "one hunter bite" line on the arc while a hunter is out? | Run HUD (24) | Run HUD revision, before the Vertical Slice playtest |
-| 8 | The cap is per hit: should Creature AI limit how many creatures wind up an attack on one player at once, so stacked hits (up to 84 hp in a tick) stay rare? | Creature AI (20) | Creature AI review |
+| 7 | The arc is drawn in burrower-bite segments; a level-3 hunter bite (32 hp) is about 1.5 segments. Should Run HUD mark a "one hunter bite" line on the arc while a hunter is out? | Run HUD (24) | Run HUD revision, before the Vertical Slice playtest |
+| 8 | The cap is per hit: should Creature AI limit how many creatures wind up an attack on one player at once, so stacked hits (two level-3 hunter bites, 64 hp, in a tick) stay rare? | Creature AI (20) | Creature AI review |
 | 9 | Where R4a's rate step sits in Session & Authority's fixed order (recommended: after Creature AI and Oxygen, last of the damage sources), which decides the cause of death when a bite and suffocation land in the same tick. | Session & Authority (2) | Architecture (tick-order ADR) |
 | 10 | A hunter's bite carries `creature.burrower` with its level (R3). Should the death screen read "Killed by a hunter"? | Run Flow (22) | Run Flow review |
 
@@ -644,8 +645,8 @@ from the arc alone?
 ### Decisions taken on the designer's behalf (2026-11-29, first design review, standing approval)
 
 10. **The low-health line rises from 0.3 to 0.45 of full health** (45 hp), with
-    a CI check that it is at least the largest single MVP hit (42, the
-    level-3 hunter), so no one-hit death comes before the low cue. The creative
+    a CI check that it is at least the largest single MVP hit (42 at the time, the
+    level-3 hunter; 32 since Hunter Escalation's `bite_step` 0.15), so no one-hit death comes before the low cue. The creative
     director's call over keeping 0.3 (the arc alone was judged not enough
     against hunters). *Major: a tuning value other docs cite.*
 11. `Damage` returns a result (Applied, Lethal, IgnoredDead, RefusedNoRun,

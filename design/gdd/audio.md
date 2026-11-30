@@ -115,7 +115,9 @@ MVP ships with the defaults.
 
 **R2. Positional sound.** World and creature sounds are 3D, positioned at
 their source, with F1's falloff and simple occlusion (a low-pass when rock is
-between the source and the listener; never a volume cut to silence). A den's
+between the source and the listener; never a volume cut to silence). Stir
+loops are not occluded: noise ignores rock (Perception R2), so the cue does
+too. A den's
 stir sounds and a creature's notice sound reach at least Perception's
 `hear_radius` (26 m), so the player can always hear whatever can hear them
 (F1's check). Player sounds and UI are 2D.
@@ -173,7 +175,9 @@ pitch rising slightly with the count (Stash, Home HUD & Panels).
 
 **R7. Voices.** At most `max_voices` (48) sounds at once. When full, the
 lowest-priority, quietest sound is stolen (F5); Warnings are never stolen, and
-a creature's notice and wind-up outrank its idle sounds.
+a creature's notice and wind-up outrank its idle sounds. A den's step-2 stir
+loop (Perception's "stop now") is never stolen while the drill plays: the
+drill is stolen first.
 
 **R8. Loudness.** The overall mix targets `mix_lufs` (−18 LUFS integrated over
 a run) with true peaks under −1 dBTP; warnings sit at least 6 dB above the

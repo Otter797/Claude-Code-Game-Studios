@@ -375,7 +375,7 @@ Brute time to kill: 0.7 + (4 − 1) × (0.7 + 1.8) = **8.2 s** ≥ 6, pass.
 
 The planet_longest_run formula is defined as:
 
-`t_max_planet = oxygen_tank_s × (1 + canister_carry × canister_refill) / air_drain_mult`, and the check `t_max_planet ≤ max_run_s(planet) < interval_min_s`
+`t_max_planet = oxygen_tank_s × (1 + canister_carry × canister_refill) / air_drain_mult + max_health / suffocate_hp_per_s` (the suffocation window at 0 oxygen, as Oxygen's F2), and the check `t_max_planet ≤ max_run_s(planet) < interval_min_s`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -385,7 +385,8 @@ The planet_longest_run formula is defined as:
 | others | | | Oxygen, Storms | As Stealth & Guard AI's F5 |
 
 **Output Range:** seconds, worst case (no sprinting or dodging).
-**Example:** 420 × 1.9 / 0.3 = **2,660 s** (44 minutes) ≤ 2,700 < 3,000, pass:
+**Example:** 420 × 1.9 / 0.3 + 100 / 12 = 2,660 + 8.33 = **2,668 s** (44.5
+minutes) ≤ 2,700 < 3,000, pass:
 the concept's "30 to 45+ minutes", and Storms' guarantee (at most one storm
 per run) holds. With a single `max_run_s` of 2,700, First-Run Guidance's F5
 (3,000 − (1,200 + 2,700) = −900) fails, so this doc asks Run Flow for a
@@ -591,7 +592,7 @@ costs (Economy, Crafting).
    and a clang. *Logic.*
 8. **GIVEN** the catalog, **WHEN** the Melee CI test runs, **THEN** F3 passes
    for every attack (shortest 0.6 s; largest 45 hp; brute time to kill 8.2 s),
-   F4 gives 2,660 s and fails above `max_run_s(planet)`, and the balance report
+   F4 gives 2,668 s and fails above `max_run_s(planet)`, and the balance report
    prints F2 (brute 4 and 8) and F5 (67.2 s and 160 s). *Logic.*
 9. **GIVEN** the boss at 400 of 600, **THEN** it is in phase 2 and may charge;
    at 198, phase 3 with wind-ups ×0.8. *Logic.*

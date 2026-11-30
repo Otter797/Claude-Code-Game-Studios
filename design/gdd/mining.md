@@ -367,8 +367,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If an ore's `toughness` or a drill's `drill_power` changes live**
   (development builds): an action already started keeps the values it started
   with (Game Data & Tuning R12): the piece being drilled keeps the time per
-  piece it began with; the next piece uses the new values. `mine_range_m` and
-  `range_grace_m` are tuning keys and apply on the next tick (no exception).
+  piece it began with; the next piece uses the new values. `range_grace_m` is
+  a tuning key and applies on the next tick (no exception); `mine_range_m` is
+  `restart` (Tuning Knobs), because Asteroid World checks seam reach against it
+  when the record is baked.
 
 ## Dependencies
 
@@ -405,7 +407,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 
 | Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `mine_range_m` | float | 3.6 | 2 | 8 | 0.1 | m | live | Fiddly aiming; drill reach on a burrower shrinks (Creature AI F3's reach check fails below about 2.02 m; at the minimum, 2.0 m, reach is 2.27 m < bite reach 2.3 m) | Drilling through gaps from safety; seams reached from cover | Prototype; Asteroid World validates seam reach against it |
+| `mine_range_m` | float | 3.6 | 2 | 8 | 0.1 | m | restart | Fiddly aiming; drill reach on a burrower shrinks (Creature AI F3's reach check fails below about 2.02 m; at the minimum, 2.0 m, reach is 2.27 m < bite reach 2.3 m) | Drilling through gaps from safety; seams reached from cover | Prototype; `restart` because Asteroid World validates seam reach against it at bake (its R9, Edge Cases), so a live change could leave a baked seam out of reach; a new value must pass that check at the next bake |
 | `range_grace_m` | float | 0.5 | 0 | 1.5 | 0.1 | m | live | Moving slightly breaks the drill; client and host disagree on range | Range checks meaningless | R1: grace on the host's eye-point check |
 
 ### Knobs owned elsewhere (pointed to)
@@ -548,7 +550,7 @@ the pop feel like a reward on every piece?
 |---|---|---|---|
 | 1 | Should the better drill be louder per second (Tools & Gear OQ8, Perception OQ2)? F2 and Perception's F5 show it is richer and quieter per piece. | game-designer | First Milestone B playtest |
 | 2 | Co-op: two drills on one seam (R6). | Co-op Sessions (32) | Tier 2a |
-| 3 | Seam drilling points need a surface the ray can hit from walkable ground; Asteroid World's validation uses `mine_range_m`. Its scene check measures from a route node with a line from 1.7 m, while Mining measures eye (1.6 m) to hit point in a straight line (R1), so a drilling point near the limit can pass the bake and be out of reach; the check should use Mining's eye-point distance. `mine_range_m` also reloads live while seam reach is validated at bake. | Asteroid World, level-designer | First asteroid grey-box |
+| 3 | Seam drilling points need a surface the ray can hit from walkable ground; Asteroid World's validation uses `mine_range_m`. Its scene check measures from a route node with a line from 1.7 m, while Mining measures eye (1.6 m) to hit point in a straight line (R1), so a drilling point near the limit can pass the bake and be out of reach; the check should use Mining's eye-point distance. `mine_range_m` also reloads live while seam reach is validated at bake. **Answered 2026-11-29: Asteroid World's bake check now uses R1's rule (eye 1.6 m above a route node, straight line, `mine_range_m` with no extra margin), and `mine_range_m` is `restart`.** | Asteroid World, level-designer | First asteroid grey-box |
 | 4 | Whether drilling a creature should cost extra noise (it is the only fight back). Not in the MVP. | game-designer | Playtest |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)

@@ -80,7 +80,7 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 15 | Home HUD & Panels (inferred) | UI | MVP | Approved | [home-hud-and-panels.md](home-hud-and-panels.md) | Building, Storms, Stash, Crafting, Gathering, Run Flow, Session & Authority, Input, Game Data & Tuning, Ore & Item Economy, Pack, Tools & Gear |
 | 16 | Asteroid World | Gameplay | MVP | In Review | [asteroid-world.md](asteroid-world.md) | Game Data & Tuning |
 | 17 | Health & Damage (inferred) | Gameplay | MVP | In Review | [health-and-damage.md](health-and-damage.md) | Session & Authority, Game Data & Tuning |
-| 18 | Perception (inferred) | Gameplay | MVP | In Review | [perception.md](perception.md) | Game Data & Tuning, Asteroid World, Player Controller |
+| 18 | Perception (inferred) | Gameplay | MVP | In Review | [perception.md](perception.md) | Game Data & Tuning, Asteroid World, Player Controller, Session & Authority, Mining, Creature AI |
 | 19 | Oxygen | Gameplay | MVP | In Review | [oxygen.md](oxygen.md) | Player Controller, Health & Damage, Ore & Item Economy |
 | 20 | Creature AI | Gameplay | MVP | In Review | [creature-ai.md](creature-ai.md) | Player Controller, Health & Damage, Asteroid World, Perception |
 | 21 | Mining | Gameplay | MVP | In Review | [mining.md](mining.md) | Player Controller, Pack, Tools & Gear, Asteroid World, Ore & Item Economy, Perception |

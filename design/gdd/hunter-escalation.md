@@ -466,7 +466,7 @@ Does a late run feel lost or tense?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Creature AI's Open Question 1 and Health & Damage's Open Question 2 are answered here: scaling caps at level 3, and `bite_step` is 0.15 (bites 25, 29, 32; 7.7 s at every level). Both docs should mark them answered and replace the 42 hp top bite with 32. | Creature AI, Health & Damage | Their next revisions |
+| 1 | Creature AI's Open Question 1 and Health & Damage's Open Question 2 are answered here: scaling caps at level 3, and `bite_step` is 0.15 (bites 25, 29, 32; 7.7 s at every level). Both docs should mark them answered and replace the 42 hp top bite with 32. **Done 2026-11-29: both are marked answered and read 32.** | Creature AI, Health & Damage | Done |
 | 2 | Is the light dim per level affordable at 60 fps in the Deep? If not, shadows and eye-points carry it. | technical-artist | First asteroid grey-box |
 | 3 | Retest round 2 rests on one run. More runs may move `hunter_first_s` and `hunter_interval_s`. | game-designer | First Milestone B playtest |
 | 4 | Should drilling noise speed the schedule up (louder runs draw hunters sooner)? Not in the MVP. | game-designer | Playtest |

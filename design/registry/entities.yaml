@@ -555,9 +555,9 @@ formulas:
       - windup_s
     output_range: [false, true]
     expression: "swap_s = equip_ticks / tick_rate_hz; swap_ok = swap_s < min over attacks with a windup_s of windup_s"
-    notes: "F4. Design check (a warning, not a refusal): a swap alone is shorter than every wind-up. MVP 0.3 s < 0.55 s (burrower bite): true. A swap plus a stun (0.75 s) is not promised."
+    notes: "F4. Design check (a warning, not a refusal): a swap alone is shorter than every wind-up. MVP 0.3 s < 0.8 s (burrower bite): true. A swap plus a stun (0.3 + 0.4 = 0.7 s) fits the wind-up with only 0.1 s spare, under Creature AI's stun_margin_s 0.25, so it is not promised."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: gather_request_count
     status: active
     source: design/gdd/gathering.md
@@ -985,7 +985,7 @@ formulas:
       - return_share_max
     output_range: [0, 400]
     expression: "t_back = d_route_max / (walk_speed * (1 - full_pack_walk_slow)); requires t_back <= return_share_max * oxygen_tank_s"
-    notes: "F1. Layout check: walking uses Pack's walk slow full_pack_walk_slow (full walk 2.66 m/s); with MVP values d_route_max <= 372 m; target 250 m."
+    notes: "F1. Layout check: d_route_max is the longest walk to the exit from any route node (R9's route graph: seams, dens, dead ends and far corners all count); walking uses Pack's walk slow full_pack_walk_slow (full walk 2.66 m/s); with MVP values d_route_max <= 372 m; target 250 m."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: asteroid_zone_value
@@ -1019,9 +1019,9 @@ formulas:
       - pieces_z
     output_range: [0, 16]
     expression: "expected_yield(id) = success_rate * pack_slots * sum_z(visit_share_z * pieces(z,id) / pieces(z)); share_f by worth; H_ref = pack_slots * sum_z(visit_share_z * avg_worth(z))"
-    notes: "F3. Feeds Economy pacing report; share amber 0.499; H_ref 622 vs H 600."
+    notes: "F3. Feeds Economy pacing report; share amber 0.499; H_ref 622, equal to Economy's pacing_haul_worth H 622."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: asteroid_recovery_point
     status: active
     source: design/gdd/asteroid-world.md
@@ -1030,14 +1030,16 @@ formulas:
       - design/gdd/player-controller.md
     variables:
       - x
+      - n
       - P
+      - P_far
       - creature_positions
       - recovery_clear_m
     output_range: [0, 1]
-    expression: "nearest point at least recovery_clear_m from every awake creature; else the point furthest from its nearest creature"
-    notes: "F4. Output is a point id; points every 30 m or less."
+    expression: "n = route node nearest x (last grounded position); P_far = points with walk(p, ship) >= walk(n, ship). Not chased: argmin walk(p, n) over points >= recovery_clear_m from every awake creature, else argmax over P_far of distance to the nearest creature. Chased: argmin walk(p, n) over P_far points clear of awake non-chasers, else P_far, else the point with the largest walk(p, ship). Ties to the lower point id"
+    notes: "F4 (rewritten 2026-11-29; was nearest clear point, else the point furthest from its nearest creature). Output is a point id; every route node within 15 m of a point (R7); chasing states are Creature AI's."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: asteroid_den_cover
     status: active
     source: design/gdd/asteroid-world.md
@@ -1075,10 +1077,10 @@ formulas:
       - one_hit_max_share
       - max_health
     output_range: [2, 300]
-    expression: "n = ceil(max_health / amount); CI requires amount <= one_hit_max_share * max_health"
-    notes: "F2. Burrower 22 -> 5 hits; spitter 18 -> 6; prototype hunter scaling fails at tier 5 (55)."
+    expression: "n = ceil(max_health / amount); CI requires amount <= one_hit_max_hp = round(one_hit_max_share * max_health), integers"
+    notes: "F2. Burrower 22 -> 5 hits; spitter 18 -> 6; hunters 25/29/32 -> 4 hits each; prototype hunter scaling fails at tier 5 (55)."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: damage_rate
     status: active
     source: design/gdd/health-and-damage.md
@@ -1090,10 +1092,10 @@ formulas:
       - owed
       - suffocate_grace_min_s
     output_range: [0, 100]
-    expression: "owed += rate * tick_dt_s (thousandths of hp); apply floor(owed); requires max_health / rate >= suffocate_grace_min_s"
-    notes: "F3. Suffocation 12 hp/s: death from full in 8.33 s (250 ticks at 30 Hz)."
+    expression: "step = round(rate * 1000 * tick_dt_s) (integer thousandths of hp per tick); owed += step; apply floor(owed / 1000); for every rate above 0: step >= 1 and t_full = ceil(1000 * max_health / step) * tick_dt_s >= suffocate_grace_min_s; rate 0 not checked"
+    notes: "F3. Suffocation 12 hp/s: step 400 at 30 Hz; death from full in 8.33 s (250 ticks)."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: health_share
     status: active
     source: design/gdd/health-and-damage.md
@@ -1104,10 +1106,10 @@ formulas:
       - max_health
       - low_health_share
     output_range: [0, 1]
-    expression: "share = hp / max_health; low = share <= low_health_share"
-    notes: "F4. Low at 30 hp; Run HUD draws share as the inner arc of the oxygen ring."
+    expression: "share = hp / max_health (drawing only); low_hp = round(low_health_share * max_health); low = hp <= low_hp (integers); CI requires low_hp >= the largest single MVP hit"
+    notes: "F4. Low at 45 hp (was 30); largest MVP hit 32 (level-3 hunter); Run HUD draws share as the inner arc of the oxygen ring."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: noise_heard
     status: active
     source: design/gdd/perception.md
@@ -1120,9 +1122,9 @@ formulas:
       - noise_falloff
     output_range: [0, 10]
     expression: "heard = amount * (1 - noise_falloff * d / radius) if d < radius else 0"
-    notes: "F1. Full at source, 40% at the edge, 0 beyond; rock does not block noise."
+    notes: "F1. d is measured from the creature's den anchor (Perception R12), not where it roams. Full at source, 40% at the edge, 0 beyond; rock does not block noise."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: creature_alert
     status: active
     source: design/gdd/perception.md
@@ -1136,11 +1138,13 @@ formulas:
       - noise_decay
       - wake_noise
       - tick_dt_s
+      - stir_step_2
+      - skip_cap
     output_range: [0, 20]
-    expression: "alert' = max(0, alert + sum heard + seen * sight_alert * dt - noise_decay * dt); wake at wake_noise or aggro"
-    notes: "F2. Seen and silent: 2.3 s to wake."
+    expression: "alert' = max(0, alert + sum heard + seen * sight_alert * dt - noise_decay * dt); if alert < stir_step_2 * wake_noise: alert' = min(alert', skip_cap * wake_noise); wake at wake_noise or aggro"
+    notes: "F2. Seen and silent: 2.3 s to wake. skip_cap 0.95 (5.7): stir cue 2 is never skipped."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: creature_seen
     status: active
     source: design/gdd/perception.md
@@ -1168,11 +1172,12 @@ formulas:
       - wake_noise
       - stir_step_1
       - stir_step_2
+      - stir_hysteresis
     output_range: [0, 1]
-    expression: "stir = alert / wake_noise; steps at 0.5 and 0.8"
-    notes: "F4. World and sound cues at each step."
+    expression: "stir = alert / wake_noise; steps at 0.5 and 0.8; a step clears only below step - stir_hysteresis (0.05)"
+    notes: "F4. World and sound cues at each step; cue 1 at alert 3, cue 2 at 4.8, clearing below 2.7 and 4.5."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: pieces_to_wake
     status: active
     source: design/gdd/perception.md
@@ -1220,12 +1225,12 @@ formulas:
       - canister_refill
       - max_health
       - suffocate_hp_per_s
-      - interval_min_s
-    output_range: [120, 3000]
-    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) + max_health / suffocate_hp_per_s; CI requires t_max < interval_min_s"
-    notes: "F2. 806 s (13.4 min); Run Flow can use it for max_run_s."
+      - max_run_s
+    output_range: [121.25, 7500]
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) + max_health / suffocate_hp_per_s; CI requires t_max <= max_run_s"
+    notes: "F2. 806 s (13.4 min) <= max_run_s 900; range from the knob extremes (121.25 to 7,500 s), bounded in practice by the check."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: canister_refill_tick
     status: active
     source: design/gdd/oxygen.md
@@ -1252,11 +1257,12 @@ formulas:
       - oxygen_tank_s
       - oxygen_low
       - return_share_max
+      - low_margin_s
     output_range: [0, 1]
-    expression: "low = o / tank <= oxygen_low; CI requires oxygen_low >= return_share_max"
-    notes: "F4. Warning at 147 s left; walk home from the furthest seam at most 140 s."
+    expression: "low = o <= oxygen_low * oxygen_tank_s; CI requires oxygen_low * oxygen_tank_s >= return_share_max * oxygen_tank_s + low_margin_s"
+    notes: "F4. Warning at 168 s left (0.40); walk home from the furthest seam at most 139.86 s; passes at 0.40, fails at 0.39."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: creature_time_to_kill
     status: active
     source: design/gdd/creature-ai.md
@@ -1271,9 +1277,9 @@ formulas:
       - time_to_kill_min_s
     output_range: [0, 100]
     expression: "t_kill = windup_s + (ceil(max_health / damage_hp) - 1) * (windup_s + cooldown_s); CI requires >= time_to_kill_min_s"
-    notes: "F1. Burrower 8.75 s (5 bites); spitter 14 s after first landing."
+    notes: "F1. Burrower 0.8 + 4 x 2.3 = 10.0 s (5 bites, windup 0.8); spitter 1.7 + 5 x 2.8 = 15.7 s from the first throw; hunters 7.7 s at every level."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: creature_speed_bracket
     status: active
     source: design/gdd/creature-ai.md
@@ -1351,11 +1357,11 @@ formulas:
       - worth
       - drill_power
       - toughness
-    output_range: [0, 1000]
+    output_range: [0.015, 1200000]
     expression: "rate = worth * drill_power / toughness; CI requires rising with tier"
-    notes: "F2. Basic 5/10 per s; better 10/20/40 per s."
+    notes: "F2. Basic 5/10 per s; better 10/20/40 per s. Range from the F1/F2 extremes: worth 1 to 100,000, drill_power 0.3 to 6, toughness 0.5 to 20."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: pack_fill_time
     status: active
     source: design/gdd/mining.md
@@ -1381,11 +1387,11 @@ formulas:
     variables:
       - profile_seed
       - runs_started
-    output_range: [0, 0]
+    output_range: [null, null]
     expression: "run_seed = hash64(profile_seed, runs_started)"
-    notes: "F1. Deterministic per profile and run number; fixed documented hash."
+    notes: "F1. Any 64-bit value (open range); deterministic per profile and run number; fixed documented hash; runs_started is stats.runsStarted - 1, since BeginRun already counted this run."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: run_window
     status: active
     source: design/gdd/run-flow.md
@@ -1415,11 +1421,11 @@ formulas:
       - extractions
       - deaths
       - abandoned_runs
-    output_range: [0, 0]
-    expression: "extracted: extractions+1, total+=haul, best=max; died: deaths+1; abandoned: abandoned_runs+1"
-    notes: "F3. runs_started = extractions + deaths + abandoned_runs."
+    output_range: [0, null]
+    expression: "haul_worth = max(0, sum extract_worth - sum launch_worth); extracted: extractions+1, total+=haul, best=max; died: deaths+1; abandoned: abandoned_runs+1"
+    notes: "F3. 64-bit counters and worths, 0 and up, only rising (open upper bound); runs_started = extractions + deaths + abandoned_runs."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: hunter_rise_time
     status: active
     source: design/gdd/hunter-escalation.md
@@ -1452,10 +1458,10 @@ formulas:
       - sprint_speed
       - escape_margin_mps
     output_range: [0, 50]
-    expression: "k = min(level, cap); speed = 4.4 * (1 + 0.1k); bite = round(22 * (1 + 0.3k)); CI: speed < sprint - margin, bite <= 50"
-    notes: "F2. Level 1/2/3+: 4.84/29, 5.28/35, 5.72/42."
+    expression: "k = min(level, cap); speed = 4.4 * (1 + 0.1k); bite = round(22 * (1 + 0.15k)); CI: speed < sprint - margin, bite <= 50"
+    notes: "F2. Level 1/2/3+: 4.84/25, 5.28/29, 5.72/32 (bite_step 0.15, was 0.3: 29/35/42); 4 bites, 7.7 s at every level (Creature AI F1)."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: hunter_flee_stuns
     status: active
     source: design/gdd/hunter-escalation.md
@@ -1507,15 +1513,15 @@ formulas:
       - design/gdd/run-hud.md
       - design/gdd/health-and-damage.md
     variables:
-      - share
-      - low_health_share
+      - hp
+      - low_hp
       - edge_floor
       - edge_max
     output_range: [0, 1]
-    expression: "edge = max(edge_floor, clamp((low - share) / low, 0, 1) * edge_max) while Low"
-    notes: "F3. Health 12: 0.42."
+    expression: "edge = 0 while not Low; while Low (hp <= low_hp): edge = max(edge_floor, clamp((low_hp - hp) / low_hp, 0, 1) * edge_max); constraint edge_floor <= edge_max"
+    notes: "F3. In hp (low_hp 45 from Health & Damage). Health 12: 0.51 (was 0.42 at share 0.3); health 45: floor 0.25."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: notice_priority
     status: active
     source: design/gdd/run-hud.md
@@ -2117,10 +2123,10 @@ formulas:
       - max_run_s
       - interval_min_s
     output_range: [0, 3000]
-    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) / indoor_drain_mult <= max_run_s < interval_min_s"
-    notes: "F5. 1596 s; needs max_run_s 1800."
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) / indoor_drain_mult + max_health / suffocate_hp_per_s <= max_run_s < interval_min_s"
+    notes: "F5. 1596 + 8.33 = 1604 s; needs max_run_s 1800."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: crate_approach
     status: active
     source: design/gdd/stealth-and-guard-ai.md
@@ -2204,10 +2210,10 @@ formulas:
       - max_run_s
       - interval_min_s
     output_range: [0, 3000]
-    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) / air_drain_mult <= max_run_s(planet) < interval_min_s"
-    notes: "F4. 2660 s; per-trade max_run_s requested."
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) / air_drain_mult + max_health / suffocate_hp_per_s <= max_run_s(planet) < interval_min_s"
+    notes: "F4. 2660 + 8.33 = 2668 s; per-trade max_run_s requested."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: boss_fight
     status: active
     source: design/gdd/melee-combat-and-bosses.md
@@ -2491,7 +2497,7 @@ constants:
       - design/gdd/tools-and-gear.md
     value: 0.3
     unit: s
-    notes: "tuning.tools_and_gear; range 0.1 to 0.5; kept below the burrower's 0.55 s bite wind-up (swap_check, F4)"
+    notes: "tuning.tools_and_gear; range 0.1 to 0.5; kept below the burrower's 0.8 s bite wind-up (swap_check, F4)"
     added: 2026-11-28
     revised: "2026-11-29"
   - name: gather_range_m
@@ -2764,6 +2770,59 @@ constants:
     notes: "tuning.asteroid_world; F4"
     added: 2026-11-28
     revised: ""
+  - name: stock_min_packs
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/ore-and-item-economy.md
+    value: 4
+    unit: count
+    notes: "tuning.asteroid_world; range 2 to 6 (above 6 the 111-piece layout fails F2); full packs the asteroid must hold at least"
+    added: 2026-11-29
+    revised: ""
+  - name: den_aggro_margin_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/perception.md
+    value: 2
+    unit: m
+    notes: "tuning.asteroid_world; range 0 to 10; seams, recovery points and the den-clear route stay beyond a den's aggro_m plus this, measured from the den anchor (R4, R7; Perception OQ3)"
+    added: 2026-11-29
+    revised: ""
+  - name: kill_margin_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/player-controller.md
+    value: 5
+    unit: m
+    notes: "tuning.asteroid_world; range 1 to 20; kill height margin (R6)"
+    added: 2026-11-29
+    revised: ""
+  - name: drop_max_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+    value: 3
+    unit: m
+    notes: "tuning.asteroid_world; range 0.5 to 6; highest interior one-way drop (R6)"
+    added: 2026-11-29
+    revised: ""
+  - name: route_node_spacing_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+    value: 2
+    unit: m
+    notes: "tuning.asteroid_world; range 0.5 to 5; route graph node spacing (R9; F1 and F4 distances)"
+    added: 2026-11-29
+    revised: ""
   - name: asteroid_stock_pieces
     status: active
     source: design/gdd/asteroid-world.md
@@ -2785,9 +2844,9 @@ constants:
       - design/gdd/melee-combat-and-bosses.md
     value: 100
     unit: hp
-    notes: "tuning.health_and_damage; prototype value"
+    notes: "tuning.health_and_damage; prototype value; range 85 to 300"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: one_hit_max_share
     status: active
     source: design/gdd/health-and-damage.md
@@ -2806,11 +2865,11 @@ constants:
     referenced_by:
       - design/gdd/health-and-damage.md
       - design/gdd/farming.md
-    value: 0.3
+    value: 0.45  # was 0.3; raised by design/gdd/health-and-damage.md (2026-11-29 review)
     unit: share
-    notes: "tuning.health_and_damage; low-health cues start"
+    notes: "tuning.health_and_damage; range 0.45 to 0.6; low-health cues start at low_hp = round(0.45 * 100) = 45 hp, compared as integers; CI requires low_hp >= the largest single MVP hit (32)"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: suffocate_grace_min_s
     status: active
     source: design/gdd/health-and-damage.md
@@ -2923,11 +2982,11 @@ constants:
     referenced_by:
       - design/gdd/oxygen.md
       - design/gdd/asteroid-world.md
-    value: 0.35
+    value: 0.40  # was 0.35; raised by design/gdd/oxygen.md (2026-11-29 review)
     unit: share
-    notes: "tuning.oxygen; raised from prototype 0.3 to sit above return_share_max"
+    notes: "tuning.oxygen; raised from prototype 0.3 to sit low_margin_s (25 s) above return_share_max (Oxygen F4)"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: suffocate_hp_per_s
     status: active
     source: design/gdd/oxygen.md
@@ -3023,9 +3082,9 @@ constants:
       - design/gdd/pack.md
     value: 3.6
     unit: m
-    notes: "tuning.mining; prototype; Creature AI F3 needs it above bite reach 2.3"
+    notes: "tuning.mining; prototype; restart key (Asteroid World checks seam reach against it at bake); Creature AI F3's drill-reach check needs it above about 2.02 m (2.0 m gives 2.27 m < bite reach 2.3)"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: safe_radius
     status: active
     source: design/gdd/run-flow.md

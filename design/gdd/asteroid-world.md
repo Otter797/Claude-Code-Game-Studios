@@ -1,6 +1,6 @@
 # Asteroid World
 
-> **Status**: In Design
+> **Status**: In Review
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
 > **Last Verified**: 2026-11-28
@@ -217,7 +217,10 @@ far it roams and when it wakes (with Perception). Placement rules:
 - **A bet, not a fight** (Perception, Open Questions 3): no seam's drilling
   point lies within its nearest dens' `aggro_m` + `den_aggro_margin_m` (2 m),
   using the `aggro_m` of the creature each den holds (burrower 6 m, spitter
-  11 m), so standing at a seam never wakes a den at once.
+  11 m), so standing at a seam never wakes a den at once. Distances are
+  measured from the den's position, which is Perception's den anchor for
+  hearing and aggro (its R12); no `roam_m` term is needed, since a roaming
+  creature still hears and aggros from its den.
 - **A way through** (Pillar 2): from the exit to every zone's entrance, the
   route graph holds at least one path whose every node is more than
   `aggro_m` + `den_aggro_margin_m` from every den, so walking the route never
@@ -338,8 +341,9 @@ example from a navigation mesh baked for the player's size) is the ADR's
 - **Scene checks**, run when the record is baked, because they need the
   scene's geometry: the beacon's line of sight (R5), outer edges, the
   backstop, interior drops and traps (R6), and each seam's reach (Edge Cases:
-  a walkable route node within `mine_range_m` of the drilling point with a
-  clear line from 1.7 m above it).
+  a walkable route node whose eye point, 1.6 m above it (Player Controller's
+  `eye_height`), is within `mine_range_m` of the drilling point in a straight
+  line with a clear line between them: Mining R1's rule, with no extra margin).
 - **Record checks** on the baked record alone, as plain C# (ADR-0001):
   R2 (zones, adjacency, gaps), R3, R4, R5's safe-ground rules, R7, and F1, F2,
   F3 and F5. The record is a Game Data &
@@ -434,10 +438,10 @@ The walk_back formula is defined as:
 design target is 250 m (the prototype's furthest seam was 238 m from the ship
 in a straight line). Rule for the player: **with a third of a tank left, you
 can walk home from anywhere with a full pack** (sprinting costs more oxygen,
-Oxygen's rule). Oxygen's low warning, `oxygen_low` 0.35, sits just above
-`return_share_max`, so the warning reads "turn back now and you will make
-it"; `return_share_max` must stay at or below `oxygen_low` (validation reads
-both). F1 is a ceiling, not a target: the tension comes from oxygen spent
+Oxygen's rule). Oxygen's low warning, `oxygen_low` 0.40, sits `low_margin_s` (25 s) above
+`return_share_max` (Oxygen F4), so the warning reads "turn back now and you
+will make it"; `return_share_max × oxygen_tank_s + low_margin_s` must stay at
+or below `oxygen_low × oxygen_tank_s` (Oxygen's check reads both). F1 is a ceiling, not a target: the tension comes from oxygen spent
 mining far out, not from the walk alone. The worst case at the extremes of
 every input range (walk 2, slow 0.6, tank 120, share 0.2) allows only 19 m, so
 those corners are unpassable by any layout; they are ranges for tuning one
@@ -622,9 +626,12 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   creature that cannot reach a zone is a layout error flagged by validation.
 - **If a seam is placed out of reach** (on a wall above head height, behind a
   boulder): the bake's scene check (R9) refuses any seam with no walkable
-  route node within `mine_range_m` (3.6 m; Mining owns the value) of its
-  drilling point and a clear line from 1.7 m above that node to the drilling
-  point.
+  route node whose eye point (1.6 m above it, Player Controller's
+  `eye_height`) is within `mine_range_m` (3.6 m; Mining owns the value) of its
+  drilling point in a straight line, with a clear line from that eye point to
+  the drilling point (Mining R1's rule, so a baked seam is always reachable).
+  `mine_range_m` is a `restart` key (Mining's Tuning Knobs), so it never
+  changes mid-session, and a new value must pass this check at the next bake.
 - **If Economy changes an ore's worth**: F2 and F3 are re-run; a change that
   breaks the depth order fails the layout.
 - **If a player tries to farm the landing seams forever**: they hold 13 pieces
@@ -678,7 +685,7 @@ own docs; the undesigned downstream systems must name it when written.
 | Knob | Type | Default | Min | Max | Step | Unit | Reload | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `return_share_max` | float | 0.333 | 0.2 | 0.5 | 0.01 | share | build | A small, cramped asteroid | The walk home eats the run; deaths on the way back feel unreadable | F1: "a third of a tank gets you home" |
-| `stock_min_packs` | float | 4 | 2 | 8 | 0.5 | count | build | The rock runs out before the pack fills | (only a floor) | F2 |
+| `stock_min_packs` | float | 4 | 2 | 6 | 0.5 | count | build | The rock runs out before the pack fills | (only a floor) | F2 |
 | `den_clear_m` | float | 8 | 0 | 30 | 1 | m | build | Dens at the edge of safety | The Shallows lose their first den | R4 |
 | `den_cover_min` | float | 0.8 | 0.5 | 1 | 0.05 | share | build | Safe seams at depth 1 or more; no bet | Every seam must sit by a den; layouts get crowded | F5, the concept's "every seam a small bet" |
 | `recovery_spacing_max_m` | float | 30 | 10 | 60 | 5 | m | build | Many points to author | A recovery becomes a free trip | R7 |

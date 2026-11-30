@@ -601,9 +601,9 @@ they have after one glance? Do they notice every hunter rise?
 |---|---|---|---|
 | 1 | The hotbar fades on runs (R1), where Tools & Gear's UI line implies it is always shown; Tools & Gear should note it. | Tools & Gear | Its next revision |
 | 2 | Health as the ring's inner arc answers Health & Damage OQ1; the art bible's Section 7 run-screen list should add it to the oxygen ring. | art-director | Art bible revision |
-| 3 | Perception OQ1: if the stirs prove unreadable, a small stir indicator would go beside the forecast. | game-designer | First Milestone B playtest |
+| 3 | Perception OQ1: if the stirs prove unreadable, the fallback indicator is an edge chevron per creature at stir step 2, by shape and pulse like the other edge markers (Perception OQ1), not a single meter. | game-designer | First Milestone B playtest |
 | 4 | An extraction summary (Run Flow OQ2) would be a screen here or at home. | ux-designer | `/ux-design` for the run end |
-| 5 | Health & Damage OQ7: mark a "one hunter bite" line on the health arc while a hunter is out (a level-3 bite is about 1.9 segments). (Design review 2026-11-29.) | ux-designer, game-designer | Before the Vertical Slice playtest |
+| 5 | Health & Damage OQ7: mark a "one hunter bite" line on the health arc while a hunter is out (a level-3 bite, 32 hp, is about 1.5 segments). (Design review 2026-11-29.) | ux-designer, game-designer | Before the Vertical Slice playtest |
 | 6 | Storms OQ10: keep the launch-time preview line frozen on the run HUD so "one more seam" weighs what is at stake at home; R1 shows none today. Oxygen OQ9: a walk-home mark on the ring. Both add to the four-element screen. (Design review 2026-11-29.) | ux-designer, art-director | `/ux-design` for `design/ux/hud.md` |
 | 7 | Later tiers not yet placed in R1: First-Run Guidance's "Next:" line and tip card on runs (Vertical Slice), Accessibility & Options' caption line anchor and solid backing (Alpha), and in co-op (Tier 2a) the Menu mode, where the game does not pause, so hits, chevrons and Died can arrive under the menu. (Design review 2026-11-29.) | ux-designer | Each feature's tier |
 

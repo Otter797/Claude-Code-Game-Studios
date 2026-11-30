@@ -369,7 +369,9 @@ wins (F1).
 **When the run fields change (revision 2).** Besides the periodic notes, the
 store writes a note at once (queued straight after, never before):
 
-- after the **run-start** write (the one holding the marker) succeeds:
+- after the **run-start** write (the one holding the marker, in which
+  `BeginRun` has also raised `stats.runsStarted` by 1, Run Flow R4; a
+  cancelled launch's marker-free write puts it back) succeeds:
   `onRun` true, `launchClockMs` = that write's clock. A failed run-start write
   leaves the note as it was, so a launch that never happened is never read as
   a run;

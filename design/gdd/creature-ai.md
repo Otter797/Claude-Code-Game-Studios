@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling at tier 5 would create one, flagged to Hunter Escalation (Open Questions, 1).
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling past level 3 would create one, flagged to Hunter Escalation (Open Questions, 1; answered by its cap at level 3).
 
 ## Summary
 
@@ -37,7 +37,7 @@ gives up and goes back to sleep, and the tells that make every attack readable
 glob). Perception decides when a sleeping creature wakes; Health & Damage
 applies the hits; Asteroid World says where dens are and where creatures may
 not go; Hunter Escalation decides when hunters rise and how much stronger each
-tier is.
+level is.
 
 Creatures are why "one more seam" is a bet: every piece is noise, a woken
 burrower is faster than a walk and slower than a sprint, and a full pack makes
@@ -120,7 +120,7 @@ bite's `windup_s` (0.8, was 0.55), `lunge_m` (new) and `stun_drill_s` (0.4, was
 | `chase_time_s` / `leash_m` | 16 / 55 | — (awake rules in R6) |
 | `stun_drill_s` / `stun_s` / `stuns_to_flee` | 0.4 / 2.6 / 2 | 0.4 / 2.6 / — (never flees) |
 | `body_radius_m` / `body_height_m` | 0.6 / 1.0 | 0.7 / 1.2 |
-| `senses`: `hears`, `see_m`, `sight_cone_cos`, `aggro_m` | true, 10, 0.3, 6 | true, 0, —, 11 |
+| `senses`: `hears`, `see_m`, `sight_cone_cos`, `aggro_m`, `eye_height_m` | true, 10, 0.3, 6, 0.8 (provisional) | true, 0, null, 11, 1.8 (provisional) |
 
 Creature names are provisional (writer). A third kind is a new definition,
 not new code, as long as it uses these behaviours. Every creature's collider
@@ -135,7 +135,9 @@ bible, Section 5). A burrower roams: it picks a point within `roam_m` of its
 den on walkable navigation outside safe ground, walks there at `roam_speed_mps`,
 waits 3 to 8 s, and picks again; points come from the run's seeded generator
 (Run Flow; one stream per den, R11), so a run is reproducible. A spitter
-shifts on its perch. While asleep, Perception tracks its alert; when
+shifts on its perch. While it roams, hearing and aggro stay on its den
+(Perception's den anchor, its R12), not on where it stands. While asleep,
+Perception tracks its alert; when
 Perception raises Stirred (its R8) the creature plays that stir step's cue
 (Visual/Audio); at its threshold or under aggro, Perception raises Woke
 (Perception, R6).
@@ -166,7 +168,8 @@ more than `leash_m` (55 m) from its den; its target reaches safe ground; its
 target dies or leaves the run. The chase timer counts from Noticing's end and
 keeps running through wind-ups and stuns. It walks back at `move_speed_mps`,
 and on reaching its den (within 1 m of the den position) goes back to sleep
-(Perception resets its alert). While it
+and calls Perception's `Slept(creature)`, which resets its alert; hearing
+and aggro stay on the den throughout. While it
 returns it ignores the player, so the give-up is visible; once asleep,
 Perception can wake it again (a player standing inside its `aggro_m` at the
 den wakes it at once, Perception R4).
@@ -186,10 +189,11 @@ ground from the moment it is thrown (Pillar 2). On landing, every player within
 where the player was, not where they will be; moving off the ring is the dodge
 (F4). The spitter goes back to sleep when its target is beyond `range_m`, on
 safe ground, dead or gone, or after `lost_fire_s` (6 s) without line of fire
-(a player hiding behind rock in range), so no spitter stays awake forever.
+(a player hiding behind rock in range), so no spitter stays awake forever;
+on going back to sleep it calls Perception's `Slept(creature)`.
 
 **R7. Stunning by drilling.** Drilling a creature (Mining's beam on a
-creature's body within Mining's range; Mining sends the contact time, its R2)
+creature's body within Mining's range; Mining sends the contact time, its R3)
 for `stun_drill_s` (0.4 s) of continuous contact **stuns** it for `stun_s`
 (2.6 s): it stops, reels, and cannot move or attack; a wind-up in progress is
 cancelled. `windup_s` is at least `stun_drill_s` + `stun_margin_s` (F3), so a
@@ -245,7 +249,9 @@ time) and Perception (Woke, `CanSee`); a Woke raised this tick is acted on this
 tick. Creatures are stepped in creature-id order. Its only randomness is roam
 points and the 3 to 8 s waits, drawn from **one stream per den** seeded from
 the run's seed and the den id (Run Flow), so one den's retries never shift
-another's draws. Creature positions, facings and states reach clients as
+another's draws. Every creature publishes a facing yaw in every state (its
+walking direction while roaming, its last facing while it waits; Perception
+R12). Creature positions, facings and states reach clients as
 published state; poses and sounds are Presentation.
 
 
@@ -298,19 +304,23 @@ this changes an MVP rule above; each item applies from the tier named.
 A glob in the air is independent of its spitter: stunning the spitter does not
 cancel a glob already thrown.
 
+**Chasing the player** (read by Asteroid World's recovery rule, its R7 and
+F4): a burrower in Noticing, Chasing, Winding up, Stunned or Rising with that
+player as its target, or an awake spitter with that player within `range_m`.
+
 ### Interactions with Other Systems
 
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
-| Session & Authority (2) | In | Tick (after Perception), host authority, the world query for navigation | Session & Authority |
+| Session & Authority (2) | In | Tick (after Mining and Perception, R11), host authority, the world query for navigation | Session & Authority |
 | Game Data & Tuning (1) | In | `creature` definitions (owned here), `tuning.creature_ai` | GDT owns the format |
-| Perception (18) | Both | In: Woke (target, cause), stir, `CanSee`. Out: positions, facings, sleep or awake, `senses` values, back-to-sleep resets | Perception owns alert and senses' meaning |
+| Perception (18) | Both | In: Woke (target, cause), stir, `CanSee`. Out: positions, facings (every state), sleep or awake, `senses` values (`eye_height_m` included), `Slept(creature)` on going back to sleep; hearing and aggro stay on the den anchor while a creature roams | Perception owns alert and senses' meaning |
 | Health & Damage (17) | Out (calls) | `Damage` for bites and splashes with the source position; reads `IsDead` | Health & Damage applies |
-| Asteroid World (16) | In | Dens (id, creature, position), `IsSafe`, navigation data, bounds | Asteroid World places dens |
+| Asteroid World (16) | Both | In: dens (id, creature, position), `IsSafe`, navigation data, bounds. Out: body sizes (`body_radius_m`, `body_height_m`) for the navigation data and the arch choke; which states count as chasing the player (below) | Asteroid World places dens |
 | Player Controller (6) | In | Player positions; creatures block like walls | Player Controller |
 | Mining (21) | In | Drill contact on a creature (continuous time), to stun | Mining owns the beam and its noise |
 | Tools & Gear (9) | Out | Every attack's `windup_s`, read by its swap check (its F4: a swap is shorter than the smallest wind-up) | This system owns the values |
-| Hunter Escalation (23) | In | Raise a hunter (where, tier, scaled speed and bite, flee limit) | Hunter Escalation owns when and how strong |
+| Hunter Escalation (23) | In | Raise a hunter (where, level, scaled speed and bite, flee limit) | Hunter Escalation owns when and how strong |
 | Run Flow (22) | In | Run start (spawn every den creature asleep at its den), the run's seed, run end (remove all) | Run Flow |
 | Run HUD (24) | None directly | (Damage cues come through Health & Damage) | — |
 | Visual Feedback & Lighting (25), Audio (26) | Out | States, wind-ups, glob throws and landing spots, stuns | Presentation |
@@ -345,10 +355,9 @@ The time_to_kill formula is defined as:
 **Output Range:** 0.8 + 4 × 2.3 = **10.0 s** (5 bites) for a burrower; for a
 spitter, 6 globs of 18 if every glob hits: 1.7 + 5 × 2.8 = **15.7 s** from the
 first throw. Both pass 6 s. Hunters, with Hunter Escalation's current
-`bite_step` 0.3: level 1 bites 29 (4 bites): 0.8 + 3 × 2.3 = 7.7 s, passes;
-levels 2 and 3 bite 35 and 42 (3 bites): 0.8 + 2 × 2.3 = **5.4 s, fails**. So
-Hunter Escalation's `bite_step` must drop (Open Questions, 1): at 0.15 the bites
-are 25, 29 and 32, 4 bites each, 7.7 s at every level. A `damage_hp` of 50 (the
+`bite_step` 0.15: the bites are 25, 29 and 32, 4 bites each: 0.8 + 3 × 2.3 =
+**7.7 s** at every level, passes (Open Questions, 1). The earlier 0.3 (bites
+29, 35 and 42) failed at levels 2 and 3 (3 bites: 0.8 + 2 × 2.3 = 5.4 s). A `damage_hp` of 50 (the
 cap) gives 0.8 + 2.3 = 3.1 s and fails: a creature at the cap needs a longer
 cooldown. Two creatures together roughly halve it; that is the cost of waking
 two dens.
@@ -749,7 +758,7 @@ Is the drill stun learnable within a few runs?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Hunter Escalation's cap at level 3 answers the speed (F2: 5.72 < 5.9) and the one-hit cap (42 ≤ 50). Its `bite_step` 0.3 still fails F1 at levels 2 and 3 (bites 35 and 42, 5.4 s < 6). Lower `bite_step` to 0.15 (bites 25, 29, 32; 7.7 s at every level). | Hunter Escalation (23) | Hunter Escalation revision, before the first hunter story |
+| 1 | Hunter Escalation's cap at level 3 answers the speed (F2: 5.72 < 5.9) and the one-hit cap. Its `bite_step` 0.3 failed F1 at levels 2 and 3 (bites 35 and 42, 5.4 s < 6). **Answered 2026-11-29: Hunter Escalation set `bite_step` 0.15 (bites 25, 29, 32; 7.7 s at every level, F1 passes).** | Hunter Escalation (23) | Done |
 | 2 | Navigation on the host (Asteroid World, Open Questions 1): baked data or Unity's navigation with the scene loaded. | technical-director | Before the first creature story |
 | 3 | Mining must let the drill beam hit creatures (continuous contact time) and emit noise while doing so. **Resolved: Mining sends contact time on a creature (its R3) with the drill noise as usual.** | Mining (21) | Done |
 | 4 | Co-op target switching (a creature leaving one player for a closer one). | Co-op Sessions (32) | Tier 2a |

@@ -610,8 +610,9 @@ The `drill_gate` formula is defined as:
 | drill_tier_ore | int, `count` | 1 to 3 | data file (ore definition, Economy R3) | Lowest drill tier that can mine the ore |
 | can_mine | bool | true / false | calculated | Whether Mining may start on this ore with this tool |
 
-**Output Range:** true or false. Mining applies it at every begin intent and
-refuses with "Needs a better drill" when false for a `drill` tool.
+**Output Range:** true or false. Mining applies it every tick of a drill use
+to the seam targeted (its R3) and refuses with "Needs a better drill" (once
+per press) when false for a `drill` tool.
 **Boundaries:** a non-drill tool (tier 0) is always false; the ore range
 starts at 1, so no ore is mineable by bare hands or the hammer. A drill of
 tier 3 opens every ore in the limits.
@@ -711,16 +712,18 @@ The `swap_check` formula is defined as:
 | windup_s_a | float, `s` | 0.2 to 1.5 | data file (creature attack definition, Creature AI) | An attack's held tell; only attacks that define `windup_s` count (in the MVP the burrower's bite; the glob's ranged attack has `flight_s` instead and is left out; later attacks with a wind-up, such as Melee Combat & Bosses', join) |
 | swap_ok | bool | true / false | calculated | Whether every swap is shorter than every wind-up |
 
-**Output Range:** with MVP values 9 / 30 = 0.3 < 0.55 (the burrower's bite),
+**Output Range:** with MVP values 9 / 30 = 0.3 < 0.8 (the burrower's bite),
 true. A catalog-load validation warning (not a refusal) names the attack when
 false. Comparing ticks, not the raw `equip_time_s`, matters at the edges: 0.21
 s at 20 Hz is 5 ticks, 0.25 s, which a 0.22 s wind-up would fail although the
 raw value passes.
 **Boundaries:** with no attack defining `windup_s` the check passes. It
 promises only that a **swap alone** is shorter than a wind-up. A swap and then
-a stun takes `equip_time_s` + `stun_drill_s` = 0.3 + 0.45 = 0.75 s, longer
-than the 0.55 s wind-up, so a player who swaps to the drill *after* a bite's
-wind-up starts is bitten; one who swaps as the creature closes (before the
+a stun takes `equip_time_s` + `stun_drill_s` = 0.3 + 0.4 = 0.7 s, inside
+the 0.8 s wind-up but with 0.1 s to spare, less than Creature AI's
+`stun_margin_s` (0.25 s, its F3), so it is not promised: a player who swaps
+to the drill *after* a bite's wind-up starts has no time to react and is
+usually bitten; one who swaps as the creature closes (before the
 tell) stops it (Creature AI, R7 and F3). That is the intended read: the tell
 is the cue, and the drill must already be in hand when it comes.
 **Example:** a designer sets `equip_time_s` to 0.5 (15 ticks at 30 Hz, 0.5 s)
@@ -1023,8 +1026,9 @@ drills and their hotbar icons.
   the same rendered frame as the press; the owner's result picks what follows
   (R8.7), so presentation never waits and never rolls back.
 - **Weight of a swap.** 0.3 s to change tools (F3): long enough to see and
-  hear, shorter than a burrower's 0.55 s wind-up (F4). A swap *and* a stun
-  (0.75 s) is not: the drill must be in hand before the tell, so swapping as
+  hear, shorter than a burrower's 0.8 s wind-up (F4). A swap *and* a stun
+  (0.7 s) leaves only 0.1 s, less than any reaction (F4): the drill must be
+  in hand before the tell, so swapping as
   a creature closes is tense, and swapping after its tell is too late.
 - **The better drill must feel better.** Pieces break at twice the rate and the
   drill note is higher; a designer lowering its power below 1.5× gets a
@@ -1075,7 +1079,7 @@ launch prompt **before** writing epics; stories should cite
 | `design/gdd/mining.md` | R1, R3, R8, States, F1 | Mining reads the look each tick, owns creature contact and the refusal; `t_piece` |
 | `design/gdd/building.md` | R10, R11 | Repair panel opened by the hammer; Build mode stows the tool |
 | `design/gdd/crafting.md` | R1, Edge Cases | Tool recipes; full tool slots go to the nearest stash |
-| `design/gdd/creature-ai.md` | R7, F3; creature table | Stun cancels a wind-up; `windup_s` 0.55, `stun_drill_s` 0.45 |
+| `design/gdd/creature-ai.md` | R7, F3; creature table | Stun cancels a wind-up; `windup_s` 0.8, `stun_drill_s` 0.4 |
 | `design/gdd/oxygen.md` | R5 | Canister in use stops tool use |
 | `design/gdd/save-and-load.md` | R2, R4, R5 | `carried` ownership; abandoned-run notice; removed ids |
 | `design/gdd/pack.md` | R1 | The pack refuses tools |
@@ -1267,7 +1271,7 @@ select pressed at tick N" means one whose change tick, R6, is N)
     unmineable, left out of the slowest piece, and the catalog still loads;
     **GIVEN** a fixture ore with toughness 7.0 and `drill_tier` 1, **THEN** a
     slowest-piece warning names it (7.0 > 6.0). *(Logic)*
-37. **GIVEN** MVP values, **THEN** F4 passes (9 / 30 = 0.3 < 0.55); **GIVEN**
+37. **GIVEN** MVP values, **THEN** F4 passes (9 / 30 = 0.3 < 0.8); **GIVEN**
     a fixture attack with `windup_s` 0.3, **THEN** a swap warning names it and
     the catalog still loads; **GIVEN** `equip_time_s` 0.21 at 20 Hz and an
     attack with `windup_s` 0.22, **THEN** the warning fires (5 ticks, 0.25 s);

@@ -354,6 +354,10 @@ amendment (Open Questions 1). Netcode's network tick and the
 engine's FixedUpdate are ruled out: neither can follow F1 (each has its own
 step and catch-up rule). The tick and pause stay independent of the engine's
 time scale and of Netcode's network time (which does not pause).
+Within a run tick, Player Controller's published position and flags come
+first, then Mining, then Perception, then Creature AI (Perception R11,
+Creature AI R11); where the other systems sit is fixed with the tick-order
+ADR.
 
 **R7. The play-time clock.** The storm clock (owned by Storms, ADR-0003)
 advances by exactly one tick's length per tick (formula F2), so it counts only
@@ -375,7 +379,9 @@ replicated values and change lists, each carrying the revision number of the
 model it came from, so a view can apply changes in order without rebuilding
 everything. Built pieces are published as data, never one networked object
 each (ADR-0003). How seams and the home are replicated is decided at the first
-gameplay story and recorded as an ADR-0001 amendment.
+gameplay story and recorded as an ADR-0001 amendment. Perception's
+per-creature `stir_step` is replicated to every client, since each
+client shows the stir cues (Perception R8).
 
 **R9. Pause.** In solo play the player can pause from the pause menu, and the
 game pauses itself when its window loses focus (**auto-pause**, a player
@@ -509,7 +515,10 @@ system and hands it its own tuning set and definitions (Game Data & Tuning
 R10). It also puts together the home façade (`IHomeSimulation`, ADR-0003) over
 Building, Stash and Storms, and implements the world-query interface
 (`IWorldQuery`) with the engine's physics and navigation on the host
-(ADR-0001), answering questions of fact only. Its physics and navigation
+(ADR-0001), answering questions of fact only. It includes a ray that hits
+static geometry only (rock, boulders, terrain; never players or creatures)
+and returns a single hit, used by Perception's sight ray and Creature AI's
+line of fire. Its physics and navigation
 answers follow R9's rules: queries and triggers only, transforms synced
 before each tick's queries, physics stepped only inside the tick.
 
@@ -517,12 +526,14 @@ before each tick's queries, physics stepped only inside the tick.
 and ADR-0003 exactly; this system is the one that carries them out.
 
 - **Launch.** A *launch run* request accepted at home moves to Launching Run.
-  The Simulation's `BeginRun(carried)` writes the run marker into the model; the
+  The Simulation's `BeginRun(carried)` writes the run marker into the model
+  and raises `stats.runsStarted` by 1 with it (Run Flow R4); the
   snapshot is written with `RequestAndWait`. Success: the run scene loads, and
   the session stays in Launching Run (tick held, requests refused with
   "Saving…", movement frozen) until the load reports complete, then enters In
   Run. Failure or time-out of the write, or a failed scene load: the launch is
-  cancelled, the marker is removed from the model, a marker-free snapshot is
+  cancelled, the marker is removed from the model and `stats.runsStarted` is
+  put back, a marker-free snapshot is
   written and waited for, and the player stays home with a message naming
   what failed. The session stays in Launching Run while that marker-free
   write's first attempt is pending. If it fails, the session is At Home with

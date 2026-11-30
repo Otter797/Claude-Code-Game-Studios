@@ -281,8 +281,8 @@ forward part is at least `sprint_min_forward` 0.7 to start (`move.y` ≥ 0.7,
 which allows a keyboard diagonal, 0.707, and a stick pushed mostly forward)
 and stays eligible until it drops below `sprint_exit_forward` 0.6
 (hysteresis, so stick drift around 0.7 does not flicker it); the player is
-Grounded (including the grace, R2); they are not dead, sneaking or blocking
-(later tiers). While eligible, F1 uses `sprint_speed` instead of
+Grounded (including the grace, R2); no canister is in use (Oxygen R5.3);
+they are not dead, sneaking or blocking (later tiers). While eligible, F1 uses `sprint_speed` instead of
 `walk_speed`. Moving sideways, backwards, at a shallow diagonal or with a
 light push is at walk speed, Sprint or not. Sprint is live in On Foot, Build
 and Run Pack (Input's action table).
@@ -400,6 +400,9 @@ Player Controller asks the place where to put them and places them there. The
 place owns the choice; this document copies none of its rules: at home, Home
 Valley's arrival point (its R3 and R6); **on a run, Asteroid World's recovery
 point (its R7 and F4), never the landing area unless that rule picks it**.
+On a run the position it passes is the player's **last grounded position**
+(the feet point after the last move that ended Grounded), never where they
+fell to, as Asteroid World's F4 reads it.
 At home the choice is one call, Home Valley's `PlacementFor(position,
 reason)` (its R3), with reason Out of bounds, Stuck or Return to arrival
 point; Player Controller never picks the nearest arrival point itself, and the
@@ -607,7 +610,7 @@ own: input is ignored but the body keeps falling and colliding (R10).
 | Home Valley (5), Asteroid World (16) | In | Arrival points (home) or the landing point and recovery points with Asteroid World's F4 choice (run), bounds, kill height; walkable ground (scene colliders) | The place |
 | Building (11) | Both | In: built pieces' colliders (walls, floors, stairs). Out: the view ray for placement; the capsule, so Building can refuse a piece that would overlap the player | Building |
 | Mining (21), Gathering (10), Stash (12), Crafting (13), Run Flow (22) | Out | The view ray; position for their range checks (host side, from R8) | Each owner (reach and targets) |
-| Oxygen (19) | Out | The sprinting flag | Oxygen (what sprinting costs) |
+| Oxygen (19) | Both | Out: the sprinting flag. In: the canister-in-use flag (no sprint, R4) | Oxygen (what sprinting costs; when a canister is in use) |
 | Perception (18) | Out | The sprinting and moving flags; position | Perception (noise and sight) |
 | Creature AI (20) | Out | Position (host side, from R8) | Creature AI. Design intent shared with it: `burrower_speed` sits between walk and sprint speed (F1, Edge Cases) |
 | Health & Damage (17), Run Flow (22) | In | Death and run states that freeze movement (R10) | Their owners |
@@ -755,7 +758,7 @@ The `look_angles` formula is defined as:
 | turn, updown | float | −4 to 4 | calculated (Input's Turn and Look Up/Down, after its keyboard look speed setting, 0.25 to 4, and invert) | Keyboard look axes; updown positive is up |
 | key_turn | float, `deg_per_s` | 29 to 229 | data file | Keyboard turn rate |
 | pitch_max | float, `deg` | 57 to 88 | data file | Up and down limit |
-| yaw | float, `deg` | wrapped to −180 (inclusive) to 180 by `Repeat(yaw + 180, 360) − 180`, so any single input, however large, lands in range | calculated | Facing left and right |
+| yaw | float, `deg` | wrapped to −180 (inclusive) to 180 by `Repeat(yaw + 180, 360) − 180`, so any single input, however large, lands in range | calculated | Facing left and right: 0 faces world +z, and yaw increases clockwise seen from above (looking right raises it) |
 | pitch | float, `deg` | −pitch_max to pitch_max | calculated | Facing up and down; 0 is level, positive is up |
 
 Angles are authored and stored in degrees (Game Data & Tuning R5); code may

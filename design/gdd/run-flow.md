@@ -293,7 +293,8 @@ this changes an MVP rule above; each item applies from the tier named.
   Bosses F4).** `max_run_s` becomes a value per trade: mining 900, heist 1,800,
   planet 2,700. F2 is checked per trade against that trade's longest run
   (Oxygen's tank and canisters at that trade's drain); every value stays below
-  Storms' `interval_min_s` (3,000), and Storms' guarantee reads the largest.
+  Storms' `interval_min_s` (3,000), and Storms' pacing warning (its F3) reads
+  the largest.
   First-Run Guidance's F5 reads mining's, since the first run is a mining run.
   Until heists ship only the mining value exists, so the MVP is unchanged.
 - **Death causes (Tier 2b and 3).** The death screen adds "Stunned by a
@@ -387,8 +388,10 @@ The run_window formula is defined as:
 
 **Output Range:** 806 ≤ 900 < 3,000: passes. If Oxygen's tank grows so that
 `t_max_oxygen` passes 900, the check fails until `max_run_s` is raised; if
-`max_run_s` reaches 3,000, Storms' guarantee (a run sees at most one storm,
-Storms F3) breaks and the check fails. `max_run_s` does not end a run; it is a
+`max_run_s` reaches 3,000 the check fails: a run could span a whole storm
+interval. Storms no longer depends on it for its one-storm guarantee (Storms
+R9 schedules one storm at a time) and reports the same condition as a pacing
+warning (Storms F3); this check stays a failure. `max_run_s` does not end a run; it is a
 design bound other systems read.
 **Example:** a 600 s tank with 2 canisters: 600 × 1.9 + 8.3 = 1,148 > 900:
 fails, naming both.
@@ -664,7 +667,7 @@ Does extraction feel like relief?
 | 4 | Row 22 of the systems index should also list Session & Authority, Oxygen, Creature AI and Ore & Item Economy. | producer | Next systems-index update |
 | 5 | Save & Load's `stats` list (its OQ6) is settled here: runs started, extractions, deaths, abandoned runs, best haul, total haul, plus Storms' storms weathered; add `profile_seed` to the save for F1. **Resolved 2026-11-29: Save & Load format 1 holds `profileSeed`.** | Save & Load (7) | Done |
 | 6 | A player standing in a pit (not caught by the automatic stuck rule) while an awake creature that cannot reach them stays within `recovery_refuse_m` is refused Return to a recovery point until it leaves (R11). Should a pit-stuck check lift the refusal, or does Creature AI guarantee such a creature gives up and returns to its den? (design review 2026-11-29) | game-designer, Creature AI (20) | Before the recovery story |
-| 7 | Session & Authority R12 and Save & Load R7 should state that `BeginRun` raises `stats.runsStarted` in the run-start snapshot and that a cancelled launch undoes it (R4, design review 2026-11-29). | Session & Authority (2), Save & Load (7) | Next revision of both |
+| 7 | Session & Authority R12 and Save & Load R7 should state that `BeginRun` raises `stats.runsStarted` in the run-start snapshot and that a cancelled launch undoes it (R4, design review 2026-11-29). **Answered 2026-11-29: both now state it (Session & Authority R12, Save & Load R7).** | Session & Authority (2), Save & Load (7) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
