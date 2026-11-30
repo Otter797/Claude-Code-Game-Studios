@@ -208,7 +208,12 @@ the host refuses a select, the client puts the outline back on the host's
 index (Session & Authority, R4 step 6), so a refused press is never swallowed
 twice. If the equipped slot is empty, the player has **bare
 hands**: Use Tool does nothing and no tool is drawn (Gathering and pick-up use
-Interact, not Use Tool, so bare hands lose nothing). This includes a select
+Interact, not Use Tool, so bare hands lose nothing). A Use Tool press in bare
+hands is not silent: the client flashes the hotbar's equipped (empty) slot
+once, its outline pulsing once as the pack box's does on Pack full (Run HUD),
+and a faded hotbar returns as on a use (decided 2026-11-29 by the designer,
+Open Questions 14b). A flash only: no hand animation, no message, no host
+request. This includes a select
 refused with **Saving** (during a waited write): the client restores its
 hotbar highlight to the host's index and shows nothing else (Session &
 Authority, R4 step 6). Selection:
@@ -401,7 +406,9 @@ inputs are worth 0), so the list is the only place a hammer on a run is
 visible; it must be shown (Pillar 2: the risk is readable). Launching with
 no drill is allowed (risk is a choice) and the prompt says **"No drill"**.
 
-**Re-make hints** (decided 2026-11-29 by the designer, Open Questions 11e).
+**Re-make hints** (decided 2026-11-29 by the designer, Open Questions 11e;
+confirmed for the hammer and basic drill only, Open Questions 14c: the better
+drill keeps its worth).
 Wherever a carried hammer or basic drill would read as worth 0 (Pack's at-risk
 line, the launch prompt's tool list, the death screen's lost list), it shows
 its re-make cost instead: **"Re-make at home: 2 rock, 4 stick"** for the
@@ -515,7 +522,7 @@ is what is drawn):
 |---|---|---|---|---|
 | 1 | **Stowed** | `stowReasons` is not empty | Not live | Tool lowered (sprint) or hidden (panel, Build, canister, Frozen, dead) |
 | 2 | **Equipping** | now < `readyTick` | Cannot begin; a press is sent and waits as `pendingBegin` (R6) | Old tool lowering, then the new one rising; when the target slot is empty, the tool lowers and the hands open |
-| 3 | **Bare hands** | the equipped slot is empty | Does nothing | Hands only |
+| 3 | **Bare hands** | the equipped slot is empty | Does nothing; the hotbar's equipped slot flashes once (R5) | Hands only |
 | 4 | **Using** | `useActive` | Held | Tool working (owner's animation) |
 | 5 | **Ready** | otherwise | Live (unless the client's `repressFlag`) | Tool raised |
 
@@ -1039,7 +1046,8 @@ drills and their hotbar icons.
   the outline moves at once to the new slot.
 - **Refusals.** "Needs a better drill" is Mining's message, shown near the
   crosshair once per press. Tools & Gear adds no message of its own; empty uses
-  are silent apart from their sound (R8).
+  are silent apart from their sound (R8). A Use Tool press in bare hands
+  flashes the hotbar's equipped slot once (R5); nothing else.
 - **Launch prompt** (Run Flow): carried tools listed by name, the hammer
   included, and "No drill" when no drill is carried (R11).
 - **Stash panel** (Stash, Home HUD & Panels): the three tool slots appear as a
@@ -1362,6 +1370,12 @@ select pressed at tick N" means one whose change tick, R6, is N)
 56. **GIVEN** the player sprinting, and separately a stash panel open, **THEN**
     retained screenshots show the tool lowered while sprinting and hidden in
     the panel. *(Visual)*
+57. **GIVEN** bare hands (equipped slot 2 empty) on a run with the hotbar
+    faded, **WHEN** Use Tool is pressed, **THEN** the hotbar returns, slot 2's
+    outline pulses once, no begin intent is sent, no message shows and no
+    hand animation plays; **AND GIVEN** the same press at home, **THEN** the
+    same single flash shows on the Home HUD hotbar. *(UI, retained
+    screenshots; R5)*
 
 R7's "skipped, not deferred, with a use in progress" cannot happen in the MVP
 (arrival follows a launch or a load) and is deliberately untested.
@@ -1383,7 +1397,7 @@ R7's "skipped, not deferred, with a use in progress" cannot happen in the MVP
 | 11 | **Designer questions raised by the review (scope, not applied):** (a) R7's automatic drill equip on arrival removes the fantasy's "press 2" moment: keep it, or leave the player's selection? (b) A hammer rack at home (one bench-side slot), so leaving the hammer behind is not a chore at every launch (the creative director recommends it). (c) A number key on an empty slot unequips the drill (0.3 s, then 0.3 s back): keep it, or make an empty-slot key a no-op on a run? (d) `equip_time_s` 0.15 so that a swap plus a stun beats a wind-up, or keep 0.3 with the tell as the cue (F4)? (e) The hammer and basic drill have worth 0, so the at-risk readout and the death screen do not show the minutes it takes to re-make them; show a time instead? **Decided 2026-11-29 by the designer: (a) keep the automatic drill equip on arrival (R7); (b) yes, a hammer rack, `piece.rack.hammer` (R13; Building R3); (c) keep: a number key on an empty slot unequips (R5); (d) `equip_time_s` stays 0.3; (e) the hammer and basic drill show "Re-make at home: 2 rock, 4 stick" style hints from their Crafting costs where worth would read 0 (R11).** | Designer | Done |
 | 12 | Later tiers: the hammer rack (R13) takes the hammer off runs, so the Tier 3 slot question is a spare drill against a weapon, not hammer plus drill plus weapon. Both weapons are priced through Economy's F4 (the blade, re-costed by Crafting to 4 verdite, 4 seaglass, 2 gild, prices at 0.89 runs; the club is 0). The blade is teal-main (amber share 28%) despite its name, and amber has no `per_death` sink: make it amber-main (for example 4 gild, 4 ochre, 2 verdite) and re-check its F4 price, or rename it. Decide whether `tool_slots` 3 holds at Tier 3 (it needs more Select actions in Input). | Melee Combat & Bosses, Ore & Item Economy | Tier 3 planning |
 | 13 | ~~Crafting tags `recipe.hammer` as `one_off`.~~ **Closed 2026-11-29:** Crafting now tags it `per_death`. The hammer is worth 0, so this changes no surplus number; it makes the CI `recurrence` value honest. | Crafting | Done |
-| 14 | **Raised in the second review, scope, not applied:** (a) the death screen shows "Spare at home" instead of a re-make hint when an identical tool is in a home container (the creative director recommends deferring past Milestone A); (b) a bare-hands Use Tool press flashes the hotbar so it is not silent (recommended: the hotbar flash only, no new gesture); (c) re-make hints for every tool, the better drill included, instead of its worth (recommended: keep decision 29 as decided). | Designer | Designer's call |
+| 14 | **Raised in the second review, scope, not applied:** (a) the death screen shows "Spare at home" instead of a re-make hint when an identical tool is in a home container (the creative director recommends deferring past Milestone A); (b) a bare-hands Use Tool press flashes the hotbar so it is not silent (recommended: the hotbar flash only, no new gesture); (c) re-make hints for every tool, the better drill included, instead of its worth (recommended: keep decision 29 as decided). **Decided 2026-11-29 by the designer: (a) deferred past Milestone A; (b) yes, the hotbar flash only, no animation (R5, AC 57; Run HUD and Home HUD & Panels); (c) re-make hints stay on the hammer and basic drill only (decision 29).** | Designer | Done ((a) reopens after Milestone A) |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -1474,3 +1488,12 @@ creative director's recommended option; the review log has the findings.
     `windup_s`.
 41. Re-make hints take the cheapest recipe by worth, then total count, then id,
     and cover every worth-0 tool a recipe makes (R11).
+
+### Decisions by the designer (2026-11-29, round 2)
+
+42. **"Spare at home" on the death screen is deferred** past Milestone A
+    (Open Questions 14a).
+43. **A bare-hands Use Tool press flashes the hotbar's equipped slot once**:
+    a flash only, no animation, no message (R5; Open Questions 14b).
+44. **Re-make hints stay on the hammer and basic drill only** (R11; Open
+    Questions 14c; decision 29 kept).

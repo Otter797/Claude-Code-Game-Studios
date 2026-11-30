@@ -579,8 +579,9 @@ found is included.
   ore after a run, with no rock or stick) cannot build one: a soft-lock.
   Settled 2026-11-29 by a home discard of rock and sticks (Pack R5a; Open
   Questions 8): the player discards rock or sticks and gathers the cost. A
-  pack of only ore and items still cannot discard; it is spent or carried on
-  the next run.
+  pack of only ore and items can discard only canisters beyond
+  `canister_carry` (Pack R5a, Open Questions 13); the rest is spent or carried
+  on the next run.
 
 ## Dependencies
 

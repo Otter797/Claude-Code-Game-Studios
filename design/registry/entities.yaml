@@ -397,7 +397,7 @@ formulas:
       - rebuild_margin_pct
     output_range: [false, true]
     expression: "stock(m) >= ceil(need(m) * rebuild_margin_pct / 100), in integers; stock(m) = sum of yield over spots giving m"
-    notes: "F3. Validation refuses the catalog when false. need = a flattened home rebuilt from catalog costs: reference shelter, stick workbench, hammer, basic drill (Building F6, Crafting F2): 24 rock, 47 stick. MVP stock 72 rock, 120 stick; rebuild_margin 1.25 (a multiplier in data, apply restart), checked as the integer rebuild_margin_pct = round(rebuild_margin * 100) = 125; the provisional 40/40 need is retired."
+    notes: "F3. Validation refuses the catalog when false. need = a flattened home rebuilt from catalog costs: reference shelter, stick workbench, stick stash, hammer, basic drill (Building F6, Crafting F2), listed in Home Valley's set.rebuild record (Game Data & Tuning kind set, decided 2026-11-29): 28 rock, 55 stick (the stash joined on 2026-11-29, Home Valley OQ15). MVP 35 <= 72 rock, 69 <= 120 stick at stock 72 rock, 120 stick; rebuild_margin 1.25 (a multiplier in data, apply restart), checked as the integer rebuild_margin_pct = round(rebuild_margin * 100) = 125; the provisional 40/40 need is retired."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: rebuild_gather_time
@@ -417,7 +417,7 @@ formulas:
       - walk_speed
     output_range: [0, 3850]
     expression: "sum over m of ceil(need(m)/yield(m)) * (t_pick + d_hop/walk_speed) + 2*d_home/walk_speed"
-    notes: "F4. Validation warning above valley_gather_time_max_s (300 s, half the concept's 10-minute rebuild). t_pick 0.1 to 3.5 s (Gathering F2), walk_speed 2 to 8 m/s (Player Controller), d_home 5 to 150 m to the primary arrival point's spawn. About 128 s with MVP values (need 24 rock, 47 stick; 18 pickups). An optimistic lower bound."
+    notes: "F4. Validation warning above valley_gather_time_max_s (300 s, half the concept's 10-minute rebuild). t_pick 0.1 to 3.5 s (Gathering F2), walk_speed 2 to 8 m/s (Player Controller), d_home 5 to 150 m to the primary arrival point's spawn. About 143.4 s with MVP values (need 28 rock, 55 stick; 21 pickups; d_hop 15 m, d_home 75 m, walk_speed 3.8). An optimistic lower bound."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: valley_reserve_ok
@@ -434,7 +434,7 @@ formulas:
       - onboarding_share_max_pct
     output_range: [false, true]
     expression: "stock(m) >= need(m) + onboard(m) and onboard(m) * 100 <= onboarding_share_max_pct * stock(m)"
-    notes: "F6. Validation refuses the catalog when false for rock or stick. onboard = reference shelter, workbench, hammer, basic drill and piece.stash.stick: 28 rock, 55 stick. MVP: 52 <= 72 and 102 <= 120; share 39% and 46% under onboarding_share_max 0.6 (a share in data, apply restart; checked as the integer onboarding_share_max_pct = 60)."
+    notes: "F6. Validation refuses the catalog when false for rock or stick. onboard = reference shelter, workbench, hammer, basic drill and piece.stash.stick (set.onboarding): 28 rock, 55 stick, equal to need since the stash joined the rebuild set (2026-11-29). MVP: 56 <= 72 and 110 <= 120; share 39% and 46% under onboarding_share_max 0.6 (a share in data, apply restart; checked as the integer onboarding_share_max_pct = 60)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: move_target_speed
@@ -726,8 +726,8 @@ formulas:
       - cost
       - reference_shelter
     output_range: [0, 1000]
-    expression: "need(m) = sum over the reference shelter's pieces of cost(q, m) + cost(piece.workbench.stick, m)"
-    notes: "F6. MVP rock 18, stick 39 (shelter 14/33, workbench 4/6); no repair term (was workbench + one repair, rock 6, stick 14, before the 2026-11-29 review). Home Valley F3 adds Crafting's hammer and basic drill: need 24 rock, 47 stick."
+    expression: "need(m) = sum over the reference shelter's pieces of cost(q, m) + cost(piece.workbench.stick, m) + cost(piece.stash.stick, m)"
+    notes: "F6. MVP rock 22, stick 47 (shelter 14/33, workbench 4/6, stash 4/8; the stash joined the rebuild set on 2026-11-29, Home Valley OQ15); no repair term (was workbench + one repair, rock 6, stick 14, before the 2026-11-29 review). The pieces are read from Home Valley's set.rebuild record. Home Valley F3 adds Crafting's hammer and basic drill: need 28 rock, 55 stick."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: stash_runs_to_fill
@@ -803,7 +803,7 @@ formulas:
       - cost_basic_drill
     output_range: [0, 1000]
     expression: "need(m) = cost(recipe.hammer, m) + cost(recipe.drill.basic, m)"
-    notes: "F2. MVP rock 6, stick 8 (hammer 2/4, basic drill 4/4). Home Valley F3 sums it with Building F6: need 24 rock, 47 stick; its F4 gives about 128 s of gathering (the old 12/22 sum and 53 s are retired)."
+    notes: "F2. MVP rock 6, stick 8 (hammer 2/4, basic drill 4/4). Home Valley F3 sums it with Building F6: need 28 rock, 55 stick (stash included since 2026-11-29); its F4 gives about 143 s of gathering (the old 12/22 sum and 53 s, and 24/47 and 128 s, are retired). The tools are read from Home Valley's set.rebuild record."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: recipe_amber_share

@@ -318,7 +318,8 @@ provisional starting points):
 | The salvage container (`salvage`, save only) | Save & Load | unlimited (outside the 1 to 200 range; it has exactly as many slots as it has filled ones) | 1 | none for any operation (Save & Load fills it at load, outside operations) | Take-only: a player may `Move` or `TakeSlot` out of it; any `Add` into it returns 0 and an `AddAll`, `Move` or `Exchange` output into it is refused `cant_go_there` (Stash R11); naming it as a source of a `TakeCost` or `Exchange` is Malformed (R6); never cleared by storms (R8); empty in normal play (Save & Load R2, R5) |
 
 **The salvage container.** It holds what Save & Load R5 could place nowhere
-at load. Load writes each relocated stack into it split into slots of the
+at load, and the extra of any saved stack above its cap after a lowered
+`stack_max` (Save & Load R5, decided 2026-11-29). Load writes each relocated stack into it split into slots of the
 item's `stack_max` (its scale is 1, so every slot keeps the cap rule; its
 slots are unlimited, so splitting never runs out of room), appended after its
 last slot. It is always Live and never Removed (`Remove(salvage)` is
@@ -327,7 +328,7 @@ close up, as overflow slots do, so it has no empty slots and a slot index past
 its last slot is Malformed. Stash shows it as the salvage crate and hides the
 crate while it is empty (presentation, not a state). Its length is bounded by
 what load relocates (at most the slots of the containers it relocated, each
-stack split by its stack cap), so F3 never applies to it (nothing is added)
+stack split by its stack cap, plus the extra of over-cap stacks), so F3 never applies to it (nothing is added)
 and F5's 64-bit sum covers it.
 | A player's carried tools | Tools & Gear | 3 (keys 1 to 3, Input) | 1 | tool | One tool per slot |
 
@@ -530,8 +531,8 @@ system that adds a faucet or a sink adds a row here.
 | A unit dropped or left in the world (ore that did not fit, a dropped item) | World (not a sink: it can be picked up again until the run or scene ends) | Mining, Pack | When a pack is full |
 | Left in the world: whatever world units remain when the run or scene ends | Sink (lost), posted to the ledger at scene end | Run Flow | Each run that leaves something behind |
 | Removed at load: units whose id is retired (mapped to nothing) or unknown, which Save & Load removes at load | Sink (lost), posted in the ledger's opening step (R7) | Save & Load | Rarely; only after a data change |
-| Moved to salvage at load: a stack Save & Load cannot place (Save & Load R5) | Not a sink: the units stay in the salvage container (R4), take-only, until the player moves them out | Save & Load | Rarely; only after a data change |
-| Discarded at home (rock and stick only): a stack the player discards from the pack at home (Pack R5a) | Sink | Pack | When a full pack has nowhere to go |
+| Moved to salvage at load: a stack Save & Load cannot place, or the extra of a saved stack above a lowered `stack_max` (Save & Load R5) | Not a sink: the units stay in the salvage container (R4), take-only, until the player moves them out | Save & Load | Rarely; only after a data change |
+| Discarded at home (rock, stick and surplus canisters): a stack the player discards from the pack at home; canisters only beyond `canister_carry` (Pack R5a) | Sink | Pack | When a full pack has nowhere to go |
 
 Gathering's faucet row posts only `p`, the units it placed, never the `n`
 offered: what did not fit was never taken from the valley's spot.
@@ -1142,10 +1143,15 @@ degenerate strategies. Revised after the first reviews.
 
 **Data changes under a save**
 
-- **If a patch lowers an item's `stack_max` below a count already saved**: the
-  slot keeps its count (nothing is destroyed). `Add` skips that slot while its
-  count is at or above the new cap (its room counts as 0, F3); `Take` and
-  `Move` out work normally. Save & Load does not split or trim it.
+- **If a patch lowers an item's `stack_max` below a count already saved**:
+  Save & Load splits the stack at load (its R5, decided 2026-11-29, Game Data
+  & Tuning Open Question 12): the slot keeps its new cap and the extra goes
+  to the salvage container (R4), so nothing is destroyed, nothing is clamped
+  silently, and no unit is posted to a sink (the extra is counted in the
+  loaded rows, as other salvage is). A slot over its cap therefore never
+  comes from a save; if one exists anyway (a test factory), `Add` skips it
+  while its count is at or above the cap (its room counts as 0, F3), and
+  `Take` and `Move` out work normally.
 - **If a patch lowers a container's `slots` below a filled slot**: it depends
   on the container. *A stash* (a container piece): Save & Load R5 keeps its
   first slots and moves the stacks beyond them out (other containers, the
@@ -1912,7 +1918,8 @@ signatures).
     **WHEN** `TakeSlot(pack, 4, discarded-at-home sink)` runs, **THEN** it
     returns 7, slot 4 is empty, the ledger holds one row of 7 rock from the
     pack to that sink, and conservation holds. (Refusing anything but rock
-    and stick, `cant_discard`, is Pack's criterion, on its R5a.)
+    and stick and surplus canisters, `cant_discard`, is Pack's criterion, on
+    its R5a.)
 
 **Traceability** (every rule, formula, state and edge case to its criteria):
 
@@ -2161,3 +2168,13 @@ fourth `/design-review`; also logged in the decision log:
 59. **Not applied (reported)**: tier 3 has no home use (Open Questions 19,
     the game-designer asked for a blocker; overruled, the gate before
     Milestone B holds); at-risk worth versus price (Open Questions 23).
+
+### Decisions by the designer (2026-11-29, round 2)
+
+60. **A lowered `stack_max` splits the saved stack at load**: the slot keeps
+    its new cap and the extra goes to the salvage container, not a sink
+    (Edge Cases, R4, R10; Save & Load R5; Game Data & Tuning Open Question
+    12). Supersedes "Save & Load does not split or trim it".
+61. **The home discard also takes surplus canisters**: the sink row reads
+    "rock, stick and surplus canisters", canisters only beyond
+    `canister_carry` (R10; Pack R5a and its Open Questions 13).

@@ -1811,7 +1811,7 @@ in teardown.
 | 20 | **Answered (Creature AI, 2026-11-29):** every creature's collider is taller than `step_offset` (0.45 m), and a validation check refuses one of 0.45 m or less, so the step-up never lifts the player onto a creature (R12). | Creature AI (20) | Done |
 | 21 | **Dodge versus the escape targets (Tier 3).** With `dodge_m` 3, `dodge_s` 0.3 and `dodge_cooldown_s` 0.6, a dodge chained with sprinting averages 5.53 m/s at 15 of 16 slots and 7.47 m/s empty, faster than a burrower and than a sprint. Asked of Melee Combat & Bosses: dodge distance scaled by the pack slow, a cooldown that keeps the cycle's sustained speed under R5's targets at the crossover fill, and no sprint during the dash or the cooldown. Dodge is not implementable until AC 9's escape check includes the cycle. **Review 4 (re-check at Tier 3 entry):** under the rule "no sprint during the dash or its cooldown" the cycle at 15 of 16 slots is 4.22 m/s, not 5.53, so the figure or the rule is wrong; the dash is faster than a sprint, so it should take the sprinting slow, not `s_walk`; "not at full fill" is dodged by keeping one slot free (gate by a fill share such as 0.75); a backward dodge with no Move is the backward escape R12 forbids. | Melee Combat & Bosses (34) | Before Tier 3 |
 | 22 | **Answered (2026-11-29):** Input now keeps a toggled sprint (and sneak) through Frozen; only Panel and Menu reset it (Input R5). Was: Input's Frozen context reset a toggled sprint on every save or launch freeze. | Input (3) | Input revision |
-| 23 | **Full-pack sprint (revision 3, creative director's rationale correction).** With a full pack, sprinting no longer saves the player (caught from 6 m in 4.6 s against 3.45 s walking, for 2.4× oxygen and sprint noise); the full-pack escape is dropping ore, and the sprint's escape edge is a fill of about 0.70 (11.2 slots, F1). No mechanic changed; the tension table's claim that sprinting stays the choice when chased was removed. If the designer wants a full-pack sprint to be worth something, that is a new target (what being caught costs, Run Flow and Health & Damage). | Designer | First playable that has runs |
+| 23 | **Full-pack sprint (revision 3, creative director's rationale correction).** With a full pack, sprinting no longer saves the player (caught from 6 m in 4.6 s against 3.45 s walking, for 2.4× oxygen and sprint noise); the full-pack escape is dropping ore, and the sprint's escape edge is a fill of about 0.70 (11.2 slots, F1). No mechanic changed; the tension table's claim that sprinting stays the choice when chased was removed. If the designer wants a full-pack sprint to be worth something, that is a new target (what being caught costs, Run Flow and Health & Damage). **Decided 2026-11-29 by the designer: confirmed. With a full pack, sprinting no longer saves the player from a chase; the cost of a full pack is the point. No mechanic change.** | Designer | Done |
 | 24 | **The on-a-run flag and *Not in play*.** R5 reads one on-a-run flag that Session & Authority publishes beside the frozen flag (true in Launching Run, In Run and Ending Run); R10 makes the body Inactive while the frozen flag's reason is *Not in play* or no session exists. Session & Authority's R3 must add the on-a-run flag and confirm that no flag is published in Off and Refused. | Session & Authority (2) | Its revision |
 | 25 | **Drop-and-reclaim.** Five drops take a full pack to 11 slots, below the 11.2-slot escape edge; once the burrower gives up after `chase_time_s`, the player walks back and picks the ore up, so dropping costs nothing. Pack or Creature AI decides: a burrower that gave up stays near dropped ore, dropped stacks are lost, or another cost. | Pack (8), Creature AI (20) | Their revisions |
 | 26 | **Recommended, not yet applied:** cap a slide's total horizontal speed (at `slide_speed_max` 6 and 46°, slide plus sideways walk reaches 5.64 m/s, above `burrower_speed`); a floor on the airborne ramp time so `air_control` scales smoothly when `accel_time` or `decel_time` is 0; scale hand sway with fill as a third weight cue now that the bob is off by default; `fov_vertical_deg`'s minimum (55) is below the player setting's 60; Sneak only silences footsteps where `walk_noise` exists (outposts), so it should say so; AC 45 should add 60° field of view, Reduce motion, at least three motion-sensitive testers and a forced Unstuck placement. | game-designer, systems-designer, ux-designer | Next revision or first playable |
@@ -1915,7 +1915,7 @@ director's rulings, each the recommended option):**
     decision 36's clearing rule).
 42. **A full-pack sprint is not an escape**: the tension table's claim was
     removed; the full-pack escape is dropping ore (Open Questions 23).
-    *Rationale only; the designer confirms.*
+    *Rationale only; confirmed by the designer on 2026-11-29 (47).*
 43. Crease slides accelerate by the crease's own pitch (`g × −d.y`); two
     nearly parallel normals are one plane; no grace when leaving a slide.
 44. Player Controller learns home or run from an on-a-run flag beside the
@@ -1925,3 +1925,9 @@ director's rulings, each the recommended option):**
     player, not only under Reduce motion.
 46. Slide entry from the ground leaves out the ground stick; walking off a
     downhill keeps the ground plane's own drop.
+
+### Decisions by the designer (2026-11-29, round 2)
+
+47. **Confirmed: with a full pack, sprinting no longer saves the player from
+    a chase**; the cost of a full pack is the point. No mechanic change
+    (Open Questions 23; decision 42).

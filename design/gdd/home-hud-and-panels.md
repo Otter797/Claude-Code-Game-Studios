@@ -144,7 +144,7 @@ UI scale setting (F1):
 | Top centre, below the preview line | Notice cards (R7) | When a notice is up |
 | Centre | Crosshair; interaction prompt (R4); feedback line under it (R6) | On foot and Build |
 | Centre, lower third | Statement (R8) | When a statement is up |
-| Bottom centre | Hotbar (Tools & Gear) on foot; build bar (R9) in Build | On foot / Build |
+| Bottom centre | Hotbar (Tools & Gear) on foot; build bar (R9) in Build; a Use Tool press in bare hands pulses the equipped slot's outline once (Tools & Gear R5) | On foot / Build |
 | Bottom right | Pack box (Pack, R8): worth, fill "13 / 16" | On foot and Build; fades when idle (F3) |
 | Bottom left | Control-hint strip (Input, UI Requirements 1); save status above it ("Saving…", "Unsaved changes") | Every mode; the strip fades on foot (F4) |
 
@@ -371,8 +371,8 @@ lists them in full):
   when met, the output, and where it will go; Craft (Click / Confirm) and
   Craft several (Quick Move).
 - **Home pack panel** (Pack, R9, at home): the 16 slots and worth, the tool
-  slots, no drop; a **Discard** button on the focused slot when it holds rock
-  or sticks, never on ore, items or tools (Pack R5a, decided 2026-11-29); and a **Next storm** column: countdown, strength and the
+  slots, no drop; a **Discard** button on the focused slot when it holds rock,
+  sticks or surplus canisters (beyond `canister_carry`), never on ore, other items or tools (Pack R5a, decided 2026-11-29); and a **Next storm** column: countdown, strength and the
   preview detail (which pieces would be damaged or fall, which stashes would
   be emptied and their worth), plus the last statement of each kind (R8)
   under "Last storm", "While you were away" and "Abandoned run".
@@ -966,7 +966,7 @@ to get a UX spec before epics:
 9. **Strings decided 2026-11-29**, for specs 4 and 6 and Run Flow's launch
    prompt (which uses this frame): the home pack panel's **Discard** button
    (Pack R5a), with its message-line strings "Discarded [item] × [n]" and
-   "Only rock and sticks can be discarded" (Pack R5a: the panel's message
+   "Only rock, sticks and spare canisters can be discarded" (Pack R5a: the panel's message
    line, R10.2); "+N" beside the stash worth in the count-up (Stash R5); the
    launch prompt's warning-style line "N stashes are exposed and hold items"
    (Stash R12, Run Flow R2), information only.

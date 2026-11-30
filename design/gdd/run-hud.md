@@ -116,7 +116,7 @@ F1 text size:
 | Centre | Crosshair; **interaction prompt** (the shared pattern): seam prompt and drilling arc (Mining), "E  Pick up [item] × [n]" (Pack), "E  Leave with [worth]" (Run Flow); feedback line under it | When something is targeted |
 | Top centre | **Forecast** (Storms): glyph, countdown, pips; the glyph turns magenta with the warning triangle added when On the way (Storms' icon, its R4); **Passed** (the storm came due during the run): no countdown, "Storm hit home, Strong: see on return" with the pips until the run ends; no preview line on a run (Storms, R4) | Always |
 | Top centre, under the forecast | **Notice line** (R4) | When a notice is up |
-| Bottom centre | Hotbar (Tools & Gear) | Fades like the pack box; returns on a tool change or a use |
+| Bottom centre | Hotbar (Tools & Gear) | Fades like the pack box; returns on a tool change or a use, and on a Use Tool press in bare hands, when the equipped slot's outline pulses once (Tools & Gear R5) |
 | Screen edges | Hit chevron (F2), low-health edges (F3), low-oxygen edge darkening at Empty | On the event |
 
 No minimap, compass, stir meter, hunter counter, run clock or enemy markers.
@@ -421,6 +421,7 @@ second.
 | Oxygen ring | Haze Sky outer ring, cream inner health arc, canister icon | (Oxygen's) |
 | Pack box | Slate box, amber worth, cream at-risk and fill segments; pops per piece | (Pack's pop) |
 | Pack full | Outline pulses once | A short full-pack thud |
+| Use Tool in bare hands | The hotbar's equipped (empty) slot outline pulses once (Tools & Gear R5) | None |
 | Forecast | Small cream glyph, countdown, pips; glyph magenta with the warning triangle added when On the way; Passed line, no countdown | (Storms' cue) |
 | Notice line | Slides down, stays, slides up (no slide with Reduce motion) | Rank-1 notices carry their owners' sounds |
 | Hit chevron | Magenta chevron at the edge | (Health & Damage's hit sound) |

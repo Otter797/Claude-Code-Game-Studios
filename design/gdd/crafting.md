@@ -389,6 +389,11 @@ The `rebuild_crafting_need` formula is defined as:
 
 `need(m) = cost(recipe.hammer, m) + cost(recipe.drill.basic, m)`
 
+The tools are not hardcoded: Home Valley's `set.rebuild` record (Game Data &
+Tuning kind `set`; Home Valley F3, decided 2026-11-29) lists `tool.hammer`
+and `tool.drill.basic`, and validation costs each through the recipe that
+makes it.
+
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
@@ -397,9 +402,10 @@ The `rebuild_crafting_need` formula is defined as:
 
 **Output Range:** with MVP values **rock 6, stick 8**. Home Valley's F3 sums
 these with Building's F6 terms (reference shelter 14 rock, 33 stick;
-workbench 4, 6) straight from the catalog, giving the flattened-home rebuild
-set **rock 24, stick 47**; its F3 passes (rock 30 ≤ 72, stick 59 ≤ 120 at
-`rebuild_margin` 1.25) and its F4 gathering time is about **128 s**, under 300 s.
+workbench 4, 6; stick stash 4, 8, in the set since 2026-11-29) straight from
+the catalog, giving the flattened-home rebuild set **rock 28, stick 55**; its
+F3 passes (rock 35 ≤ 72, stick 69 ≤ 120 at `rebuild_margin` 1.25) and its F4
+gathering time is about **143 s**, under 300 s.
 Those results are Home Valley's and are re-read from it, not kept here.
 **Revised at design review (2026-11-29):** this section used to claim rock
 12, stick 22 and about 53 s from Building's old F6 (a workbench plus one
@@ -652,7 +658,7 @@ writing epics.
 | `design/gdd/melee-combat-and-bosses.md` | Weapon table | The club and blade this doc's later-tier recipes make |
 | `design/gdd/building.md` | R3, F6, Open Questions 10 | The workbench piece; Building's rebuild share |
 | `design/gdd/stash.md` | R2, R10 | Stashes as sources and targets |
-| `design/gdd/home-valley.md` | F3, F4 | The rebuild checks Crafting feeds (need 24 rock, 47 stick; about 128 s) |
+| `design/gdd/home-valley.md` | F3, F4 | The rebuild checks Crafting feeds (need 28 rock, 55 stick; about 143 s) and the `set.rebuild` record |
 | `design/gdd/save-and-load.md` | R2, R5 | `recipes` part; removed ids |
 | `design/gdd/game-data-and-tuning.md` | R2, prototype table | `recipe` kind owned here; prototype drill2 and canister counts |
 | `design/gdd/game-concept.md` | Recovery from failure; anti-pillars | Rebuild path; no waiting |
@@ -738,7 +744,7 @@ per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
     same id twice in a cost, and with `known_from: start` and an ore in the
     cost, **THEN** the Crafting CI test fails each, naming it. *(Logic)*
 23. **GIVEN** MVP values, **THEN** F2 reports rock 6 and stick 8, and Home
-    Valley's F3 reports a need of 24 rock and 47 stick. *(Integration with
+    Valley's F3 reports a need of 28 rock and 55 stick. *(Integration with
     Home Valley and Building)*
 24. **GIVEN** a Craft several request that makes 5 accepted, **WHEN** the
     process is killed before its save point completes, **THEN** the
@@ -784,7 +790,7 @@ per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
 | 3 | A teal workbench for later recipes (Building, Open Questions 10); every MVP recipe uses the stick workbench. | Designer | Tier 1a planning |
 | 4 | ~~Should unknown recipes be hinted?~~ **Closed at design review (2026-11-29):** R3 now makes a recipe known when any of its ore is first held, with never-held inputs shown as "0 / n", so the goal is on screen without a hint. Whether the "New" marker should survive a reload before the panel is opened (it would need a saved seen flag, a save change) is left for the first playable. | ux-designer, designer | First playable |
 | 5 | The systems index's Depends On for Crafting omits Pack, Save & Load, Input and Session & Authority. | `/map-systems` (producer) | Next systems-index update |
-| 6 | ~~Home Valley's F3 and F4 use provisional 40 and 40.~~ **Resolved 2026-11-29:** Home Valley's F3 now sums the catalog costs of the flattened-home rebuild set (24 rock, 47 stick), Crafting's recipes included. | — | Closed |
+| 6 | ~~Home Valley's F3 and F4 use provisional 40 and 40.~~ **Resolved 2026-11-29:** Home Valley's F3 now sums the catalog costs of the flattened-home rebuild set (24 rock, 47 stick; 28 rock, 55 stick with the stash since 2026-11-29), Crafting's recipes included. | — | Closed |
 | 7 | Tier 1a gear recipes (suits, pack upgrades) and Economy's lasting-sink candidate (an ore trophy) will add recipes here. | Designer | Tier 1a planning |
 | 8 | Should the last crafted tool stay on the bench as decoration until the next craft (Pillar 5: "tools on it"), rather than for `craft_show_s` only? Presentation only. | art-director, designer | First playable |
 
@@ -838,4 +844,10 @@ ruling on the first `/design-review` (verdict NEEDS REVISION); logged in
 19. F3 uses Economy R10's integer test; refine recipes get a companion CI
     check (same family, worth never rises).
 20. F2 defers to Home Valley's summed rebuild set (24 rock, 47 stick, about
-    115 s).
+    115 s; now 28 rock, 55 stick, about 143 s, decision 21).
+
+### Decisions by the designer (2026-11-29, round 2)
+
+21. The stick stash joins Home Valley's rebuild set (need 28 rock, 55 stick,
+    F4 about 143 s); F2's own terms are unchanged (rock 6, stick 8), and the
+    tools it costs are read from Home Valley's `set.rebuild` record (F2).

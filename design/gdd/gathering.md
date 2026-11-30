@@ -89,8 +89,8 @@ gameplay-programmer supporting. Economy-designer's faucet view comes from Ore
 - **game-designer.** Gathering supports the home loop; its decision is only
   *where to walk next*, which Home Valley's spot layout and regrowth already
   shape. Keep the verb trivially easy: one press per spot, the whole spot at
-  once. Warns: a hold or per-unit pick-up makes 71 units of rebuild (24 rock,
-  47 stick: Home Valley F3) a chore (18 presses already, whole spots).
+  once. Warns: a hold or per-unit pick-up makes 83 units of rebuild (28 rock,
+  55 stick: Home Valley F3) a chore (21 presses already, whole spots).
 - **ux-designer.** One button (E, shared with every Interact), a prompt only
   when the press would work, a result line that says what happened ("+3
   Rocks"), and plain refusals (No room, Already taken). Nothing by colour
@@ -840,9 +840,9 @@ animation and the gather sounds.
   sends (and ends in a result or the stop-short) or shows a local line (Too
   far, No room). During the lock the pick-up animation is the feedback; there
   is no press buffer (creative director's ruling).
-- **Playtest questions:** does gathering the 71 units of a rebuild (24 rock,
-  47 stick) feel like a pleasant stroll (target) or a chore? Measure the time
-  against Home Valley's F4 (about 128 s of gathering). Can a new player find
+- **Playtest questions:** does gathering the 83 units of a rebuild (28 rock,
+  55 stick) feel like a pleasant stroll (target) or a chore? Measure the time
+  against Home Valley's F4 (about 143 s of gathering). Can a new player find
   gather spots without hunting, given they look like the valley's own rocks
   and sticks (criterion 27)? If not, the fix is the art-director's (placement
   and a far cue), not a glow.
@@ -1042,7 +1042,7 @@ through their injected seams (R2, R4, R6). Timings are in simulation ticks at
 20. **GIVEN** a full valley, an empty pack, an empty stash, no tools and no
     home, starting at the primary arrival point's player spawn, **WHEN** each
     of three testers who know the layout gathers Home Valley F3's rebuild need
-    (MVP: 24 rocks, 47 sticks), **THEN** each takes `valley_gather_time_max_s`
+    (MVP: 28 rocks, 55 sticks), **THEN** each takes `valley_gather_time_max_s`
     [300 s] or less of play, timed (Home Valley's criterion 32).
     *(Integration, documented playtest)*
 21. **GIVEN** a development player build on the min-spec machine with a test
@@ -1169,7 +1169,7 @@ designer's standing approval; the full findings are in
 playable.
 
 10. All numbers re-derived from Home Valley's revised values (stick yield 5;
-    rebuild 24 rock, 47 stick, 18 pickups; `d_hop` 15 m; F4 ≈ 115 s; worst
+    rebuild 24 rock, 47 stick, 18 pickups (now 28 rock, 55 stick, 21 pickups, F4 ≈ 143 s, Home Valley OQ15); `d_hop` 15 m; F4 ≈ 115 s; worst
     case ≈ 160 s).
 11. A press on a targeted spot out of range is not sent; a shown prompt means
     the press will be sent. The host's Too far stays as the authoritative

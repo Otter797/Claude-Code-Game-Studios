@@ -406,8 +406,9 @@ bearing of the rim section the storm rises over, for Presentation, and the
 the framing checks in R3 and R9 project), the menu
 view (R9), the footstep ground-type tags (Audio), and the two distances F4
 measures. The host never reads the scene. A validation step checks the record
-against R1 to R6 and R9, and F3 and F6, and refuses to ship a layout that
-breaks them; each refusal names the rule and the offending id or field
+against R1 to R6 and R9, and F3 and F6 (reading the rebuild and onboarding
+sets from their `set` records, F3, never from ids in code), and refuses to
+ship a layout that breaks them; each refusal names the rule and the offending id or field
 (Acceptance Criteria, 1 to 3). How the record is baked and stored →
 becomes an ADR (Open Questions, 4). The record is a Game Data & Tuning
 layout record (its R1, kind `layout`: restart-only and fingerprinted;
@@ -510,7 +511,7 @@ resuming mid-run, that transition must be added here.
 
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
-| Game Data & Tuning (1) | In | `gatherable` definitions, the layout record, `tuning.home_valley`; validation | Game Data & Tuning (format); Home Valley (content) |
+| Game Data & Tuning (1) | In | `gatherable` definitions, the layout record, the `set.rebuild` and `set.onboarding` records, `tuning.home_valley`; validation | Game Data & Tuning (format); Home Valley (content) |
 | Session & Authority (2) | In | Session state (At Home, Dormant), the tick, the request path for gather; construction of the valley model (its R11) | Session & Authority |
 | Save & Load (7) | Both | Out: non-full spots (R8) at each save point. In: the same at load | Save & Load (document); Home Valley (its entries) |
 | Player Controller (6) | Out | `PlacementFor(position, reason)` (R3), the bounds box, kill height, ground for walking (the scene's colliders, Presentation) | Home Valley (data and the choice of point); Player Controller (moves the player) |
@@ -596,7 +597,7 @@ The `rebuild_stock_ok` formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | stock(m) | int, `count` | 8 to 2,000 | calculated (F1) | Full-valley stock |
-| need(m) | int, `count` | 0 to 1,000 | calculated from catalog costs (below) | Units of m needed, from nothing, to rebuild a *flattened* home: the reference shelter built again from Fallen, a workbench, a hammer and a basic drill (concept, Recovery from failure; Player Fantasy) |
+| need(m) | int, `count` | 0 to 1,000 | calculated from catalog costs (below) | Units of m needed, from nothing, to rebuild a *flattened* home: the reference shelter built again from Fallen, a workbench, a stick stash, a hammer and a basic drill (concept, Recovery from failure; Player Fantasy), read from `set.rebuild` |
 | rebuild_margin | float, `multiplier` | 1.0 to 3.0 | data file (`tuning.home_valley`) | Headroom, so a few spots already taken do not break the rebuild |
 | rebuild_margin_pct | int | 100 to 300 | calculated: `round(rebuild_margin × 100)`, exact at its 0.05 step | The margin as an integer, so the check runs in integers |
 | rebuild_ok(m) | bool | true / false | calculated | Whether a full valley alone covers the rebuild |
@@ -604,12 +605,28 @@ The `rebuild_stock_ok` formula is defined as:
 **The rebuild set.** `need(m)` is the sum of the catalog costs in m of: the
 six pieces of Building's *reference shelter* (1 `piece.foundation.stick`,
 3 `piece.wall.stick`, 1 `piece.doorway.stick`, 1 `piece.roof.stick`: Building,
-F3 example), `piece.workbench.stick` (Building), `recipe.hammer` and
-`recipe.drill.basic` (Crafting). Fallen pieces leave the model (Building,
-States), so a flattened shelter is paid for again at full cost, not repaired.
-With MVP costs: shelter 14 rock, 33 stick; workbench 4, 6; hammer 2, 4; drill
-4, 4; **need 24 rock, 47 stick**. Validation computes it from the catalog, so a
-cost change in Building or Crafting re-runs the check.
+F3 example), `piece.workbench.stick` and `piece.stash.stick` (Building), and
+`tool.hammer` and `tool.drill.basic`, costed by the recipes that make them,
+`recipe.hammer` and `recipe.drill.basic` (Crafting). The stash is in the set
+because a flattened home loses its stash, and a rebuilt home without one
+cannot store a haul (decided 2026-11-29, Open Questions 15). Fallen pieces
+leave the model (Building, States), so a flattened shelter is paid for again
+at full cost, not repaired. With MVP costs: shelter 14 rock, 33 stick;
+workbench 4, 6; stash 4, 8; hammer 2, 4; drill 4, 4; **need 28 rock, 55
+stick**. Validation computes it from the catalog, so a cost change in
+Building or Crafting re-runs the check.
+
+**The sets are data** (decided 2026-11-29, Open Questions 16). The rebuild
+set and F6's onboarding set are Home Valley's records `set.rebuild` and
+`set.onboarding`, Game Data & Tuning kind `set` (its R2), loaded through the
+catalog with the other records and restart-only like them. Each lists piece
+and tool ids with a count per id (`{ id, count }`); validation sums the costs
+of what the record lists (a tool through the one recipe whose output it is)
+and never names a piece or tool id in code. Validation refuses a `set` record
+naming an id that is not a known piece or tool, a count below 1, an id
+listed twice, or a tool that no recipe, or more than one, makes. With the MVP
+catalog both records list the same ids: the six shelter pieces, the
+workbench, the stick stash, the hammer and the basic drill.
 
 The margin is a `multiplier` in data (Game Data & Tuning R5 has no percent
 unit), turned into the integer `rebuild_margin_pct` and the check computed in integers,
@@ -625,14 +642,14 @@ cover the rebuild, so 100 is the floor. Since the stock is at most 2,000, a
 need above 2,000 × 100 / `rebuild_margin_pct` fails at any layout (1,600 at
 125%, 666 at 300%): Crafting and Building must price the rebuild set lower.
 F3 checks a full valley; F6 covers a valley the player has just spent from.
-**F6 is the stricter check:** the onboarding set contains the whole rebuild
-set, so F6's reserve check needs `stock ≥ 2 × need + stash`, which is stricter
-than F3 at any margin up to 200%. F3 is kept because it states the guarantee
+**F6 is the stricter check:** with the MVP records the onboarding set equals
+the rebuild set, so F6's reserve check needs `stock ≥ 2 × need`, which is
+stricter than F3 at any margin up to 200%. F3 is kept because it states the guarantee
 on its own and still binds if the onboarding set ever stops containing the
 rebuild set, or the margin is raised above 200%.
-**Example:** margin 125%: rock ceil(24 × 1.25) = **30** ≤ 72, stick
-ceil(47 × 1.25) = ceil(58.75) = **59** ≤ 120, both **true**. With 3 sticks per
-spot (stock 72) the stick check would still pass at 59, but F6 would fail.
+**Example:** margin 125%: rock ceil(28 × 1.25) = **35** ≤ 72, stick
+ceil(55 × 1.25) = ceil(68.75) = **69** ≤ 120, both **true**. With 3 sticks per
+spot (stock 72) the stick check would still pass at 69, but F6 would fail.
 
 ### F4. Rebuild gathering time
 
@@ -653,7 +670,7 @@ The `rebuild_gather_time` formula is defined as:
 
 **Output Range:** 0 when the need is 0 (no trip is made, so T is defined as 0;
 otherwise the round trip alone is at least 2 × 5 / 8 = 1.25 s) to 3,850 s (F3 caps the pickups per material at
-the spot count, at most 100: 200 × (3.5 + 30 / 2) + 2 × 150 / 2); about 128 s
+the spot count, at most 100: 200 × (3.5 + 30 / 2) + 2 × 150 / 2); about 143 s
 with MVP values. Must be at most `valley_gather_time_max_s` (300 s): half of
 the concept's suggested 10-minute rebuild, leaving the other half for building
 and crafting, which Gathering and Crafting own (concept: "Owners: ...
@@ -670,14 +687,14 @@ is read as a lower bound. The playtest in Acceptance Criteria (32) is the real
 check.
 **Boundaries:** `v_walk` ≥ 2 keeps the division safe. `yield` = 0 cannot pass
 F1's validation. A pack too small to hold the rebuild in one trip would add
-trips that this formula leaves out; with MVP values the rebuild picks 24 rocks
-and 50 sticks (whole spots), which fill 2 + 3 = 5 of the pack's 16 slots at 20
+trips that this formula leaves out; with MVP values the rebuild picks 30 rocks
+and 55 sticks (whole spots), which fill 2 + 3 = 5 of the pack's 16 slots at 20
 per slot (Ore & Item Economy, F2), so it does not arise.
-**Example:** need 24 rocks and 47 sticks; yields 3 and 5 → 8 + 10 = 18
+**Example:** need 28 rocks and 55 sticks; yields 3 and 5 → 10 + 11 = 21
 pickups. t_pick 1.0, d_hop 15 m (24 spots of one material around an 81 × 60 m
 ground, spread evenly), v_walk 3.8 → 1.0 + 3.947 = 4.947 s per pickup →
-89.05 s. d_home 75 m (spots in a ring about 10 m outside the ground, measured
-from a corner spawn) → 2 × 75 / 3.8 = 39.47 s. **T ≈ 128.5 s**, under 300 s.
+103.89 s. d_home 75 m (spots in a ring about 10 m outside the ground, measured
+from a corner spawn) → 2 × 75 / 3.8 = 39.47 s. **T ≈ 143.4 s**, under 300 s.
 
 ### F5. Regrow time
 
@@ -740,7 +757,7 @@ The `valley_reserve_ok` formula is defined as:
 |----------|------|-------|--------|-------------|
 | stock(m) | int, `count` | 8 to 2,000 | calculated (F1) | Full-valley stock |
 | need(m) | int, `count` | 0 to 1,000 | calculated (F3) | The flattened-home rebuild set |
-| onboard(m) | int, `count` | 0 to 1,000 | calculated from catalog costs | The first home the concept's onboarding builds: the reference shelter, a workbench, a hammer, a basic drill and `piece.stash.stick` |
+| onboard(m) | int, `count` | 0 to 1,000 | calculated from catalog costs | The first home the concept's onboarding builds: the reference shelter, a workbench, a hammer, a basic drill and `piece.stash.stick`, read from `set.onboarding` (F3) |
 | onboarding_share_max | float, `share` | 0.3 to 1.0 | data file (`tuning.home_valley`) | The most of the valley's stock the first home may take |
 | onboarding_share_max_pct | int | 30 to 100 | calculated: `round(onboarding_share_max × 100)`, exact at its 0.05 step | The share as an integer, so the check runs in integers |
 | reserve_ok(m) | bool | true / false | calculated | Whether both checks pass |
@@ -760,10 +777,10 @@ spot cannot be covered by any reserve: that tail is bounded by `regrow_s`
 (at most 10 minutes with MVP values, less for jittered spots) and stated in
 Edge Cases. A share of 100% only checks that the first home fits at all.
 **Example:** onboard = shelter 14/33 + workbench 4/6 + hammer 2/4 + drill 4/4
-+ stash 4/8 = **28 rock, 55 stick**. Reserve: rock 24 + 28 = 52 ≤ 72; stick
-47 + 55 = 102 ≤ 120: **true**. Share at 60%: rock 28 × 100 = 2,800 ≤ 60 × 72 =
++ stash 4/8 = **28 rock, 55 stick** (the same as the rebuild set). Reserve:
+rock 28 + 28 = 56 ≤ 72; stick 55 + 55 = 110 ≤ 120: **true**. Share at 60%: rock 28 × 100 = 2,800 ≤ 60 × 72 =
 4,320; stick 5,500 ≤ 60 × 120 = 7,200: **true** (39% and 46%). With 3 sticks
-per spot (stock 72) the stick reserve (102 > 72) and share (76% > 60%) both
+per spot (stock 72) the stick reserve (110 > 72) and share (76% > 60%) both
 fail.
 
 ## Edge Cases
@@ -923,7 +940,7 @@ zero, maximum, simultaneous and degenerate cases; every case found is included.
 
 | System | Hard / soft | Interface | Status |
 |---|---|---|---|
-| Game Data & Tuning (1) | Hard | The `gatherable` kind and definitions, the layout record loaded with the catalog, `tuning.home_valley`, validation (D1), seconds to milliseconds (D3) | Designed. Its R2 names the `gatherable` owner as "Home Valley / Gathering"; this doc takes the definitions and Gathering the action |
+| Game Data & Tuning (1) | Hard | The `gatherable` kind and definitions, the layout record and the `set` records loaded with the catalog, `tuning.home_valley`, validation (D1), seconds to milliseconds (D3) | Designed. Its R2 names the `gatherable` owner as "Home Valley / Gathering"; this doc takes the definitions and Gathering the action |
 | Session & Authority (2) | Hard | Construction of the valley model as session-level Simulation state (its R11), session states for At Home and Dormant, the tick, the request path for gathering (R4), the save point after a home action (R10) | Designed. Not in the systems index's Depends On for this row, since every Simulation system depends on it implicitly (Game Data & Tuning, Dependencies) |
 | The play-time clock (ADR-0003, Decision 4) | Hard | The clock's value, passed in by the Authority layer to `RegrowTo` and `TakeFromSpot` | The clock is owned by Storms (ADR-0003, Decision 6), but Home Valley takes its value as an argument and does not depend on Storms, so no cycle |
 
@@ -934,7 +951,7 @@ zero, maximum, simultaneous and degenerate cases; every case found is included.
 | Player Controller (6) | Hard | `PlacementFor` (R3), the bounds box, kill height; the scene's walkable ground | Designed; its R9 calls `PlacementFor` and lists Home Valley, matching |
 | Save & Load (7) | Hard | The non-full spot entries (R8) in format version 1 | In Review; its index row lists Home Valley |
 | Gathering (10) | Hard | Spots, `TakeFromSpot`, Already taken, the `gatherable` definitions | Designed; lists Home Valley, matching |
-| Building (11) | Hard | `CheckFootprint` and its two refusals, ground heights | Designed; lists Home Valley, matching. Its OQ 1 (flat ground) is answered by R1's ±0.10 m; its F6 now publishes the reference shelter and workbench (18 rock, 39 stick) that F3 sums, and its F5 uses `H_ref` and R1's datum corner |
+| Building (11) | Hard | `CheckFootprint` and its two refusals, ground heights | Designed; lists Home Valley, matching. Its OQ 1 (flat ground) is answered by R1's ±0.10 m; its F6 now publishes the reference shelter, workbench and stick stash (22 rock, 47 stick) that F3 sums from `set.rebuild`, and its F5 uses `H_ref` and R1's datum corner |
 | Crafting (13) | Soft | The F3 and F6 checks against its recipe costs | Designed. Its index row does not list Home Valley; the checks are run by validation, so a soft link |
 | Storms (14) | Soft | The storm horizon bearing, for Presentation | Designed; lists Home Valley |
 | Home HUD & Panels (15) | Soft | The building ground outline while placing | Designed |
@@ -1135,7 +1152,7 @@ The valley adds little UI of its own:
 
 | This doc | References | Mechanic, value or rule | Where |
 |---|---|---|---|
-| R2, R4, R7, Tuning Knobs | Game Data & Tuning | `gatherable` kind owner (R2), definition fields (R1), record shape (R3), retired ids (R14), validation (D1), seconds to ms (D3) | [game-data-and-tuning.md](game-data-and-tuning.md) |
+| R2, R4, R7, F3, F6, Tuning Knobs | Game Data & Tuning | `gatherable` and `set` kind owner (R2; `set.rebuild`, `set.onboarding`), definition fields (R1), record shape (R3), retired ids (R14), validation (D1), seconds to ms (D3) | [game-data-and-tuning.md](game-data-and-tuning.md) |
 | R3, R5, States, Edge Cases | Session & Authority | Request handling (R4), session check (R5), save point after a home action (R10), construction (R11), session states | [session-and-authority.md](session-and-authority.md) |
 | R4, R5, F3, F4, F6, Edge Cases | Ore & Item Economy | `material.rock` and `material.stick` (R11), stack cap and room (F2, F3), faucet table (R10), rebuild guarantee (R10), worth 0 (R9) | [ore-and-item-economy.md](ore-and-item-economy.md) |
 | R2, R5, R8, States | ADR-0003 | Session-level home model (Decision 1), the play-time clock (Decision 4), `AdvanceTo` and the run-end order (Decision 6), the play-time note (Decision 8), format version 1 and gather points (Decision 14) | [adr-0003-home-and-storm-persistence.md](../../docs/architecture/adr-0003-home-and-storm-persistence.md) |
@@ -1202,8 +1219,8 @@ value from the tuning set, never a literal.
 3. **GIVEN** the shipped layout record and catalog, **WHEN** validation runs in
    CI, **THEN** it passes with no errors and prints the measured area, the
    flatness, the spot counts, `d_hop`, `d_home` and F3 to F6's results, with
-   F3's need at 24 rock and 47 stick and F6's onboarding set at 28 rock and
-   55 stick for the MVP catalog; **AND** rays from the primary spawn's eye and
+   F3's need and F6's onboarding set both at 28 rock and 55 stick for the
+   MVP catalog; **AND** rays from the primary spawn's eye and
    from the menu camera to a 5 m grid of building-ground samples hit no
    terrain or tree collider in the baked scene, and none from the menu camera
    hits the ship (R3, R9).
@@ -1397,24 +1414,24 @@ value from the tuning set, never a literal.
     (73 > 72) and validation refuses the catalog naming `material.rock` and
     F3 (F6 not run, or its onboarding need set to 0, so it cannot mask F3),
     and need 0 passes; **AND GIVEN** a fixture catalog costed like the MVP
-    catalog, **THEN** need is 24 rock and 47 stick and both pass (30 ≤ 72,
-    59 ≤ 120). *(Logic)*
+    catalog, **THEN** need is 28 rock and 55 stick, `piece.stash.stick`
+    included, and both pass (35 ≤ 72, 69 ≤ 120). *(Logic)*
 30. **GIVEN** a fixture catalog costed like the MVP catalog, **WHEN** F6 runs,
     **THEN** onboard is 28 rock and 55 stick and both checks pass; **AND
-    GIVEN** stick yield 3, **THEN** the stick reserve and share checks both
-    fail and validation names them; **AND GIVEN** fixture needs with rock
+    GIVEN** stick yield 3, **THEN** the stick reserve (110 > 72) and share
+    checks both fail and validation names them; **AND GIVEN** fixture needs with rock
     need + onboard = 72 against stock 72, **THEN** the reserve passes, and
     with 73 it fails; **AND GIVEN** onboard 43 against stock 72 at 60%,
     **THEN** the share passes (4,300 ≤ 4,320), and with 44 it fails
     (4,400 > 4,320). *(Logic)*
-31. **GIVEN** needs 24 and 47, yields 3 and 5, `t_pick` 1.0, `d_hop` 15,
-    `d_home` 75, `walk_speed` 3.8, **WHEN** F4 runs, **THEN** T = 128.5 s ± 0.1
+31. **GIVEN** needs 28 and 55, yields 3 and 5, `t_pick` 1.0, `d_hop` 15,
+    `d_home` 75, `walk_speed` 3.8, **WHEN** F4 runs, **THEN** T = 143.4 s ± 0.1
     and no warning; **AND GIVEN** need 0 for both, **THEN** T = 0; **AND GIVEN** fixture needs 40 and 40, yields 3 and 3,
     `t_pick` 3.0, `d_hop` 30, `d_home` 30, **THEN** T = 320.8 s ± 0.1 and
     validation raises a warning (not a refusal) naming F4. *(Logic)*
 32. **GIVEN** an empty pack, an empty stash, no tools and no home, at a full
     valley, starting at the primary player spawn, **WHEN** a tester gathers
-    the rebuild set's 24 rocks and 47 sticks, **THEN** it takes at most 300 s of
+    the rebuild set's 28 rocks and 55 sticks, **THEN** it takes at most 300 s of
     play, timed. *(Integration, documented playtest)*
 33. **GIVEN** three first-time testers who each play at least 15 minutes at
     home with no instructions about regrowth, recorded with timestamps, and in
@@ -1459,6 +1476,16 @@ value from the tuning set, never a literal.
     that piece and the save is loaded, **THEN** the piece is still there and
     undamaged, and a new placement at the same spot is refused Outside
     building ground. *(Integration, with Building, which owns the pieces)*
+39. **GIVEN** a fixture catalog whose `set.rebuild` lists one extra
+    `piece.wall.stick` beyond the MVP record, **WHEN** validation runs,
+    **THEN** F3's need rises by exactly that wall's cost with no validator
+    code changed (the sets are read from the records, F3); **AND GIVEN** a
+    `set` record naming an unknown id, a count of 0, an id listed twice, or
+    a tool no recipe makes, **THEN** validation refuses the record naming
+    it; **AND GIVEN** the shipped records, **THEN** `set.rebuild` and
+    `set.onboarding` each list the six shelter pieces,
+    `piece.workbench.stick`, `piece.stash.stick`, `tool.hammer` and
+    `tool.drill.basic`. *(Logic)*
 
 **Performance (Integration, performance test; pending):** in a player build
 on the minimum spec, the median of 1,000 calls after warm-up is under 0.05 ms
@@ -1478,7 +1505,7 @@ bible's Section 8 budgets after the test-valley measurement, not here.
 | 3 | **Answered (2026-11-29):** the systems index's Depends On for Player Controller (6), Save & Load (7) and Run Flow (22) now list Home Valley. | `/map-systems` (producer) | Done |
 | 4 | How is the layout record (R7) baked from the scene and stored: building ground outline, height grid, spots, arrival points, bounds? Its format must let the host decide placement with no scene loaded. → ADR (could fold into ADR-0004, the data ADR due before the first data story). | technical-director, lead-programmer | Before the first Home Valley story |
 | 5 | **Answered by Building (its R6):** removal needs no hammer, so a player who lost the hammer and walled themselves in is not trapped (Edge Cases). | Building (11) | Done |
-| 6 | **Answered (2026-11-29):** F3 computes the rebuild set from catalog costs: the reference shelter rebuilt from Fallen, a workbench, a hammer and a basic drill (24 rock, 47 stick). Building's F6 now publishes the shelter and workbench (18 rock, 39 stick) with no repair term, and Crafting's F2 the hammer and drill (6 rock, 8 stick), matching. | Building (11); Crafting (13) | Done |
+| 6 | **Answered (2026-11-29):** F3 computes the rebuild set from catalog costs: the reference shelter rebuilt from Fallen, a workbench, a hammer and a basic drill (24 rock, 47 stick; 28 rock, 55 stick with the stash since Open Questions 15). Building's F6 now publishes the shelter and workbench (18 rock, 39 stick) with no repair term, and Crafting's F2 the hammer and drill (6 rock, 8 stick), matching. | Building (11); Crafting (13) | Done |
 | 7 | Is 3,600 to 6,000 m² of level building ground right for a 2,000-piece home (ADR-0003's test size) and for the art bible's budgets? To be checked in the test valley. | level-designer, technical-artist | Test-valley measurement, early Milestone A |
 | 8 | NOT SOURCEABLE — Unity Terrain in 6.3 LTS (heightmaps, tree and detail placement, grass wind, how they cost at 60 fps) is not covered by `docs/engine-reference/unity/modules/`. Whether the valley uses Unity Terrain or authored meshes is open until checked against Unity's docs for the installed version. | unity-specialist, technical-artist | Before the first valley art story |
 | 9 | Does the valley's ambience stay without birdsong (no creatures in the valley, art bible Section 5)? A calm valley with no life sound may feel empty. | audio-director, designer | First playable |
@@ -1487,8 +1514,8 @@ bible's Section 8 budgets after the test-valley measurement, not here.
 | 12 | **Answered (2026-11-29):** Farming now puts root spots along the meadow edges; the valley stays without water. | Farming (31), level-designer | Done |
 | 13 | If testers strip the valley and then wait (AC 33's idle signal), add faster regrowth while the valley is nearly bare? That is a new rule (scope), deferred and not designed here. **Decided 2026-11-29 by the designer: not now. AC 33's idle signal stays the playtest signal to watch.** | Designer | Done |
 | 14 | **Answered (2026-11-29):** Player Controller R9 calls `PlacementFor(position, reason)` (R3) and takes the bounds box from R6. | Player Controller (6) | Done |
-| 15 | Should the rebuild set (F3) include `piece.stash.stick`? A flattened home loses its stash, and a rebuilt home without one cannot store a haul. Adding it makes need 28 rock, 55 stick; every check still passes with MVP values (F3 at 125%: 35 ≤ 72, 69 ≤ 120; F6: 56 ≤ 72, 110 ≤ 120; F4 about 143 s with d_home 75 m). The re-review's creative director recommends adding it; it changes F3's need, AC 29 to 32, the registry and Building's and Crafting's notes, so it is the designer's decision and is not applied here. | Designer; then Building (11), Crafting (13), registry | Before the first Home Valley validation story |
-| 16 | The rebuild and onboarding sets are named in docs (Building F6, F3, F6 here), so a validator would hardcode the shelter's six piece ids. They should be data: `{id, count}` lists in `tuning.home_valley` or Building's data, which validation sums. Needs Building and Game Data & Tuning to agree the home. | Building (11), Game Data & Tuning (1) | Before the first Home Valley validation story |
+| 15 | Should the rebuild set (F3) include `piece.stash.stick`? A flattened home loses its stash, and a rebuilt home without one cannot store a haul. Adding it makes need 28 rock, 55 stick; every check still passes with MVP values (F3 at 125%: 35 ≤ 72, 69 ≤ 120; F6: 56 ≤ 72, 110 ≤ 120; F4 about 143 s with d_home 75 m). **Decided 2026-11-29 by the designer: yes. Need 28 rock, 55 stick (F3, F6), F4 ≈ 143.4 s, AC 3 and 29 to 32, Building F6, Crafting F2 and the registry updated.** | Designer; then Building (11), Crafting (13), registry | Done |
+| 16 | The rebuild and onboarding sets are named in docs (Building F6, F3, F6 here), so a validator would hardcode the shelter's six piece ids. They should be data: `{id, count}` lists in `tuning.home_valley` or Building's data, which validation sums. Needs Building and Game Data & Tuning to agree the home. **Decided 2026-11-29 by the designer: `set` records `set.rebuild` and `set.onboarding`, owned by Home Valley, listing piece and tool ids with counts, loaded through Game Data & Tuning's catalog (kind `set`, its R2); validators read them (F3, R7, AC 39). Building and Crafting point to them.** | Building (11), Game Data & Tuning (1) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -1579,4 +1606,12 @@ approval; findings in `reviews/home-valley-review-log.md`.
 34. No walkable land beyond the rim crest inside the bounds box.
 35. Not taken, left to the designer: adding the stash to the rebuild set
     (Open Questions, 15); moving the rebuild and onboarding sets into data
-    (Open Questions, 16).
+    (Open Questions, 16). Both decided by the designer below.
+
+### Decisions by the designer (2026-11-29, re-review round 2)
+
+36. **`piece.stash.stick` joins the rebuild set**: need 28 rock, 55 stick;
+    F4 about 143.4 s with MVP values (F3, F4, F6; Open Questions, 15).
+37. **The rebuild and onboarding sets are data**: `set.rebuild` and
+    `set.onboarding`, Game Data & Tuning kind `set`, owned here; validators
+    read them, never hardcoded ids (F3, R7; Open Questions, 16).

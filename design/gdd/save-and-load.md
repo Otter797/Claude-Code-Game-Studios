@@ -133,11 +133,11 @@ Decision 8): a single JSON document with `formatVersion` at the top
 writer (ADR-0003, Decision 10). The play-time note is a second, tiny file
 (ADR-0003, Decision 8). Numbers are written culture-invariant (a decimal point, never a comma, whatever
 the Windows language) and 64-bit integers are written without loss above 2^53
-(as JSON strings if the serializer cannot hold them as numbers); every clock
-value in the save and the note is an integer count of milliseconds. Which of
-those two forms the file uses is a format decision still open (Open Questions
-17); format 1 cannot be frozen until it is chosen, and a reader compares
-clocks as numbers, never as text. Keys of keyed parts (piece ids, plot ids)
+as plain JSON integer literals (never as strings), identically under every
+Windows culture, and read back as 64-bit integers, never through a double
+(decided 2026-11-29, Open Questions 17); every clock
+value in the save and the note is an integer count of milliseconds, and a
+reader compares clocks as numbers, never as text. Keys of keyed parts (piece ids, plot ids)
 are invariant decimal strings, and the reader reports a duplicate key as an
 inconsistent file rather than keeping the last value. Settings and key bindings are not in the save (ADR-0002,
 out of scope; Game Data & Tuning: "settings are not game data"); Menus &
@@ -292,7 +292,21 @@ document is checked against the catalog (Game Data & Tuning, R14: *known*,
   appended after its last slot and split into slots of the item's `stack_max`
   (its stack scale is 1, so every slot keeps the cap rule), never destroyed, and the notice says the items are waiting in the salvage crate
   (Open Questions 10, decided 2026-11-29). A known container piece whose type now has fewer slots keeps
-  its first slots; the stacks beyond are moved the same way. R5 removes only
+  its first slots; the stacks beyond are moved the same way.
+
+  **A lowered count limit** (decided 2026-11-29, Game Data & Tuning Open
+  Question 12). When a slot in `containers` or `carried` holds more of a
+  known id than its cap in that container now allows (Ore & Item Economy F2:
+  the item's `stack_max` × the container's stack scale; a release lowered
+  `stack_max`, Game Data & Tuning R14), the stack is split at load: the slot
+  keeps the cap and the extra goes to `salvage`, appended after its last slot
+  in slots of the item's `stack_max`, like a removed piece's items above; an
+  over-cap `salvage` slot is split the same way in place. It is never clamped silently and never lost; nothing is posted to
+  any sink, and no recovered copy is needed (no id was removed). A notice in
+  the removed-content notice's place in R4's order (joined to it when both
+  apply) says: "Some stacks were larger than the game now allows. The extra
+  is waiting in the salvage crate." OK. The split runs with R5,
+  after migrations and before an abandoned run is resolved. R5 removes only
   the piece itself: pieces left without support are not removed here
   (Building runs its support rule once after load and drops them: Building,
   Edge Cases).
@@ -326,7 +340,8 @@ released format version, the pre-migration copy kept. This doc adds:
   `launched` = [`dest.rock.near`] if `stats.runsStarted` > 0, else empty
   (decided 2026-11-29); `farm` as no plots and `fed` none;
   `bestHaulByDestination` as `{ dest.rock.near: stats.bestHaul }` (format 1
-  had only that asteroid); and, if a run marker is present, its
+  had only that asteroid) if `stats.runsStarted` > 0, else empty, matching
+  `launched` (decided 2026-11-29, Open Questions 18); and, if a run marker is present, its
   `destination` as `dest.rock.near`. A version 1 sample save is stored for
   the step's test (ADR-0002, Decision 7). Ship tier and planting times only
   ever come from the save, never from the scene.
@@ -340,9 +355,9 @@ released format version, the pre-migration copy kept. This doc adds:
   closing ADR-0003, Decision 14's open point); Home Valley's spot entries are
   already in (Home Valley, R8). The schema decisions in Open Questions 9 to
   11 were taken on 2026-11-29 and are in format 1 above (`profileSeed`,
-  `previousStormAtMs`, integer clocks, `salvage`, the note's run fields).
-  One choice remains before the freeze: R1's form for 64-bit integers (Open
-  Questions 17).
+  `previousStormAtMs`, integer clocks, `salvage`, the note's run fields),
+  and R1's form for 64-bit integers (plain JSON integers, Open Questions 17)
+  on the same day.
 
 **R7. The play-time note.** As ADR-0003, Decision 8: written every
 `note_interval_s` of play (Session & Authority asks, at home and on a run) and
@@ -847,7 +862,9 @@ deterministic, no wall-clock timing), **Integration**, **UI** and **Visual**
 fixed in the first draft: no criterion for the next piece id; no boundary
 test for F4's constraint. Gaps fixed at the design review: criteria 31 to 41.
 Criteria for Open Questions 9 to 11 and 16: 42 to 46. Added at the re-review
-(revision 2): 47 to 52, and 1, 12, 26 and 42 to 45 rewritten.
+(revision 2): 47 to 52, and 1, 12, 26 and 42 to 45 rewritten. Added for the
+designer's decisions of 2026-11-29 (round 2): 53 and 54; 44 and 46
+rewritten.
 
 **Document (R1, R2, R10)**
 
@@ -1094,8 +1111,9 @@ Criteria for Open Questions 9 to 11 and 16: 42 to 46. Added at the re-review
     `de-DE` (restored in TearDown), and a save with `playTimeMs`
     9,007,199,254,740,993 (above 2^53), **WHEN** written through the real
     writer thread and read back, **THEN** the file's `playTimeMs` token is
-    exactly `9007199254740993` (in R1's chosen form, Open Questions 17) and
-    the value reads back equal. *(Logic)*
+    exactly `9007199254740993` as a plain JSON integer (no quotes, no
+    separator, R1), identical to the token written under `en-US`, and the
+    value reads back equal. *(Logic)*
 45. **GIVEN** an injected random source returning S =
     0x8000000000000001, **WHEN** a new profile is created, saved, migrated
     and loaded from a backup, **THEN** `profileSeed` = S each time; **AND
@@ -1104,8 +1122,8 @@ Criteria for Open Questions 9 to 11 and 16: 42 to 46. Added at the re-review
     *(Logic)*
 46. **GIVEN** a version 1 save with `stats.runsStarted` 3, **WHEN** migrated
     to version 2, **THEN** `ship.launched` is [`dest.rock.near`]; **AND
-    GIVEN** `runsStarted` 0 and no marker, **THEN** `launched` is empty.
-    *(Logic)*
+    GIVEN** `runsStarted` 0 and no marker, **THEN** `launched` and
+    `bestHaulByDestination` are both empty. *(Logic)*
 
 **Added at the re-review (revision 2)**
 
@@ -1152,6 +1170,20 @@ Criteria for Open Questions 9 to 11 and 16: 42 to 46. Added at the re-review
     that fails, **THEN** the store does not enter Failed write and no
     "Unsaved changes" is reported. *(Logic)*
 
+**Added for the designer's decisions (2026-11-29, round 2)**
+
+53. **GIVEN** a save whose stash slot (scale 10) holds `material.rock` × 150
+    and whose pack slot (scale 1) holds `material.rock` × 15, and a fixture
+    catalog that lowered rock's `stack_max` from 20 to 10, **WHEN** loaded,
+    **THEN** the stash slot holds 100 and the pack slot 10, `salvage` gains
+    five slots of rock × 10 and one of rock × 5, the total rock count equals
+    the saved count (165), no sink
+    received any unit, no recovered copy is written, and the over-limit
+    notice (R5) is shown once. *(Logic)*
+54. **GIVEN** a save holding `stats.runsStarted` 0, `stats.bestHaul` 0 and
+    no marker, **WHEN** migrated `1 → 2`, **THEN** `bestHaulByDestination`
+    is `{}` (no `dest.rock.near` key), matching `launched`. *(Logic)*
+
 ## Open Questions
 
 | # | Question | Owner | Resolve by |
@@ -1172,8 +1204,8 @@ Criteria for Open Questions 9 to 11 and 16: 42 to 46. Added at the re-review
 | 14 | The reference machine for AC 25's load time is not named anywhere (`project.yaml` performance). | technical-director | First save story |
 | 15 | F1 has no upper limit: a corrupt note with a matching profile and a huge clock would resolve thousands of storms at load. A cap must not break a player idling at home (storm resolutions at home are saved, so a genuine gap is at most one storm interval plus `note_interval_s`). | Storms (14); systems-designer | Before the first save story |
 | 16 | The `1 → 2` migration writes `ship.launched` empty, so a version 1 player who has flown sees the Near Rock as new and its best-haul line stays hidden (Ship R11). Review recommendation: `launched` = [`dest.rock.near`] when `stats.runsStarted` > 0. A change to the approved format 2 migration, so the designer's call. **Decided 2026-11-29 by the designer: `launched` = [`dest.rock.near`] when `stats.runsStarted` > 0 (R6).** | Designer; Ship & Destination Map (30) | Done |
-| 17 | **Format decision (BLOCKING before format 1 freezes): how 64-bit integers are written.** R1 allows two forms ("as JSON strings if the serializer cannot hold them as numbers"), so readers, AC 2, AC 44 and the frozen sample saves cannot know which to expect. Re-review recommendation (unity-specialist, creative-director): JSON integer literals, written and parsed culture-invariant, with the neutral document type keeping 64-bit integers apart from doubles (a double loses precision above 2^53); this favours ADR-0003's hand-written writer over the neutral document, since `JsonUtility` holds no dictionaries and the writer may call no engine API (Open Questions 1). A save-format change, so the designer's call, not applied. | Designer; technical-director | Before the first save story |
-| 18 | Re-review (game-designer, systems-designer), not applied: the `1 → 2` migration writes `bestHaulByDestination` = { `dest.rock.near`: 0 } when `runsStarted` = 0; empty would match `launched`. A change to the approved format 2 migration, so the designer's call. | Designer | Before Alpha |
+| 17 | **Format decision (BLOCKING before format 1 freezes): how 64-bit integers are written.** R1 allows two forms ("as JSON strings if the serializer cannot hold them as numbers"), so readers, AC 2, AC 44 and the frozen sample saves cannot know which to expect. Re-review recommendation (unity-specialist, creative-director): JSON integer literals, written and parsed culture-invariant, with the neutral document type keeping 64-bit integers apart from doubles (a double loses precision above 2^53); this favours ADR-0003's hand-written writer over the neutral document, since `JsonUtility` holds no dictionaries and the writer may call no engine API (Open Questions 1). A save-format change, so the designer's call, not applied. **Decided 2026-11-29 by the designer: plain JSON integers, identical under every Windows culture, never strings (R1, AC 44). F3's estimates assumed no strings, so they are unchanged.** The serializer choice stays with Open Questions 1. | Designer; technical-director | Done |
+| 18 | Re-review (game-designer, systems-designer), not applied: the `1 → 2` migration writes `bestHaulByDestination` = { `dest.rock.near`: 0 } when `runsStarted` = 0; empty would match `launched`. A change to the approved format 2 migration, so the designer's call. **Decided 2026-11-29 by the designer: `{ dest.rock.near: stats.bestHaul }` only when `stats.runsStarted` > 0, else empty (R6, AC 46, AC 54).** | Designer | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -1246,12 +1278,12 @@ unless noted; save-format changes were not applied (Open Questions 17, 18).
    (marker from `carried`, `carried` emptied, `runsStarted` += 1) and
    Session & Authority resolves it on its normal path; the store writes no
    other statistic (creative-director, endorsing game-designer).
-4. **Not the creative-director's recommendation:** after a run ended, a
+4. **Not the creative-director's recommendation** (confirmed by the designer
+   on 2026-11-29, decision 3 below): after a run ended, a
    backup holding that run's marker (the save of the end was lost) resolves
    as a loss with non-blaming wording, rather than returning the launch kit.
    Returning it would let a player who died delete the main file to get the
-   kit back (Pillar 3 picks the sting). The designer may overrule at the
-   first playable.
+   kit back (Pillar 3 picks the sting).
 5. Accepted residues: deleting or editing both the main file and the note;
    a crash between the resolution write and its note (counted twice, no item
    lost); deleting the note at home (Open Questions 15).
@@ -1266,3 +1298,17 @@ unless noted; save-format changes were not applied (Open Questions 17, 18).
    salvage units are not sunk.
 10. Criteria 1, 12, 26, 42 to 46 rewritten; 47 to 52 added; AC 25 gated on
     Open Questions 14.
+
+### Decisions by the designer (2026-11-29, round 2)
+
+1. **64-bit integers are plain JSON integers**, written identically under
+   every Windows culture, never strings (R1; Open Questions 17).
+2. **The `1 → 2` step writes `bestHaulByDestination` only when
+   `stats.runsStarted` > 0**, else empty, matching `launched` (R6; Open
+   Questions 18).
+3. **Confirmed as the designer's decision:** after a run ended, a backup
+   holding that run's marker (the save of the end was lost) resolves as a
+   loss with the non-blaming wording (R4, R7; re-review decision 4 above).
+4. **A lowered count limit splits the saved stack at load**; the extra goes
+   to `salvage`, never clamped or lost (R5; Game Data & Tuning Open
+   Question 12).

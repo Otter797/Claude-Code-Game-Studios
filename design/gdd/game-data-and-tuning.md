@@ -208,6 +208,7 @@ player, and the player's setting is never game data.
 | `tuning` | Tuning sets (R4) | Each owning system |
 | `limits` | Field-limits records (R1): `limits.<kind>` for one kind's own numeric fields, `limits.holdable` for the shared holdable fields | Each kind's owner; `limits.holdable` is owned by Ore & Item Economy |
 | `layout` | Layout records (R1; added 2026-11-29, Open Question 10): the Home Valley, Asteroid Worlds, later outposts and planets, and the spots inside them | The place's owner (Home Valley, Asteroid World; later Ship & Destination Map, Stealth & Guard AI) |
+| `set` | Named lists of piece and tool ids with a count per id, read by validation (definitions, not tuning sets; added 2026-11-29 by the designer): `set.rebuild` and `set.onboarding`, the rebuild and onboarding sets Home Valley's F3 and F6 sum, so no validator hardcodes their ids. Loaded with the catalog, restart-only | Home Valley |
 
 The first segment is always the kind: a seed is `item.seed.rootbulb`, never
 `seed.rootbulb` with a `kind: item` field, and a warden is
@@ -745,8 +746,13 @@ a container's contents), so lowering a count limit that saved state depends
 on (`stack_max`, a container's capacity), whether live (then kept) or in a
 patch, needs the owning system's overflow rule, agreed with Save & Load,
 before the change ships: never a silent clamp, which would destroy items
-the player earned. This system flags it; the rule is the owner's and Save &
-Load's, and its criterion lives in their design docs.
+the player earned. **The rule (decided 2026-11-29 by the designer, Open
+Question 12):** when a lowered count limit leaves a save holding more than
+allowed (a saved stack of 40 against a `stack_max` of 20), Save & Load splits
+the stack at load: the slot keeps the limit and the extra goes to the
+salvage container, in slots of the limit (Save & Load R5): no silent clamp,
+no loss. This system flags it; the rule and its criterion live in Save &
+Load's design doc.
 
 Two committed files make this checkable, both plain text with one id per line,
 kept in the repository beside the data:
@@ -1516,7 +1522,7 @@ All of revision 3's rows were still open on 2026-11-29; rows marked Reconciled w
 | Mining, Stash, Market & Trading, Melee Combat & Bosses | **Reconciled 2026-11-29.** Name Game Data & Tuning as an upstream dependency |
 | Pack | **Reconciled 2026-11-29 (round 2):** F4 to F6 are Pack's own CI tests. Was: Open (fifth review): its F4 to F6 checks are still written as validation warnings (pack.md, its checks and warnings sections). They span Pack's and Player Controller's sets, so they become Pack's CI tests reading the loaded catalog (R3); the runtime catalog has no warning tier |
 | Building, Crafting | **Reconciled 2026-11-29 (round 2):** Building's R6 and F4 refund what was actually paid; Crafting has no refund. Was: Open (fifth review): piece costs and recipe counts are now live in development builds (R12). A refund must return what was actually spent, not the cost in force at refund time, or the cost fields are marked `next_run` in their limits records |
-| Ore & Item Economy, Save & Load | Partly reconciled 2026-11-29 (round 2): `limits.holdable` and `limits.ore` state an `apply` per field (`stack_max` `restart`); the overflow rule for a lowered `stack_max` or capacity is still open. Was: Open (fifth review): every holdable field in `limits.holdable` needs a required `apply` (R1); `stack_max` is recommended `restart`. Lowering `stack_max` or a container capacity (live then kept, or in a patch) needs an overflow rule agreed with Save & Load, never a silent clamp (R14) |
+| Ore & Item Economy, Save & Load | Reconciled 2026-11-29: `limits.holdable` and `limits.ore` state an `apply` per field (`stack_max` `restart`); the overflow rule for a lowered `stack_max` or capacity is decided (R14: Save & Load splits the stack at load and the extra goes to salvage, Open Question 12). Was: Open (fifth review): every holdable field in `limits.holdable` needs a required `apply` (R1); `stack_max` is recommended `restart`. Lowering `stack_max` or a container capacity (live then kept, or in a patch) needs an overflow rule agreed with Save & Load, never a silent clamp (R14) |
 | Every kind's owner | **Reconciled 2026-11-29 (round 2):** each kind's owner states an `apply` per field (a column in its limits or definition table, or one line naming the rule); `limits.storm` has no `live` field; Mining, Creature AI and Storms state that an action already started keeps its start values. Was: Open (fifth review): every field of every `limits.<kind>` record needs a required `apply` (R1); Storms' `limits.storm` fields may not be `live`; owners whose definitions are live now state any exception to "an action already started keeps its start values" (Edge Cases) |
 
 ## Tuning Knobs
@@ -2276,7 +2282,7 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 | Rule, formula or state | Criteria |
 |---|---|
 | R1 What is game data, field-limits records (required `apply`, no `live` storm field, list item parts), layout records (checked numbers, restart-only), budgets not data | Code review (control manifest) for "nothing else is data" and for budgets; limits 56, 61, 67; layouts 70, 71 |
-| R2 Ids, kinds incl. `limits`, `layout` and the later-tier kinds, spot ids, shared holdable fields | 1, 2, 6; shared holdable fields in `limits.holdable` 56 |
+| R2 Ids, kinds incl. `limits`, `layout`, `set` and the later-tier kinds, spot ids, shared holdable fields | 1, 2, 6; shared holdable fields in `limits.holdable` 56; `set` records: Home Valley's AC 39 |
 | R3 Value record, double floats, apply, constraints (9a/9b), provisional | 13, 15, 17, 18, 20, 35, 37, 57 |
 | R4 Tuning sets, one owner | 16 |
 | R5 Units | 12, 14 |
@@ -2317,7 +2323,7 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
 | 9 | **Designer decision (fourth review):** should *numeric definition fields* (a creature's speed, bite and windup, an ore's toughness, a drill's power, recipe counts) change live, through the same D1, check 9b and queue path, with ids, references, lists and records still frozen and an `apply` per field in its limits record? Today decisions 5 and 16 together put about 25 of the prototype's 75 tuned values, the ones the tension retest turned on, outside the panel. **Recommended: yes** (game-designer and creative-director). Reverses logged decisions, so not applied without the designer. **Decided 2026-11-29 by the designer: yes. Numeric definition fields are live-tunable in development builds under R12's rules (R12, "What can change live"); decisions 5 and 16 are reversed as they bear on live tuning.** | designer | Done |
 | 10 | **Designer decision (fourth review):** do layouts (valley spots, asteroid layouts, ship-map and stealth layouts) become a fourth record class in the catalog (neither definition nor tuning; restart-only; fingerprinted, so a layout mismatch blocks a co-op join; spot ids such as `layout.valley.spot.rock.07` covered by R14)? Five written design docs depend on a layout record loaded with the catalog; revision 3 called layouts scene content. **Recommended: yes**, with the baked format in ADR-0004. **Decided 2026-11-29 by the designer: yes. Layouts (Home Valley, Asteroid World, later outposts and planets) are a catalog record class, kind `layout`, restart-only and fingerprinted, so a layout mismatch blocks a co-op join (R1, R2, D4). The baked format is still ADR-0004's (technical-director).** | designer, then technical-director in ADR-0004 | Done (designer); ADR-0004 before Home Valley's first story |
 | 11 | **Deferred (fourth review):** a development-only "run with errors" (skip failing sets, block saves, watermark) instead of fail-hard in development builds. Decision 12 already defers it until a playable build exists; not changed | designer | After a playable build exists |
-| 12 | **Designer decision (fifth review), save format:** the overflow rule when a count limit a save depends on is lowered (`stack_max`, a container's capacity; live then kept, or in a patch): how a saved stack of 40 loads against a maximum of 20, and whether anything extra is stored. R14 forbids a silent clamp; the rule is Save & Load's with the owning system, and is a save-format change, so it is reported, not applied | designer, then Save & Load and Ore & Item Economy | Before the first patch that lowers such a limit, and before `stack_max` is marked anything but `restart` |
+| 12 | **Designer decision (fifth review), save format:** the overflow rule when a count limit a save depends on is lowered (`stack_max`, a container's capacity; live then kept, or in a patch): how a saved stack of 40 loads against a maximum of 20, and whether anything extra is stored. R14 forbids a silent clamp; the rule is Save & Load's with the owning system, and is a save-format change, so it is reported, not applied. **Decided 2026-11-29 by the designer: Save & Load splits the stack at load and the extra goes to the salvage container (no silent clamp, no loss); R14, Save & Load R5, Ore & Item Economy's load rule.** | designer, then Save & Load and Ore & Item Economy | Done |
 | 13 | **Scope (fifth review), reported:** move live tuning (R12, the panel, its edge cases and criteria) into its own development-tools design doc after this one is approved, since it has grown into a subsystem (creative-director recommendation). A scope change, so not applied | designer | After approval |
 
 ### Decisions taken on the designer's behalf (2026-11-27, autonomous mode)
@@ -2504,3 +2510,12 @@ review log:
     The gated live-tuning assembly references the core, never the reverse;
     the panel is built in code; the registration hub is a static registry
     (R8, R11).
+
+Decided by the designer (2026-11-29, round 2):
+
+58. **A lowered count limit splits the saved stack at load**; the extra goes
+    to the salvage container, never clamped or lost (R14; Save & Load R5;
+    Open Question 12).
+59. **A `set` kind** holds named lists of piece and tool ids with counts,
+    owned by Home Valley (`set.rebuild`, `set.onboarding`), so validators
+    read the rebuild and onboarding sets instead of hardcoding ids (R2).

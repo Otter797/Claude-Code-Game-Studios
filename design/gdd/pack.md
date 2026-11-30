@@ -16,7 +16,7 @@ It glows amber as ore fills it, slows the player on a run as it fills (up to
 screen. The player picks up loose items with Interact and drops them on a run
 with G (the cheapest slot, or the selected slot with the panel open) or a
 right-click; at home it empties into a stash, by spending, or by discarding
-rock and sticks (R5a).
+rock, sticks and canisters beyond `canister_carry` (R5a).
 
 > **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `Ore & Item Economy, Session & Authority, Input`
 
@@ -172,7 +172,7 @@ accepted requests:
   material and leaves items (canisters) in the pack (Stash, R5).
 - **Building, Crafting** spend costs from it (`TakeCost`, `Exchange`), in the
   source order they define.
-- **Discard** (R5a), at home only, rock and stick only: `TakeSlot` to
+- **Discard** (R5a), at home only, rock, stick and surplus canisters only: `TakeSlot` to
   Economy's discarded-at-home sink (Economy R10).
 - **Oxygen** takes a canister when one is used (`Take`).
 - **Run Flow** clears it on death or an abandoned run (`Clear`, death sink,
@@ -244,14 +244,20 @@ dropped or left in the world").
 
 **R5a. Discarding at home** *(decided 2026-11-29 by the designer, Open
 Questions 1)*. At home the pack panel offers **Discard** on a slot holding
-`material.rock` or `material.stick`, and on nothing else: never ore, items or
-tools. The request `Discard(slot)` uses `TakeSlot(pack, slot, discard)`: the
+`material.rock` or `material.stick`, or on a slot of `item.canister.oxygen`
+whose whole stack is surplus: the pack's canisters minus that stack still
+number at least Oxygen's `canister_carry` (decided 2026-11-29 by the
+designer, Open Questions 13, so a full pack of canisters can always be
+emptied down to what a run may take). Never on ore, other items or tools.
+The request `Discard(slot)` uses `TakeSlot(pack, slot, discard)`: the
 whole stack goes to Economy's discarded-at-home sink (Economy R10,
-"Discarded at home (rock and stick only)") and is gone. Discard is a home
+"Discarded at home (rock, stick and surplus canisters)") and is gone. Discard is a home
 action in Session & Authority's R5 table, so on a run the session check
 refuses it **Wrong place** before Pack runs (the player drops instead, R5).
 At home Pack refuses it `cant_discard` (reason code owned here) on a slot
-holding anything else, and `not_enough` on an empty slot.
+holding anything else, and on a canister stack whose discard would leave
+fewer than `canister_carry` canisters in the pack (only the surplus may go),
+and `not_enough` on an empty slot.
 
 - **Refusal order** for Pack's requests (`PickUp`, `Drop`, `Discard`): the
   session check first (Session & Authority R4: Unknown player → Duplicate →
@@ -259,13 +265,14 @@ holding anything else, and `not_enough` on an empty slot.
   (`too_far`, `cant_discard`), then Economy's (`not_enough`, `no_room`).
 - **Feedback:** an accepted Discard writes "Discarded [item] × [n]" on the
   panel's message line (Home HUD & Panels R10.2); a `cant_discard` refusal
-  writes "Only rock and sticks can be discarded" there.
+  writes "Only rock, sticks and spare canisters can be discarded" there.
 - **Button and focus:** Discard is its own focusable button beside the
   selected slot, with no key binding (Input). Focus never opens on it, and
   Navigate reaches it only from its slot. After a discard, focus returns to
   the emptied slot (the button is gone). G and Alternate Click never trigger
   it. There is no confirmation: rock and sticks are worth 0 and gathered
-  again in seconds.
+  again in seconds, and a surplus canister (worth 0) is one no run could
+  take.
 
 It is the way out of a full pack at home with no stash: the player discards
 rocks or sticks, then gathers what a stash costs.
@@ -330,7 +337,7 @@ R1): nothing is at risk and nothing can be dropped there.
   slots have a dashed outline, so it does not rely on colour.
 - **At home (Panel):** modal. The same slots with no drop (right-click and G
   do nothing to the pack), worth only, and a **Discard** button on the
-  selected slot when it holds rock or sticks (R5a); Home HUD & Panels places the tool
+  selected slot when it holds rock, sticks or surplus canisters (R5a); Home HUD & Panels places the tool
   slots and the storm details beside it (its R10). When a stash or workbench
   is open, its panel shows the pack beside it and owns the moves (Stash,
   Crafting); Open Pack does nothing while such a panel is open.
@@ -379,7 +386,7 @@ A pack slot is Empty or Filled (Ore & Item Economy, States). The pack:
 
 | State | Meaning | Saved? |
 |---|---|---|
-| **At home** | Session At Home: pick-up has nothing to pick, drop is refused by the session check (Wrong place), Discard of rock and sticks allowed (R5a), stash and crafting moves allowed | Yes, in `carried` at every save point |
+| **At home** | Session At Home: pick-up has nothing to pick, drop is refused by the session check (Wrong place), Discard of rock, sticks and surplus canisters allowed (R5a), stash and crafting moves allowed | Yes, in `carried` at every save point |
 | **On a run** | Session In Run: pick-up and drop allowed | No; the run marker holds its launch contents |
 | **Frozen** | Launching Run, Ending Run or paused: every Pack request refused by the session check (Session & Authority, R5) | — |
 
@@ -678,20 +685,19 @@ found is included. Cases added by the 2026-11-29 design review are marked
   a stash".
 - **If the player comes home with a full pack and no stash** (Open Question 1,
   decided): they discard a stack of rock or sticks (R5a), then gather the
-  stash's cost (Building). A pack of only ore and items has no discard; it is
+  stash's cost (Building). A pack of only ore and items has no discard beyond
+  surplus canisters; it is
   spent by building or crafting, or taken on the next run, where the player
   drops what they choose. First Run Guidance has the player build a stash
   before the first launch (its G5), so this is rare for a guided player.
 - **If the pack at home is full, holds more than `canister_carry` canisters
-  and no rock or sticks, and the player owns no stash** *(re-review)*: Run
-  Flow refuses the launch ("Take at most 2 canisters", Oxygen R6), and
-  canisters can be neither dropped (R5) nor discarded (R5a) at home. What
-  happens today: if a workbench stands, crafting with ore from the pack frees
-  slots, and the player gathers a stash's cost; with no workbench and no
-  affordable build, the player is stuck. It needs a stash lost to a storm or
-  canisters crafted with no stash in range, so it is rare, but it breaks
-  R5a's promise. Not fixed here because every fix changes another doc or a
-  designer decision: Open Question 13.
+  and no rock or sticks, and the player owns no stash** *(re-review; decided
+  2026-11-29, Open Question 13)*: Run Flow refuses the launch ("Take at most
+  2 canisters", Oxygen R6), so the player discards surplus canister stacks
+  (R5a) until the pack holds no more than `canister_carry`, which frees slots
+  for a stash's cost and allows the launch. Discard never takes the pack
+  below `canister_carry` canisters, so a player cannot strip the canisters a
+  run may take by mistake.
 - **If Discard is pressed on rock or sticks while a stash or workbench panel
   is open**: the Discard button lives in the home pack panel only (R9);
   the stash panel owns its own moves, so there is no Discard there.
@@ -931,7 +937,8 @@ Required for this `Gameplay` system.
   moves the selection to every slot (Input); a carried tool of replacement
   worth 0 shows its "Re-make at home: …" label (R8); the overflow row is
   labelled "Over capacity" with dashed slots (R9). At home, no drop; a
-  Discard button shows beside a selected slot of rock or sticks, reached
+  Discard button shows beside a selected slot of rock, sticks or surplus
+  canisters, reached
   with Navigate and Confirm, never focused on open (R5a).
 - **Hints on a run** (Run HUD's feedback line, its standard duration;
   Accessibility & Options may lengthen it): "Pack full" (`no_room`), "Too
@@ -939,7 +946,7 @@ Required for this `Gameplay` system.
   [item] × [n]" (with ", E to take back" while the regrab grace runs, R4).
 - **Hints at home:** "Put it in a stash" (the session's Wrong place on a
   drop) on Home HUD's feedback line (its R6); "Discarded [item] × [n]" and
-  "Only rock and sticks can be discarded" (`cant_discard`) on the pack
+  "Only rock, sticks and spare canisters can be discarded" (`cant_discard`) on the pack
   panel's message line (Home HUD & Panels R10.2).
 - **Interact prompt on a loose unit:** the shared cream rim on the targeted
   unit (R4) and "E  Pick up [item] × [count]", only within `pickup_range_m`.
@@ -1197,8 +1204,9 @@ stated. *(Re-review, 2026-11-29: ACs 5, 8, 12, 14, 16, 17, 26, 28, 30 to 32,
     Navigate selects slot 0, **THEN** a Discard button shows beside it;
     **WHEN** Navigate moves to it and Confirm is pressed, **THEN** slot 0
     empties, "Discarded Stick × 20" shows on the panel's message line, and
-    focus is on slot 0; **AND WHEN** the selection is on ore or canisters,
-    **THEN** no Discard button shows. *(UI, screenshots)*
+    focus is on slot 0; **AND WHEN** the selection is on ore, or on
+    canisters that are not surplus (R5a), **THEN** no Discard button shows.
+    *(UI, screenshots)*
 
 **Added by the 2026-11-29 re-review**
 
@@ -1229,6 +1237,18 @@ stated. *(Re-review, 2026-11-29: ACs 5, 8, 12, 14, 16, 17, 26, 28, 30 to 32,
     cone, the crosshair wins); **AND GIVEN** the other unit at 6°, **THEN**
     the dropped unit is targeted. *(Logic; R4, `drop_regrab_cone_deg` 5)*
 
+**Added for the designer's decision on Open Question 13 (2026-11-29)**
+
+50. **GIVEN** at home, `canister_carry` 2, and a full pack whose slots 2, 3
+    and 4 hold canister stacks of 2, 2 and 1 (5 canisters), **WHEN**
+    `Discard(3)` is requested, **THEN** slot 3 is empty, 3 canisters remain
+    and the ledger shows one `TakeSlot` row of 2 canisters to the
+    discarded-at-home sink; **AND WHEN** `Discard(4)` is requested, **THEN**
+    it is accepted (2 remain); **AND WHEN** `Discard(2)` is then requested,
+    **THEN** it is refused `cant_discard` ("Only rock, sticks and spare
+    canisters can be discarded"), the pack still holds 2 canisters, and Run
+    Flow accepts the launch. *(Logic; Oxygen R6 for the launch check)*
+
 ## Open Questions
 
 | # | Question | Owner | Resolve by |
@@ -1245,7 +1265,7 @@ stated. *(Re-review, 2026-11-29: ACs 5, 8, 12, 14, 16, 17, 26, 28, 30 to 32,
 | 10 | A slow with a free band (`factor = 1 − slow × max(0, fill − free) / (1 − free)`) would put the tension in the last slots instead of spreading it evenly. Not adopted; F4 and F5 would need re-running. | Designer, game-designer | After the first run playtest |
 | 11 | A danger mark on the box at the catch fill (game-designer) was declined: the catch fill moves with distance and creature (0.70 to 0.78 for one burrower), and Game Feel keeps weight in the legs. Revisit if playtesters cannot feel the threshold. | Designer | First run playtest |
 | 12 | Co-op death: drop the dead player's pack as loose units a teammate can recover, instead of clearing it? Would change Economy R8's sink row and this doc's States. | Designer, co-op ADR | Co-op tier planning |
-| 13 | **Canister soft-lock at home** (Edge Cases, re-review 2026-11-29). A full pack holding more than `canister_carry` canisters, no rock or sticks and no stash cannot launch (Oxygen R6), drop or discard. Options: **A, Oxygen or Crafting caps the canisters a pack may take at home at `canister_carry`, so the state cannot happen (recommended by the re-review's creative director)**; B, Discard also accepts canisters above `canister_carry` (changes the designer's R5a and Economy's R10 row); C, Run Flow's launch refusal offers to leave the surplus at the arrival point (a new sink). Each changes another doc or a designer decision. | Designer; Oxygen, Crafting, Run Flow, Ore & Item Economy | Before Milestone A build |
+| 13 | **Canister soft-lock at home** (Edge Cases, re-review 2026-11-29). A full pack holding more than `canister_carry` canisters, no rock or sticks and no stash cannot launch (Oxygen R6), drop or discard. Options: **A, Oxygen or Crafting caps the canisters a pack may take at home at `canister_carry`, so the state cannot happen (recommended by the re-review's creative director)**; B, Discard also accepts canisters above `canister_carry` (changes the designer's R5a and Economy's R10 row); C, Run Flow's launch refusal offers to leave the surplus at the arrival point (a new sink). Each changes another doc or a designer decision. **Decided 2026-11-29 by the designer: B. Discard also accepts canister stacks beyond `canister_carry`, only the surplus (R5a, Edge Cases, AC 50); Economy's sink row and Home HUD & Panels' Discard strings follow.** | Designer; Oxygen, Crafting, Run Flow, Ore & Item Economy | Done |
 | 14 | **Drop-and-reclaim is a free escape** (Player Controller's fourth review, its Open Questions 25): five drops take a full pack to 11 slots, under the 11.2-slot catch edge (F4b at `aggro_m`), so the player escapes through the burrower's 16 s give-up, walks back and picks the ore up again at no cost. Options: loose ore draws the chaser, a give-up that leaves the burrower guarding the drop, or a pick-up cost. | Pack, Creature AI | Before Milestone B stories |
 | 15 | **Give pick-up the same host slack as Gathering** (Gathering re-review; its Open Questions 23): Pack's pick-up shares Gathering F3's reach but has no host slack, so an edge press while sprinting can be refused Too far after the prompt showed. Take `host_range_slack_m` (0.6 m), or Pack's own. | Pack | Next Pack revision |
 
@@ -1310,3 +1330,10 @@ logged. The designer reviews them at the first playable. Items marked
     paired results so each failure is reported once.
 20. Every non-sprint gait uses the walk slow; the drop-target keys are written
     in order (overflow, non-items before items, worth, index).
+
+### Decisions by the designer (2026-11-29, round 2)
+
+21. **Discard also takes surplus canisters**: a canister stack whose discard
+    leaves at least `canister_carry` canisters in the pack, never fewer, so
+    the canister soft-lock cannot happen (R5a, Edge Cases; Open Question 13,
+    option B).

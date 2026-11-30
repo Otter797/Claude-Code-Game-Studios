@@ -921,7 +921,7 @@ sums.
 
 The `rebuild_building_need` formula is defined as:
 
-`need(m) = Σ over pieces q in the reference shelter of cost(q, m) + cost(piece.workbench.stick, m)`
+`need(m) = Σ over pieces q in the reference shelter of cost(q, m) + cost(piece.workbench.stick, m) + cost(piece.stash.stick, m)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -930,10 +930,15 @@ The `rebuild_building_need` formula is defined as:
 | cost(q, m) | int, `count` | 0 to 999 | data file | Units of m in each piece's cost |
 | need(m) | int, `count` | 0 and up | calculated | Building's terms in Home Valley's F3 rebuild need |
 
-**Output Range:** with MVP values **rock 18, stick 39** (shelter 14 rock,
-33 stick; workbench 4 rock, 6 stick). Home Valley's F3 adds Crafting's hammer
-and basic drill (need 24 rock, 47 stick), and its F6 adds
-`piece.stash.stick` for the first home (28 rock, 55 stick).
+**The list is data.** The ids and counts are not hardcoded: Home Valley's
+`set.rebuild` record (Game Data & Tuning kind `set`; Home Valley F3, decided
+2026-11-29) lists them, and validation sums the pieces' costs from it.
+
+**Output Range:** with MVP values **rock 22, stick 47** (shelter 14 rock,
+33 stick; workbench 4 rock, 6 stick; stash 4 rock, 8 stick: the stash joined
+the rebuild set on 2026-11-29, Home Valley Open Questions 15). Home Valley's
+F3 adds Crafting's hammer and basic drill (need 28 rock, 55 stick), which is
+also its F6 first home (28 rock, 55 stick).
 **Boundaries:** a cost change to the workbench or any reference-shelter piece
 changes the result; Home Valley's validation re-runs at catalog load and
 refuses a catalog the valley cannot rebuild from.
@@ -1503,8 +1508,9 @@ Load; its in-memory half closes as Logic.
     piece type holding up a roof, **WHEN** loaded, **THEN** the roof falls
     before the first frame, no refund is given and the notice lists it.
     *(Integration with Save & Load)*
-44. **GIVEN** F6 with MVP values, **THEN** it reports rock 18 and stick 39, the
-    reference shelter plus the stick workbench. *(Logic)*
+44. **GIVEN** F6 with MVP values, **THEN** it reports rock 22 and stick 47, the
+    reference shelter plus the stick workbench and the stick stash, summed
+    from the pieces `set.rebuild` lists (Home Valley F3). *(Logic)*
 45. **GIVEN** the generated worst-case home `home_max` (2,000 pieces, 3 levels,
     maximum overhangs) on the project's minimum-spec target, **WHEN** 200
     places and 200 removes run in a PlayMode benchmark in
@@ -1625,7 +1631,7 @@ Load; its in-memory half closes as Logic.
 | 2 | How pieces replicate as data (ADR-0003: never networked objects) is an ADR-0001 amendment at the first Building story. | technical-director | First Building story |
 | 3 | **Hard gate: no Milestone B story starts until the reference home is published** (Ore & Item Economy re-review, 2026-11-29: its `ceiling_runs` cannot be computed without it). Economy's one-off band (0.5 to 3 runs) suits a workbench, not every wall. Priced by yield (Economy F4), an amber wall is about 0.33 runs, not 0.15, and a 3 × 3 amber hall about 10 runs, a third to two-thirds of `ceiling_runs` (15 to 30): amber may be too dear at scale. Building should publish a *reference home* (about one 2 × 2 amber room on the stick base) for Economy's `ceiling_runs`; run `/balance-check`. Amber stairs alone carry no gild (2 ochre, 4 rock): confirm or change. | economy-designer | Before Milestone B stories |
 | 4 | **Answered by Storms (2026-11-28):** two strengths (normal 1, strong 2) and a cap of one damage per piece per storm (`max_damage_per_storm`, F1), so F2 holds and strength decides which tiers are reached. | Storms (14) | Done |
-| 5 | Rubble is not saved, so it vanishes on reload rather than at repair. Saving rubble markers would change the save format (needs the designer's approval). | art-director; designer | First playable |
+| 5 | Rubble is not saved, so it vanishes on reload rather than at repair. Saving rubble markers would change the save format (needs the designer's approval). **Decided 2026-11-29 by the designer: no saved rubble; it vanishes on reload (States).** | art-director; designer | Done |
 | 6 | **Closed (2026-11-29):** the systems index's Depends On for Building lists Input and Session & Authority, and Save & Load's R2 names Building as owner of `home`. | `/map-systems` (producer); Save & Load owner | Done |
 | 7 | `cell_size_m` and `level_height_m` must be frozen before format version 1 ships, or homes rescale. | technical-director | First save story |
 | 8 | Stairs: a 27° walking slope with 0.3 m steps; Player Controller to confirm both are inside its slope and step limits with the chosen collider. | Player Controller revision | Its revision |
@@ -1642,8 +1648,8 @@ Load; its in-memory half closes as Logic.
 | 19 | The trade post (Full Vision) is a costly teal piece at stick fragility (0 / 2): two storms unsheltered fell it. Consider 1 / 3 and name its tier. A stick plot on open ground falls in two storms and loses its crop (Farming). | economy-designer; Farming owner | Their tiers |
 | 20 | Pieces are found by silhouette only; with the hammer equipped or in Build, damaged pieces could carry a pattern outline and a count, for low-vision players and large homes. Also: Too far's eye measure and refusal detail lines are new strings for Home HUD & Panels. | ux-designer | `/ux-design` for Building |
 | 21 | **ADR-0003 is behind this doc's save shape and requests:** its `home` lacks `nextStructureId` and the edge field, Decision 2 still says anchors are set freely (now a lattice square and a facing), Decision 14 is closed here (no free positions), and its interface lists no `TryUpgrade`. Amend before the first save story, or format 1 freezes without them. | technical-director | Before the first save story |
-| 22 | The upgrade loses to remove-and-replace where nothing stands on the piece (a sound stick floor refunds in full, F4, while an upgrade refunds nothing). The designer decided no refund (R6a) and the creative director upheld it at the re-review; the ghost says "Stick piece not refunded". Revisit at the first playable if players tear down to save materials. | Designer | First playable |
-| 23 | `StormResult` could split `fallen` into felled by damage and lost to the cascade, so the return screen can say the floor fell *because* the wall under it did (game-designer, re-review). Changes Storms' reading of the result. | Designer; Storms owner | First Storms story |
+| 22 | The upgrade loses to remove-and-replace where nothing stands on the piece (a sound stick floor refunds in full, F4, while an upgrade refunds nothing). The designer decided no refund (R6a) and the creative director upheld it at the re-review; the ghost says "Stick piece not refunded". Revisit at the first playable if players tear down to save materials. **Decided 2026-11-29 by the designer: accepted as it stands (no refund on upgrade, R6a).** | Designer | Done |
+| 23 | `StormResult` could split `fallen` into felled by damage and lost to the cascade, so the return screen can say the floor fell *because* the wall under it did (game-designer, re-review). Changes Storms' reading of the result. **Decided 2026-11-29 by the designer: not now; `StormResult` keeps one `fallen` list.** | Designer; Storms owner | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -1723,3 +1729,10 @@ logged. The designer reviews them at the first playable.
     stash or hammer rack on open ground warns Not sheltered; OQ 14 closed as
     accepted; acceptance criteria 34, 36, 48, 52 to 56 rewritten and 57 to 62
     added.
+
+19. **Decided by the designer, 2026-11-29 (round 2):** the stick stash joins
+    the rebuild set, so F6 publishes rock 22, stick 47 (Home Valley OQ 15);
+    the rebuild and onboarding sets are Home Valley's `set` records, which
+    F6's list points to (Home Valley OQ 16); OQ 22 accepted (an upgrade may
+    lose to remove-and-replace where nothing stands on the piece); OQ 23 not
+    now (no split of storm losses); OQ 5 no saved rubble.
