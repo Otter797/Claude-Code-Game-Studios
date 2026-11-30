@@ -19,6 +19,10 @@ namespace Gravelight.Player
         public bool RestartPressed;
         public bool SpawnBanditPressed;
         public bool ScreenshotPressed;
+        /// <summary>F (gamepad west) pressed this frame: open, pick, use.</summary>
+        public bool InteractPressed;
+        /// <summary>F (gamepad west) held: channelled actions such as extracting.</summary>
+        public bool InteractHeld;
     }
 
     /// <summary>Source of fighter input. Swappable so tests and the demo can drive the fighter.</summary>
@@ -59,6 +63,8 @@ namespace Gravelight.Player
                 frame.RestartPressed = kb.rKey.wasPressedThisFrame;
                 frame.SpawnBanditPressed = kb.bKey.wasPressedThisFrame;
                 frame.ScreenshotPressed = kb.f12Key.wasPressedThisFrame;
+                frame.InteractPressed = kb.fKey.wasPressedThisFrame;
+                frame.InteractHeld = kb.fKey.isPressed;
             }
 
             if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
@@ -78,6 +84,8 @@ namespace Gravelight.Player
                 frame.DodgePressed |= pad.buttonEast.wasPressedThisFrame;
                 frame.BlockHeld |= pad.leftTrigger.isPressed;
                 frame.AttackPressed |= pad.rightTrigger.wasPressedThisFrame;
+                frame.InteractPressed |= pad.buttonWest.wasPressedThisFrame;
+                frame.InteractHeld |= pad.buttonWest.isPressed;
             }
 
             frame.Move = Vector2.ClampMagnitude(frame.Move, 1f);
@@ -96,8 +104,13 @@ namespace Gravelight.Player
         public bool SprintHeld;
         public bool CrouchHeld;
         public bool BlockHeld;
+        public bool InteractHeld;
         private bool _dodge;
         private bool _attack;
+        private bool _interact;
+
+        /// <summary>Queues an interact press for the next frame.</summary>
+        public void PressInteract() => _interact = true;
 
         /// <summary>Queues a dodge for the next frame.</summary>
         public void PressDodge() => _dodge = true;
@@ -117,9 +130,12 @@ namespace Gravelight.Player
                 BlockHeld = BlockHeld,
                 DodgePressed = _dodge,
                 AttackPressed = _attack,
+                InteractPressed = _interact,
+                InteractHeld = InteractHeld || _interact,
             };
             _dodge = false;
             _attack = false;
+            _interact = false;
             LookDegrees = Vector2.zero;
             return frame;
         }

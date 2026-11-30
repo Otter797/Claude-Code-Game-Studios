@@ -92,8 +92,11 @@ namespace Gravelight.Player
             if (Application.isPlaying) Initialize();
         }
 
-        /// <summary>Replaces the input source (demo fight, tests).</summary>
+        /// <summary>Replaces the input source (demo fight, tests, minigames that take the controls).</summary>
         public void SetInput(IFighterInput input) => _input = input;
+
+        /// <summary>The input source in use (so a minigame can restore it afterwards).</summary>
+        public IFighterInput CurrentInput => _input;
 
         /// <summary>Sets the view direction directly, in degrees.</summary>
         public void SetViewAngles(float yaw, float pitch)

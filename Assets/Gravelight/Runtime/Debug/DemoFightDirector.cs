@@ -76,6 +76,14 @@ namespace Gravelight.DebugTools
             Log($"Demo fight started {DateTime.Now:yyyy-MM-dd HH:mm:ss}, Unity {Application.unityVersion}");
 
             yield return null;
+            // With the step-2 raid layer the scene opens on the stash screen: start a throwaway raid.
+            var raid = FindFirstObjectByType<Gravelight.Raid.RaidSession>();
+            if (raid != null && raid.CurrentPhase == Gravelight.Raid.RaidSession.Phase.Stash)
+            {
+                raid.BeginEphemeralRaid();
+                _fighter.SetInput(_input);
+                Log("Started a throwaway raid (the saved stash is untouched).");
+            }
             yield return Wait(1.0f);
             // The bandits start just outside their detection radius: walk in until one notices.
             _input.Move = Vector2.up;
@@ -129,7 +137,7 @@ namespace Gravelight.DebugTools
             _input.BlockHeld = true;
             yield return WaitUntil(() => _fighter.IsDead, 30f);
             _input.BlockHeld = false;
-            yield return Wait(0.8f);
+            yield return Wait(1.8f);
             yield return Shot(_fighter.IsDead ? "step1-06-death" : "step1-06-end");
             LogState("end");
 

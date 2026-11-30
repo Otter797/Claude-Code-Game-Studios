@@ -24,6 +24,9 @@ namespace Gravelight.Game
 
         private int _extraSpawnIndex;
 
+        /// <summary>R restarts the scene. Off when the raid layer owns the flow (a restart would dodge the death penalty).</summary>
+        public bool AllowRestart { get; set; } = true;
+
         /// <summary>Wires dependencies (used by ArenaBuilder).</summary>
         public void Configure(ArenaConfig arena, BanditConfig bandit, FighterController player, Transform banditParent,
             Material banditMaterial, Material steelMaterial)
@@ -69,7 +72,7 @@ namespace Gravelight.Game
             if (_player == null) return;
             FighterInputFrame input = _player.LastInput;
 
-            if (input.RestartPressed) Restart();
+            if (AllowRestart && input.RestartPressed) Restart();
             if (input.SpawnBanditPressed) SpawnExtraBandit();
             if (input.ScreenshotPressed) CaptureEvidence($"step1-manual-{System.DateTime.Now:yyyyMMdd-HHmmss}");
 

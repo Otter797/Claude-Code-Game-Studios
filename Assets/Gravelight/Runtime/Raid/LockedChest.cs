@@ -1,0 +1,64 @@
+using Gravelight.Core;
+using UnityEngine;
+
+namespace Gravelight.Raid
+{
+    /// <summary>
+    /// A greybox chest locked with a pick lock. Its contents are rolled when it is built;
+    /// opening it hands them to the raid carry (at risk until extraction).
+    /// </summary>
+    public sealed class LockedChest : MonoBehaviour
+    {
+        [SerializeField] private Transform _lid;
+        [SerializeField] private GameObject _treasure;
+        [SerializeField] private int _gold;
+        [SerializeField] private string _itemId;
+
+        private float _lidAngle;
+
+        /// <summary>True once the lock has been picked.</summary>
+        public bool IsOpen { get; private set; }
+        /// <summary>Gold inside.</summary>
+        public int Gold => _gold;
+        /// <summary>Treasure item inside, or empty.</summary>
+        public string ItemId => _itemId;
+        /// <summary>Point the player looks at to interact.</summary>
+        public Vector3 InteractPoint => transform.position + Vector3.up * 0.45f;
+
+        /// <summary>Sets up the chest visuals (used by ArenaBuilder).</summary>
+        public void Configure(Transform lid, GameObject treasure)
+        {
+            _lid = lid;
+            _treasure = treasure;
+            if (_treasure != null) _treasure.SetActive(false);
+        }
+
+        /// <summary>Fills the chest. The raid rolls contents when it starts, so each raid differs.</summary>
+        public void SetContents(int gold, string itemId)
+        {
+            if (IsOpen) return;
+            _gold = Mathf.Max(0, gold);
+            _itemId = itemId;
+        }
+
+        /// <summary>Opens the chest and moves its contents into <paramref name="carry"/>.</summary>
+        public void Open(RaidCarry carry)
+        {
+            if (IsOpen) return;
+            IsOpen = true;
+            if (carry != null)
+            {
+                carry.AddLootGold(_gold);
+                if (!string.IsNullOrEmpty(_itemId)) carry.LootItems.Add(_itemId);
+            }
+            if (_treasure != null) _treasure.SetActive(true);
+        }
+
+        private void Update()
+        {
+            if (!IsOpen || _lid == null || _lidAngle >= 105f) return;
+            _lidAngle = Mathf.MoveTowards(_lidAngle, 105f, 300f * Time.deltaTime);
+            _lid.localRotation = Quaternion.Euler(-_lidAngle, 0f, 0f);
+        }
+    }
+}

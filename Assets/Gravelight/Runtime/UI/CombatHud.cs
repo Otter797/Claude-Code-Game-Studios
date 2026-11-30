@@ -35,6 +35,9 @@ namespace Gravelight.UI
             if (Application.isPlaying) Build();
         }
 
+        /// <summary>Show the built-in "YOU DIED" message. The raid layer turns it off and shows its own summary.</summary>
+        public bool ShowDeathMessage { get; set; } = true;
+
         /// <summary>True while the Overwhelmed indicator is visible (for tests and the demo).</summary>
         public bool IsOverwhelmedShown => _overwhelmed != null && _overwhelmed.enabled;
 
@@ -87,7 +90,7 @@ namespace Gravelight.UI
             Anchor(cross.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f), new Vector2(0.5f, 0.5f));
 
             _fighter.OnHitReceived += HandleHit;
-            _fighter.OnDied += () => _death.enabled = true;
+            _fighter.OnDied += () => _death.enabled = ShowDeathMessage;
         }
 
         private void OnDestroy()

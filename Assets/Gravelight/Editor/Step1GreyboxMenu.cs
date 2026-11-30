@@ -37,6 +37,10 @@ namespace Gravelight.EditorTools
             EnsureFolder(MaterialDir);
             EnsureFolder(SceneDir);
 
+            // Open the empty scene first: replacing the open scene unloads assets nothing references,
+            // which turned configs the old scene did not use (new ones) into nulls.
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
             var configs = new ArenaConfigs
             {
                 Fighter = LoadOrCreate<FighterConfig>("FighterConfig"),
@@ -45,6 +49,8 @@ namespace Gravelight.EditorTools
                 Overwhelmed = LoadOrCreate<OverwhelmedConfig>("OverwhelmedConfig"),
                 Arena = LoadOrCreate<ArenaConfig>("ArenaConfig"),
                 Hud = LoadOrCreate<HudConfig>("HudConfig"),
+                Raid = LoadOrCreate<RaidConfig>("RaidConfig"),
+                Lockpick = LoadOrCreate<LockpickConfig>("LockpickConfig"),
             };
             AssetDatabase.SaveAssets();
 
@@ -56,9 +62,11 @@ namespace Gravelight.EditorTools
                 Pillar = MaterialAsset("Greybox_Pillar", a.PillarColor),
                 Bandit = MaterialAsset("Greybox_Bandit", a.BanditColor),
                 Sword = MaterialAsset("Greybox_Steel", a.SwordColor, a.SwordMetallic, a.SwordSmoothness),
+                Chest = MaterialAsset("Greybox_ChestWood", configs.Raid.ChestColor),
+                Gold = MaterialAsset("Greybox_Gold", configs.Raid.GoldColor, 1f, 0.6f),
+                Exit = MaterialAsset("Greybox_Exit", configs.Raid.ExitColor),
             };
 
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ArenaBuilder.Build(configs, materials);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -73,6 +81,22 @@ namespace Gravelight.EditorTools
 
         /// <summary>For -executeMethod: build if needed, play the demo, quit the editor when done.</summary>
         public static void RunDemoFightFromCommandLine() => StartDemo(true);
+
+        /// <summary>Opens the scene (building it if missing) and plays the scripted step-2 raid demo.</summary>
+        [MenuItem("Gravelight/Play Raid Demo (Capture Evidence)")]
+        public static void PlayRaidDemo() => StartRaidDemo(false);
+
+        /// <summary>For -executeMethod: build if needed, play the raid demo, quit the editor when done.</summary>
+        public static void RunRaidDemoFromCommandLine() => StartRaidDemo(true);
+
+        private static void StartRaidDemo(bool exitWhenDone)
+        {
+            if (!File.Exists(ScenePath)) BuildStep1Greybox();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorPrefs.SetString(RaidDemoDirector.EditorRequestKey, Step1Session.EvidenceDirectory);
+            EditorPrefs.SetBool(RaidDemoDirector.EditorExitKey, exitWhenDone);
+            EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+        }
 
         /// <summary>For -batchmode -executeMethod: (re)build the scene and assets, then exit.</summary>
         public static void BuildFromCommandLine()
