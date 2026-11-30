@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29: design review NEEDS REVISION, revisions applied; lean re-review NEEDS REVISION on the preview line order, fixed; confirming check APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (designer's architecture decision 4, cross-GDD S5: R8, a play-time note when a storm passes during a run); 2026-11-30 (gate-concern fixes, cross-GDD review r2: D4: Player Fantasy 2 reworded (decision 13); C10: Run Flow and Ore & Item Economy upstream (Soft); `interval_max_s` minimum a number; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: ACs 23 and 24 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4, cross-GDD S5: R8, a play-time note when a storm passes during a run); 2026-11-30 (gate-concern fixes, cross-GDD review r2: D4: Player Fantasy 2 reworded (decision 13); C10: Run Flow and Ore & Item Economy upstream (Soft); `interval_max_s` minimum a number; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls that normal storms (three in four) never touch and that only a third strong storm could fell (R3); amber repair spends no ore (Building F3), so the payoff is less upkeep, not a saving at repair (design review note: strength matters only once the home has amber, Open Questions 8). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any run (R9, F1). Looked hardest for a surprise loss: none; the preview equals the result.
@@ -860,11 +860,11 @@ pieces with 40 chests.
 22. **GIVEN** the forecast On the way at home, **THEN** a retained screenshot
     shows magenta (the art bible's magenta range) only inside the forecast
     icon's bounds, with the triangle and pips. *(UI)*
-23. **GIVEN** `home_2000` in a Release build on the minimum-spec PC (Technical
-    Preferences), **WHEN** 100 recomputes are triggered by single placements,
+23. **GIVEN** `home_2000` in a Release build on the reference machine (ADR-0007),
+    **WHEN** 100 recomputes are triggered by single placements,
     **THEN** the 95th-percentile main-thread time of `Preview()` (Profiler
     marker `Storms.Preview`) is under 5.0 ms. *(Performance)*
-24. **GIVEN** the full storm effect at home on the target PC at its default
+24. **GIVEN** the full storm effect at home on the reference machine (ADR-0007) at its default
     quality preset over the 60 s show, **THEN** the 1% low frame time is at
     most 16.7 ms; a separate run with reduced weather (Accessibility &
     Options) meets the same bar. *(Performance, playtest)*

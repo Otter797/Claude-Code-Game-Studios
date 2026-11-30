@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29: design review and re-review NEEDS REVISION, revisions applied; narrow lean re-review APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C12: Crafting listed upstream (Soft); Building F5 budget −0.15/+0.20 m; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revisions from the first design review and from the re-review: see `reviews/home-valley-review-log.md`)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: the Performance criterion after AC 39 now names the reference machine (ADR-0007); pending until first measured on it); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C12: Crafting listed upstream (Soft); Building F5 budget −0.15/+0.20 m; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revisions from the first design review and from the re-review: see `reviews/home-valley-review-log.md`)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: R5 let a Partial spot never regrow, so a player whose pack was always nearly full could leave the valley holding less than a rebuild needs, weakening the concept's "never ends a save" that Pillar 3's sting relies on (R5, States, F5, Edge Cases, AC 11). Revised: the regrow timer now starts at the first take from a Full spot. Pillars 2 and 5 are served by rules (R3 and R7 storm horizon and arrival framing, AC 22, now AC 25; R1 and R10 a plain valley, AC 30, now AC 4 and 35); Pillar 1 is kept with the haul by the valley holding only worth-0 materials (R4); Pillar 4 does not apply to the valley; no anti-pillar is crossed (regrowth comes due for nobody). Not re-run after revision.
@@ -1490,10 +1490,10 @@ value from the tuning set, never a literal.
     `tool.drill.basic`. *(Logic)*
 
 **Performance (Integration, performance test; pending):** in a player build
-on the minimum spec, the median of 1,000 calls after warm-up is under 0.05 ms
+on the reference machine (ADR-0007), the median of 1,000 calls after warm-up is under 0.05 ms
 for `RegrowTo` with all 48 spots due, and for `CheckFootprint` with 8 boxes
-against the shipped outline. It stays pending until the minimum spec is
-written down and the harness is chosen against the installed Unity 6.3 docs
+against the shipped outline. It stays pending (advisory) until first measured on the reference machine (ADR-0007),
+with the harness chosen against the installed Unity 6.3 docs
 (the Performance Testing package is not in `docs/engine-reference/`).
 The valley's render cost (grass, trees, storm weather) is set by the art
 bible's Section 8 budgets after the test-valley measurement, not here.

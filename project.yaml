@@ -44,6 +44,14 @@ engine:
   code_root: "StarHaul/Assets"
   # test_root: "StarHaul/Assets/Tests"   # add when the folder exists (/test-setup); a missing folder makes the value invalid
 
+performance:
+  # ADR-0007 (Accepted 2026-11-30): measured on the single reference machine,
+  # the designer's PC (i9-10850K, RTX 5060 Ti, 64 GB, Windows 11 Pro), 1920x1080,
+  # VSync off. Per-system and tick budgets are listed in ADR-0007. None measured yet.
+  target_framerate: 60
+  frame_budget_ms: 16.6
+  # draw_call_limit and memory_ceiling_mb: not set; no GDD or ADR commits to them yet.
+
 specialists:
   code: "unity-specialist"
   shader: "unity-shader-specialist"

@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 4 resolved all fourth-review blockers)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28 (twice) and 2026-11-29 (twice): NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (designer's architecture decision 4: R6, a same-tick bite and suffocation, the bite is the cause of death; R7 and F4, a play-time note when a storm passes during a run, cross-GDD S5); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: Game Feel and AC 1 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4: R6, a same-tick bite and suffocation, the bite is the cause of death; R7 and F4, a play-time note when a storm passes during a run, cross-GDD S5); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
 > **Last Verified**: 2026-11-29 (lean re-review: open conflicts 1 to 10 checked applied in their owners' docs; 11 flagged)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
@@ -1225,7 +1225,7 @@ nothing else owns them:
 - **Starting is invisible.** From pressing Play to standing in the valley, the
   session adds no perceptible time over loading the scene and the save, and no
   dialog (ADR-0001 Verification 1). Target: a fresh-install start reaches At
-  Home within **2 s** on the development PC. Source: the "you never notice
+  Home within **2 s** on the reference machine (ADR-0007). Source: the "you never notice
   the host" moment (Player Fantasy) needs a start no longer than an ordinary
   single-player load; 2 s is the budget for the home scene plus an empty
   save, provisional until AC1 measures it.
@@ -1333,7 +1333,7 @@ table at the end maps every rule, formula and state to its criteria.
    firewall rule for the game, **WHEN** the player presses Play, **THEN** the
    log shows catalog Ready → Starting → Loading (result: new) → At Home in
    that order, and the median of 5 starts from Play to At Home is at most 2 s
-   on the development PC (Game Feel). *(Integration; [A]; R1, States, Game
+   on the reference machine (ADR-0007) (Game Feel). *(Integration; [A]; R1, States, Game
    Feel; provisional on ADR-0001 Verification 1 for the transport)*
 2. **GIVEN** the build and start of criterion 1, **THEN** a screenshot taken
    on reaching At Home shows the valley with no dialog over it. *(UI; [A];

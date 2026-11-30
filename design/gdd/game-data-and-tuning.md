@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 5 resolved all fifth-review blockers. Open Questions 9 and 10 were decided by the designer on 2026-11-29 and are carried through the whole document)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27, 2026-11-28 and 2026-11-29, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Home HUD & Panels downstream row Hard, matching its upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: R1 marks a key read only by a CI or load check `restart`); 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: AC 33 now names the reference machine (ADR-0007); the release gate keeps it advisory until first measured on it); 2026-11-30 (cross-GDD review r3 W2: Home HUD & Panels downstream row Hard, matching its upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: R1 marks a key read only by a CI or load check `restart`); 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
 > **Last Verified**: 2026-11-29 (downstream design docs and their id kinds checked against this document)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes); serves every pillar indirectly
 
@@ -1961,16 +1961,14 @@ arrives with co-op (Tier 2a) and gets its criterion in the co-op design doc.
     EditMode `[UnityTest]` using `EnterPlayMode`/`ExitPlayMode`; R8, R12;
     provisional on ADR-0004 for the format and the write-back)*
 33. **GIVEN** MVP content (all sets populated) in an IL2CPP Windows
-    development player on the reference machine (the development PC until a
-    performance budget names a minimum spec; its CPU, RAM and drive are
-    recorded with the evidence), **WHEN** the time from the start of the
+    development player on the reference machine (ADR-0007) (its CPU, RAM and
+    drive are recorded with the evidence), **WHEN** the time from the start of the
     `BeforeSceneLoad` hook to Ready (so the bootstrap scene's own loading is
     counted) is measured over 5 cold starts (each the first launch after a
     reboot), **THEN** the median is at most the 0.5 s test budget (a constant
     in the test, not game data, R1) and no start exceeds 1 s; the test fails
     when either is exceeded. *(Performance; blocks the story that builds
-    loading; the release gate treats it as advisory until a minimum spec
-    exists; Game Feel; provisional on MVP content existing)*
+    loading; the release gate treats it as advisory until first measured on the reference machine (ADR-0007); Game Feel; provisional on MVP content existing)*
 
 **Live tuning (R12) and builds (R11)**
 

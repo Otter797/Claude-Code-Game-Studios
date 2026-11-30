@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean `/design-review` of revision 4; see the review log)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Asteroid World and Home HUD & Panels downstream rows Hard, matching their upstream rows); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Storms, Asteroid World and Mining upstream (Soft, report only); decision 49 marked superseded in part (C4); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review: C3 rack row; D1 Open Questions 1 retargeted past Milestone B; D5 decision); 2026-11-29 (revision 4: the salvage container finished as a container and the load rules made one; F4 prices first builds and `per_death` costs at basic-drill yields; stale lines from the 2026-11-29 decision pass corrected; criteria for salvage and the home discard)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: AC 35 now names the reference machine (ADR-0007)); 2026-11-30 (cross-GDD review r3 W2: Asteroid World and Home HUD & Panels downstream rows Hard, matching their upstream rows); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Storms, Asteroid World and Mining upstream (Soft, report only); decision 49 marked superseded in part (C4); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review: C3 rack row; D1 Open Questions 1 retargeted past Milestone B; D5 decision); 2026-11-29 (revision 4: the salvage container finished as a container and the load rules made one; F4 prices first builds and `per_death` costs at basic-drill yields; stale lines from the 2026-11-29 decision pass corrected; criteria for salvage and the home discard)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: Pillar 4 served only by the fantasy text with no rule (R2 now requires every family to be shared by at least two trades); the recurring-cost band in F4 could soften Pillar 3's sting (now named in Open Question 8). Pillars 1, 2, 3 and 5 and the anti-pillars are otherwise served by rules in R2, R6, R8, R9 and R10. Not re-run after revision 1. Second `/design-review` (2026-11-28): the creative-director ruled NEEDS REVISION with nine blocking items and rulings (a) to (n); all are applied in revision 2 (decisions 26 to 39), with the deferred items in Open Questions 1 and 13 to 18.
@@ -1778,7 +1778,7 @@ signatures).
     Test Framework's `Assert.That(() => …, Is.Not.AllocatingGCMemory())` in
     an EditMode test.
 35. *(Performance, advisory; outside the CI gate)* **GIVEN** the same benchmark, **THEN** it finishes in
-    under 10 ms in total on the development PC; advisory, because timings vary
+    under 10 ms in total on the reference machine (ADR-0007); advisory, because timings vary
     by machine.
 
 **Added in revision 2**

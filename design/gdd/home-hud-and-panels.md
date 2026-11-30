@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; first review 2026-11-29 NEEDS REVISION, revisions applied)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (designer's architecture decisions: UI Requirements 8 lists the "Empty it first" refusal; Open Questions 8, the reference machine named in ADR-0007 (Proposed)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: Game Feel Performance budget and AC 28 now say advisory until first measured on the reference machine (ADR-0007); Open Questions 8 closed, answered by ADR-0007, measurement still pending); 2026-11-30 (designer's architecture decisions: UI Requirements 8 lists the "Empty it first" refusal; Open Questions 8, the reference machine named in ADR-0007 (Proposed)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: no home-wide wealth total, no minimap, worth shown only on the stash in use, panels opened only by using a piece (R1, R10, R14). Pillar 2 by a forecast with its exact preview line visible in every mode (R3) and the next storm's detail in two panels (R11). The one exception is the unpacking sequence, at most 4 s (1 s held) inside a modal panel where nothing at home can change; accepted as the art bible's own rule. Pillar 3 by grey statements with no softening, never auto-hidden before 10 s and kept for re-reading (R8, F6). Pillar 1 by the count-up being the only screen that clears everything (R11). Anti-pillars hold: the countdown sets a deadline for preparing, and no HUD element prompts a run. Looked hardest for a counter replacing the home: none.
@@ -926,8 +926,8 @@ total ticks up in place, keeping its length and pops.
 - **Performance budget.** No per-frame GC allocation from home UI, including
   countdown ticks (R15.2): this is binding and tested. Main-thread time, at
   most 0.5 ms per frame with a panel open and at most 2 ms in a panel's first
-  frame (panels are built once, R15.4), is an advisory target until a
-  reference machine is named (Open Questions, 8). Measured with the profiler in
+  frame (panels are built once, R15.4), is an advisory target until first measured on
+  the reference machine (ADR-0007). Measured with the profiler in
   a development build.
 - **Feel targets to playtest** (not automated): a player can tell whether the
   home is safe from one glance at the forecast; a player can craft a basic
@@ -1149,8 +1149,7 @@ documented playtest).
 28. **GIVEN** a panel open and no change lists for 300 frames, including
     countdown ticks, **WHEN** a ProfilerRecorder reads GC allocation, **THEN**
     home UI allocates 0 bytes in every frame. *(Logic, PlayMode)* The 0.5 ms
-    main-thread target is checked by profiler capture and is advisory until a
-    reference machine is named (Open Questions, 8).
+    main-thread target is checked by profiler capture and is advisory until first measured on the reference machine (ADR-0007).
 29. **GIVEN** pseudo-localisation at +30% length in every field, **WHEN** the CI
     string check runs at 1080p scale 1, **THEN** no field overflows; at +40%,
     panel text wraps to two lines and HUD lines end in "…". *(Logic; runs once
@@ -1215,7 +1214,7 @@ like a reward?
 | 5 | The typeface is not chosen (art bible, Section 7); F1's sizes assume a typical x-height and may move by one step. | art-director | Before the HUD UX spec |
 | 6 | Whether the Run HUD shares exactly this feedback line and notice card system (likely), or needs a run-specific priority (oxygen warnings over refusals). | Run HUD (24) | Run HUD design doc |
 | 7 | The launch prompt (Run Flow) uses the forecast block large; its layout and "home ready" wording belong to Run Flow. | Run Flow (22) | Run Flow design doc |
-| 8 | 0.5 ms of UI time per frame is a design target with no measurement yet and no named reference machine; it is advisory until technical-director names one (in `project.yaml`). UI Toolkit's cost with a 24-row panel must be measured in the first HUD story. **Machine decided 2026-11-30 by the designer: the designer's PC, the single reference machine named in ADR-0007 (Proposed). The 0.5 ms target stays advisory until ADR-0007 is accepted and the budget is measured in the first HUD story.** | technical-director, ui-programmer | First HUD story (measurement) |
+| 8 | **Closed (2026-11-30): answered by ADR-0007 (Accepted 2026-11-30), which names the reference machine; the 0.5 ms target stays advisory until first measured there in the first HUD story.** 0.5 ms of UI time per frame is a design target with no measurement yet and no named reference machine; it is advisory until technical-director names one (in `project.yaml`). UI Toolkit's cost with a 24-row panel must be measured in the first HUD story. **Machine decided 2026-11-30 by the designer: the designer's PC, the single reference machine named in ADR-0007 (Accepted 2026-11-30). The 0.5 ms target stays advisory until the budget is first measured on it in the first HUD story.** | technical-director, ui-programmer | First HUD story (measurement) |
 | 9 | **Closed (2026-11-29):** Storms R5 now returns a HUD form with no worth, naming the stash, sorted by severity. Storms' `Preview()` text: the HUD line needs a form with **no worth figure** (R3), naming the stash instead ("1 stash will be emptied (by the workshop)"), and items **sorted by severity** (fall, emptied, damaged) so the "+n more" cut never hides the worst. Raised by the 2026-11-29 review; Storms' text is not edited from here. | Storms | Storms revision |
 | 10 | **Closed (2026-11-29):** Input R5 now states the unpacking hold rule. Input: confirm the unpacking hold rule (any Panel button action except Back and close-only ones; controls held at the start count after release; presses consumed during the show), since Input's latch covers context changes only (R11). | Input owner (ux-designer) | Next Input revision |
 | 11 | World markers on pieces that `Preview()` says would fall or be emptied (shown in Build and with the hammer) would deliver "the home tells you" fully; this is a new feature for Visual Feedback & Lighting / Storms, not this doc. | creative-director, Visual Feedback & Lighting | Designer decision |
@@ -1252,8 +1251,7 @@ like a reward?
 5. Fed status on the launch prompt only, no HUD icon.
 6. Stacked panel columns become tabs; disabled buttons never take focus.
 7. The world dim is a UI slate element, not a post-process step.
-8. Zero per-frame allocation is binding; the 0.5 ms budget is advisory until a
-   reference machine exists.
+8. Zero per-frame allocation is binding; the 0.5 ms budget is advisory until first measured on the reference machine (ADR-0007).
 
 ### Designer decisions placed here (2026-11-29)
 

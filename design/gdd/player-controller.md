@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean re-review after revision 4's AC25 and AC49 frame-indexing fix)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review r3: W2: Perception and Run HUD downstream rows Hard, matching their upstream rows; W3: Pack row no longer says Pack is missing from the index); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Run Flow and Hunter Escalation downstream (Hard); Open Questions 3 closed; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 3: review 4 findings and the creative director's rulings; revision 2 earlier the same day: review 2 and 3 findings; later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: Game Feel and AC 46 now name the reference machine (ADR-0007)); 2026-11-30 (cross-GDD review r3: W2: Perception and Run HUD downstream rows Hard, matching their upstream rows; W3: Pack row no longer says Pack is missing from the index); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Run Flow and Hunter Escalation downstream (Hard); Open Questions 3 closed; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 3: review 4 findings and the creative director's rulings; revision 2 earlier the same day: review 2 and 3 findings; later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-11-28 — run in-session as a checklist (no agent spawned). Pillars 1, 2 and 3 are served by rules, not only the fantasy text: F1 (the pack slows the body; full-pack sprint below burrower speed), R4 (sprint forward only), R6 (unsmoothed look), R12 (no rescue mobility). One concern: R5 applies the pack's slow at home too, so walking a full haul to the stash could make the home payoff (Pillar 5, the concept's "unpacking the haul at home is satisfying") feel sluggish. Accepted for now as one consistent body; recorded as Open Question 8 for the first playable. Pillar 4 does not apply. No anti-pillar is crossed. **Revision 1:** the concern is resolved: the slow now applies on a run only (R5, Open Question 8).
@@ -1338,7 +1338,7 @@ Questions 15). Reduce motion (R11) silences nothing; it only stops motion.
 ## Game Feel
 
 Required for this `Gameplay` system. Measured in the built game, at 60 fps on
-the target PC:
+the reference machine (ADR-0007):
 
 - **Input to motion.** A Move key press shows movement in the next rendered
   frame (the ramp starts at once; at 60 fps the first frame adds 0.86 m/s).
@@ -1697,7 +1697,7 @@ in teardown.
 
 **Performance**
 
-46. **GIVEN** the target PC, **WHEN** a profiler marker wraps the movement
+46. **GIVEN** the reference machine (ADR-0007), **WHEN** a profiler marker wraps the movement
     maths for 600 frames, **THEN** its average is under 0.05 ms and its worst
     frame under 0.2 ms; the host does no movement work beyond storing the
     reported position. *(Integration)*

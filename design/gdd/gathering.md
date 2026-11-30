@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; the re-review's blocking items are resolved and no MVP rule contradicts another doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C8: F2's worst case recomputed (≈196 s); stash cost 4 rock and 8 stick; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: `aim_s` applies `restart` (validation only)); 2026-11-29 (re-review revision: held-E latch, lock clock, staged apply, Gather result, arbiter ranking, local Too far and Pack full, F4 in whole milliseconds, criteria rewritten)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: AC 21 now names the reference machine (ADR-0007); still advisory until first measured on it); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C8: F2's worst case recomputed (≈196 s); stash cost 4 rock and 8 stick; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: `aim_s` applies `restart` (validation only)); 2026-11-29 (re-review revision: held-E latch, lock clock, staged apply, Gather result, arbiter ranking, local Too far and Pack full, F4 in whole milliseconds, criteria rewritten)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes: a loss never ends a save), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3's "never ends a save" is served by rules: gathering needs no tool, is blocked only by a full pack, and keeps the rebuild inside Home Valley's 300 s gathering budget (R1, R8, R9, F2, criterion 20). Pillar 5 by the home being built from units the player carried by hand, with walking to spots kept meaningful (stock, not pick rate, limits a session: F2). Pillar 1 is protected, not weakened: gathered things are worth 0 and never glow (R7). Pillar 2 is untouched (no danger at home from gathering). No anti-pillar crossed: no upkeep, no timer forcing anything, nothing granted. The Player Fantasy's moment (rebuilding after a death) is delivered by R4 and R9, not only by fantasy text.
@@ -1045,14 +1045,14 @@ through their injected seams (R2, R4, R6). Timings are in simulation ticks at
     (MVP: 28 rocks, 55 sticks), **THEN** each takes `valley_gather_time_max_s`
     [300 s] or less of play, timed (Home Valley's criterion 32).
     *(Integration, documented playtest)*
-21. **GIVEN** a development player build on the min-spec machine with a test
+21. **GIVEN** a development player build on the reference machine (ADR-0007) with a test
     harness that refills spots and bypasses the lock, **WHEN** 1,000 gathers
     are applied, **THEN** the 95th percentile of the `Gathering.Apply`
     profiler marker (`TryGather` and step 6, excluding the save snapshot) is
     under 0.1 ms, and the per-frame targeting cost (R2) with the layout's spot
     count (MVP: 24 rock + 24 stick) is under 0.05 ms at the 95th percentile.
-    *(Integration, documented performance run; ADVISORY until the min-spec
-    machine is pinned)*
+    *(Integration, documented performance run; ADVISORY until first measured on
+    the reference machine (ADR-0007))*
 22. **GIVEN** a gather accepted at time 0, **THEN** the `gather_ok` line is
     fully visible until `result_text_s` (± 1 frame) and gone after it; a
     second accepted gather within that time replaces the line rather than

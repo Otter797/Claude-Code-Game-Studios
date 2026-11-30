@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (ADR-0007 accepted: Game Feel Budget and AC 14 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: oxygen and health always visible in one widget (R1, R2), every hit pointing to its source and low health deepening at the edges (R6, F2, F3), danger notices pre-empting everything else (R4, F4), the forecast always shown. Pillar 1 by worth as the largest text, popping per piece, and the pack-full cue (R3). Pillar 3 by the drain to grey and the plain loss list (R8). The art bible's four-element run screen holds at rest (R1). Looked hardest for a hidden number: none; and no counter replaces a world cue.
@@ -478,8 +478,8 @@ second.
   the pack.
 - **Quiet when calm.** At rest the screen shows the ring, the forecast and the
   crosshair; the pack box and hotbar return when they have news.
-- **Budget.** All run UI under 0.5 ms of main-thread time per frame on the
-  development PC with the pack panel open (shared with Home HUD & Panels'
+- **Budget.** All run UI under 0.5 ms of main-thread time per frame on
+  the reference machine (ADR-0007) with the pack panel open (shared with Home HUD & Panels'
   budget method).
 
 ## UI Requirements
@@ -569,7 +569,8 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     crosshair or another element. *(UI)*
 13. **GIVEN** Reduce motion, **WHEN** a hit lands and a notice shows, **THEN**
     no kick or slide plays, and both still show. *(UI)*
-14. **GIVEN** a profiler capture with the pack panel open in the Deep, **THEN**
+14. **GIVEN** a profiler capture on the reference machine (ADR-0007) with the pack panel open in
+    the Deep, **THEN**
     run UI takes at most 0.5 ms per frame. *(Performance)*
 15. **GIVEN** `notice_queue_max` 3 with a rank-1 notice showing and three
     notices waiting (ranks 1, 2, 3), **WHEN** a rank-2 notice arrives, **THEN**
