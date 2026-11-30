@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 4 resolved all fourth-review blockers)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28 (twice) and 2026-11-29 (twice): NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
+> **Last Updated**: 2026-11-30 (designer's architecture decision 4: R6, a same-tick bite and suffocation, the bite is the cause of death; R7 and F4, a play-time note when a storm passes during a run, cross-GDD S5); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
 > **Last Verified**: 2026-11-29 (lean re-review: open conflicts 1 to 10 checked applied in their owners' docs; 11 flagged)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
@@ -357,7 +357,10 @@ time scale and of Netcode's network time (which does not pause).
 Within a run tick, Player Controller's published position and flags come
 first, then Mining, then Perception, then Creature AI (Perception R11,
 Creature AI R11); where the other systems sit is fixed with the tick-order
-ADR.
+ADR. One result is already decided (2026-11-30, by the designer): when a bite
+and suffocation land in the same tick, the bite is the cause of death
+(Health & Damage, Edge Cases), so creature damage is applied before Oxygen
+and Health & Damage's rate step, or the ADR's cause rule says the bite wins.
 
 **R7. The play-time clock.** The storm clock (owned by Storms, ADR-0003)
 advances by exactly one tick's length per tick (formula F2), so it counts only
@@ -372,6 +375,10 @@ nothing can be carried out of the home ahead of it. During a run it does not cal
 still advances so the run HUD can warn of the next storm. Every
 `note_interval_s` of play time (Save & Load's tuning value, about 30 s) it asks
 the save queue to write the play-time note (formula F4), at home and in runs.
+It also asks for a note at once on the tick a storm passes during a run (the
+clock reaches `nextStormAtMs`, Storms' Passed state), so the note never lags
+"Storm hit home" (decided 2026-11-30 by the designer, cross-GDD S5); F4's
+interval then counts from that note.
 
 **R8. Publishing state.** Presentation on every client, the host's own
 included, learns about game state only from what this system publishes:
@@ -875,7 +882,8 @@ interval counts from the note before it, so an interval can run up to one
 tick long; at 20, 30 and 60 Hz a 30 s interval is a whole number of ticks
 and lands exactly.
 **Boundaries:** paused or held, the clock does not move, so no note is due.
-An orderly quit writes a final note regardless (R13).
+An orderly quit writes a final note regardless (R13). A storm passing during
+a run requests a note on that tick regardless, and sets `last_note_ms` (R7).
 **Example:** interval 30 s, last note at 600,000 ms: the next note is
 requested on the first tick at or after 630,000 ms.
 

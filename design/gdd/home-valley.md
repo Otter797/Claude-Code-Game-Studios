@@ -705,19 +705,19 @@ The `spot_regrow_at` formula is defined as:
 computed in double precision throughout (written this way so no integer
 division can turn the percent into 0).
 
-`regrow_at = clock_at_first_take + regrow_ms(s)`
+`regrow_at = clock_at_first_take + floor(regrow_ms(s))`, an int64 of whole milliseconds (ADR-0003 Decision 4 and ADR-0013: clocks are int64 ms)
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| clock_at_first_take | double, `ms` | 0 to any play time | calculated (the play-time clock, ADR-0003 Decision 4) | The clock at the take that lowered the spot from Full |
+| clock_at_first_take | int64, `ms` | 0 to any play time | calculated (the play-time clock, ADR-0003 Decision 4) | The clock at the take that lowered the spot from Full |
 | regrow_s | float, `seconds` | 60 to 3,600 | data file (`gatherable` definition) | Regrow duration |
 | 1000 | int | — | constant | Milliseconds per second (Game Data & Tuning, D3) |
 | regrow_jitter_max | float, `share` | 0 to 0.25 | data file (`tuning.home_valley`) | Largest shortening of one spot's regrow time |
 | regrow_jitter_max_pct | int | 0 to 25 | calculated: `round(regrow_jitter_max × 100)`, exact at its 0.05 step | The jitter in whole hundredths |
 | u(s) | double, share | 0 to just under 1 | calculated, fixed per spot | The spot's jitter: the 32-bit FNV-1a hash of the spot id's UTF-8 bytes, passed through murmur3's 32-bit finalizer `fmix32`, divided by 2³² |
 | regrow_ms(s) | double, `ms` | over 45,000, up to 3,600,000 | calculated | The spot's regrow time |
-| regrow_at | double, `ms` | clock_at_first_take + (45,000, 3,600,000] | calculated | The clock time at which the spot fills |
+| regrow_at | int64, `ms` | clock_at_first_take + [45,000, 3,600,000] | calculated | The clock time at which the spot fills |
 
 **Why the finalizer.** FNV-1a alone spreads ids that differ only in their last
 character over a narrow band: the last byte changes only the low bits before

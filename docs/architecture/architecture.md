@@ -5,11 +5,12 @@
 - Last Updated: 2026-11-30
 - Engine: Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, C#, PhysX; Netcode for GameObjects per ADR-0001 (not yet in `StarHaul/Packages/manifest.json`)
 - GDDs Covered: the 24 Approved MVP GDDs, systems-index rows 1–24: game-data-and-tuning, session-and-authority, input, ore-and-item-economy, home-valley, player-controller, save-and-load, pack, tools-and-gear, gathering, building, stash, crafting, storms, home-hud-and-panels, asteroid-world, health-and-damage, perception, oxygen, creature-ai, mining, run-flow, hunter-escalation, run-hud. Rows 25–35 are context only.
-- ADRs Referenced: ADR-0001 (Accepted), ADR-0002 (Accepted, amended by ADR-0003), ADR-0003 (Accepted)
+- ADRs Referenced: ADR-0001 (Accepted), ADR-0002 (Accepted, amended by ADR-0003), ADR-0003 (Accepted); drafted 2026-11-30 and **Proposed**, awaiting the designer: ADR-0013 (ADR-0003 save-format amendment), ADR-0007 (reference machine and performance budgets)
+- Designer decisions, 2026-11-30 ("Your recommendations", seven decisions): (1) the ADR-0003 save-format amendment records every approved format-1 field plus integer anchors, the gather spots and a named generator (QQ-01; ADR-0013); (2) each ADR is brought to the designer as it is written and none is accepted automatically; (3) the reference machine is the designer's PC (QQ-02; ADR-0007); (4) a same-tick bite and suffocation: the bite is the cause of death, and a play-time note is written when a storm passes during a run (S5) (QQ-04, in part); (5) removing a stash that holds items is refused, "Empty it first" (QQ-09); (6) Netcode for GameObjects from day one, ADR-0001 stands, no in-process solo host (LP-FEASIBILITY 1); (7) systems 25–28 are out of Milestone A and `/estimate` counts the ADR and engine-spike work (QQ-10, LP-FEASIBILITY 6)
 - Inputs also read: `design/gdd/systems-index.md`, `design/registry/entities.yaml` (header only), cross-GDD reviews r1–r3, gate report `production/gate-checks/2026-11-30-systems-design-to-technical-setup-r2.md` (Accepted Risks 1–5)
 - How this was authored: `/create-architecture` at `review_mode: full`, `workflow: full`, `docs.density: thorough`, `automation: collaborative`, run under the designer's standing approval (the recommended option was taken at each ask and is recorded in `production/session-state/active.md`). **No ADR was accepted, written or changed by this run, and no save-format decision was made.** Every save-format item below is a question for the designer.
 - TD-ARCHITECTURE: 2026-11-30 — CONCERNS (accepted). No blockers. Conditions: (1) no Foundation/Core story starts until its ADR is Accepted (169 of 272 TRs wait on unwritten ADRs or amendments); (2) write ADR-0005 (tick order), ADR-0008 (physics mode) and the ADR-0001 tick-entry amendment together, or 0005 first, so they describe one pipeline; (3) engine spikes before acceptance: PlayerLoop insertion, `SimulationMode.Script`/`Physics.Simulate`, `RuntimeInitializeOnLoadMethod` with domain reload off, `Application.wantsToQuit`, and NGO added to the manifest with `[Rpc(SendTo.Server)]` compiling on 6000.3.29f1; (4) `IWorldQuery` gets one owning ADR (the ADR-0001 amendment), with ADR-0011 referencing it; (5) the ADR-0003 save-format amendment is first on the designer's queue; (6) ADR-0007 names one machine and replaces "dev PC"/"target PC"/"min-spec" in the twelve ACs. **Interact arbiter owner confirmed: Input** (`StarHaul.Presentation`; offering systems only call `IInteractArbiter.Offer`; no rules; winner becomes a normal host-validated request; tie-break order written in ADR-0006 with an EditMode test).
-- LP-FEASIBILITY: 2026-11-30 — CONCERNS (accepted). No blockers. Concerns: (1) solo through NGO costs a hobby solo developer co-op plumbing early — an in-process host behind `ISessionHost` first is possible but would revisit Accepted ADR-0001 (designer's call; not changed here); (2) make the tick/physics spike a hard gate before ADR-0008; (3) the ≤1 ms immutable 2,000-piece snapshot needs copy-on-write or pooled buffers — measure before the save format freezes; (4) zero-alloc `TryPath` for 26 creatures needs a path-request cadence budget in ADR-0011; (5) undefined: `PathBuffer`, `AgentKind`, `DrillHitResult`, layer-mask convention, `RequestArgs`/`IntentId` payload contract, serializer choice, `Vec3d` scope (QQ-06, settle in ADR-0004); (6) ADR and spike work is likely a few months of non-feature time — include it in `/estimate`. Suggested order: name the reference machine, run the tick/physics and snapshot spikes, then finalise the ADR-0003 amendment.
+- LP-FEASIBILITY: 2026-11-30 — CONCERNS (accepted). No blockers. Concerns: (1) solo through NGO costs a hobby solo developer co-op plumbing early — an in-process host behind `ISessionHost` first is possible but would revisit Accepted ADR-0001 (**decided 2026-11-30 by the designer: keep Netcode for GameObjects from day one; ADR-0001 stands; no in-process solo host**); (2) make the tick/physics spike a hard gate before ADR-0008; (3) the ≤1 ms immutable 2,000-piece snapshot needs copy-on-write or pooled buffers — measure before the save format freezes; (4) zero-alloc `TryPath` for 26 creatures needs a path-request cadence budget in ADR-0011; (5) undefined: `PathBuffer`, `AgentKind`, `DrillHitResult`, layer-mask convention, `RequestArgs`/`IntentId` payload contract, serializer choice, `Vec3d` scope (QQ-06, settle in ADR-0004); (6) ADR and spike work is likely a few months of non-feature time — include it in `/estimate` (**decided 2026-11-30 by the designer: `/estimate` counts it; systems 25–28 are out of Milestone A**). Suggested order: name the reference machine, run the tick/physics and snapshot spikes, then finalise the ADR-0003 amendment.
 
 ---
 
@@ -42,7 +43,7 @@ Audio (AudioSource/Mixer; MVP uses cues only), Animation (Animator, root motion 
 
 ### Facts checked in the project
 - `StarHaul/Packages/manifest.json`: URP 17.3.0, Input System 1.20.1, AI Navigation 2.0.16, Test Framework 1.6.0, Cinemachine 3.1.8, `com.unity.pipeline` 1.0.1. **Absent:** Netcode for GameObjects, Addressables, any JSON package.
-- `project.yaml`: `engine.rendering: URP`, `code_root: StarHaul/Assets`, no `performance.*` keys, no reference machine.
+- `project.yaml`: `engine.rendering: URP`, `code_root: StarHaul/Assets`, no `performance.*` keys, no reference machine. (The designer named the reference machine on 2026-11-30, QQ-02; it is recorded in ADR-0007, Proposed, and is not yet in `project.yaml`.)
 
 ---
 
@@ -251,15 +252,22 @@ Proposed full in-run order for the ADR to ratify:
 7. Oxygen (drain → refill → cap → Low/Empty; sets/clears damage rate).
 8. Health & Damage rate step (last of the damage sources — H&D OQ9's recommendation; this
    settles S2-ADR's cause-of-death tie in favour of the bite).
+   **Cause rule decided 2026-11-30 by the designer: when a bite and suffocation land in the
+   same tick, the bite is the cause of death.** ADR-0005 must give that result, by applying
+   creature damage before the oxygen/rate step (this order does) or by a cause rule that says
+   the bite wins; the order of steps 5–8 is otherwise still the ADR's to ratify.
 9. Run Flow outcome check (first of extraction / `Died` wins; one end event).
-10. Run clock and play-time clock advance.
+10. Run clock and play-time clock advance; if this advance takes the clock to or past
+    `nextStormAtMs` during a run (the storm enters Passed), request a play-time note (S5,
+    decided 2026-11-30).
 
 Home tick: requests already drained → Valley `RegrowTo(clock)` → play-time clock advance →
 `Storms.AdvanceTo(playTimeMs)` → `Preview()` recompute if the home changed this frame.
 
-S5 (note lag after "Storm hit home" on a run): recommended resolution for the ADR is option
-(a), request a play-time note when a storm enters Passed during a run. It uses the existing
-note fields, so it needs no save-format change. Designer to confirm.
+S5 (note lag after "Storm hit home" on a run): **decided 2026-11-30 by the designer, option
+(a): a play-time note is requested when a storm passes during a run** (enters Passed), so
+the note never lags "Storm hit home". It uses the existing note fields, so it needs no
+save-format change; ADR-0005 places the request in the tick (step 10 above).
 
 ### 3. Event / signal path
 - **Within the Simulation:** synchronous calls and returned result values in tick order; events
@@ -420,7 +428,7 @@ public interface IInteractArbiter {           // client-side; owner to be named 
 |---|---|---|---|---|---|
 | ADR-0001 Network model | ✅ | ✅ 6000.3.29f1 | ⚠️ concept only (predates GDDs) | `IWorldQuery` lacks path stepping, `HasPathTo`, nav sampling, down-ray; `HeardNoise` unused by Perception. Deferred items now partly decided by S&A GDD (tick entry after NGO receive, not FixedUpdate/NGO tick; scene change under host) — must be recorded as amendment. NGO not yet in manifest (Verification 4). | ⚠️ amend |
 | ADR-0002 Persistence | ✅ | ✅ | ⚠️ concept only | D6 "no moment the main file is absent" not guaranteed by any Windows replace (Save & Load OQ13a); "only a hosting process opens the store" vs `LoadAndWait` at boot before hosting is known (OQ13c); archive non-atomic (OQ13d); drain wait unowned (OQ13e). Serializer still unchosen. | ⚠️ amend |
-| ADR-0003 Home & storm persistence | ✅ | ✅ | ⚠️ index/concept only (written before the Building/Stash/Storms/Save GDDs) | Behind the GDDs: anchors "set freely" vs Building's integer lattice; no `nextStructureId`, edge-socket key, `TryUpgrade`; storm clock lacks `previousStormAtMs`, `profileSeed`, int64-ms wording; note lacks `onRun`/`launchClockMs` (Save & Load OQ9); no `salvage` part; gather-spot saving now in v1 per Home Valley (ADR says later); PRNG algorithm unnamed (Storms OQ2). | ⚠️ amend — **save format, designer** |
+| ADR-0003 Home & storm persistence | ✅ | ✅ | ⚠️ index/concept only (written before the Building/Stash/Storms/Save GDDs) | Behind the GDDs: anchors "set freely" vs Building's integer lattice; no `nextStructureId`, edge-socket key, `TryUpgrade`; storm clock lacks `previousStormAtMs`, `profileSeed`, int64-ms wording; note lacks `onRun`/`launchClockMs` (Save & Load OQ9); no `salvage` part; gather-spot saving now in v1 per Home Valley (ADR says later); PRNG algorithm unnamed (Storms OQ2). **Decided 2026-11-30 by the designer (decision 1): all of these go in format 1; drafted as ADR-0013, Proposed.** | ⚠️ amend — **ADR-0013 (Proposed), awaiting the designer** |
 
 None of the three is invalid for the pinned engine. All three must gain a "GDD Requirements
 Addressed" pass against the Approved GDDs at `/architecture-review`.
@@ -442,19 +450,22 @@ Counts are by the Appendix A "Covered by" column and are approximate where a TR 
 ## Required ADRs
 
 Numbers are suggestions; `/architecture-decision` assigns them. Every new ADR is written as
-**Proposed**; acceptance is the designer's.
+**Proposed**; acceptance is the designer's. **Decided 2026-11-30 by the designer: each ADR is
+brought to the designer as it is written; none is accepted automatically.** The ADR-0003
+save-format amendment (row 4) is written as its own ADR, ADR-0013, because numbers 0004–0012
+are held by this list.
 
 ### Must have before MVP code starts (Foundation & Core)
 
 | # | ADR | Covers | Why first |
 |---|---|---|---|
 | 1 | **ADR-0004 Game data catalog: format, bootstrap, assemblies, layout bake** (GD&T OQ1/OQ10, Valley OQ4, Asteroid layout record) | TR-data-001…015, TR-valley-001/002, TR-asteroid-001/004 | Every system takes its config from it; GD&T says "before the first data story". |
-| 2 | **ADR-0005 Simulation tick: entry point, fixed tick order, determinism primitives** (S2-ADR, S5, H&D OQ9, Oxygen OQ8, Storms OQ2 PRNG, hash64/FNV) — *Accepted Risk 4* | TR-session-007/008, TR-health-003/004, TR-oxygen-002, TR-perception-001, TR-creature-006/007, TR-tools-005, TR-storms-002/003, TR-runflow-004/006 | Accepted Risk: "the tick-order ADR … before Pre-Production". Fixes cause-of-death ties. |
+| 2 | **ADR-0005 Simulation tick: entry point, fixed tick order, determinism primitives** (S2-ADR, S5, H&D OQ9, Oxygen OQ8, Storms OQ2 PRNG, hash64/FNV) — *Accepted Risk 4*. S2-ADR and S5 decided 2026-11-30 by the designer (the bite is the cause of death; a note when a storm passes during a run); the ADR records them in the order | TR-session-007/008, TR-health-003/004, TR-oxygen-002, TR-perception-001, TR-creature-006/007, TR-tools-005, TR-storms-002/003, TR-runflow-004/006 | Accepted Risk: "the tick-order ADR … before Pre-Production". Fixes cause-of-death ties. |
 | 3 | **ADR-0001 amendment: tick entry stage, scene flow under host, replication of data models, revised `IWorldQuery`** (S&A OQ1, Building OQ2, Economy OQ11) | TR-session-006/009/015/016, TR-building-010, TR-pack-009 | ADR-0001 itself says these "must be recorded as an amendment". |
-| 4 | **ADR-0003 amendment: save-format v1 fields** (profileSeed, previousStormAtMs, int64-ms clocks, note `onRun`/`launchClockMs`, `salvage`, lattice anchors as ints, `nextStructureId`, canonical edge key, gather spots, PRNG named) — *Accepted Risk 4*, **designer decision** | TR-save-002/003/013, TR-storms-002/010, TR-building-002/003, TR-valley-009, TR-stash-010, TR-runflow-004 | "before the first note story"; format v1 freezes at the first save story. |
+| 4 | **ADR-0003 amendment: save-format v1 fields** (profileSeed, previousStormAtMs, int64-ms clocks, note `onRun`/`launchClockMs`, `salvage`, lattice anchors as ints, `nextStructureId`, canonical edge key, gather spots, PRNG named) — *Accepted Risk 4*. **Decided 2026-11-30 by the designer; drafted as `adr-0013-save-format-v1-amendment.md`, Proposed** | TR-save-002/003/013, TR-storms-002/010, TR-building-002/003, TR-valley-009, TR-stash-010, TR-runflow-004 | "before the first note story"; format v1 freezes at the first save story. |
 | 5 | **ADR-0002 amendment: Windows write path and serializer** (Save & Load OQ13 a, c, d, e; OQ1; OQ17 hand-written JSON writer) — *Accepted Risk 4* | TR-save-002/005/006/007/015 | "before the first save story". |
 | 6 | **ADR-0006 Input architecture and Interact arbiter ownership** (Input OQ15/OQ16, Gathering OQ7) — *Accepted Risk 4* | TR-input-001…012, TR-gathering-001/002, TR-pack-005 | Owner must be named "before epics". Recommendation: Input owns the arbiter and the `InteractBlock` mask (it is client-side, per-frame, and already owns contexts); offering systems register offers. TD to confirm. |
-| 7 | **ADR-0007 Reference machine and performance budgets** — *Accepted Risk 4* | every "min-spec"/"dev PC" AC: TR-building-008, TR-storms-008, TR-stash-007, TR-creature-009, TR-perception-008, TR-health-007, TR-valley-012, TR-gathering-014, TR-homehud-004, TR-runhud-007, TR-data-015, TR-save-014, TR-player-013 | Twelve GDD ACs cite an unnamed machine; GDDs disagree between "dev PC", "target PC" and "min-spec". Names the machine, frame budget split, and the 2,000-piece / 1 ms snapshot spike as stories. |
+| 7 | **ADR-0007 Reference machine and performance budgets** — *Accepted Risk 4*. **Machine named 2026-11-30 by the designer (the designer's PC); drafted as `adr-0007-reference-machine-and-performance-budgets.md`, Proposed** | every "min-spec"/"dev PC" AC: TR-building-008, TR-storms-008, TR-stash-007, TR-creature-009, TR-perception-008, TR-health-007, TR-valley-012, TR-gathering-014, TR-homehud-004, TR-runhud-007, TR-data-015, TR-save-014, TR-player-013 | Twelve GDD ACs cite an unnamed machine; GDDs disagree between "dev PC", "target PC" and "min-spec". Names the machine, frame budget split, and the 2,000-piece / 1 ms snapshot spike as stories. |
 | 8 | **ADR-0008 Physics simulation mode and player controller** (S&A R9, Player Controller OQ27/OQ17) | TR-session-009, TR-player-001…004/009 | Player Controller is Core and built in Milestone A's first sprint; engine calls unverified. |
 
 ### Should have before the relevant system is built
@@ -499,16 +510,16 @@ not needed for MVP content — GD&T forbids it on the catalog path).
 
 | ID | Question | Priority | Resolution path |
 |---|---|---|---|
-| QQ-01 | Save-format v1 fields missing from ADR-0003 (profileSeed, previousStormAtMs, int64 ms, note `onRun`/`launchClockMs`, salvage, lattice anchors, `nextStructureId`, edge key, gather spots, PRNG algorithm). **Designer decides; this run changed nothing.** | High | ADR-0003 amendment (ADR #4) |
-| QQ-02 | Which machine is the reference / minimum spec? GDDs say "dev PC", "target PC" and "min-spec". | High | ADR-0007; designer names the machine |
+| QQ-01 | Save-format v1 fields missing from ADR-0003 (profileSeed, previousStormAtMs, int64 ms, note `onRun`/`launchClockMs`, salvage, lattice anchors, `nextStructureId`, edge key, gather spots, PRNG algorithm). **Decided 2026-11-30 by the designer: every field already approved for format 1, plus integer anchors, the gather spots and a named generator, written as plain JSON integers for 64-bit values.** The generator's algorithm itself is still the first Storms story's (or ADR-0005's) pick, before format 1 freezes. | High | ADR-0013 (Proposed), awaiting acceptance |
+| QQ-02 | Which machine is the reference / minimum spec? GDDs say "dev PC", "target PC" and "min-spec". **Decided 2026-11-30 by the designer: the designer's PC (Intel Core i9-10850K, NVIDIA GeForce RTX 5060 Ti, 64 GB RAM, Windows 11 Pro) is the single reference machine; a lower minimum spec is a later decision.** | High | ADR-0007 (Proposed); budgets measured later |
 | QQ-03 | Who owns the client-side Interact arbiter and `InteractBlock` mask? (recommended: Input) | High | ADR-0006; technical director names the owner |
-| QQ-04 | Tick order for Oxygen, H&D rate step, Hunter, Run Flow; S2-ADR tie (recommended: rate step last, bite wins); S5 (recommended: note on storm Passed during a run). | High | ADR-0005 |
+| QQ-04 | Tick order for Oxygen, H&D rate step, Hunter, Run Flow; S2-ADR tie (recommended: rate step last, bite wins); S5 (recommended: note on storm Passed during a run). **S2-ADR and S5 decided 2026-11-30 by the designer: the bite is the cause of death; a play-time note is written when a storm passes during a run.** The rest of the order stays open. | High | ADR-0005 |
 | QQ-05 | Windows atomic replace when no main file exists; title screen reading without the lock; archive atomicity; drain timeout owner. | High | ADR-0002 amendment |
 | QQ-06 | Simulation assembly with `noEngineReferences: true` and an own `Vec3d` type, or engine maths allowed? | Medium | ADR-0004 |
 | QQ-07 | Host navigation: query Unity NavMesh with the asteroid scene loaded (solo-true), or baked scene-independent data? | Medium (Milestone B) | ADR-0011 |
 | QQ-08 | Oxygen `o` as integer thousandths or double with tolerance (Oxygen OQ8). | Medium | ADR-0005 |
-| QQ-09 | Stash OQ2: removing a non-empty stash — refuse, or move contents to the pack (ADR-0003 allows either). | Medium | Stash GDD decision, before first Stash story |
-| QQ-10 | Systems 25–28 in or out of the MVP estimate (Accepted Risk 3) — affects whether Audio/Visual Feedback ADRs move up. | Medium | `/estimate` |
+| QQ-09 | Stash OQ2: removing a non-empty stash — refuse, or move contents to the pack (ADR-0003 allows either). **Decided 2026-11-30 by the designer: refused, "Empty it first" (moving the contents to the pack could overflow it).** | Medium | Done (Stash OQ2, Building OQ9) |
+| QQ-10 | Systems 25–28 in or out of the MVP estimate (Accepted Risk 3) — affects whether Audio/Visual Feedback ADRs move up. **Decided 2026-11-30 by the designer: systems 25–28 are out of Milestone A; `/estimate` counts the ADR and engine-spike work (likely a few months).** | Medium | `/estimate` (scope fixed) |
 | QQ-11 | Unity Terrain vs authored meshes for the valley (Valley OQ8); VFX Graph on URP; grass wind at 60 fps. | Low | ADR-0010 spike (technical-artist) |
 | QQ-12 | Stale line: Stash R5 says the HUD hides the forecast during unpacking; HUD R3/R11 say dimmed, never hidden. | Low | Stash GDD one-line fix |
 

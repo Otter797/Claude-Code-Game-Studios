@@ -1,0 +1,207 @@
+# ADR-0007: Reference Machine and Performance Budgets
+
+## Status
+Proposed
+
+> **Acceptance waits on the designer.** The designer named the machine on
+> 2026-11-30 (architecture decision 3) and decided that each ADR is brought to
+> them as it is written and none is accepted automatically (decision 2). This
+> ADR stays Proposed until the designer accepts it through
+> `/architecture-decision accept ADR-0007`. **None of the budgets below has been
+> measured yet;** they are the GDDs' targets, to be measured on this machine by
+> the stories named under Validation Criteria.
+
+## Date
+2026-11-30
+
+## Last Verified
+2026-11-30
+
+## Decision Makers
+Designer (project owner), architecture decision 3 of 2026-11-30; drafted with Claude. Engine-specialist validation (step 5.5) and TD-ADR (step 5.6): **NOT ASSESSED** — not run for this draft; both should run before acceptance. The Layer row was set to Foundation without asking (the architecture layer map has no row for a cross-cutting budget ADR; Required ADRs lists it under "Must have before MVP code starts").
+
+## Summary
+Fifteen performance acceptance criteria across fourteen GDDs measure against a machine that is never named, and they disagree on what to call it ("dev PC", "development PC", "target PC", "min-spec", "minimum-spec PC", "reference machine"). This ADR names one reference machine, the designer's PC, makes it the single machine every performance AC is measured on, and collects the frame and tick budgets the GDDs and `architecture.md` already set into one table.
+
+## Engine Compatibility
+
+| Field | Value |
+|-------|-------|
+| **Engine** | Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0 |
+| **Domain** | Core |
+| **Layer** | Foundation |
+| **Knowledge Risk** | HIGH — Unity 6.3 LTS is after the LLM knowledge cutoff (VERSION.md) |
+| **References Consulted** | `docs/engine-reference/unity/VERSION.md`; `.claude/docs/technical-preferences.md` (Target Framerate 60 fps, Frame Budget 16.6 ms); `docs/architecture/architecture.md` (Engine Knowledge Gap Summary, Required ADRs row 7, Appendix A) |
+| **Post-Cutoff APIs Used** | None mandated. Measurement uses Profiler markers and `ProfilerRecorder`, which `architecture.md` lists as unverified for 6.3 (HIGH risk, Core / scripting runtime). |
+| **Verification Required** | (1) `ProfilerRecorder` and custom `ProfilerMarker`s read correctly in an IL2CPP Windows development player on 6000.3.29f1. (2) A first measurement of every budget below on the reference machine, recorded with the machine's details and drive. |
+
+## ADR Dependencies
+
+| Field | Value |
+|-------|-------|
+| **Depends On** | None |
+| **Enables** | Every performance AC becoming BLOCKING where its GDD says it is advisory "until a reference machine / minimum spec is named"; ADR-0010 (home rendering) and ADR-0011 (navigation) budgets |
+| **Blocks** | The stories that own the ACs listed below (they cannot close a performance AC without a named machine) |
+| **Ordering Note** | A lower minimum spec is a later decision (designer, 2026-11-30); when it is made, a new ADR amends this one. |
+
+## Context
+
+### Problem Statement
+`architecture.md` (Required ADRs row 7, QQ-02; TD-ARCHITECTURE condition 6) found twelve or more ACs citing an unnamed machine with three different names. Save & Load OQ14 and Home HUD & Panels OQ8 asked for it by name. A performance AC with no machine cannot pass or fail.
+
+### Constraints
+- One hobby developer with one PC; no hardware lab.
+- Budgets already written into Approved GDDs; this ADR does not change any number.
+- Target framerate 60 fps, frame budget 16.6 ms (technical preferences).
+
+### Requirements
+- One machine, named exactly, for every performance AC.
+- Every GDD performance budget listed once, with its source.
+
+## Decision
+
+### The reference machine
+**The designer's PC is the single reference machine:**
+
+| Part | Value |
+|---|---|
+| CPU | Intel Core i9-10850K (10 cores / 20 threads, 3.6 GHz base) |
+| GPU | NVIDIA GeForce RTX 5060 Ti |
+| RAM | 64 GB |
+| OS | Windows 11 Pro |
+| Drive | Not specified by the decision; recorded with each evidence run (Game Data & Tuning AC 33 asks for it) |
+
+Every performance AC is measured on this machine, at 1920×1080 where an AC concerns rendering, in the build type the AC names (Release, IL2CPP development player, and so on). "Dev PC", "development PC", "target PC", "min-spec", "minimum-spec PC/hardware/target/machine" and "reference machine" in the GDDs all mean this machine until a minimum spec is decided. A lower minimum spec is not decided; until it is, no AC is measured on any other machine.
+
+This machine is well above a typical player's PC. Passing a budget here does not prove the game runs at 60 fps on lower hardware; that is the later minimum-spec decision's job.
+
+### Budgets (taken from the GDDs and architecture.md; none measured)
+
+**Frame (60 fps, 16.6 ms per frame; technical preferences):**
+
+| Budget | Source |
+|---|---|
+| Whole frame p95 ≤ 16.6 ms with up to 4,800 stash display models, 2,000-piece home, 1080p | Stash AC 50 (TR-stash-007) |
+| Storm show at home: 1% low frame time ≤ 16.7 ms over 60 s, also with reduced weather | Storms AC 24 |
+| The Deep holds 60 fps with every creature awake; rendering ≤ 4 ms of the frame | Asteroid World AC 17, Performance budget (TR-asteroid-008) |
+| Zone and `IsSafe` queries < 0.05 ms per player per frame (maximum) | Asteroid World AC 17 (TR-asteroid-005) |
+| Home UI ≤ 0.5 ms per frame with a panel open, ≤ 2 ms on a panel's first frame; 0 bytes GC per frame (binding) | Home HUD & Panels Game Feel, AC 28 (TR-homehud-004) |
+| Run UI ≤ 0.5 ms per frame, Deep, pack panel open | Run HUD AC 14 (TR-runhud-007) |
+| Movement maths average < 0.05 ms, worst < 0.2 ms over 600 frames | Player Controller AC 46 (TR-player-013) |
+| Gather targeting p95 < 0.05 ms per frame | Gathering AC 21 (TR-gathering-014) |
+
+**Simulation tick (default 30 Hz, about 33.3 ms per tick; Session & Authority `tick_rate_hz`, provisional):**
+
+| Budget | Source |
+|---|---|
+| Creature logic p95 < 0.5 ms per tick, 26 creatures awake | Creature AI AC 15 (TR-creature-009) |
+| `Perception.Tick` p95 < 0.1 ms per tick, 26 sleepers, IL2CPP release | Perception AC 21 (TR-perception-008) |
+| Health and damage < 0.01 ms every tick (maximum), four attackers | Health & Damage AC 17 (TR-health-007) |
+
+**Per action at home:**
+
+| Budget | Source |
+|---|---|
+| Save snapshot < 1 ms on the main thread at 2,000 pieces | ADR-0003 Decision 10, Verification 1 |
+| Place/remove checks p95 < 1 ms; `IsSheltered` sweep p95 < 5 ms; `SimulateStorm(2)` p95 < 10 ms, 2,000 pieces | Building AC 45 (TR-building-008) |
+| `Storms.Preview` p95 < 5 ms, `home_2000` | Storms AC 23 (TR-storms-008) |
+| `Gathering.Apply` p95 < 0.1 ms | Gathering AC 21 (TR-gathering-014) |
+| `RegrowTo` (48 spots) and `CheckFootprint` (8 boxes) median < 0.05 ms | Home Valley, Performance criterion after AC 39 (TR-valley-012) |
+
+**Loading:**
+
+| Budget | Source |
+|---|---|
+| Catalog load median ≤ 0.5 s, no start > 1 s, 5 cold starts | Game Data & Tuning AC 33 (TR-data-015) |
+| `LoadAndWait` median < 1,000 ms, 2,000-piece save, previous format | Save & Load AC 25 (TR-save-014) |
+
+The rest of the 16.6 ms frame (gameplay views, VFX, audio, physics) is not allocated by any GDD. It is left unallocated here and set by ADR-0010/0012 and the first profiling pass, not guessed.
+
+### ACs whose wording this ADR replaces
+
+When accepted, the machine wording in each of these reads "the reference machine (ADR-0007)". The numbers and build types stay as written.
+
+| GDD | AC / place | Current wording |
+|---|---|---|
+| building.md | AC 45 | "the project's minimum-spec target"; "the min-spec device named in `project.yaml`" |
+| storms.md | AC 23 | "the minimum-spec PC (Technical Preferences)" |
+| storms.md | AC 24 | "the target PC" |
+| stash.md | AC 50 | "minimum-spec hardware" |
+| creature-ai.md | AC 15 | "the minimum-spec PC" |
+| perception.md | AC 21 | "the minimum-spec PC" |
+| health-and-damage.md | AC 17 | "the minimum-spec PC" |
+| gathering.md | AC 21 | "the min-spec machine"; "ADVISORY until the min-spec machine is pinned" |
+| home-valley.md | Performance criterion after AC 39 | "on the minimum spec"; "pending until the minimum spec is written down" |
+| home-hud-and-panels.md | AC 28; Game Feel, Performance budget; OQ 8 | "advisory until a reference machine is named" |
+| run-hud.md | AC 14; Game Feel, Budget | "development PC" |
+| asteroid-world.md | AC 17; Performance budget | "the development PC" |
+| game-data-and-tuning.md | AC 33 | "the reference machine (the development PC until a performance budget names a minimum spec)"; "advisory until a minimum spec exists" |
+| save-and-load.md | AC 25; OQ 14 | "the reference machine (Open Questions 14)" |
+| player-controller.md | AC 46; Game Feel | "the target PC" |
+
+Whether each AC that calls itself advisory "until the machine is named" becomes BLOCKING is the owning GDD's call, made when its wording is updated; this ADR only removes the reason it was advisory.
+
+### Key Interfaces
+- `project.yaml` gains a `performance` block on acceptance: `reference_machine` (the table above), `target_fps: 60`, `frame_budget_ms: 16.6`. Skills read it through `resolve_config`.
+- Every budget above has a named `ProfilerMarker` in the code that owns it (the marker names the GDDs already give, such as `Storms.Preview`, `Gathering.Apply`, `Perception.Tick`).
+
+### Implementation Guidelines
+- Every performance AC **must** be measured on the reference machine and the evidence **must** record CPU, GPU, RAM, OS, drive, build type and resolution.
+- A budget **must never** be judged in the Editor; only in the build type the AC names.
+- A budget **must** be measured with a named profiler marker, never with wall-clock timing around a call.
+- No story **may** close a performance AC by measuring on another machine.
+
+## Alternatives Considered
+
+### Alternative 1: Name a lower minimum-spec machine now
+- **Description**: Pick a typical-player PC and measure there.
+- **Pros**: Budgets would speak for players.
+- **Cons**: The developer does not own one; ACs could not be run.
+- **Rejection Reason**: The designer deferred a minimum spec to a later decision.
+
+### Alternative 2: Keep each GDD's own wording
+- **Description**: Leave "dev PC", "target PC", "min-spec" as they are.
+- **Pros**: No GDD edits.
+- **Cons**: Three names for one undefined machine; ACs cannot pass or fail.
+- **Rejection Reason**: The reason this ADR exists (TD-ARCHITECTURE condition 6).
+
+## Consequences
+
+### Positive
+- Every performance AC can now be run and pass or fail.
+- One table of budgets, each traceable to its GDD.
+
+### Negative
+- A high-end reference hides problems on lower hardware until a minimum spec is set.
+- Fifteen AC wordings change on acceptance.
+
+## Risks
+- **Budgets pass here and fail on players' PCs.** Mitigation: the later minimum-spec decision; until then, treat any budget used at over half its value here as a warning.
+- **Budgets are unmeasured.** Some may be unreachable (the 2,000-piece / 1 ms snapshot, LP-FEASIBILITY concern 3). Mitigation: the snapshot and tick spikes run before the save format and ADR-0005/0008 are accepted.
+- **Profiler APIs on 6.3 are unverified.** Mitigation: Verification 1 before the first performance story.
+
+## GDD Requirements Addressed
+
+| GDD System | Requirement | How This ADR Addresses It |
+|------------|-------------|--------------------------|
+| save-and-load.md | OQ 14: name the reference machine for AC 25 | Names it |
+| home-hud-and-panels.md | OQ 8: 0.5 ms advisory until a reference machine is named | Names it; measurement still pending |
+| All fourteen GDDs in the replacement table | Performance ACs on an unnamed machine (TR-building-008, TR-storms-008, TR-stash-007, TR-creature-009, TR-perception-008, TR-health-007, TR-valley-012, TR-gathering-014, TR-homehud-004, TR-runhud-007, TR-data-015, TR-save-014, TR-player-013, TR-asteroid-008) | One machine, one budget table |
+
+GDD sync: checked the 14 GDDs in the table; no interface names are renamed by this ADR. The machine wording is listed above for update on acceptance.
+
+## Performance Implications
+- **CPU / Memory / Load Time / Network**: This ADR adds no runtime cost; it fixes where costs are measured.
+
+## Migration Plan
+On acceptance: add the `performance` block to `project.yaml`; update the wording in the fifteen places above (each GDD's owner decides whether an advisory AC becomes BLOCKING); close Home HUD & Panels OQ 8 and mark Save & Load OQ 14 measured at the first save story; add the budgets to `docs/registry/architecture.yaml` with the user's approval.
+
+## Validation Criteria
+- First measurement of every budget above on the reference machine, retained as evidence with the machine's details (first story that owns each AC).
+- The 2,000-piece / 1 ms snapshot spike and the tick/physics spike are run as stories before format 1 freezes (ADR-0013) and before ADR-0005/0008 are accepted (`architecture.md`, LP-FEASIBILITY 2 and 3).
+
+## Related
+- ADR-0003 (Accepted) — snapshot budget (Decision 10)
+- ADR-0013 (Proposed) — save format; its freeze waits on the snapshot spike measured here
+- `docs/architecture/architecture.md` — Required ADRs row 7, QQ-02, Architecture Principle 6
+- `.claude/docs/technical-preferences.md` — 60 fps, 16.6 ms

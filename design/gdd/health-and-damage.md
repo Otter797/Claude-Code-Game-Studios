@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `max_health` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, no limit on simultaneous wind-ups, the 0.45 low-health line confirmed); 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (designer's architecture decision 4: a bite and suffocation in the same tick, the bite is the cause of death; Edge Cases, Open Questions 9 closed); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `max_health` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, no limit on simultaneous wind-ups, the 0.45 low-health line confirmed); 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: a CI-enforced one-hit cap so death needs at least two hits (R6, F2), a suffocation floor long enough to use a canister (F3), health always visible with a hit-direction cue and a low-health cue a hit or two before death (R7, F4). Pillar 3 by no regeneration and no healing during a run (R8) and death costing everything carried through Run Flow (R5). No anti-pillar touched. Looked hardest for a softened loss: health resets at the next run, which is a fresh attempt, not a softening; the cost of death is the haul. Flagged for Hunter Escalation: its prototype scaling breaks the cap at tier 5 (Open Questions, 2; answered 2026-11-29: Hunter Escalation caps scaling at level 3, bite 32 hp with `bite_step` 0.15).
@@ -369,6 +369,13 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If two damage calls in one tick together exceed the remaining health**:
   they apply in order; the one that reaches 0 is the cause of death; the later
   ones are ignored (R4, R5).
+- **If a bite and suffocation land in the same tick**: the bite is the cause
+  of death ("Killed by a burrower", or "Killed by a hunter"), never
+  "Suffocated" (decided 2026-11-30 by the designer, Open Questions 9).
+  Creature damage is applied before Oxygen and R4a's rate step in Session &
+  Authority's fixed order (the tick-order ADR, ADR-0005), so the bite's call
+  is the one that reaches 0; if that order ever changed, the cause rule still
+  names the bite.
 - **If several hits land in the same tick or a few ticks apart** (two level-3
   hunters: 64 hp; a splash, a bite and a hunter bite: 72 hp): each is applied;
   the cap is per hit, not per moment. Accepted for the MVP: every hit has its
@@ -629,7 +636,7 @@ from the arc alone?
 | 6 | Co-op's downed state (revive by a teammate) sits between Alive and Dead; not designed. | Co-op Sessions (32) | Tier 2a |
 | 7 | The arc is drawn in burrower-bite segments; a level-3 hunter bite (32 hp) is about 1.5 segments. Should Run HUD mark a "one hunter bite" line on the arc while a hunter is out? | Run HUD (24) | Run HUD revision, before the Vertical Slice playtest |
 | 8 | The cap is per hit: should Creature AI limit how many creatures wind up an attack on one player at once, so stacked hits (two level-3 hunter bites, 64 hp, in a tick) stay rare? **Decided 2026-11-30 by the designer: no limit in the MVP; how often stacked hits land is a playtest signal to watch (Creature AI, Edge Cases).** | Creature AI (20) | Done |
-| 9 | Where R4a's rate step sits in Session & Authority's fixed order (recommended: after Creature AI and Oxygen, last of the damage sources), which decides the cause of death when a bite and suffocation land in the same tick. | Session & Authority (2) | Architecture (tick-order ADR) |
+| 9 | Where R4a's rate step sits in Session & Authority's fixed order (recommended: after Creature AI and Oxygen, last of the damage sources), which decides the cause of death when a bite and suffocation land in the same tick. **Decided 2026-11-30 by the designer: the bite is the cause of death; creature damage is applied before the oxygen step (or the cause rule says the bite wins), to be recorded in ADR-0005 (Edge Cases).** | Session & Authority (2) | Done (ADR-0005 records the order) |
 | 10 | A hunter's bite carries `creature.burrower` with its level (R3). Should the death screen read "Killed by a hunter"? **Decided 2026-11-30 by the designer: yes, "Killed by a hunter" (R5; Run Flow R7).** | Run Flow (22) | Done |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)

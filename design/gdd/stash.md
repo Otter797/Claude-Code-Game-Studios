@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review 2026-11-29: APPROVED; every blocker of the first review resolved, cross-doc items settled in Storms, Building, Economy, Save & Load and Pack)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Crafting downstream row Hard, matching Crafting's upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Save & Load downstream row Soft; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: `ExposedStashes` and the launch line count the hammer rack (R12, AC 53); C1: `reserved_slots` applies `restart`); 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
+> **Last Updated**: 2026-11-30 (designer's architecture decision 5: removing a stash that holds items is refused, "Empty it first"; R9, Open Questions 2 closed); 2026-11-30 (cross-GDD review r3 W2: Crafting downstream row Hard, matching Crafting's upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Save & Load downstream row Soft; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: `ExposedStashes` and the launch line count the hammer rack (R12, AC 53); C1: `reserved_slots` applies `restart`); 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the haul stays in the pack until the player unpacks it at a stash in one press, with a count-up that is the run's payoff (R5, R6, F2). Pillar 5 by contents shown on the piece in the world, ore glossy and bright (R8, F3), not only in a panel. Pillar 3 by an unsheltered stash losing everything to a storm through the one clearing call (R7), with the shelter line shown every time the panel opens. Pillar 2 by that line and by shelter being visible from outside. No anti-pillar crossed: nothing decays, no timer. Keeping the haul in the pack to dodge storms is allowed and has a cost (Edge Cases). Re-checked after the 2026-11-28 revision with Home HUD & Panels (count-up runs fast while held, never skipped): the payoff is kept and never becomes a wait; APPROVED stands.
@@ -276,8 +276,8 @@ validation. The display updates in the same tick as every change list.
 
 **R9. Removing a stash.** Building refuses removal while the container holds
 anything (**Empty it first**; Building, R6; ADR-0003, Decision 3). Stash keeps
-that refusal in the MVP; moving the contents into the pack instead is Open
-Questions, 2.
+that refusal: the contents are never moved into the pack, which could
+overflow it (decided 2026-11-30 by the designer, Open Questions 2).
 
 **R10. Many stashes, one each.** Each stash is independent: no linked or
 shared inventory between stashes. Building's costs may draw from stashes within
@@ -989,7 +989,7 @@ slots) and tool slots empty, no write pending.
 | # | Question | Owner | Target |
 |---|---|---|---|
 | 1 | **Answered (Run Flow, 2026-11-29 review check): yes.** Run Flow keeps the haul in the pack at extraction (its run-end order and Stash row), matching R6. | Run Flow (22) | Done |
-| 2 | Removing a non-empty stash: keep Building's refusal (MVP) or move its contents into the pack in the same step (ADR-0003 allows it). | Designer | First playable |
+| 2 | Removing a non-empty stash: keep Building's refusal (MVP) or move its contents into the pack in the same step (ADR-0003 allows it). **Decided 2026-11-30 by the designer: refused with "Empty it first"; moving the contents into the pack could overflow it (R9).** | Designer | Done |
 | 3 | A sort or "stack all" button for stashes; Economy reserves sorting as a separate operation owned here. | ux-designer | `/ux-design` for the stash panel |
 | 4 | Economy's `pacing_success_rate` (0.7) and Asteroid World's `expected_yield` are layout estimates; F1's 12.5 runs per stash needs re-checking once Milestone B runs are played. | economy-designer | First Milestone B playtest |
 | 5 | **Closed (2026-11-29): the index row now lists all four.** The systems index's Depends On for Stash omits Input and Session & Authority (and now Asteroid World for F1 and Home HUD & Panels for the frame). | `/map-systems` (producer) | Next systems-index update |
