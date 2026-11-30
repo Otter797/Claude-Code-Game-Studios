@@ -1,0 +1,15 @@
+Demo fight started 2026-11-29 23:38:17, Unity 6000.3.29f1
+Screenshot step1-01-three-bandits.png
+Screenshot step1-02-block-raised.png
+[6.6s] after first block: health 98/100, stamina 76/100, engaged 3, overwhelmed False, live bandits 3, dead 0
+Screenshot step1-03-combo-swing.png
+[8.6s] after opening combo: health 98/100, stamina 18/100, engaged 3, overwhelmed False, live bandits 3, dead 0
+Screenshot step1-04-bandit-down.png
+[10.1s] first bandit down: health 98/100, stamina 3/100, engaged 2, overwhelmed False, live bandits 2, dead 1
+Regen check (not Overwhelmed, engaged 2): stamina 2.7 -> 35.2 over 1 s
+Spawned 2 extra bandit(s) to reach 4 live bandits
+[12.4s] Overwhelmed reached: health 66/100, stamina 76/100, engaged 4, overwhelmed True, live bandits 4, dead 1
+Screenshot step1-05-overwhelmed.png
+Regen check (Overwhelmed=True, engaged 4): stamina 75.7 -> 75.7 over 1.5 s (expected no rise)
+Screenshot step1-06-death.png
+[25.2s] end: health 0/100, stamina 0/100, engaged 0, overwhelmed False, live bandits 4, dead 1

@@ -73,6 +73,18 @@ namespace Gravelight.Enemies
         /// <summary>Makes the bandit aware immediately (spawned mid-fight).</summary>
         public void Alert() => IsAware = true;
 
+        // Bandits work in groups: the one that notices the player wakes the others nearby.
+        private void AlertNearbyAllies()
+        {
+            if (_config.AllyAlertRadius <= 0f) return;
+            float sqrRadius = _config.AllyAlertRadius * _config.AllyAlertRadius;
+            foreach (BanditAI ally in FindObjectsByType<BanditAI>(FindObjectsSortMode.None))
+            {
+                if (ally == this || ally.IsDead || ally.IsAware) continue;
+                if ((ally.transform.position - transform.position).sqrMagnitude <= sqrRadius) ally.Alert();
+            }
+        }
+
         private void Awake()
         {
             if (_config != null) Initialize();
@@ -121,7 +133,11 @@ namespace Gravelight.Enemies
             float distance = toTarget.magnitude;
             Vector3 dir = distance > 0.001f ? toTarget / distance : transform.forward;
 
-            if (!IsAware && distance <= _config.DetectionRadius) IsAware = true;
+            if (!IsAware && distance <= _config.DetectionRadius)
+            {
+                IsAware = true;
+                AlertNearbyAllies();
+            }
             UpdateEngagement(distance);
 
             Vector3 velocity = Vector3.zero;

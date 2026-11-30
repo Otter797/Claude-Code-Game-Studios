@@ -139,6 +139,16 @@ namespace Gravelight.Game
             light.color = a.SunColor;
             light.intensity = a.SunIntensity;
             light.shadows = LightShadows.Soft;
+
+            if (a.FillIntensity <= 0f) return;
+            var fillGo = new GameObject("FillLight");
+            fillGo.transform.SetParent(root, false);
+            fillGo.transform.rotation = Quaternion.Euler(a.FillEuler);
+            var fill = fillGo.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.color = a.FillColor;
+            fill.intensity = a.FillIntensity;
+            fill.shadows = LightShadows.None;
         }
 
         private static FighterController BuildPlayer(Transform root, ArenaConfigs c, ArenaMaterials m)

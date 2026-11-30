@@ -11,7 +11,7 @@ namespace Gravelight.Config
         [Min(1f)] public float WallHeight = 4.5f;
         [Min(0.1f)] public float WallThickness = 0.5f;
         [Tooltip("Pillars (centre XZ) for breaking line of sight and splitting groups.")]
-        public Vector2[] Pillars = { new Vector2(-5f, 3f), new Vector2(5f, 3f), new Vector2(0f, -4f) };
+        public Vector2[] Pillars = { new Vector2(-5f, 3f), new Vector2(5f, 3f), new Vector2(-4f, -4f) };
         public Vector3 PillarSize = new Vector3(1.2f, 4.5f, 1.2f);
 
         [Header("Encounter")]
@@ -26,6 +26,10 @@ namespace Gravelight.Config
         [Min(0f)] public float SunIntensity = 6000f;
         public Vector3 SunEuler = new Vector3(55f, -30f, 0f);
         public Color SunColor = new Color(0.78f, 0.84f, 1f);
+        [Tooltip("Shadowless fill light from the opposite side, so shadowed walls are not pitch black (HDRP: lux). 0 turns it off.")]
+        [Min(0f)] public float FillIntensity = 1500f;
+        public Vector3 FillEuler = new Vector3(40f, 150f, 0f);
+        public Color FillColor = new Color(0.62f, 0.68f, 0.85f);
 
         [Header("Greybox colours")]
         public Color FloorColor = new Color(0.32f, 0.31f, 0.30f);
@@ -34,5 +38,8 @@ namespace Gravelight.Config
         public Color BanditColor = new Color(0.55f, 0.22f, 0.18f);
         public Color BanditTelegraphColor = new Color(1f, 0.75f, 0.2f);
         public Color SwordColor = new Color(0.75f, 0.76f, 0.8f);
+        [Tooltip("Placeholder steel. High smoothness mirrors the moonlight and blows out to white.")]
+        [Range(0f, 1f)] public float SwordMetallic = 0.6f;
+        [Range(0f, 1f)] public float SwordSmoothness = 0.35f;
     }
 }

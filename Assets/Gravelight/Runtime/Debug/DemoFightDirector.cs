@@ -76,7 +76,12 @@ namespace Gravelight.DebugTools
             Log($"Demo fight started {DateTime.Now:yyyy-MM-dd HH:mm:ss}, Unity {Application.unityVersion}");
 
             yield return null;
-            yield return Wait(2.0f);
+            yield return Wait(1.0f);
+            // The bandits start just outside their detection radius: walk in until one notices.
+            _input.Move = Vector2.up;
+            yield return WaitUntil(AnyAware, 6f);
+            _input.Move = Vector2.zero;
+            yield return Wait(1.2f);
             yield return Shot("step1-01-three-bandits");
 
             yield return WaitUntil(AnyWindingUp, 8f);
@@ -224,6 +229,13 @@ namespace Gravelight.DebugTools
         }
 
         private bool AnyWindingUp() => NearestWindingUp(4f) != null;
+
+        private bool AnyAware()
+        {
+            foreach (var b in FindObjectsByType<BanditAI>(FindObjectsSortMode.None))
+                if (!b.IsDead && b.IsAware) return true;
+            return false;
+        }
 
         private float Distance(BanditAI b)
         {

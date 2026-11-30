@@ -55,7 +55,7 @@ namespace Gravelight.EditorTools
                 Wall = MaterialAsset("Greybox_Wall", a.WallColor),
                 Pillar = MaterialAsset("Greybox_Pillar", a.PillarColor),
                 Bandit = MaterialAsset("Greybox_Bandit", a.BanditColor),
-                Sword = MaterialAsset("Greybox_Steel", a.SwordColor, 0.9f, 0.75f),
+                Sword = MaterialAsset("Greybox_Steel", a.SwordColor, a.SwordMetallic, a.SwordSmoothness),
             };
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

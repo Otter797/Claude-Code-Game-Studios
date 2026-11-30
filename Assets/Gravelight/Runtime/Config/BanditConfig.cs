@@ -12,6 +12,8 @@ namespace Gravelight.Config
         [Header("Awareness")]
         [Tooltip("Distance at which an idle bandit notices the player.")]
         [Min(0f)] public float DetectionRadius = 16f;
+        [Tooltip("A bandit that notices the player alerts every other bandit within this distance (they work in groups). 0 turns it off.")]
+        [Min(0f)] public float AllyAlertRadius = 8f;
         [Tooltip("An aware bandit within this distance counts as engaged (for the Overwhelmed rule).")]
         [Min(0f)] public float EngageRadius = 7f;
 
