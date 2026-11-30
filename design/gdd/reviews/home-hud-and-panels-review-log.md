@@ -47,3 +47,23 @@ Reviewed-Content-Hash: design/gdd/building.md 93da838f66ba0aa76c3cb2fa3f69292370
 Reviewed-Content-Hash: design/gdd/input.md c248bb4725be3ec34eda9bfa11cfa1cebe99b495
 Reviewed-Content-Hash: design/gdd/session-and-authority.md c3093ff8cf716fd43d743301def4d1f12fc0220f
 Reviewed-Content-Hash: design/gdd/game-concept.md 938271886e41e9485ac0192a80f58c67d7875873
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean (narrow re-review: prior blockers + MVP cross-doc contradictions only) · Workflow: full
+Scope signal: L
+Specialists: none (lean)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review chosen by the designer to end the full-review loop. The freshness check reported the doc changed, which would call for a full review; the designer's narrow scope was applied instead. All 18 in-doc blockers of the first review are resolved in the doc (statement dismissal and lines, per-kind keeping, HUD clock R15, F5 "Due" and 180:00, F6 constraints, unpacking hold, focus rules, card placement, Repair close, ACs 14/17/19/27/28/29 rewritten and AC31 to AC38 added, no worth on the HUD line, Fantasy wording, no fed icon). The MVP rules match Stash F2 (1.92 s, held 8 pops 0.06 s apart), Stash R5's speed and close keys, Input R5 (unpacking latch, 1.5 s busy floor, Repair in Panel), Storms (600 s warning, HUD form sorted by severity, 4,200/10,800 s interval), Pack R5a Discard and Building R6a Upgrade.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Cross-doc (Stash R5 line ~214): Stash still says this doc's R11 hides the forecast during unpacking; R11 dims it (A&O R10). Stash defers to R11, so not a blocker here; Stash's text should match.
+- [RECOMMENDED] Cross-doc (registry `hud_countdown`): output_range [1, 4200] and "up to 70:00" predate F5's "Due" state and the `interval_max_s` upper bound (up to 180:00); the registry should follow F5.
+- [RECOMMENDED] Dependencies: upstream status column is stale (several docs now Approved); refresh at next edit. (Open Question 1 closed in this pass: Input's Panel context lists the Repair panel.)
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md b5941fa11434ad90ee507b0c190b4616b9423b31
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/stash.md 0005c5eb9bb8b71772b791b0e30a9fb5601f0b64
+Reviewed-Content-Hash: design/gdd/input.md 33f47376bcbfcaa561cd2835b681cf061129d3f3
+Reviewed-Content-Hash: design/gdd/storms.md 54999503845c19f519eafc64968b9ac7c68316f7
+Reviewed-Content-Hash: design/gdd/pack.md fc33dcb5fba0a173d08ea5fa26bdeba74cf64966
+Reviewed-Content-Hash: design/gdd/building.md f7f0d8799c6d28f59cdf52778ce9aa6c6b2cbaa3

@@ -1,6 +1,6 @@
 # Pack
 
-> **Status**: In Review (re-review 2026-11-29: NEEDS REVISION; its in-doc revisions applied the same day, awaiting a fresh re-review)
+> **Status**: Approved (2026-11-29, narrow lean re-review after Revision 2)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
 > **Last Verified**: 2026-11-28
@@ -121,7 +121,7 @@ option, logged; the designer reviews at the first playable):
 |---|---|---|
 | What makes the pack glow? (art bible: "glows brighter as it fills" · Economy: only ore glows) | A: slots filled with anything · B: slots holding ore · C: worth | **B** (2026-11-29: "ore", not "worth more than 0", so later-tier meals never glow). Brighter as it fills, as the art bible says, and a pack of rocks stays dark, as Economy says. Worth itself is the number |
 | What counts as fill for the slow? | A: slots filled · B: units carried · C: worth | **A.** The prototype's rule; a slot of 20 sticks weighs as much as one ore. Simple and readable |
-| Dropping at home (economy-designer's warning) | A: drop into the valley as on a run · B: no drop at home; move to a stash instead · C: a discard that destroys | **B.** No loose items at home, so the save loses nothing. A full pack at home is emptied into a stash or spent by building. *2026-11-29: C was added for rock and sticks only (R5a, designer's decision on Open Question 1); B still stands for everything else* |
+| Dropping at home (economy-designer's warning) | A: drop into the valley as on a run · B: no drop at home; move to a stash instead · C: a discard that destroys | **B.** No loose items at home, so the save loses nothing. A full pack at home is emptied into a stash or spent by building. *2026-11-29: C was added for rock, sticks and surplus canisters only (R5a, designer's decisions on Open Questions 1 and 13); B still stands for everything else* |
 | What Drop Item (G) drops with the panel closed | A: the last filled slot · B: a slot selected on the HUD · C: the lowest-worth slot | **C** (revised by the 2026-11-29 design review; was A). `Add` refills gaps first, so the last slot is not "the last thing picked up", and it is usually the richest, deepest ore: a panic press threw away the best piece. The cheapest slot serves "Sixteen choices" (drop a cheap ore for a richer seam). It is a target rule named in the box before the press, not an automatic drop. With the panel open, G drops the selected slot (Input) |
 | Picking up loose items | A: walk over to collect · B: Interact (E) on the item | **B.** Never fills the pack by accident while fleeing; every pick-up is a choice |
 
@@ -1281,7 +1281,7 @@ logged. The designer reviews them at the first playable. Items marked
    "worth more than 0", which later-tier meals would have lit)*.
 3. Fill counts slots, not units (the prototype's rule).
 4. **No drop at home.** *Major: a full pack at home empties into a stash or
-   by spending (and, since 2026-11-29, by discarding rock and sticks, R5a).*
+   by spending (and, since 2026-11-29, by discarding rock, sticks and surplus canisters, R5a).*
    The no-stash case is Open Question 1 *(decided 2026-11-29
    by the designer: a home discard of rock and sticks, R5a; see 15)*.
 5. Drop Item (G) with the panel closed drops the whole stack in the

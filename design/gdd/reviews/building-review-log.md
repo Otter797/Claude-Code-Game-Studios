@@ -106,3 +106,26 @@ Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md f073a861d32476783d3e589
 Reviewed-Content-Hash: design/gdd/tools-and-gear.md 38a06bc68980bfbc10ae12294841710fe00ddc05
 Reviewed-Content-Hash: design/gdd/crafting.md 02b5585f29d47b4ad172dd108ea4a5ca26d7dc8e
 Reviewed-Content-Hash: docs/architecture/adr-0003-home-and-storm-persistence.md 220319fd90d8516040a3bcfbd1ab39f474ae1ea0
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L (multi-system integration, six formulas, ADR-0003 and ADR-0001 amendments pending; producer should verify before sprint planning)
+Specialists: none (lean); narrow re-review chosen by the designer to end the loop of full reviews
+Blocking items: 0 | Recommended: 3
+Summary: Narrow scope: (1) are the second review's eight blockers resolved, (2) does any MVP rule contradict another design doc or make the system unbuildable. Both clean. Every fix is in the doc with an AC, and the AC oracles check out by hand (34: 1 rock 2 stick, roof only, refused Not enough Stick; 34b: 9, 3, 7, 4; 59: only the (2, 0) floor falls; F6 22 / 47, F3 2 / 8 and 2 / 5). The cross-doc fixes owed by the second review are applied in Session & Authority, Home HUD & Panels, Tools & Gear, Storms, Ore & Item Economy, Home Valley (3.1 m margin, strip kept clear, Keep the landing spot clear), Player Controller (`step_offset` restart-only) and the registry (`level_height_m` 2.8 to 4.0).
+Prior verdict resolved: Yes (all eight)
+Findings:
+- [RECOMMENDED] Tuning Knobs / Dependencies: stale "`step_offset` is live" and "cross-doc pending" notes for Storms and Home HUD. Fixed here.
+- [RECOMMENDED] Home Valley R1 (other doc): "half of Building F5's ±0.20 m budget"; F5's window is −0.15 / +0.20 m. Wording only; ±0.10 fits. Not applied (not this doc).
+- [RECOMMENDED] OQ 21 (ADR-0003 amendment: `nextStructureId`, edge field, lattice anchors, `TryUpgrade`) and OQ 2 (ADR-0001 replication) stay technical-director items before the first save / Building story; OQ 3 and OQ 15 stay Milestone B gates. Open questions, not blockers.
+Reviewed-Content-Hash: design/gdd/building.md f7f0d8799c6d28f59cdf52778ce9aa6c6b2cbaa3
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/storms.md 54999503845c19f519eafc64968b9ac7c68316f7
+Reviewed-Content-Hash: design/gdd/stash.md 0005c5eb9bb8b71772b791b0e30a9fb5601f0b64
+Reviewed-Content-Hash: design/gdd/home-valley.md 931c7a46e462cad3794b626404570742e503d74b
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 40b32e2604e83e227e0e8de206fdefb1a68619a2
+Reviewed-Content-Hash: design/gdd/player-controller.md d15cc644875762a0fb015930dd6ca5d0e5cd0232
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 3225d669312523c05cfa49b83677a80fac2ed4f3
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md b5941fa11434ad90ee507b0c190b4616b9423b31
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md d7f3f9a8acf5a24d77a35f73f4759ca4eeb0a4ca

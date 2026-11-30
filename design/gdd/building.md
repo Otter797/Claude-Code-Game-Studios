@@ -1,6 +1,6 @@
 # Building
 
-> **Status**: In Review (design re-review 2026-11-29: NEEDS REVISION again; its revisions applied, awaiting a third review)
+> **Status**: Approved (narrow lean re-review 2026-11-29: all eight blockers of the second review resolved; no MVP rule contradicts another design doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (re-review revisions: column ownership by cells, Blocks the doorway, stair foot, footprint inside support, cell cover and eaves, instant repair and the partial panel, readiness by `SimulateStorm`, `TryUpgrade` completed, structure frame, integer F3, acceptance criteria 57 to 62; before that, design-review revisions: geometry and lattice, stairs, shelter snapshot and `SimulateStorm`, inner-wall exposure, amber repair basis, partial repair, readiness, refusal strings, F5 and F6, acceptance criteria; earlier the same day, later-tier additions requested by Visual Feedback & Lighting, Farming, Melee Combat & Bosses, Market & Trading)
 > **Last Verified**: 2026-11-28
@@ -1113,10 +1113,10 @@ found is included.
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Storms (14) | Hard | `ApplyStorm` and its `StormResult` (with `shelteredAtStart`), `SimulateStorm` for the preview, `IsSheltered`, `IsHomeReady` | In Review; its R5 calls `SimulateStorm` and its R6 step 3 reads `shelteredAtStart`, matching R7. Its "ready" line should name every container piece (stash and hammer rack), as R12 now does (cross-doc) |
+| Storms (14) | Hard | `ApplyStorm` and its `StormResult` (with `shelteredAtStart`), `SimulateStorm` for the preview, `IsSheltered`, `IsHomeReady` | In Review; its R5 calls `SimulateStorm` and its R6 step 3 reads `shelteredAtStart`, matching R7. Its "ready" line names every container piece (stash and hammer rack) and reads `IsHomeReady` as `SimulateStorm(max)`, as R12 does (done 2026-11-29) |
 | Stash (12) | Hard | Stash pieces, their containers keyed by piece id, `IsSheltered` | In Review; its edge case "a stash keeps its contents the storm its roof falls" matches R7 (Storms reads `shelteredAtStart`) |
 | Crafting (13) | Hard | Workbench pieces | Designed |
-| Home HUD & Panels (15) | Hard | Build bar, ghost (fits, can't afford, refused, upgrade), refusal strings (now with **Blocks the doorway** and the Not sheltered warning), the instant repair's **Repaired N** line, the partial Repair panel with "This repair: …, fixes N of M" | Designed; its R9 already draws the Upgrade ghost; its R11 Repair panel and the new strings need updating (cross-doc) |
+| Home HUD & Panels (15) | Hard | Build bar, ghost (fits, can't afford, refused, upgrade), refusal strings (now with **Blocks the doorway** and the Not sheltered warning), the instant repair's **Repaired N** line, the partial Repair panel with "This repair: …, fixes N of M" | Designed; its R9 draws the Upgrade ghost, and its R11 Repair panel, instant repair line and new strings match R10 and R4 (done 2026-11-29) |
 | Run Flow (22) | Soft | `IsHomeReady` at launch | Designed |
 | First-Run Guidance (28) | Soft | Pieces, `IsSheltered`, placed events, the costs in its F6 | Designed |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Change lists, conditions; `CoveredCells` (Vertical Slice) | Designed |
@@ -1161,10 +1161,9 @@ the hold alternatives R6 cites (through Input).
 **Constraints:** `foundation_min_drop_m + 0.10 ≤ foundation_nominal_m ≤
 foundation_max_drop_m − 0.10` (0.10 is Home Valley R1's flatness, F5) and
 `foundation_max_drop_m ≤ step_offset − skin_width_m` (Player Controller),
-refused by the catalog loader when broken; `step_offset` is a live knob in
-Player Controller, so Building re-checks the second constraint whenever it
-changes and logs a development error if it breaks (Player Controller is
-asked to make `step_offset` restart-only, cross-doc); `level_height_m ≥
+refused by the catalog loader when broken; `step_offset` is restart-only in
+Player Controller (done 2026-11-29), so the second constraint is checked at
+load with the catalog and never breaks mid-session; `level_height_m ≥
 2.2 + 0.2 + 0.4` (doorway, a 0.2 m lintel, floor or roof). **Interacts:** `repair_share` with every
 piece's `repair_basis` and Home Valley's stock; `storm_resist` and `storm_hp`
 with Storms' strengths (F2); `cost_stash_range_m` with Stash's placement.

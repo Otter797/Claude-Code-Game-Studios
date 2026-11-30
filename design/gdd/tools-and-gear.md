@@ -1,6 +1,6 @@
 # Tools & Gear
 
-> **Status**: In Review
+> **Status**: Approved (2026-11-29, narrow lean re-review: the second review's 9 blocking items hold; no MVP rule contradicts another doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (revised after the second `/design-review`, verdict NEEDS REVISION: a host-side waiting begin (`pendingBegin`), the re-press flag moved to the client, the equipped slot's contents changing without a selection, stow reasons split by who can see them, `repair` as a single press, Take hammer equips it, the rack's id rule, acceptance criteria extended; see the review log. Before that, revised after the first `/design-review`, verdict NEEDS REVISION: host-owned selection and equip timer, an orthogonal stow model, the swap guarantee restated, refusals routed through Session & Authority, acceptance criteria rebuilt; see the review log. Earlier the same day: later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
@@ -763,8 +763,9 @@ found is included.
   is never shortened.
 - **If a select key above `tool_slots` is pressed** (after a patch lowers it):
   nothing happens and no intent is sent (R5).
-- **If Use Tool is pressed with bare hands**: nothing happens and no message
-  is shown; it is not a refusal.
+- **If Use Tool is pressed with bare hands**: no request is sent and no
+  message is shown; the hotbar's equipped (empty) slot flashes once (R5). It is
+  not a refusal.
 - **If a drill press is made during Equipping and released before
   `readyTick`**: the begin was accepted as `pendingBegin`; the end intent
   clears it, and nothing starts (R6). Held past `readyTick`, it begins then.

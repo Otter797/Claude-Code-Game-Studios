@@ -49,3 +49,25 @@ Reviewed-Content-Hash: design/gdd/melee-combat-and-bosses.md 781dc09378dd6119b44
 Reviewed-Content-Hash: design/gdd/oxygen.md f4f03a67dfbe5260599e664821be26c00bcb3e6f
 Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md ea11266351143ead6320e1bd48050bb939603589
 Reviewed-Content-Hash: design/gdd/stash.md 332cac97c1ba988610aca49958b17c239901f4dc
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: M
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review, scoped by the designer to two questions: are the previous entry's nine blocking items resolved, and does any MVP rule contradict another doc or make the system unbuildable? The freshness check showed the doc, registry and related GDDs changed, which would call for a full review; the designer's narrow scope was applied instead. All nine fixes hold in the governing rules (R3 any-ore, R1 prices at 0.94 / 0.11 runs matching Economy F4, F1 by simulation with a correct worked example at one ore per pack slot, F2 at 28 rock / 55 stick / about 143 s matching Home Valley and the registry, hammer `per_death`, one save point per request, 31 criteria, panel stays open with Too far). Stale restatements of the old R3 rule and the old drill cost were fixed in this session. No MVP rule contradicts Economy, Tools & Gear, Pack, Home Valley or the registry.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] States and Transitions: the Unknown → Known row still gave the old "last of its ores" rule, against R3. Fixed in this session.
+- [RECOMMENDED] Acceptance Criteria 13, 14, Edge Cases, header: still read the 6-seaglass drill (235 worth, 0.83 runs); now 4 seaglass, 215, 0.94, and AC 14 matches Tools & Gear's at-risk criterion. Fixed in this session.
+- [RECOMMENDED] Later-tier additions (Tier 3 blade, out of scope): Economy F4 prices `per_death` costs at `basic` yields, so the blade reads 16 / 13.83 = 1.157 runs, above the band; Melee Combat & Bosses' weapon table and Tools & Gear OQ 12 still say 0.89. Noted in the doc; Open Question 9 (re-cost or accept at Tier 3 planning).
+Cross-doc fixes reported, not applied:
+- Melee Combat & Bosses weapon table and Tools & Gear Open Question 12: blade price 0.89 → 1.157 at `basic` yields (or a re-cost); T&G OQ 12's "rename it" is already done (`tool.blade.teal`).
+Reviewed-Content-Hash: design/gdd/crafting.md 55734ab98c16927b7d875d084421cd18044c5186
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 3225d669312523c05cfa49b83677a80fac2ed4f3
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md d7f3f9a8acf5a24d77a35f73f4759ca4eeb0a4ca
+Reviewed-Content-Hash: design/gdd/melee-combat-and-bosses.md 30911d108d8f9fbfef6e70b3028eb80c2b145291
+Reviewed-Content-Hash: design/gdd/home-valley.md 931c7a46e462cad3794b626404570742e503d74b
+Reviewed-Content-Hash: design/gdd/pack.md fc33dcb5fba0a173d08ea5fa26bdeba74cf64966

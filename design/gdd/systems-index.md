@@ -70,14 +70,14 @@ valley home); 16 to 24 are Milestone B (the asteroid run).
 | 5 | Home Valley | Gameplay | MVP | Approved | [home-valley.md](home-valley.md) | Game Data & Tuning |
 | 6 | Player Controller (inferred) | Gameplay | MVP | Approved | [player-controller.md](player-controller.md) | Session & Authority, Game Data & Tuning, Input, Home Valley, Pack, Asteroid World |
 | 7 | Save & Load | Persistence | MVP | Approved | [save-and-load.md](save-and-load.md) | Session & Authority, Game Data & Tuning, Ore & Item Economy, Home Valley |
-| 8 | Pack | Gameplay | MVP | In Review | [pack.md](pack.md) | Session & Authority, Ore & Item Economy, Input |
-| 9 | Tools & Gear | Progression | MVP | In Review | [tools-and-gear.md](tools-and-gear.md) | Game Data & Tuning, Ore & Item Economy, Session & Authority, Input, Save & Load |
+| 8 | Pack | Gameplay | MVP | Approved | [pack.md](pack.md) | Session & Authority, Ore & Item Economy, Input |
+| 9 | Tools & Gear | Progression | MVP | Approved | [tools-and-gear.md](tools-and-gear.md) | Game Data & Tuning, Ore & Item Economy, Session & Authority, Input, Save & Load |
 | 10 | Gathering | Gameplay | MVP | Approved | [gathering.md](gathering.md) | Player Controller, Home Valley, Pack, Ore & Item Economy, Input |
-| 11 | Building | Progression | MVP | In Review | [building.md](building.md) | Player Controller, Home Valley, Tools & Gear, Ore & Item Economy, Save & Load, Input, Session & Authority |
+| 11 | Building | Progression | MVP | Approved | [building.md](building.md) | Player Controller, Home Valley, Tools & Gear, Ore & Item Economy, Save & Load, Input, Session & Authority |
 | 12 | Stash | Economy | MVP | Approved | [stash.md](stash.md) | Building, Save & Load, Pack, Ore & Item Economy, Input, Session & Authority, Asteroid World, Home HUD & Panels |
-| 13 | Crafting | Progression | MVP | In Review | [crafting.md](crafting.md) | Building, Stash, Tools & Gear, Ore & Item Economy, Pack, Save & Load, Input, Session & Authority |
+| 13 | Crafting | Progression | MVP | Approved | [crafting.md](crafting.md) | Building, Stash, Tools & Gear, Ore & Item Economy, Pack, Save & Load, Input, Session & Authority |
 | 14 | Storms | Gameplay | MVP | Approved | [storms.md](storms.md) | Building, Stash, Home Valley, Save & Load, Run Flow, Ore & Item Economy, Session & Authority, Game Data & Tuning |
-| 15 | Home HUD & Panels (inferred) | UI | MVP | In Review | [home-hud-and-panels.md](home-hud-and-panels.md) | Building, Storms, Stash, Crafting, Gathering, Run Flow, Session & Authority, Input, Game Data & Tuning, Ore & Item Economy, Pack, Tools & Gear |
+| 15 | Home HUD & Panels (inferred) | UI | MVP | Approved | [home-hud-and-panels.md](home-hud-and-panels.md) | Building, Storms, Stash, Crafting, Gathering, Run Flow, Session & Authority, Input, Game Data & Tuning, Ore & Item Economy, Pack, Tools & Gear |
 | 16 | Asteroid World | Gameplay | MVP | Designed | [asteroid-world.md](asteroid-world.md) | Game Data & Tuning |
 | 17 | Health & Damage (inferred) | Gameplay | MVP | Designed | [health-and-damage.md](health-and-damage.md) | Session & Authority, Game Data & Tuning |
 | 18 | Perception (inferred) | Gameplay | MVP | Designed | [perception.md](perception.md) | Game Data & Tuning, Asteroid World, Player Controller |
@@ -417,7 +417,7 @@ None remaining. Two near-cycles were found and removed:
 | Total systems identified | 35 |
 | Design docs started | 34 |
 | Design docs reviewed | 15 |
-| Design docs approved | 10 |
+| Design docs approved | 15 |
 | MVP systems designed | 24/24 |
 | Vertical Slice systems designed | 4/4 |
 | Alpha systems designed | 3/3 |

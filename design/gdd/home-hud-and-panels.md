@@ -1,6 +1,6 @@
 # Home HUD & Panels
 
-> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; revisions applied, awaiting re-review)
+> **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; first review 2026-11-29 NEEDS REVISION, revisions applied)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
@@ -1201,7 +1201,7 @@ like a reward?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Input's Panel context names "a stash, workbench or pack panel"; the Repair panel must be added so it is modal with the same close-only actions. | Input owner (ux-designer) | Next Input revision |
+| 1 | **Closed (2026-11-29):** Input's context table now lists the Repair panel in Panel. Input's Panel context named "a stash, workbench or pack panel"; the Repair panel must be added so it is modal with the same close-only actions. | Input owner (ux-designer) | Next Input revision |
 | 2 | **Closed (2026-11-29):** Stash R5 now says the sequence is held to run fast, never skipped. Stash R5 said "any key or click skips" the count-up; revised here (2026-11-28) to "held to run fast, never skipped" per the art bible's designer decision. Stash's own text is updated in the same commit; its review should confirm. | Stash, art-director | `/design-review stash.md` |
 | 3 | The systems index lists six dependencies; Session & Authority, Input, Game Data & Tuning, Economy, Pack and Tools & Gear also feed this system and name it. Add them to row 15's Depends On. | producer (`/map-systems`) | Next systems-index update |
 | 4 | Stash's Open Question 7 (a home-wide wealth total on the HUD) is answered **no** here (R1, Pillar 5); Stash should mark it answered. | Stash | `/design-review stash.md` |

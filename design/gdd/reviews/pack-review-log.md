@@ -171,3 +171,26 @@ Under the designer's standing approval, this session applied every fix that live
 - **Open Question 7** gains the thin-margin notes; **Decisions** 16 to 20 are added.
 
 The header Status still reads In Review. A fresh-session `/design-review` decides Approved. The cross-doc fixes and the designer question (Open Question 13) go to the orchestrating session; they are not applied here.
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 0 | Recommended: 2
+Summary: Narrow re-review with two questions: are the prior entry's 12 blockers resolved, and does any MVP rule contradict another doc or prove unbuildable? All 12 are resolved in the doc (Discard integrated with surplus canisters, drop at home is the session's Wrong place, regrab cone, salvage, F4 reports every warning with 1a/1b, F6 window 0.492 to 0.571, AC31/37/12/16/30 rewritten, AC43 and AC5's height limit). Cross-doc checks against Session & Authority (discard in the home-action row), Economy R10 (surplus canisters row), Oxygen (`canister_carry` 2), Run Flow (launch refusal), Home HUD, Player Controller and Game Data & Tuning found no contradiction. The freshness check reported the doc CHANGED, which the skill treats as a full review; this run kept the designer's narrow scope.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Tensions row and Decision 4: said Discard was rock and sticks only; fixed in this pass to include surplus canisters (Decision 21).
+- [RECOMMENDED] Cross-doc (Input, Drop Item row): still says Pack's home Discard is "rock and sticks only"; should add surplus canisters (Pack R5a, Decision 21). Not edited here.
+Reviewed-Content-Hash: design/gdd/pack.md fc33dcb5fba0a173d08ea5fa26bdeba74cf64966
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 40b32e2604e83e227e0e8de206fdefb1a68619a2
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 3225d669312523c05cfa49b83677a80fac2ed4f3
+Reviewed-Content-Hash: design/gdd/oxygen.md d08c95e4d2f47cdb405a1ce5ae7542ecd8e086ba
+Reviewed-Content-Hash: design/gdd/input.md 33f47376bcbfcaa561cd2835b681cf061129d3f3
+Reviewed-Content-Hash: design/gdd/home-hud-and-panels.md b36161c15fc3e1b0df1de564aed11c27e69871f1
+Reviewed-Content-Hash: design/gdd/run-flow.md 4e606018f567fb2e6fbcc104625b3ddd82f143f1
+Reviewed-Content-Hash: design/gdd/player-controller.md d15cc644875762a0fb015930dd6ca5d0e5cd0232
+Reviewed-Content-Hash: design/gdd/game-data-and-tuning.md 4583c9b9302e41befe16c48443e478c2d086b240
+Note: the pack.md header Status is set to Approved; systems-index.md is left to the orchestrating session.

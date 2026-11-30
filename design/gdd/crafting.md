@@ -1,11 +1,11 @@
 # Crafting
 
-> **Status**: In Review
+> **Status**: Approved (narrow lean re-review, 2026-11-29)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
 > **Last Updated**: 2026-11-29 (design-review revisions: known-recipe rule, re-priced better drill, canister and blade, `made` by simulation, output target and refusal order, batch limits, F2 against Home Valley's summed rebuild set, F3 integer test, hammer `per_death`, acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
-> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: run ore becomes the better drill that opens tier 3 and the canisters that stretch a run (R1), with recipes appearing as their ore is first held (R3). Pillar 3 by the better drill priced to sting when lost (0.83 runs after the 2026-11-29 re-price, R1) while the hammer and basic drill stay valley-made and always known, so a loss never ends a save (R3, R7, F2). Pillar 5 by crafting only at a placed workbench with the result shown on the bench (R2, Visual/Audio). Pillar 4's link rule is kept by the amber share in teal recipes (F3). No anti-pillar crossed: crafting is instant (no waiting), nothing is sold or granted.
+> **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: run ore becomes the better drill that opens tier 3 and the canisters that stretch a run (R1), with recipes appearing as their ore is first held (R3). Pillar 3 by the better drill priced to sting when lost (0.94 runs after the 2026-11-29 re-costs, R1) while the hammer and basic drill stay valley-made and always known, so a loss never ends a save (R3, R7, F2). Pillar 5 by crafting only at a placed workbench with the result shown on the bench (R2, Visual/Audio). Pillar 4's link rule is kept by the amber share in teal recipes (F3). No anti-pillar crossed: crafting is instant (no waiting), nothing is sold or granted.
 
 ## Summary
 
@@ -281,9 +281,12 @@ this changes an MVP rule above; each item applies from the tier named.
   fails F3's teal-main half and Economy R2 (a tool's main family is teal), and
   priced at 1.22 runs under F4. Re-costed it is worth 140 + 40 + 70 = 250,
   teal-main with an amber share of 70 / 250 = 28%, and priced at max(250 /
-  435.4 = 0.574, teal `N_1` 16 / 18.03 = 0.887) = **0.89 runs**, inside the
-  `per_death` band; "amber" in its id stays as a visual accent (Melee Combat &
-  Bosses owns the look). The refine recipes follow R6 (worth never rises);
+  435.4 = 0.574, teal `N_1` 16 / 18.03 = 0.887) = **0.89 runs** at `better`
+  yields. **Open (narrow re-review, 2026-11-29):** Economy F4 now prices every
+  `per_death` cost at `basic` yields, where the blade reads 16 / 13.83 =
+  **1.157 runs**, above the 0.5 to 1.0 band (a balance flag, not a CI failure);
+  re-cost or accept at Tier 3 planning (Open Questions 9). It is now
+  `tool.blade.teal` (Melee Combat & Bosses owns the look). The refine recipes follow R6 (worth never rises);
   a good or core used as a refine input is valued at its catalog `worth`
   (Economy, R2), and the CI check that output worth does not exceed input
   worth applies to them like any refine.
@@ -294,7 +297,7 @@ this changes an MVP rule above; each item applies from the tier named.
 
 | State | Meaning | Transition |
 |---|---|---|
-| **Unknown** | Some ore in its cost never held | → Known when the last of its ores first enters a container (R3) |
+| **Unknown** | No ore in its cost has entered a container since R3's rule applied | → Known when **any** ore in its cost first enters a container (R3) |
 | **Known** | Listed in the panel; saved in `recipes` | Never leaves |
 
 **The workbench panel:**
@@ -514,7 +517,7 @@ found is included.
   each step loses 12.5 to 14.3% of worth (25% over two), so it is only worth
   doing to pay a cost.
 - **Pre-crafting spare better drills into a stash**: allowed; each is paid in
-  full up front (235 worth, 0.83 runs), so a death still costs a drill's
+  full up front (215 worth, 0.94 runs), so a death still costs a drill's
   worth of ore, paid earlier. Accepted as a planning choice, not a dodge.
 - **Crafting spare basic drills to dodge loss**: they are free (valley
   materials) and identical; the loss on death is the better drill. Allowed.
@@ -712,11 +715,11 @@ per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
 12. **GIVEN** a recipe first known on a run, **WHEN** the panel is opened for
     the first time after returning home, **THEN** the recipe shows "New"; at
     the second opening it does not. *(UI)*
-13. **GIVEN** 6 seaglass, 3 verdite and 2 gild in the pack and a free tool
+13. **GIVEN** 4 seaglass, 3 verdite and 2 gild in the pack and a free tool
     slot, **WHEN** the better drill is crafted, **THEN** they are gone and
     `tool.drill.better` is in a tool slot. *(Logic)*
 14. **GIVEN** a better drill carried on a run, **THEN** the at-risk readout
-    includes 235 for it. *(Integration with Ore & Item Economy and Pack)*
+    includes 215 for it (40 + 105 + 70; Tools & Gear's matching criterion). *(Integration with Ore & Item Economy and Pack)*
 15. **GIVEN** every pack slot full, three of them holding 2 seaglass and 1
     ochre, and no stash in range, **WHEN** a canister is crafted, **THEN** it
     goes to the pack (the cost freed the room). *(Logic)*
@@ -793,6 +796,7 @@ per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
 | 6 | ~~Home Valley's F3 and F4 use provisional 40 and 40.~~ **Resolved 2026-11-29:** Home Valley's F3 now sums the catalog costs of the flattened-home rebuild set (24 rock, 47 stick; 28 rock, 55 stick with the stash since 2026-11-29), Crafting's recipes included. | — | Closed |
 | 7 | Tier 1a gear recipes (suits, pack upgrades) and Economy's lasting-sink candidate (an ore trophy) will add recipes here. | Designer | Tier 1a planning |
 | 8 | Should the last crafted tool stay on the bench as decoration until the next craft (Pillar 5: "tools on it"), rather than for `craft_show_s` only? Presentation only. | art-director, designer | First playable |
+| 9 | The Tier 3 blade (4 verdite, 4 seaglass, 2 gild) prices at 1.157 runs under Economy F4's `basic` yields for `per_death` costs, above the band; Melee Combat & Bosses' weapon table and Tools & Gear Open Question 12 still read 0.89. Re-cost (for example to teal `N_1` ≤ 13) or accept the flag. | Designer, economy-designer | Tier 3 planning |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -829,7 +833,8 @@ ruling on the first `/design-review` (verdict NEEDS REVISION); logged in
 13. Re-priced by Economy F4: better drill 6 seaglass, 3 verdite, 2 gild (0.83
     runs); canister 2 seaglass, 1 ochre (0.11 runs); Tier 3 blade 4 verdite,
     4 seaglass, 2 gild (0.89 runs, teal-main), with no weapons exception to
-    Economy R2.
+    Economy R2. *The drill was re-costed again the same day to 4 seaglass,
+    3 verdite, 2 gild (0.94 runs at `basic` yields: R1).*
 14. `made` is defined by simulating the crafts one by one (F1); an output is
     never split between containers.
 15. Inputs are checked before room (Not enough before No room), as Economy's

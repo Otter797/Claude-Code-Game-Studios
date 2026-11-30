@@ -108,3 +108,29 @@ Reviewed-Content-Hash: design/gdd/save-and-load.md fa35404162336568123f4dc346ff9
 Reviewed-Content-Hash: design/gdd/pack.md 3e658e313b9a1a05659153ec8ed70588ebba7986
 Reviewed-Content-Hash: design/gdd/home-valley.md a74bada785b566666db6657e6b7441930a63b4b5
 Reviewed-Content-Hash: design/gdd/systems-index.md 86121883ae03e483277576a6e736adf874a14832
+
+## Review — 2026-11-29 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: M
+Specialists: none (lean; narrow re-review chosen by the designer)
+Blocking items: 0 | Recommended: 3
+Summary: Narrow re-review with two questions: are the second review's blocking items resolved in the doc, and does any MVP rule contradict another design doc or make the system impossible to build? The freshness check reported the doc changed, so a full review would normally run; the designer's narrow scope was applied instead. All 9 blocking items hold in the text. The MVP values and contracts match the registry, Crafting, Building, Economy, Session & Authority (select and end-intent rows), Input (`ClearToggle`), Player Controller (sprinting flag), Oxygen, Creature AI, Run Flow, Save & Load and Mining. Status set to Approved.
+Prior verdict resolved: Yes. R6 `pendingBegin`; client-side re-press flag with `ClearToggle`; R6 contents rule and its transitions; F3's three branches with R7 instant at `arrival_tick`; R9 host-source table; R13 route-based hammer rule (Economy's container table matches); stockpile case restated; AC23b, AC11/12 slots, AC42 condition 0, named test doubles, ACs 41 to 48 and 44b; Mining R1 (Using), R3 step 4 and its States keep a refusal inside the use.
+Findings:
+- [RECOMMENDED] Edge Cases, bare hands: said "nothing happens", against R5's hotbar flash; reworded to match R5 (applied in this session).
+- [RECOMMENDED] Dependencies: R9's table reads death from Health & Damage, which is not listed in Upstream (cross-doc back-reference to check).
+- [RECOMMENDED] Cross-doc (Mining, Edge Cases ~L325): still credits "Input's latch" for the fresh press; the re-press flag is Tools & Gear's, client-side (R9). Mining to reword.
+Reviewed-Content-Hash: design/gdd/tools-and-gear.md d7f3f9a8acf5a24d77a35f73f4759ca4eeb0a4ca
+Reviewed-Content-Hash: design/registry/entities.yaml e0ed692eb007a389cd8f554858f5cfcb4f682c46
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/mining.md fbb8523f5c671d6da6735551cc9c5e5b9e69ad13
+Reviewed-Content-Hash: design/gdd/crafting.md 5c6f632be2e4b26d566786977e87663379e30421
+Reviewed-Content-Hash: design/gdd/building.md f7f0d8799c6d28f59cdf52778ce9aa6c6b2cbaa3
+Reviewed-Content-Hash: design/gdd/ore-and-item-economy.md 3225d669312523c05cfa49b83677a80fac2ed4f3
+Reviewed-Content-Hash: design/gdd/session-and-authority.md 40b32e2604e83e227e0e8de206fdefb1a68619a2
+Reviewed-Content-Hash: design/gdd/input.md 33f47376bcbfcaa561cd2835b681cf061129d3f3
+Reviewed-Content-Hash: design/gdd/player-controller.md d15cc644875762a0fb015930dd6ca5d0e5cd0232
+Reviewed-Content-Hash: design/gdd/oxygen.md d08c95e4d2f47cdb405a1ce5ae7542ecd8e086ba
+Reviewed-Content-Hash: design/gdd/creature-ai.md 460e9dff1ec898c8cc271251c960e692b674b809
+Reviewed-Content-Hash: design/gdd/run-flow.md 4e606018f567fb2e6fbcc104625b3ddd82f143f1
+Reviewed-Content-Hash: design/gdd/save-and-load.md a9afef9c363aea6d92d67defbddded9838c7650a
