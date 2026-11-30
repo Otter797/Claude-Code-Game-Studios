@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 5 resolved all fifth-review blockers. Open Questions 9 and 10 were decided by the designer on 2026-11-29 and are carried through the whole document)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review`: NEEDS REVISION 2026-11-27, 2026-11-28 and 2026-11-29, see `design/gdd/reviews/game-data-and-tuning-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: R1 marks a key read only by a CI or load check `restart`); 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
+> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Home HUD & Panels downstream row Hard, matching its upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: R1 marks a key read only by a CI or load check `restart`); 2026-11-29 (revision 5: decisions 47 and 48 carried through, fifth review's fixes) (earlier: revision 4 the same day; revision 3 and consistency fixes 2026-11-28)
 > **Last Verified**: 2026-11-29 (downstream design docs and their id kinds checked against this document)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes); serves every pillar indirectly
 
@@ -1490,7 +1490,8 @@ dependent cannot run without it.
 | Oxygen, Creature AI, Mining, Run Flow, Hunter Escalation (19 to 23) | Hard | Their definitions (`creature`) and tuning sets | Approved; listed in their index rows since 2026-11-30 |
 | Ship & Destination Map, Farming (30, 31) | Hard | `dest`, `upgrade` definitions; Farming's `item.seed.*`, `item.crop.*`, `item.meal.*` content; their tuning sets | Designed (Alpha) |
 | Stealth & Guard AI, Melee Combat & Bosses, Market & Trading (33 to 35) | Hard | `creature.guard.*` and `good` content; `boss` definitions; their tuning sets | Designed (Full Vision) |
-| Home HUD & Panels, Run HUD, Visual Feedback & Lighting, Audio, Menus & Settings, First-Run Guidance, Accessibility & Options (15, 24 to 29) | Soft | Display view by id; they work with placeholder names and icons | Designed |
+| Home HUD & Panels (15) | Hard | Display view by id | Approved; its index row lists Game Data & Tuning |
+| Run HUD, Visual Feedback & Lighting, Audio, Menus & Settings, First-Run Guidance, Accessibility & Options (24 to 29) | Soft | Display view by id; they work with placeholder names and icons | Designed |
 | Co-op Sessions (32) | Hard | Fingerprint comparison on join (R13) | Not started |
 
 **Bidirectional check.** Since 2026-11-30 the systems index lists Game Data &

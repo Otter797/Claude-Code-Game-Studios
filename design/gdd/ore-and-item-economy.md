@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean `/design-review` of revision 4; see the review log)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: Storms, Asteroid World and Mining upstream (Soft, report only); decision 49 marked superseded in part (C4); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review: C3 rack row; D1 Open Questions 1 retargeted past Milestone B; D5 decision); 2026-11-29 (revision 4: the salvage container finished as a container and the load rules made one; F4 prices first builds and `per_death` costs at basic-drill yields; stale lines from the 2026-11-29 decision pass corrected; criteria for salvage and the home discard)
+> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Asteroid World and Home HUD & Panels downstream rows Hard, matching their upstream rows); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Storms, Asteroid World and Mining upstream (Soft, report only); decision 49 marked superseded in part (C4); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review: C3 rack row; D1 Open Questions 1 retargeted past Milestone B; D5 decision); 2026-11-29 (revision 4: the salvage container finished as a container and the load rules made one; F4 prices first builds and `per_death` costs at basic-drill yields; stale lines from the 2026-11-29 decision pass corrected; criteria for salvage and the home discard)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 4 (Three trades, one fortune), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: Pillar 4 served only by the fantasy text with no rule (R2 now requires every family to be shared by at least two trades); the recurring-cost band in F4 could soften Pillar 3's sting (now named in Open Question 8). Pillars 1, 2, 3 and 5 and the anti-pillars are otherwise served by rules in R2, R6, R8, R9 and R10. Not re-run after revision 1. Second `/design-review` (2026-11-28): the creative-director ruled NEEDS REVISION with nine blocking items and rulings (a) to (n); all are applied in revision 2 (decisions 26 to 39), with the deferred items in Open Questions 1 and 13 to 18.
@@ -1290,12 +1290,13 @@ needs an engine feature.
 | Stash (12) | Hard | Stash containers; `Move` (unpack as a list of `Move`s, R6), `Clear`, `Remove`; removal refused while not empty | [stash.md](stash.md) |
 | Crafting (13) | Hard | `Exchange`; family use and coverage for recipes; refine-down at R2's rate; the CI test's recipe rules (R13); F4 pacing bands; `min_amber_share` | [crafting.md](crafting.md) |
 | Storms (14) | Soft (through Stash) | The storm sink; `storm_rate` for F4 | [storms.md](storms.md) |
-| Asteroid World (16) | Soft (report only) | Ore definitions it places; it supplies `expected_yield`, `share_f` and `H_ref` to F4 | [asteroid-world.md](asteroid-world.md) |
+| Asteroid World (16) | Hard | Ore definitions it places (ids, worth, tier, family); it supplies `expected_yield`, `share_f` and `H_ref` to F4 | [asteroid-world.md](asteroid-world.md) |
 | Oxygen (19) | Hard | `item.canister.oxygen`; `Take` into the oxygen sink when used | [oxygen.md](oxygen.md) |
 | Mining (21) | Hard | `toughness`, `drill_tier`; `Add(pack, ore, 1, mining faucet)` or the world | [mining.md](mining.md) |
 | Run Flow (22) | Hard | `Clear` on carried containers at death; the left-in-the-world sink; crew haul worth (F5 at launch and extraction); one best haul | [run-flow.md](run-flow.md) |
 | Save & Load (7) | Hard | Container contents as id and count per slot (this system's slot shape); placement at load; retired-id migrations for holdables; the removed-at-load sink; one best haul | [save-and-load.md](save-and-load.md) |
-| Home HUD & Panels (15), Run HUD (24) | Soft | Contents, worth, refusal reasons, display data | [home-hud-and-panels.md](home-hud-and-panels.md), [run-hud.md](run-hud.md) |
+| Home HUD & Panels (15) | Hard | Contents, worth, refusal reasons, display data | [home-hud-and-panels.md](home-hud-and-panels.md) |
+| Run HUD (24) | Soft | Contents, worth, refusal reasons, display data | [run-hud.md](run-hud.md) |
 | Market & Trading (35, Full Vision) | Soft | Worth as a price base; the sale sink and chit faucet (later tiers) | [market-and-trading.md](market-and-trading.md) |
 
 **Bidirectional check (revision 4).** Every downstream doc above is written

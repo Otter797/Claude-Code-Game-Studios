@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review, addendum after Open Question 10 ranges)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature cannot be drilled (Mining treats it like rock, decision 16); C11: Mining and Perception links Soft; Run Flow downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
+> **Last Updated**: 2026-11-30 (cross-GDD review r3 W1: AC 23, a sleeping creature cannot be drilled); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature cannot be drilled (Mining treats it like rock, decision 16); C11: Mining and Perception links Soft; Run Flow downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling past level 3 would create one, flagged to Hunter Escalation (Open Questions, 1; answered by its cap at level 3).
@@ -785,6 +785,10 @@ world with a fake navigation and a fake Health & Damage.
     `stir_step` is injected at 1, **THEN** its position is unchanged on every
     following tick while the step is 1 or 2; **WHEN** the step returns to 0,
     **THEN** it picks a roam point and moves again. *(Logic)*
+23. **GIVEN** a sleeping burrower away from its den drilled for 1.0 s, **THEN**
+    it receives no contact time, is not stunned, stays Asleep with its stun
+    count unchanged, and no drill noise is raised (R7; Mining R3.3).
+    *(Logic)*
 
 **Playtest questions:** does every bite feel like the player's own mistake?
 Is the drill stun learnable within a few runs?

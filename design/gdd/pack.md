@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean re-review after Revision 2)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C13: Game Data & Tuning upstream; Save & Load moved upstream; C5 gaps marked reconciled; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
+> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Crafting downstream row Hard, matching Crafting's upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C13: Game Data & Tuning upstream; Save & Load moved upstream; C5 gaps marked reconciled; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: 16 one-ore slots (R1), fill slows the player (R6, F2, with the F4 crossover check), worth is the largest number and the glow is on the player's back (R7, R8). Pillar 3 by the death sink emptying the whole pack (R3, States) with nothing softening it. Pillar 2 by worth and at risk always shown on a run (R8). No drop at home (R5) avoids a hidden loss. No anti-pillar crossed; Pillars 4 and 5 are not served directly and need not be. Re-checked after the 2026-11-28 revision (slow raised to 0.5, run only, F5 escape times): Pillars 1 and 3 are served more strongly, the home payoff no longer drags; APPROVED stands, with the harsher crossover named in Open Question 7.
@@ -803,7 +803,7 @@ Status as checked by the 2026-11-29 re-review (all these docs exist).
 | Oxygen (19) | Hard | Canisters in the pack; `canister_carry` | Designed; lists Pack |
 | Run HUD (24), Home HUD & Panels (15) | Hard | The pack box and panel (R8, R9); full cue (Run HUD R3); idle fade | Designed; both list Pack |
 | Visual Feedback & Lighting (25) | Soft | Glow level (F3); the dropped pack at death | Designed; lists Pack; its F4 uses F3 |
-| Crafting (13) | Soft | The pack as a cost source and output target | Designed; lists Pack |
+| Crafting (13) | Hard | The pack as a cost source and output target | Designed; lists Pack (Hard) |
 | Building (11) | Hard | The pack as first cost source and refund target | Designed; lists Pack (hard) |
 | Creature AI (20), Asteroid World (16) | Soft | `full_pack_slow` (and, after this revision, `full_pack_walk_slow`) for their checks | Designed; both list Pack (soft) |
 | Tools & Gear (9) | Soft | The pack refuses tools (`cant_go_there`) | Designed; lists Pack (soft); its Interactions row numbers Pack "(5)", not (8) |

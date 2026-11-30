@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review 2026-11-29: APPROVED; every blocker of the first review resolved, cross-doc items settled in Storms, Building, Economy, Save & Load and Pack)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: Save & Load downstream row Soft; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: `ExposedStashes` and the launch line count the hammer rack (R12, AC 53); C1: `reserved_slots` applies `restart`); 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
+> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Crafting downstream row Hard, matching Crafting's upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Save & Load downstream row Soft; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: `ExposedStashes` and the launch line count the hammer rack (R12, AC 53); C1: `reserved_slots` applies `restart`); 2026-11-29 (design review revisions: Unpack button states and sequence input, the salvage crate (R11), an open-topped crate, F1 rebased on Asteroid World's yield, F2 beat floor, named refusals, acceptance criteria rewritten)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 5 (Home is the scoreboard), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: the haul stays in the pack until the player unpacks it at a stash in one press, with a count-up that is the run's payoff (R5, R6, F2). Pillar 5 by contents shown on the piece in the world, ore glossy and bright (R8, F3), not only in a panel. Pillar 3 by an unsheltered stash losing everything to a storm through the one clearing call (R7), with the shelter line shown every time the panel opens. Pillar 2 by that line and by shelter being visible from outside. No anti-pillar crossed: nothing decays, no timer. Keeping the haul in the pack to dodge storms is allowed and has a cost (Edge Cases). Re-checked after the 2026-11-28 revision with Home HUD & Panels (count-up runs fast while held, never skipped): the payoff is kept and never becomes a wait; APPROVED stands.
@@ -616,7 +616,7 @@ Statuses are the systems index's on 2026-11-29.
 | Storms (14) | Hard | `ClearStash(pieceId, remove)`; shelter as at the storm's start (R7) | Designed (step 3 reads `shelteredAtStart`, 2026-11-29) |
 | Run Flow (22) | Hard | The haul stays in the pack (R6) | Designed: agrees (Run Flow's run-end order and its Stash row) |
 | Home HUD & Panels (15) | Hard | Panel data, unpacking sequence | Designed |
-| Crafting (13) | Soft | Stashes as sources or targets, by its rules | Designed |
+| Crafting (13) | Hard | Stashes as sources or targets, by its rules | Designed |
 | Save & Load (7) | Soft | Salvage crate presentation and take rules (R11); Stash depends on Save & Load (upstream row), not the reverse | Approved |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | World display, unpack beats | Designed |
 | Farming, Market & Trading (later tiers) | Soft | Stashes as sources, destinations, chit display | Designed |

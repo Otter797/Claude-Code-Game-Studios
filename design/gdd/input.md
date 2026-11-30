@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION; second `/design-review` 2026-11-28: NEEDS REVISION, rulings applied in revision 2; third `/design-review` 2026-11-29: NEEDS REVISION, rulings applied in revision 3; fourth `/design-review` 2026-11-29: NEEDS REVISION, rulings a to m applied in revision 4; see `design/gdd/reviews/input-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C4: Discard includes surplus canisters); 2026-11-29 (revision 4: stale cross-doc values fixed (AC38, AC42, F4 units, MVP Options list); UI actions, cursor capture, co-op focus loss, swap, shift-click modifier, arm gap and Disarm, default-set requirement; acceptance criteria 47 to 52)
+> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Home HUD & Panels and Run HUD downstream row Hard, matching their upstream rows); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C4: Discard includes surplus canisters); 2026-11-29 (revision 4: stale cross-doc values fixed (AC38, AC42, F4 units, MVP Options list); UI actions, cursor capture, co-op focus loss, swap, shift-click modifier, arm gap and Disarm, default-set requirement; acceptance criteria 47 to 52)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice); accessibility floor (remappable input)
 
@@ -802,7 +802,7 @@ The systems index's row 3 lists Game Data & Tuning (Open Questions 3, answered).
 | Tools & Gear, Mining | Hard | Use Tool, Select Tool, Cycle Tool (R2, F5) | [tools-and-gear.md](tools-and-gear.md), [mining.md](mining.md) |
 | Gathering, Stash, Crafting | Hard | Interact and its held state (R2), panel actions | [gathering.md](gathering.md), [stash.md](stash.md), [crafting.md](crafting.md) |
 | Oxygen, Run Flow | Hard | Use Canister; Interact at exits (R2) | [oxygen.md](oxygen.md), [run-flow.md](run-flow.md) |
-| Home HUD & Panels, Run HUD | Soft | Active context; binding display names for control hints; busy events and R5's presentation floor; hold progress and the armed flag | [home-hud-and-panels.md](home-hud-and-panels.md), [run-hud.md](run-hud.md) |
+| Home HUD & Panels, Run HUD | Hard | Active context; binding display names for control hints; busy events and R5's presentation floor; hold progress and the armed flag | [home-hud-and-panels.md](home-hud-and-panels.md), [run-hud.md](run-hud.md) |
 | First-Run Guidance (28) | Soft | Binding names in hints | [first-run-guidance.md](first-run-guidance.md) |
 | Stealth & Guard AI (Tier 2b) | Hard | Sneak (Later-tier additions) | [stealth-and-guard-ai.md](stealth-and-guard-ai.md) |
 | Melee Combat & Bosses (Tier 3) | Hard | Block, Dodge, Use Tool as a charge action (Later-tier additions, R9) | [melee-combat-and-bosses.md](melee-combat-and-bosses.md) |

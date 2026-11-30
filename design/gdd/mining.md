@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature is drilled like rock (R3, decision 16); C11: depends on Creature AI (Hard), Perception downstream row removed; Input upstream; column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (designer decisions from the Milestone B reviews: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
+> **Last Updated**: 2026-11-30 (cross-GDD review r3 W1: a sleeping creature carried through the Edge Cases, Visual/Audio and AC 16); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature is drilled like rock (R3, decision 16); C11: depends on Creature AI (Hard), Perception downstream row removed; Input upstream; column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (designer decisions from the Milestone B reviews: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: per-piece rewards with a pop (R4), worth per second rising with tier so deeper is richer per second of noise too (F2), and a full pack forcing a choice on the ground rather than losing ore (R4, R7). Pillar 2 by the seam's worth, tier and needed drill shown before the press (R2), and noise per piece through Perception (R3, R4). Pillar 3 is served elsewhere (loss on death). Concept respected: drilling takes seconds and makes noise; no weapons (stun only). Looked hardest for hidden information: none.
@@ -349,8 +349,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   goes to whichever seam is targeted each tick; each keeps its own.
 - **If the player walks out of range while holding**: no progress, no noise
   until back in range; the use stays on.
-- **If a burrower walks between the player and the seam**: the ray hits the
-  creature: contact time starts (stun at 0.4 s); seam progress pauses.
+- **If an awake burrower walks between the player and the seam**: the ray hits
+  the creature: contact time starts (stun at 0.4 s); seam progress pauses.
+  A sleeping roamer is rock (R3.3): seam progress pauses, with no contact, no
+  stun and no noise until it wakes or leaves the ray.
 - **If drilling a creature and it moves out of the ray**: contact resets (R3).
 - **If the basic drill is held on tier-3 ore**: refused once per press; no
   progress or noise (R3.4).
@@ -447,7 +449,8 @@ backup).
 | Piece drops (pack full) | It snaps loose and tumbles to the drop point (R7), glinting | A duller clatter |
 | Seam spent | The last piece leaves an empty, cracked socket, no glint | The drill winds down |
 | Tier too low | The bit skids off the facets | A hard clank |
-| Drilling a creature | Sparks on its hide; it flinches (Creature AI's stun takes over at 0.4 s) | Grind with a pained sound |
+| Drilling a sleeping creature (rock, R3.3) | Bit skids on its hide; no sparks, no flinch | Rock's short scrape, no grind, no pained sound |
+| Drilling an awake creature | Sparks on its hide; it flinches (Creature AI's stun takes over at 0.4 s) | Grind with a pained sound |
 
 > 📌 **Asset Spec** — Visual/Audio requirements are defined. After the art
 > bible is approved, run `/asset-spec system:mining` to produce per-asset
@@ -548,6 +551,10 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 15. **GIVEN** one use moved from seam A (1.0 s of progress) to seam B and back,
     **THEN** each keeps its own progress, and the client's arc on A shows the
     replicated fraction (1.0 / 3.5 for gild). *(Logic + Integration)*
+16. **GIVEN** a sleeping burrower away from its den held in the drill ray for
+    1.0 s, **THEN** no contact time is sent to Creature AI, it is not stunned,
+    no `Emit` is called, and the drill gives rock's scrape (R3.3).
+    *(Logic, with a fake Perception and a fake Creature AI)*
 
 **Playtest questions:** do players read a seam's worth before drilling? Does
 the pop feel like a reward on every piece?
