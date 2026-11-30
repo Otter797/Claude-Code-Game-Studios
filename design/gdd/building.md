@@ -1,8 +1,8 @@
 # Building
 
-> **Status**: In Review (design review 2026-11-29: NEEDS REVISION; revisions applied, awaiting re-review)
+> **Status**: In Review (design re-review 2026-11-29: NEEDS REVISION again; its revisions applied, awaiting a third review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-29 (design-review revisions: geometry and lattice, stairs, shelter snapshot and `SimulateStorm`, inner-wall exposure, amber repair basis, partial repair, readiness, refusal strings, F5 and F6, acceptance criteria; earlier the same day, later-tier additions requested by Visual Feedback & Lighting, Farming, Melee Combat & Bosses, Market & Trading)
+> **Last Updated**: 2026-11-29 (re-review revisions: column ownership by cells, Blocks the doorway, stair foot, footprint inside support, cell cover and eaves, instant repair and the partial panel, readiness by `SimulateStorm`, `TryUpgrade` completed, structure frame, integer F3, acceptance criteria 57 to 62; before that, design-review revisions: geometry and lattice, stairs, shelter snapshot and `SimulateStorm`, inner-wall exposure, amber repair basis, partial repair, readiness, refusal strings, F5 and F6, acceptance criteria; earlier the same day, later-tier additions requested by Visual Feedback & Lighting, Farming, Melee Combat & Bosses, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: amber pieces cost run ore and carry its trim (R3; Visual/Audio), so the haul becomes the walls; the home is walked through, never a menu. Pillar 2 by damage that reads by silhouette, a shelter rule a player can check by walking round (R8), a one-action repair (R10) and a CI-enforced guarantee that a ready home survives any one storm (F2, R12). Pillar 3 by stick homes falling after two unrepaired storms and unsheltered furnishings being exposed (R7, R9), with nothing softening it. Pillar 1 by amber pieces giving run ore a home use. Anti-pillar "no busywork upkeep" holds: nothing decays without a storm, one repair fixes all, amber needs none at strength 1. Not a pillar issue but a feasibility risk: F5 needs nearly flat building ground (Open Questions, 1). Re-checked after the 2026-11-28 revision with Storms (damage capped at one per storm): Pillar 2's guarantee is now held for both storm strengths, and strong storms give amber pieces a readable reason to repair; APPROVED stands.
@@ -36,10 +36,13 @@ As a system, Building owns the *home model*: a set of structures, each with an
 anchor and its own grid, each piece with a stable id, a type, a cell, a
 rotation and a condition (ADR-0003, Decision 2). It is plain C#, session-level
 Simulation state, saved after every change (ADR-0003, Decisions 1 and 9), and
-it exposes to other systems exactly what ADR-0003 names: `TryPlace`,
+it exposes to other systems what ADR-0003 names: `TryPlace`,
 `TryRemove`, `TryRepairAll`, the shelter query `IsSheltered(pieceId)`, and the
-narrow `IStructureDamage` that Storms calls. Building never refers to Storms
-or Stash (ADR-0003, Decision 6).
+narrow `IStructureDamage` that Storms calls; plus one request ADR-0003 does
+not yet list, `TryUpgrade` (R6a, decided 2026-11-29; an ADR-0003 note is
+pending), and the read-only queries `SimulateStorm`, `IsHomeReady` and
+`IsCellCovered`. Building never refers to Storms or Stash (ADR-0003,
+Decision 6).
 
 This document settles the question ADR-0003 left to it before save format 1 is
 frozen: **every piece belongs to a structure and sits in a grid cell; no piece
@@ -150,21 +153,34 @@ never doubled. **The top socket of cell (x, y, L) and the base socket of cell
 the other exclude each other (R4, Occupied). A piece's *rotation step* (0 to 3,
 90° each) sets which way a furnishing or stair flight points and which face of
 a wall or doorway looks outward; which of a cell's four edges an edge piece
-takes is chosen by the aim (R4), not by rotation.
+takes is chosen by the aim (R4), not by rotation. For an edge piece rotation
+has two legal values (0: its outward face looks to +x or +y of the structure's
+frame, 2: to −x or −y); 1 and 3 are Malformed.
+
+**The structure's frame.** Cells, edges and rotation are in the structure's
+own frame: local +y points along the anchor's facing (R2), local +x 90°
+clockwise from it, and the anchor square is cell (0, 0). Indices may be
+negative (a foundation joined to the west of the anchor is at x = −1). N, E,
+S and W name the cell's +y, +x, −y and −x edges in that frame. Local x and y
+map to world x and z (Unity is y-up), so the frame stays on Home Valley's
+lattice (its datum corner is minimum x, minimum z).
 
 **Piece geometry** (the boxes R4 tests, the datum Presentation builds to):
 
 | Part | Size and place |
 |---|---|
 | Level datum | Level L's walking surface is at the structure's foundation top + L × `level_height_m` |
-| Foundation | The full 3 × 3 m cell, its top at the foundation top (F5); a skirt reaches down to the ground and is not part of the overlap box |
+| Foundation | The full 3 × 3 m cell, 0.4 m thick, its top at the foundation top (F5); a skirt reaches down to the ground and is not part of the overlap box |
 | Floor, roof | The full 3 × 3 m cell, 0.4 m thick, the floor's top on its level's datum, a roof's top on the next level's datum |
 | Wall, doorway | 3 m long, 0.2 m thick, centred on its edge, from the level's datum to the next level's floor underside (2.6 m); a doorway's opening is 1.2 m wide and 2.2 m tall, centred |
 | Stair flight | Fills both cells' inside space, rising from its level's datum to the next |
-| Furnishing | Its own box from its definition, at most 1.5 × 1.5 m in plan, set against the back edge of its cell (rotation decides which edge), so a doorway always has a clear path |
+| Furnishing | Its own box from its definition, at most 1.5 × 1.5 m in plan, set against the back edge of its cell (rotation decides which edge), inset 0.1 m (half a wall) from that edge. It may not back onto an edge that holds a doorway or is a stair flight's foot or landing edge, and a doorway may not go on an edge a furnishing backs onto (R4 check 4, **Blocks the doorway**), so a doorway always has a clear path |
 
 Boxes overlap only when one is strictly inside the other by more than 0.001 m
-(Home Valley's tolerance, R2): touching faces never count.
+(Home Valley's tolerance, R2): touching faces never count. Two walls of one
+structure meeting at a corner overlap by 0.1 × 0.1 m; overlap is never tested
+within one structure, and Presentation fills the corner with a post so the
+outline is closed.
 
 **R2. Structures and anchors (ADR-0003, Decision 2 settled).** A home is a set
 of structures. A structure's anchor (position and facing, at the building
@@ -174,8 +190,11 @@ origin is a datum corner of Home Valley's building ground, and every anchor
 faces one of the four world directions (north, east, south, west). Every
 structure's cells therefore line up with every other's, every box is
 axis-aligned in the world, and two structures can never leave slivers or gaps
-between them (revised at design review, 2026-11-29; the anchor is still stored
-per structure, so the save shape is unchanged).
+between them (revised at design review, 2026-11-29). The anchor is stored per
+structure as its lattice square (two integers) and its facing (0 to 3), never
+a free float position; ADR-0003's `home` shape still says anchors are set
+freely and lacks `nextStructureId` and the edge field, and needs the amendment
+named in Open Questions 21 before the first save story.
 
 - A **foundation** placed in a lattice square edge-adjacent to an existing
   structure's foundation joins that structure. Next to two structures, it
@@ -188,11 +207,19 @@ per structure, so the save shape is unchanged).
   new foundation would. It is **refused** in any lattice square that already
   holds a piece of another structure (**Something is in the way**), so a lone
   furnishing is never later enclosed by another structure's walls and roof.
-- **One structure per lattice column.** A piece is refused if any lattice
-  square its boxes occupy holds a piece of another structure, at any level
-  (**Something is in the way**). Shelter (R8) therefore never has to look
-  across structures: whatever covers a column belongs to the column's one
-  structure. A foundation can never be placed under a one-piece furnishing.
+- **One structure per lattice column.** A column is *owned* by a structure
+  when a base, top or inside piece of that structure stands in it, at any
+  level. A base, top or inside piece is refused in a column owned by another
+  structure (**Something is in the way**). Ownership is decided by socket
+  cells, never by boxes: an edge piece owns no column, and a wall's half
+  thickness reaching into the neighbouring square does not count. A wall on
+  a lattice edge between two structures' columns is allowed; the first one
+  placed holds that world edge, and a second wall aimed at the same edge from
+  the other structure overlaps it and is refused by check 9 (revised at the
+  re-review, 2026-11-29: the box test refused even the first wall). Shelter
+  (R8) therefore never has to look across structures for cover: whatever
+  covers a column belongs to the column's one structure. A foundation can
+  never be placed under a one-piece furnishing.
 - Every other piece type needs a socket of an existing structure.
 - **No piece has a free position.** Every saved piece has a structure and a
   cell; the save format needs no second shape (closes ADR-0003, Decision 14's
@@ -205,9 +232,12 @@ per structure, so the save shape is unchanged).
   are saved in `home` (Save & Load, R2).
 - **An edge piece's position is its cell plus one edge** (N, E, S or W), in
   one canonical form: each shared edge is stored once, on the cell with the
-  lower x, then the lower y (R1's horizontal indices). A wall aimed at from
-  the other cell is stored on that lower cell instead, so the same edge is
-  always written the same way.
+  lower x, then the lower y (R1's horizontal indices, in the structure's
+  frame). A wall aimed at from the other cell is stored on that lower cell
+  instead, so the same edge is always written the same way. Only N and E are
+  ever written; the storing cell need not hold any piece and may have negative
+  indices; a loaded S or W entry is normalised to its neighbour's N or E, and
+  two entries that normalise to one edge are Malformed.
 
 **R3. Pieces in the MVP.** Each piece type is a `piece` definition (Game Data &
 Tuning, R2; owned here) with: `socket`, `tier` (`stick` or `amber`), `cost`
@@ -268,7 +298,11 @@ needs both cells' ceilings open (R4, Occupied) and is refused at level
 `max_levels` − 1 or above (R4, Too high), since it would lead nowhere. The
 landing is not required to hold a floor when the flight is placed (the player
 may build the stair first), but the edge between the second cell and the
-landing at L + 1 may hold only a doorway, never a wall (R4, Occupied).
+landing at L + 1 may hold only a doorway, never a wall (R4, Occupied). The
+*foot edge* (the anchor cell's edge opposite the second cell, at level L)
+follows the same rule: a doorway or nothing, never a wall, so a flight can
+always be walked onto (revised at the re-review, 2026-11-29). A furnishing may
+not back onto the foot or landing edge (R1, **Blocks the doorway**).
 
 **R4. Placing a piece.** In Build mode (R11) the player picks a piece type from
 the build bar; a *ghost* follows the view ray from the eye up to
@@ -279,8 +313,11 @@ point picks the nearest of the hit cell's four edges. If the ray hits nothing
 in reach (aiming at a roof socket against the sky), the ray's end point is
 used and the nearest usable socket within `snap_range_m` (1.5 m) of it is
 taken. A foundation or furnishing aimed at open ground snaps to the lattice
-square under the hit point (R2); a usable socket within `snap_range_m` wins
-over open ground. Place sends `TryPlace(type, target, rotation)`, where target
+square under the hit point (R2); a usable socket within `snap_range_m` of
+the hit point wins over open ground. An Upgrade target (R6a) is offered only
+when the ray hits the stick piece itself, never by snapping, so aiming at the
+ground beside a home with an amber foundation picked extends the home instead
+of upgrading its edge. Place sends `TryPlace(type, target, rotation)`, where target
 is a structure, cell and socket, or a lattice square on open ground. The host
 checks, in this order, and the first failure is the refusal; the words in
 bold are exactly what the player reads:
@@ -301,10 +338,12 @@ bold are exactly what the player reads:
    top socket is filled or either cell's base socket at L + 1 is filled (a
    stairwell needs its ceiling open over both cells, so a 1.8 m capsule has
    headroom), or a wall or doorway stands on the edge between its two cells,
-   or a wall stands on its landing edge (R3); or, for a floor or roof over
+   or a wall stands on its landing or foot edge (R3); or, for a floor or roof over
    either cell of a stair flight, that flight is there; or, for a wall or
    doorway on the edge between a flight's two cells, or a wall on its landing
-   edge, that flight is there.
+   or foot edge, that flight is there. **Blocks the doorway**, in the same
+   check: a furnishing whose back edge holds a doorway or is a stair flight's
+   foot or landing edge, or a doorway on an edge a furnishing backs onto (R1).
 5. **Too high.** The cell's level is `max_levels` or more, or a stair flight's
    level is `max_levels` − 1 or more: **Too high**. (Checked before support,
    so aiming above the top level never reads as a support problem.)
@@ -317,9 +356,9 @@ bold are exactly what the player reads:
 8. **Arrival clearance.** Any box of any piece overlaps the primary arrival
    clearance (Home Valley's `CheckFootprint`): **Keep the landing spot
    clear**.
-9. **Overlaps.** A box overlaps another structure's piece, or a lattice square
-   the piece occupies holds another structure's piece (R2): **Something is in
-   the way**. Or a box overlaps a player's capsule: every player in the
+9. **Overlaps.** A box overlaps another structure's piece, or a base, top or
+   inside piece would stand in a column another structure owns (R2, decided
+   by socket cells, not boxes): **Something is in the way**. Or a box overlaps a player's capsule: every player in the
    session, each a vertical capsule of Player Controller's `capsule_radius`
    (0.35 m) and `capsule_height` (1.8 m) standing at that player's last
    reported position, tested against the boxes with the same strict
@@ -336,6 +375,10 @@ bold are exactly what the player reads:
 it shows the reason before the click. Check 11 it judges from the counts the
 build bar shows (pack plus stashes in range); the host's check stays the
 authority, and a host refusal the ghost did not predict is shown the same way.
+In the MVP the ghost runs on the host's own model; a guest's ghost needs the
+replicated home of the ADR-0001 amendment (Open Questions 2). Checks 3 and 9
+use positions the players report, so **Too far** and **You're in the way** can
+come from the host without the ghost predicting them.
 
 On success, in one Simulation step: the cost is taken, the piece is added with
 the next piece id (never reused: ADR-0003) and condition 0, a stash's or
@@ -356,17 +399,23 @@ point (ADR-0003, Decision 9).
 | Furnishing (and every later-tier inside piece) | Its cell has a base piece, or it is a one-piece structure on open ground |
 
 "Adjacent" always means edge-adjacent (4 neighbours). **The overhang counts
-from the ground footprint:** a floor, wall or roof may stand only in a column
-that holds a foundation or is edge-adjacent to one that does, so a structure
-can never step out more than one cell past its foundations, however many
-levels it has.
+from the ground footprint, and it is part of support:** a floor, roof, stair
+flight or furnishing on a base piece is supported only if, besides its row
+above, its column holds a foundation of its structure or is edge-adjacent to
+one that does; a wall or doorway only if at least one of its two cells'
+columns passes that test. So a structure can never step out more than one
+cell past its foundations, however many levels it has, and a removal or a
+storm that takes a foundation away drops whatever no longer passes (revised
+at the re-review, 2026-11-29: it read as a placement check only).
 
 **Locality.** Support only ever decreases when a piece leaves, so the set of
 pieces that fall after a removal or a storm is the same whatever order it is
 computed in. It is found with a worklist: when a piece leaves, re-test only
 the pieces it could support (those in its own and the edge-adjacent columns,
-from its level to one level above it); each piece that fails leaves in turn
-and adds its own neighbours. Nothing scans the whole home. Ascending piece id
+from its level to one level above it; when the piece is a **foundation**,
+every level of its own and the four edge-adjacent columns, since the
+footprint test above changes at every level); each piece that fails leaves in
+turn and adds its own neighbours. Nothing scans the whole home. Ascending piece id
 orders only the reported list (R7). Upper pieces may hang past the building
 ground's edge only by this one-cell overhang; pieces that touch the ground
 must be inside it (Home Valley, R2).
@@ -380,9 +429,11 @@ colour alone) before the hold starts, the placement ghost hides while Remove
 Piece is held, the target is locked when the hold begins, and moving the aim
 off it cancels the hold. Any player in the session may remove any piece. No
 hammer is needed (Home Valley, Open Questions 5: a player without a hammer can
-always take down their own walls). Checks in order: session (as R4); **Too
-far** (as R4); **Holds up other pieces** (removing it would leave any piece
-unsupported by R5; the pieces it holds up are outlined); **Empty it first**
+always take down their own walls). Checks in order: session (as R4); an
+unknown or fallen piece id is Malformed (as R4 check 2); **Too far** (as R4);
+**Holds up other pieces** (removing it would leave any piece unsupported by
+R5; the pieces it holds up are outlined with a second pattern, distinct from
+the hover outline, not colour alone); **Empty it first**
 (its container is not empty: Economy's `not_empty`, checked through the
 container contract, ADR-0003); refund room (F4: the refund goes to the pack,
 then the same stashes as costs; if it does not all fit: **No room**, nothing
@@ -395,16 +446,21 @@ below (no fall damage: Player Controller).
 Questions 13: foundations and floors first)*. In Build mode, with
 `piece.foundation.amber` or `piece.floor.amber` picked, aiming at a standing
 `piece.foundation.stick` or `piece.floor.stick` makes the ghost show
-**Upgrade** on it instead of **Occupied**; Place then sends
-`TryUpgrade(pieceId)`. The host checks, in order: session (as R4); **Too far**
-(as R4); the target is a stick foundation or floor and the picked piece is
-its amber version (else **Occupied**, as R4); **Cost**: the amber piece's
-full cost, taken by `TakeCost` from the same sources as R4 check 11, with no
-refund of the stick piece. On success, in one Simulation step, the piece's
+**Upgrade** on it instead of **Occupied** (only when the ray hits that piece,
+R4 targeting), with its cost line and "Stick piece not refunded"; Place then
+sends `TryUpgrade(pieceId, type)`. The host checks, in order: (1) session (as
+R4); (2) an unknown or fallen piece id, or a type that is not a known piece,
+is Malformed (as R4 check 2); (3) **Too far** (as R4); (4) the target is a
+stick foundation or floor and `type` is its amber version (else **Occupied**,
+as R4); (5) cost: the amber piece's full cost, taken by `TakeCost` from the
+same sources as R4 check 11, with no refund of the stick piece, refused **Not
+enough [item]** as R4 check 11. The geometry is identical, so the ground,
+arrival, overlap, capsule and piece-count checks cannot change their answer
+and are not run. On success, in one Simulation step, the piece's
 type becomes the amber version in the same cell; it keeps its piece id,
 structure, cell and rotation, and every piece it supports stays where it is;
 its condition resets to 0 (sound). The revision rises, a change list is
-returned, and it is a save point. Support never changes (the amber piece
+returned naming the piece as *type changed* (R13), and it is a save point. Support never changes (the amber piece
 supports what the stick piece did, R5), so nothing falls. A later removal
 refunds the amber cost by F4, never the stick cost. Walls, doorways, roofs,
 stairs and furnishings have no upgrade yet (Open Questions 13).
@@ -422,9 +478,9 @@ Decision 6); Building applies it deterministically:
 3. Pieces whose condition reaches `storm_hp` fall: they leave the model.
 4. Then every piece no longer supported (R5) falls too, found by R5's
    worklist; the result does not depend on order.
-5. Return a `StormResult`: the ids damaged (still standing), the ids fallen
-   (in ascending piece id order), and **`shelteredAtStart`** for every
-   container piece still standing (its R8 answer in the snapshot). Fallen
+5. Return a `StormResult`: the ids damaged (still standing), the ids fallen,
+   and **`shelteredAtStart`** for every container piece still standing (its
+   R8 answer in the snapshot), each list in ascending piece id order. Fallen
    pieces are already out of the model. Their containers are not touched by
    Building: Storms removes them (ADR-0003, Decision 6).
 
@@ -440,7 +496,10 @@ choice (Pillar 2); the next storm finds it uncovered (Pillar 3).
 
 **`SimulateStorm(strength)` for the forecast.** Building also exposes a pure
 query, `SimulateStorm(strength) → StormResult`, which runs steps 1 to 5 on a
-scratch overlay of conditions and fallen ids and changes nothing. `ApplyStorm`
+scratch overlay of conditions and fallen ids and changes nothing. Support
+(R5), cover (R8) and exposure (R9) read the home through one read-only view
+that both the live model and the overlay implement, so the simulation never
+reads a piece the overlay has felled. `ApplyStorm`
 is `SimulateStorm` followed by committing its result, so the forecast's
 preview and the storm's effect come from one function and cannot differ.
 Storms' `Preview` calls it instead of copying the home model (Storms R5 and
@@ -456,15 +515,30 @@ amber piece takes no damage from a normal storm and one from a strong storm
 tiers* a storm reaches, never more than one step of damage per storm (revised
 2026-11-28 with Storms).
 
-**R8. The shelter rule (ADR-0003, Decision 7).** `IsSheltered(pieceId)` is
-true when a standing **cover** piece (a roof in the top socket, or a floor in
-the base socket) is in the same structure, directly above the piece's cell:
-the top socket of its own cell, or the base or top socket of any cell above
-it in the same column. A roof covers only its own column: there is no reach
-sideways. A stair flight is sheltered only when both of its columns are
-covered. A roof is sheltered when a cover piece stands higher in its own
-column. Because a column belongs to one structure (R2), cover from another
-structure never arises. The query reads cells, piece types and standing pieces
+**R8. The shelter rule (ADR-0003, Decision 7).** Shelter is defined on cells
+first. **`IsCellCovered(column, level)`** is true when a standing **cover**
+piece (a roof in a top socket, or a floor in a base socket) of the structure
+that owns that lattice column (R2) stands directly above the cell: the top
+socket of that cell, or the base or top socket of any cell above it in the
+same column. A column no structure owns is never covered. It is answered for
+any cell, whether or not the cell holds a piece. A roof covers only its own
+column: there is no reach sideways.
+
+`IsSheltered(pieceId)` is then: for a base, inside or furnishing piece, its
+cell is covered; for a stair flight, both of its cells are covered; for a
+wall or doorway, **both** cells that share its edge are covered (so a wall
+never reads "sheltered" while R9 still exposes it); for a roof, a cover piece
+stands higher in its own column. Because a column belongs to one structure
+(R2), cover is always read from that column's own structure; a wall between
+two structures is sheltered when each side's own structure covers its side.
+
+**Eaves are allowed** (creative director, re-review 2026-11-29): a roof in
+the cell outside an outer wall, which R5 supports from that wall and R2 and
+the footprint rule allow one cell out, covers that cell, so the wall under it
+is not exposed. The eave roof itself has nothing above it and is always
+exposed, so the player trades an exposed wall for an exposed roof; it is
+visible from outside and reads as covered, as real eaves do. Logged as
+intended mastery. The query reads cells, piece types and standing pieces
 only, never physics or the scene. It is answered for any piece; Stash shows it
 as "Sheltered", R9 uses it for exposure, and Storms reads the start-of-storm
 answer from `StormResult` (R7). A one-piece structure on open ground is never
@@ -473,7 +547,7 @@ player can walk round the home and see what is covered (art bible, Section 6).
 
 **R9. Exposure.** `shell` pieces (walls, doorways, roofs, and any piece in an
 edge or top socket) face the weather: a wall or doorway is exposed unless
-**both** cells that share its edge are sheltered (R8), so an inner wall under
+**both** cells that share its edge are covered (R8's `IsCellCovered`), so an inner wall under
 a full roof is never chipped; a roof is exposed unless a cover piece stands
 higher in its column, so the top roof always is. `inside` pieces
 (foundations, floors, stairs, furnishings) are exposed only when unsheltered
@@ -484,25 +558,47 @@ room, the busywork anti-pillar).
 
 **R10. Repair.** At home, one press of Use Tool with the hammer equipped
 (Tools & Gear, R8; not in Build mode; no aim needed; in Use Tool's toggle mode
-the press opens the panel and does not latch) opens the **Repair panel**: how
-many pieces are damaged, the total cost (F3) with have / need per material,
-and, when the player cannot pay it all, how many pieces this repair will fix.
-Confirming sends `TryRepairAll()`: Building walks the damaged pieces in the
-**repair order** (highest `condition ÷ storm_hp` first, so the pieces nearest
-to falling go first; then lowest level; then lowest piece id) and repairs
-each piece whose share still fits what the sources hold (F3), skipping one
-that does not; the cost of the repaired set is taken with `TakeCost` from the
-same sources as R4, those pieces are set to condition 0 in one step, the
-revision rises, and it is a save point. If not even the first piece in order
-can be paid: refused **Not enough [item]**, nothing changes. Repair never
-brings back a fallen piece: the player places it again. With nothing damaged
-the panel says **"Nothing needs repair"** and cannot be confirmed. Every
-repair cost carries `recurrence: per_storm` (Economy, R10). (Revised at design
-review, 2026-11-29: all or nothing let one missing material block every
-repair; one action still fixes everything when the player can pay.)
+the press does not latch) repairs the home. The *sources* are R4's: the pack,
+then stashes within `cost_stash_range_m` of the player, nearest first.
+
+- **When the sources cover every damaged piece**, the press sends
+  `TryRepairAll()` at once: no panel. The hammer swings, every damaged piece
+  snaps straight, and a feedback line reads **Repaired N** with the cost
+  taken (revised at the re-review, 2026-11-29, creative director: the chosen
+  fantasy is "swings the hammer once, the leaning walls snap straight", and a
+  panel every time stood between the player and that moment).
+- **When they cover only part of it**, the press opens the **Repair panel**
+  instead: how many pieces are damaged and how many fallen ("K fallen, place
+  again"); the whole repair's cost (F3, `repair(m, all damaged)`) with have /
+  need per material, the have counts labelled "Pack + stashes within reach"
+  and "N from stash" as the build bar does; and a second line with what this
+  repair will take and fix, **"This repair: [cost], fixes N of M"**
+  (`repair(m, S)`), or **"Fixes 0 of M"** with confirm disabled when S is
+  empty. Confirming sends `TryRepairAll()`.
+- **When nothing is damaged**, the press shows **"Nothing needs repair"** on
+  the feedback line and sends nothing.
+
+`TryRepairAll()` walks the damaged pieces in the **repair order** (highest
+`condition ÷ storm_hp` first, so the pieces nearest to falling go first;
+compared exactly by cross-multiplying, `condition_a × storm_hp_b` against
+`condition_b × storm_hp_a`; then lowest level; then lowest piece id) and adds
+each piece to the repaired set S whose share still fits what the sources hold
+(F3), skipping one that does not and going on; the cost of S is taken with
+`TakeCost` from the sources, those pieces are set to condition 0 in one step,
+the revision rises, and it is a save point. **If S is empty**, it is refused
+**Not enough [item]**, naming the first missing material of the first piece
+in order, and nothing changes (revised at the re-review: the old "if not even
+the first piece can be paid" contradicted the skip rule, since a later piece
+may fit when the first does not). Repair never brings back a fallen piece:
+the player places it again. Every repair cost carries `recurrence: per_storm`
+(Economy, R10). (Revised at design review, 2026-11-29: all or nothing let one
+missing material block every repair; one action still fixes everything when
+the player can pay.)
 
 **R11. Build mode.** Build Mode (B) at home asks Building to enter Build;
-refused on a run (Input: no change) or while the session is not At Home.
+refused on a run (Input: no change, nothing shown) or while the session is
+not At Home (Session & Authority's word, Not now, Paused or Saving, on the
+feedback line).
 In Build: the build bar shows the piece types with their costs; Cycle Piece
 and Next/Previous Piece choose; Rotate Piece turns the ghost by one step;
 Place places; Remove Piece removes; Interact, Build Mode or Pause / Back
@@ -512,17 +608,20 @@ mode is one of Tools & Gear's stow reasons). Movement and look stay live. The
 session freezing, or any change to Panel or Menu context, leaves Build.
 
 **R12. Home readiness.** The home is **ready** when no standing piece would
-fall to one storm of `max_storm_strength`: for every piece, `condition +
-min(max_damage_per_storm, max(0, max_storm_strength − storm_resist)) <
-storm_hp` (F1's damage at the strongest storm). With MVP values every stick
-piece must be sound, and an amber piece at condition 1 of 3 is still ready, so
-amber honestly needs little repair (revised at design review, 2026-11-29:
-ready used to mean every piece at condition 0). Building answers
-`IsHomeReady()` for the run launch prompt and the forecast (art bible,
-Section 7: whether "home ready / not ready" is shown is Storms' and Run Flow's
-call). Readiness covers pieces only; whether every non-empty stash is
-sheltered is `IsSheltered`, and Storms composes its own "ready" line from
-both. By construction a ready home survives any one storm without a piece
+fall to one storm of `max_storm_strength`: `IsHomeReady()` is
+`SimulateStorm(max_storm_strength).fallen` being empty. It counts only pieces
+the storm would actually reach (R9) and the ones a fall would bring down with
+them (R5), so a damaged inner wall under a full roof never makes the home Not
+ready, and the forecast and readiness come from one function and cannot
+disagree (revised at the re-review, 2026-11-29: the old per-piece test
+counted unexposed pieces, against R9's "inner rooms add no upkeep"). With MVP
+values every exposed stick piece must be sound, and an exposed amber piece at
+condition 1 of 3 is still ready, so amber honestly needs little repair.
+Building answers `IsHomeReady()` for the run launch prompt and the forecast
+(art bible, Section 7: whether "home ready / not ready" is shown is Storms'
+and Run Flow's call). Readiness covers pieces only; whether every non-empty
+**container piece** (a stash, the hammer rack) is sheltered is `IsSheltered`,
+and Storms composes its own "ready" line from both. By construction a ready home survives any one storm without a piece
 falling, so a run shorter than Storms' minimum interval (50 minutes), which
 meets at most one storm, cannot flatten a home that was ready at launch
 (concept). A run longer than the minimum interval, or a load after an
@@ -532,8 +631,10 @@ one.
 **R13. Limits.** At most `max_home_pieces` pieces in the home (ADR-0003's
 design target of 2,000), at most `max_levels` levels. Every change raises the
 home's revision number and returns a change list (pieces added, removed,
-changed condition) so views update without rebuilding the home (ADR-0003
-guidelines). Pieces reach Presentation as data and are never their own
+changed condition, changed type by an upgrade, R6a) so views update without
+rebuilding the home (ADR-0003 guidelines). If a patch lowers
+`max_home_pieces` below a saved home's count, nothing is removed: placing is
+refused **Home is full** until removals bring the count under the cap. Pieces reach Presentation as data and are never their own
 networked objects (ADR-0003; how is an ADR-0001 amendment at the first Building
 story).
 
@@ -587,7 +688,7 @@ this changes an MVP rule above; each item applies from the tier named.
 |---|---|---|
 | **Sound** | 0 | Straight outline (rough inside it for stick) |
 | **Damaged** | 1 to `storm_hp` − 1 | Chipped edges, a missing stick or stone, a lean (stick); scraped trim (amber) |
-| **Fallen** | (out of the model) | A low rubble mound with no collider, shown until the next repair or until a piece is placed in that socket; not saved |
+| **Fallen** | (out of the model) | A low rubble mound with no collider, shown until a piece is placed in that socket, the next accepted repair, or a reload; not saved (Open Questions 5) |
 
 | From | To | Trigger |
 |---|---|---|
@@ -595,6 +696,7 @@ this changes an MVP rule above; each item applies from the tier named.
 | Sound, Damaged | Damaged | A storm deals damage short of `storm_hp` (R7) |
 | Sound, Damaged | Fallen | A storm brings condition to `storm_hp`, or support is lost in the cascade (R7) |
 | Damaged | Sound | `TryRepairAll` accepted (R10) |
+| Sound, Damaged (stick foundation or floor) | Sound (amber, same id) | `TryUpgrade` accepted (R6a): the type changes, condition resets to 0 |
 | Sound, Damaged | (removed) | `TryRemove` accepted (R6) |
 
 **The player in Building:**
@@ -605,8 +707,9 @@ this changes an MVP rule above; each item applies from the tier named.
 | **Build: ghost fits** | A piece type chosen, the ghost on a socket where every check passes, Cost judged from the build bar's counts (cream ghost) |
 | **Build: ghost can't afford** | Every check but Cost passes (cream ghost outline with the cost line greyed and **Not enough [item]**) |
 | **Build: ghost refused** | The ghost shows the first failing check (grey dashed ghost, cross, reason) |
+| **Build: ghost upgrade** | An amber foundation or floor picked and the ray on a standing stick one of the same kind: **Upgrade** with the amber cost and "Stick piece not refunded"; when the sources fall short, the cost line greyed with **Not enough [item]**, as can't afford |
 | **Build: removing** | Remove Piece held on a target (hover outline, Input's hold ring; the ghost hidden) |
-| **Repair panel** | Opened by the hammer; Panel context (Input) |
+| **Repair panel** | Opened by the hammer only when the sources cover part of the repair (R10); Panel context (Input) |
 
 Entering and leaving Build follow Input's contexts (R11). The home as a whole
 is **Ready** or **Not ready** (R12).
@@ -616,8 +719,8 @@ is **Ready** or **Not ready** (R12).
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
 | Home Valley (5) | In | `CheckFootprint`, ground height at a point (for F5), the arrival clearance | Home Valley |
-| Ore & Item Economy (4) | Both | `TakeCost` for costs and repair; `Add` for refunds; container create and `Remove`; `not_empty`; refusal names | Economy |
-| Session & Authority (2) | In | Request path, home-action gate, save point after each home action | Session & Authority |
+| Ore & Item Economy (4) | Both | `TakeCost` for costs, upgrades (R6a: the stick piece's cost is sunk for good) and repair; `Add` for refunds; container create and `Remove`; `not_empty`; refusal names | Economy |
+| Session & Authority (2) | In | Request path, home-action gate (place, remove, upgrade, repair), save point after each home action | Session & Authority |
 | Input (3) | In | Build Mode, Place, Rotate Piece, Cycle Piece, Next/Previous Piece, Remove Piece (deliberate hold), Interact; Use Tool (hammer) | Input |
 | Player Controller (6) | Both | In: view ray, reported position, capsule. Out: piece colliders (Presentation) | Each its own |
 | Tools & Gear (9) | In | The hammer's `repair` use reaches R10 | Tools & Gear (routing), Building (effect) |
@@ -628,7 +731,7 @@ is **Ready** or **Not ready** (R12).
 | Stash (12) | Out | Stash pieces and their containers keyed by piece id; `IsSheltered` for its "Sheltered" line | Building places; Stash owns the container rules |
 | Crafting (13) | Out | Workbench pieces (type, position) | Crafting owns what a workbench crafts |
 | Game Data & Tuning (1) | In | `piece` definitions, `tuning.building` | GDT (format), Building (values) |
-| Home HUD & Panels (15) | Out | Build bar, ghost state and refusal, Repair panel data | Home HUD owns the look |
+| Home HUD & Panels (15) | Out | Build bar, ghost state (including Upgrade) and refusal (including **Blocks the doorway**), the "Not sheltered" warning, the instant repair's **Repaired N** line and the partial Repair panel's data | Home HUD owns the look |
 | Visual Feedback & Lighting (25), Audio (26) | Out | Change lists, condition, fallen pieces | Presentation |
 
 ## Formulas
@@ -710,8 +813,17 @@ The `repair_cost` formula is defined as:
 
 **Choosing S (R10).** Walk the damaged pieces in the repair order; add a piece
 to S if `repair(m, S + p)` is within what the sources hold for every m;
-otherwise skip it and go on. The Repair panel shows `repair(m, all damaged)`
-and, when S is smaller, the count of pieces S fixes.
+otherwise skip it and go on. When S is every damaged piece the repair is
+instant (R10); otherwise the Repair panel shows `repair(m, all damaged)` and,
+on its second line, `repair(m, S)` and the count of pieces S fixes.
+
+**Exact arithmetic.** F3 is computed in integers so the host, the panel and
+every client agree: `repair_share` is read once as an integer percentage
+`share_pct = round(repair_share × 100)` (its 0.05 step makes this exact), and
+`repair(m, S) = ceil( Σ basis(p, m) × share_pct × condition(p) × (D ÷
+storm_hp(p)) ÷ (100 × D) )`, with D the least common multiple of the
+catalog's `storm_hp` values (6 with MVP values), the ceiling taken by integer
+division. F4's floor is integer division too.
 **Output Range:** 0 (nothing damaged) up to `repair_share × (storm_hp − 1) /
 storm_hp` of every exposed piece's basis: a quarter of a stick piece's cost
 and a third of its stick twin's for an amber piece with MVP values, at most
@@ -786,8 +898,11 @@ to `H_ref` + 0.20 m; Home Valley's building ground holds every height within
 foundation on the building ground fits (OQ 1, answered by Home Valley).
 **Boundaries:** the check refuses only after a layout patch breaks Home
 Valley's flatness, or for a knob combination outside the Constraints line
-(Tuning Knobs), which the catalog loader refuses: `foundation_min_drop_m <
-foundation_nominal_m < foundation_max_drop_m`.
+(Tuning Knobs), which the catalog loader refuses: `foundation_min_drop_m + f
+≤ foundation_nominal_m ≤ foundation_max_drop_m − f`, with f Home Valley R1's
+flatness (0.10 m). The plain ordering `min < nominal < max` is not enough:
+nominal 0.10 with min 0.05 would refuse ground at `H_ref` + 0.10 (revised at
+the re-review, 2026-11-29). With MVP values 0.15 ≤ 0.25 ≤ 0.30 holds.
 **Example:** `H_ref` 102.00 m → top 102.25 m; a sample at 101.90 m gives drop
 0.35, fits; one at 101.80 m (outside Home Valley's ± 0.10) gives 0.45,
 refused; one at 102.22 m gives 0.03, refused (buried).
@@ -842,6 +957,13 @@ found is included.
   (any player in the session): refused You're in the way; the player steps
   back.
 - **If the home has 2,000 pieces**: Home is full; removal still works.
+- **If a foundation is removed (or falls) under a level-1 overhang**: pieces
+  whose column no longer holds or neighbours a foundation fail R5's footprint
+  test and fall (a storm) or make the removal refused Holds up other pieces
+  (a player).
+- **If an amber foundation is picked and the player aims at open ground
+  beside a stick foundation**: the ghost extends the home; Upgrade shows only
+  when the ray hits the stick piece itself (R4).
 - **If either cell of a stair flight already has a roof above, or a floor at
   L + 1**: Occupied (the stairwell needs its ceiling open over both cells,
   R4). **If a floor or roof is later aimed over a stairwell**: Occupied too.
@@ -853,8 +975,22 @@ found is included.
   lone stash can never look covered by another structure's roof while reading
   Not sheltered.
 - **If two structures stand side by side and each wants an outer wall on the
-  lattice edge between them**: the second wall overlaps the first and is
-  refused Something is in the way; the shared edge holds one wall.
+  lattice edge between them**: the first wall is accepted (an edge piece owns
+  no column, R2); the second overlaps it and is refused Something is in the
+  way; the shared edge holds one wall, stored on the first structure, and it
+  is sheltered only when each side's own structure covers its side (R8).
+- **If a furnishing is rotated to back onto a doorway, or a stair's foot or
+  landing edge, or a doorway is aimed at an edge a furnishing backs onto**:
+  refused Blocks the doorway (R1, R4 check 4), so no doorway is ever covered
+  and a full stash can never seal a room.
+- **If a stash or hammer rack is aimed at open ground**: it is allowed, and
+  the ghost shows **Not sheltered** as a warning (not a refusal), since every
+  storm empties a container that nothing covers. A lost hammer is always
+  craftable again from valley materials (Crafting R3), so the loss is real
+  but never a trap.
+- **If roofs are built as eaves one cell out from outer walls**: each eave
+  covers its cell, so the wall under it is not exposed, and the eave roof is
+  exposed instead (R8): intended mastery, never free.
 - **If an unaffordable piece is aimed at**: the ghost shows can't afford (cost
   line greyed) before the click; the host refusal is the same words.
 
@@ -880,8 +1016,8 @@ found is included.
   are no longer sheltered, but the start-of-storm snapshot (R7) decided
   exposure and container shelter, so they take no damage and a stash under
   that roof keeps its contents *this* storm (`shelteredAtStart` true). They
-  are exposed from the next one. This needs Storms to read
-  `shelteredAtStart` (cross-doc).
+  are exposed from the next one. Storms R6 step 3 reads `shelteredAtStart`
+  (done 2026-11-29).
 - **If a player stands on or under a piece that falls**: they drop to what is
   below, or are left standing in the open; no fall damage (Player
   Controller); rubble has no collider, so a fallen doorway never traps them.
@@ -895,8 +1031,11 @@ found is included.
 - **If a storm resolves during a run**: it does not (ADR-0003); `AdvanceTo` at
   the run's end applies it before the haul is placed.
 - **If a damaged piece is repaired and then removed**: the refund is the full
-  cost, but the repair cost was paid first; no gain over the original spend
-  (F4).
+  cost, never more than the original spend (F4). For an amber piece this is
+  the cheaper route on purpose: repair costs only valley materials (F3), so
+  repairing before removing gets the whole ore cost back, where removing a
+  damaged amber piece as it stands loses ore to F4's rounding. Intended: F4's
+  condition scaling teaches repair, and no materials are created either way.
 - **If the player cannot pay the whole repair**: the repair fixes the pieces
   nearest to falling first, as far as the sources go (R10, F3); the panel
   says how many it will fix, and the home stays not ready until the rest are
@@ -937,8 +1076,9 @@ found is included.
   allowed, no gain; Stash's `Move` does it better.
 - **"Strike the tent": take down sound pieces before a storm, rebuild after**:
   a sound piece refunds in full (F4), so this works and costs only time. With
-  amber repaired in valley materials (F3) the saving is small; a lower refund
-  share for older pieces is an open question (Open Questions, 14).
+  amber repaired in valley materials (F3) the saving is small, stashes must be
+  emptied first, and a lower refund share would round every amber piece's
+  1 gild to 0. Accepted (Open Questions 14, closed at the re-review).
 - **Inner rooms to farm repair**: not possible; an inner wall under a full
   roof is never exposed (R9).
 
@@ -964,10 +1104,10 @@ found is included.
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Storms (14) | Hard | `ApplyStorm` and its `StormResult` (with `shelteredAtStart`), `SimulateStorm` for the preview, `IsSheltered`, `IsHomeReady` | In Review; its R5 calls `SimulateStorm` and its R6 step 3 reads `shelteredAtStart`, matching: both to change to this doc's R7 (cross-doc) |
+| Storms (14) | Hard | `ApplyStorm` and its `StormResult` (with `shelteredAtStart`), `SimulateStorm` for the preview, `IsSheltered`, `IsHomeReady` | In Review; its R5 calls `SimulateStorm` and its R6 step 3 reads `shelteredAtStart`, matching R7. Its "ready" line should name every container piece (stash and hammer rack), as R12 now does (cross-doc) |
 | Stash (12) | Hard | Stash pieces, their containers keyed by piece id, `IsSheltered` | In Review; its edge case "a stash keeps its contents the storm its roof falls" matches R7 (Storms reads `shelteredAtStart`) |
 | Crafting (13) | Hard | Workbench pieces | Designed |
-| Home HUD & Panels (15) | Hard | Build bar, ghost (fits, can't afford, refused), refusal strings, Repair panel | Designed |
+| Home HUD & Panels (15) | Hard | Build bar, ghost (fits, can't afford, refused, upgrade), refusal strings (now with **Blocks the doorway** and the Not sheltered warning), the instant repair's **Repaired N** line, the partial Repair panel with "This repair: …, fixes N of M" | Designed; its R9 already draws the Upgrade ghost; its R11 Repair panel and the new strings need updating (cross-doc) |
 | Run Flow (22) | Soft | `IsHomeReady` at launch | Designed |
 | First-Run Guidance (28) | Soft | Pieces, `IsSheltered`, placed events, the costs in its F6 | Designed |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Change lists, conditions; `CoveredCells` (Vertical Slice) | Designed |
@@ -996,10 +1136,10 @@ the hold alternatives R6 cites (through Input).
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `cell_size_m` | float | 3.0 | 2.5 | 4.0 | 0.5 | m | restart | Rooms feel cramped; furnishings crowd doorways | Few pieces make a huge room; homes look empty | Room-sized cell; fits a 1.2 m doorway with wall either side |
-| `level_height_m` | float | 3.0 | 2.6 | 4.0 | 0.1 | m | restart | Ceilings brush the 1.8 m capsule and 2.2 m doorway | Stairs get long and steep | 2.2 m doorway plus lintel and roof depth |
+| `level_height_m` | float | 3.0 | 2.8 | 4.0 | 0.1 | m | restart | Ceilings brush the 1.8 m capsule; below 2.8 the 2.2 m doorway has no lintel (minimum raised from 2.6 at the re-review) | Stairs get long and steep | 2.2 m doorway plus lintel and roof depth |
 | `max_levels` | int | 3 | 1 | 5 | 1 | count | restart | No upper floors | Tall towers dwarf the valley rim; more cascade risk | Two upper floors are plenty for the MVP |
 | `snap_range_m` | float | 1.5 | 0.5 | 3.0 | 0.1 | m | live | Aiming at a roof socket against the sky finds nothing | The ghost jumps to sockets the player is not looking at | Half a cell (R4 targeting; revised at design review: it no longer decides joining, R2) |
-| `build_reach_m` | float | 6.0 | 3.0 | 12.0 | 0.5 | m | live | Must walk to every socket; roofs hard to reach | Placing pieces far across the home | Eye to the nearest point of the piece's boxes (R4); reaches a roof one level up from the floor below. A level-1 roof is out of reach from the ground, so a two-storey home needs a stair |
+| `build_reach_m` | float | 6.0 | 3.0 | 12.0 | 0.5 | m | live | Must walk to every socket; roofs hard to reach | Placing pieces far across the home | Eye to the nearest point of the piece's boxes (R4); reaches a roof one level up from the floor below, and from the ground a level-1 wall or roof is about 4.3 to 4.9 m away, so a two-storey shell can be built without a stair (corrected at the re-review) |
 | `cost_stash_range_m` | float | 12.0 | 0 | 40 | 1 | m | live | Every amber piece needs a stash trip (0 = pack only) | Any stash anywhere pays; stashes stop being a place | Four cells: stashes in the same home pay |
 | `remove_hold_s` | float | 0.6 | 0.2 | 1.0 | 0.05 | s | live | Walls vanish by accident | Taking down a wall feels slow | Deliberate but quick; within Input's 1.0 s cap |
 | `repair_share` | float | 0.5 | 0 | 1 | 0.05 | share | live | Repair is free; storms stop mattering | Repair becomes a chore; valley gathering time per storm grows | F3: one storm's repair is a quarter of a stick shell's basis; never run ore (amber repairs against its stick twin) |
@@ -1009,9 +1149,14 @@ the hold alternatives R6 cites (through Input).
 | `foundation_min_drop_m` | float | 0.05 | 0 | 0.2 | 0.01 | m | live | Foundations sink into the ground | Little tolerance on rough ground | Never buried |
 | `foundation_max_drop_m` | float | 0.40 | 0.2 | 0.41 | 0.01 | m | live | Little tolerance on rough ground | Edges at the step limit: the controller's skin width makes the step fail | `step_offset` (0.45) less `skin_width_m` (0.035), rounded down (revised at design review from 0.45) |
 
-**Constraints:** `foundation_min_drop_m < foundation_nominal_m <
-foundation_max_drop_m ≤ step_offset − skin_width_m` (Player Controller), refused by the catalog loader when broken; `level_height_m ≥
-2.2 + 0.4` (doorway plus structure). **Interacts:** `repair_share` with every
+**Constraints:** `foundation_min_drop_m + 0.10 ≤ foundation_nominal_m ≤
+foundation_max_drop_m − 0.10` (0.10 is Home Valley R1's flatness, F5) and
+`foundation_max_drop_m ≤ step_offset − skin_width_m` (Player Controller),
+refused by the catalog loader when broken; `step_offset` is a live knob in
+Player Controller, so Building re-checks the second constraint whenever it
+changes and logs a development error if it breaks (Player Controller is
+asked to make `step_offset` restart-only, cross-doc); `level_height_m ≥
+2.2 + 0.2 + 0.4` (doorway, a 0.2 m lintel, floor or roof). **Interacts:** `repair_share` with every
 piece's `repair_basis` and Home Valley's stock; `storm_resist` and `storm_hp`
 with Storms' strengths (F2); `cost_stash_range_m` with Stash's placement.
 
@@ -1058,8 +1203,9 @@ because the home is the game's scoreboard.
   costs; the ghost is a cream outline over faint cream fill when it fits, a
   grey dashed outline with a cross when it does not. **Never red or magenta**
   for "can't place".
-- **Section 7, Repair:** one small panel (damaged count, material cost); one
-  press; pieces snap straight in the world.
+- **Section 7, Repair:** one press; pieces snap straight in the world; the
+  small panel (damaged count, material cost) appears only for a partial
+  repair (R10).
 
 **Events and their feedback**
 
@@ -1071,9 +1217,10 @@ because the home is the game's scoreboard.
 | Storm damage (shown on return or after the storm) | Silhouette changes; fallen pieces become rubble | Storms owns the storm's sound | Storms (event), this doc (shapes) |
 | Repair | Every damaged piece snaps straight at once, rubble clears | One satisfying hammer ring echoed across the home | This doc |
 | Refusal on Place | The ghost shakes once; the reason line shows | A muted clunk | This doc |
+| Upgrade | The stick piece's rough look gives way to true edges and amber trim in place, a short shimmer along the trim, nothing it holds moves | The amber place sound with a rising ring | This doc |
 
 📌 **Asset Spec**: Visual/Audio requirements are defined. After the art bible
-is approved, run `/asset-spec system:building` for the 15 piece models, their
+is approved, run `/asset-spec system:building` for the 16 piece models (the hammer rack included), their
 damaged states, the rubble mound and the piece icons.
 
 ## Game Feel
@@ -1084,14 +1231,16 @@ damaged states, the rubble mound and the piece icons.
   34 ms solo); the settle animation never delays the next placement.
 - **Remove is deliberate.** 0.6 s hold with Input's progress ring: quick, but
   never by accident.
-- **Repair is one big moment.** One confirm, every piece snaps straight at the
-  same instant with one sound: the payoff for preparing (Player Fantasy).
+- **Repair is one big moment.** One press of the hammer (one confirm only
+  when the repair is partial), every piece snaps straight at the same instant
+  with one sound: the payoff for preparing (Player Fantasy).
 - **Playtest questions:** does a one-cell shelter take under two minutes to
   build from gathered materials? Does the shelter rule (roof overhead) read
   without a tutorial? Does a new player read the first storm's repair as
   preparation or as a tax?
-- **Repair lands in first person.** Confirming the Repair panel plays a
-  hammer swing on the held hammer as the pieces snap straight.
+- **Repair lands in first person.** The press (or, for a partial repair,
+  confirming the Repair panel) plays a hammer swing on the held hammer as the
+  pieces snap straight.
 
 ## UI Requirements
 
@@ -1101,21 +1250,31 @@ damaged states, the rubble mound and the piece icons.
   "N from stash" (Stash's request).
 - **Ghost reason line**: the first failing check, in exactly R4's bold words:
   Session & Authority's Not now, Paused, Saving or Wrong place; Too far;
-  Occupied; Too high; Nothing holds it up with its detail (Needs a wall below,
+  Occupied; Blocks the doorway; Too high; Nothing holds it up with its detail (Needs a wall below,
   Needs a floor, Needs a wall); Outside building ground; Ground too uneven;
   Keep the landing spot clear; Something is in the way; You're in the way;
   Home is full; Not enough [item] (the item's display name, as Economy names
   it). Malformed is never shown. The can't-afford ghost greys the cost line.
+- **Upgrade ghost** (R6a): **Upgrade** on the stick piece the ray hits, the
+  amber cost and "Stick piece not refunded"; when the sources fall short, the
+  cost line greyed with Not enough [item].
+- **Not sheltered warning**: a stash or hammer rack ghost on open ground shows
+  **Not sheltered** beside the cost, as a warning; Place still works.
 - **Rotation**: stair flights and furnishings show a direction arrow on the
   ghost; a new structure's foundation ghost shows the lattice square it takes
   and a "New structure" tag, a joining one sits flush with its neighbour.
 - **Build ground outline** while in Build (Home Valley, UI Requirements).
 - **Remove**: a hover outline on the target (pattern, not colour alone),
   Input's hold ring (or its arm-then-confirm state); reason line for Holds up
-  other pieces (with the held pieces outlined), Empty it first, No room.
-- **Repair panel**: damaged count, cost per material with have / need, and
-  when the sources fall short "Fixes N of M" (R10); one confirm; "Nothing
-  needs repair" when none.
+  other pieces (with the held pieces outlined in a second pattern), Empty it
+  first, No room.
+- **Repair** (R10): when the sources cover everything, no panel: the feedback
+  line reads **Repaired N** with the cost taken; "Nothing needs repair" on the
+  feedback line when none. Otherwise the **Repair panel**: damaged and fallen
+  counts ("K fallen, place again"), the whole repair's cost per material with
+  have / need labelled "Pack + stashes within reach" and "N from stash", and
+  the line **"This repair: [cost], fixes N of M"**, or "Fixes 0 of M" with
+  confirm disabled; one confirm.
 - **Readiness**: "Home ready" / "Home not ready" where Storms and Run Flow
   choose to show it (R12), in those words.
 
@@ -1145,8 +1304,10 @@ run `/ux-design` for the build bar, ghost states and the Repair panel
 has at least one criterion below; story types follow the Testing Standards
 (Logic: an EditMode unit test in `Assets/Tests/EditMode/Building/`;
 Integration: a test or documented playtest; Visual and UI: retained
-screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
-28, 33, 41, 42, 43 and 49 cross into dependencies.
+screenshots in `production/qa/evidence/building/`; Config/Data: a smoke
+check). Criteria 7, 9, 10, 23, 28, 33, 41, 42, 43, 45, 49 and 54b cross into
+dependencies. Criterion 38's reload half is an Integration test with Save &
+Load; its in-memory half closes as Logic.
 
 **Placing (R1 to R5)**
 
@@ -1182,7 +1343,8 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
 8. **GIVEN** `H_ref` 102.00 and MVP F5 values, **WHEN** a foundation is
    tested over a height sample of 101.90, **THEN** it fits; over 101.85
    (drop 0.40, the inclusive limit), it fits; over 101.80, refused Ground too
-   uneven; over 102.22 (drop 0.03), refused Ground too uneven; a 102.22 bump
+   uneven; over 102.20 (drop 0.05, the inclusive minimum), it fits; over
+   102.22 (drop 0.03), refused Ground too uneven; a 102.22 bump
    at an interior sample with every corner at 102.00 is refused too.
    *(Logic)*
 9. **GIVEN** a player's capsule (radius 0.35 m, height 1.8 m) standing at
@@ -1223,12 +1385,14 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
 
 18. **GIVEN** a request built to fail two checks i < j of R4, **WHEN** it is
     sent, **THEN** the refusal is check i, for every adjacent pair of R4's
-    eleven checks; likewise for R6's order (session, Too far, Holds up other
-    pieces, Empty it first, No room). Table-driven. *(Logic)*
-19. **GIVEN** the session is Loading, Launching Run, or In Run, **WHEN**
-    `TryPlace`, `TryRemove` or `TryRepairAll` is sent, **THEN** it is refused
-    with Session & Authority's word for that state (Not now, Saving, Wrong
-    place) and the home's revision and model are unchanged. *(Logic)*
+    eleven checks; likewise for R6's order (session, Malformed, Too far, Holds
+    up other pieces, Empty it first, No room) and R6a's (session, Malformed,
+    Too far, Occupied, Not enough [item]). Table-driven. *(Logic)*
+19. **GIVEN** the session is Loading, Launching Run, In Run or Paused,
+    **WHEN** `TryPlace`, `TryRemove`, `TryUpgrade` or `TryRepairAll` is sent,
+    **THEN** it is refused with Session & Authority's word for that state (Not
+    now, Saving, Wrong place, Paused) and the home's revision and model are
+    unchanged. *(Logic)*
 
 **Removing (R6)**
 
@@ -1236,8 +1400,9 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
     removed, **THEN** refused Holds up other pieces; after the roof is removed,
     the wall can be. *(Logic)*
 21. **GIVEN** a stash holding 1 rock, **WHEN** removed, **THEN** refused Empty it
-    first; when empty, it is removed and its container no longer exists.
-    *(Logic)*
+    first; when empty, it is removed and its container no longer exists. The
+    same for a `piece.rack.hammer` holding a hammer; and a newly placed rack
+    has an empty one-slot container keyed by its piece id. *(Logic)*
 22. **GIVEN** a damaged stick wall (condition 1), **WHEN** removed with room,
     **THEN** 1 rock and 3 stick are added (F4); with no room anywhere, refused
     No room and the wall stays. *(Logic)*
@@ -1279,29 +1444,40 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
     shelter after a strength 2 storm, **THEN** 2 rock and 5 stick and no ore.
     *(Logic)*
 33. **GIVEN** the reference shelter after one storm and 2 rock and 8 stick
-    available, **WHEN** the hammer opens the Repair panel and `TryRepairAll` is
-    confirmed, **THEN** the panel showed 5 damaged and 2 rock, 8 stick; all 5
-    pieces are condition 0 and exactly that cost is taken. *(Integration with
-    Tools & Gear and Ore & Item Economy)*
-34. **GIVEN** the reference shelter after one storm and 2 rock and 2 stick
-    available, **WHEN** `TryRepairAll` is confirmed, **THEN** pieces are
-    repaired in the repair order while their share fits, the rest stay
-    damaged, the panel had shown "Fixes N of 5", and the cost taken equals F3
-    for the repaired set; with 0 stick available, refused Not enough Stick and
-    nothing changes. *(Logic)*
+    available, **WHEN** the hammer's Use Tool is pressed, **THEN** no panel
+    opens, all 5 pieces are condition 0, exactly 2 rock and 8 stick are taken
+    and the feedback line reads Repaired 5. *(Integration with Tools & Gear
+    and Ore & Item Economy)*
+34. **GIVEN** the reference shelter fixture (foundation id 1, walls 2, 3 and
+    4, doorway 5, roof 6) after one storm, all five shell pieces at condition
+    1 of 2: **WHEN** `TryRepairAll` runs with 2 rock and 2 stick, **THEN**
+    only wall 2 is condition 0 and 1 rock and 2 stick were taken (the panel
+    had shown "This repair: 1 rock, 2 stick, fixes 1 of 5"); **WHEN** it runs
+    with 0 rock and 10 stick, **THEN** walls 2 to 4 and doorway 5 are skipped
+    (each needs rock), roof 6 is condition 0 and 2 stick were taken (skip and
+    go on); **WHEN** it runs with 2 rock and 0 stick, **THEN** refused Not
+    enough Stick and nothing changes. *(Logic)*
+34b. **GIVEN** an amber wall at condition 2 of 3 (level 0, id 9) and a stick
+    wall at condition 1 of 2 (level 0, id 3), and two stick walls at condition
+    1 of 2 with ids 4 (level 1) and 7 (level 0), **THEN** the repair order is
+    9, 3, 7, 4 (ratio by cross-multiplication, then level, then id). *(Logic)*
 35. **GIVEN** a catalog with a piece of `storm_hp` 1 and `storm_resist` 0 and
     `max_storm_strength` 1, **WHEN** the Building CI test runs, or the catalog
     loads, **THEN** it fails naming the piece (F2); the MVP catalog passes.
     *(Logic)*
-36. **GIVEN** every stick piece sound and one amber piece at condition 1 of 3,
-    **THEN** `IsHomeReady` is true; one stick piece at condition 1 makes it
-    false; an amber piece at 2 of 3 makes it false. *(Logic)*
+36. **GIVEN** every exposed stick piece sound and one exposed amber piece at
+    condition 1 of 3, **THEN** `IsHomeReady` is true; one exposed stick piece
+    at condition 1 makes it false; an exposed amber piece at 2 of 3 makes it
+    false; a stick inner wall at condition 1 under a full roof (never exposed,
+    R9) leaves it true; and for 100 generated homes `IsHomeReady` equals
+    `SimulateStorm(max_storm_strength).fallen` being empty. *(Logic)*
 
 **Model, saves and limits**
 
-37. **GIVEN** each of an accepted place, remove, repair and `ApplyStorm` that
-    changes something, **THEN** the home revision rises by 1 and the change
-    list names exactly the pieces changed; **GIVEN** a refused request,
+37. **GIVEN** each of an accepted place, remove, upgrade, repair and
+    `ApplyStorm` that changes something, **THEN** the home revision rises by 1
+    and the change list names exactly the pieces changed (an upgrade as *type
+    changed*); **GIVEN** a refused request,
     **THEN** revision and change list are unchanged. *(Logic)*
 38. **GIVEN** a removed piece with id 41, **WHEN** a new piece is placed,
     **THEN** its id is greater than every id ever used; 41 is never reused,
@@ -1309,8 +1485,8 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
     reload)*
 39. **GIVEN** a structure whose last piece is removed, **THEN** the structure
     no longer exists. *(Logic)*
-40. **GIVEN** `ApplyStorm` fells a stash, **THEN** Building has removed the
-    piece and not its container. *(Logic)*
+40. **GIVEN** `ApplyStorm` fells a stash, or a hammer rack, **THEN** Building
+    has removed the piece and not its container. *(Logic)*
 41. **GIVEN** a home saved and loaded, **THEN** every piece has a structure and
     a cell, none has a free position, and `IsSheltered` gives the same answer
     for every piece before and after. *(Integration with Save & Load)*
@@ -1331,8 +1507,9 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
     `Assets/Tests/PlayMode/Building/`, **THEN** the p95 of R4's checks 1 to 10
     and R6's checks is under 1 ms on the main thread (the snapshot excluded),
     one `IsSheltered` sweep of every piece is under 5 ms at p95, and one
-    `SimulateStorm(2)` is under 10 ms at p95. *(Performance; BLOCKING at the
-    milestone gate)*
+    `SimulateStorm(2)` is under 10 ms at p95. *(Integration: a timed
+    benchmark on the min-spec device named in `project.yaml`, run outside CI
+    so timings repeat; BLOCKING at the milestone gate)*
 
 **Look and Build mode (Visual and UI evidence)**
 
@@ -1346,9 +1523,13 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
     with the cost line greyed and Not enough [item], and a grey dashed ghost
     with a cross and the reason line; never red or magenta. *(UI:
     `production/qa/evidence/building/`)*
-48. **GIVEN** no damaged pieces, **WHEN** the hammer opens the Repair panel,
-    **THEN** it reads "Nothing needs repair" and confirm is disabled. *(UI:
-    screenshot)*
+48. **GIVEN** no damaged pieces, **WHEN** the hammer's Use Tool is pressed,
+    **THEN** no panel opens and the feedback line reads "Nothing needs
+    repair"; **GIVEN** the reference shelter after one storm and 2 rock and
+    2 stick, **WHEN** pressed, **THEN** the Repair panel shows 5 damaged, the
+    whole cost with have / need labelled "Pack + stashes within reach", and
+    "This repair: 1 rock, 2 stick, fixes 1 of 5". *(UI: screenshots in
+    `production/qa/evidence/building/`)*
 49. **GIVEN** At Home, **WHEN** Build Mode is pressed, **THEN** Build context
     is on and the held tool is stowed; **WHEN** Interact, Build Mode or Pause /
     Back is pressed, or the session freezes, **THEN** Build is off; on a run,
@@ -1369,25 +1550,68 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
     `TryUpgrade` targets the foundation with `piece.foundation.amber` picked,
     **THEN** it is now `piece.foundation.amber` with the same piece id, cell
     and rotation, condition 0, the wall and stash unchanged, the pack empty
-    and no rock or stick refunded; **AND GIVEN** 2 ochre only, **THEN** it is
-    refused **Not enough** naming ochre and nothing changes; **AND GIVEN** a
-    stick wall targeted with `piece.wall.amber`, **THEN** it is refused
-    **Occupied**. *(Logic)*
-53. **GIVEN** Build mode with `piece.floor.amber` picked, **WHEN** the ghost
-    aims at a standing stick floor, **THEN** it shows **Upgrade**, not
-    **Occupied**. *(UI: screenshot in `production/qa/evidence/building/`)*
+    and no rock or stick refunded, the revision up by 1 and the change list
+    naming the foundation as type changed. *(Logic)*
+52b. **GIVEN** the setup of 52 with 2 ochre only, **THEN** `TryUpgrade` is
+    refused Not enough Ochre and nothing changes. *(Logic)*
+52c. **GIVEN** a stick wall targeted with `piece.wall.amber`, or a stick floor
+    targeted with `piece.foundation.amber`, **THEN** `TryUpgrade` is refused
+    Occupied. *(Logic)*
+52d. **GIVEN** an upgraded amber foundation at condition 1 of 3 with nothing
+    on it, **WHEN** removed, **THEN** the refund is F4 on the amber cost
+    (2 ochre, 0 gild, 2 rock), never the stick cost. *(Logic)*
+53. **GIVEN** Build mode with `piece.floor.amber` picked, **WHEN** the ghost's
+    ray hits a standing stick floor, **THEN** it shows **Upgrade**, not
+    **Occupied**, with "Stick piece not refunded"; with the sources short, the
+    cost line greyed and Not enough [item]. *(UI: screenshots in
+    `production/qa/evidence/building/`)*
 54. **GIVEN** structures 1 and 2 placed and structure 2 then deleted (its last
-    piece removed), **WHEN** a new structure starts, **THEN** its id is 3;
-    **AND WHEN** the home is saved and reloaded, **THEN** `nextStructureId` is
-    4. *(Logic + Integration with Save & Load)*
+    piece removed), **WHEN** a new structure starts, **THEN** its id is 3.
+    *(Logic)* **54b.** **AND WHEN** that home is saved and reloaded, **THEN**
+    `nextStructureId` is 4. *(Integration with Save & Load)*
 55. **GIVEN** a wall placed on the edge between cells (0, 0, 0) and (1, 0, 0)
     aimed from (1, 0, 0), and another between (2, 0, 0) and (2, 1, 0) aimed
-    from (2, 1, 0), **THEN** the saved `home` stores them on cells (0, 0, 0)
-    and (2, 0, 0); the same walls aimed from the other cells save
-    identically. *(Logic)*
-56. **GIVEN** the MVP catalog, **THEN** `piece.rack.hammer` exists with socket
-    inside or open ground, cost 3 rock and 4 stick (`one_off`), 0 / 2,
-    exposure inside, and a one-slot container accepting `tool`. *(Logic)*
+    from (2, 1, 0), **THEN** the saved `home` stores them as (0, 0, 0) E and
+    (2, 0, 0) N; the same walls aimed from the other cells save identically;
+    a west outer wall of cell (0, 0, 0) is stored as (−1, 0, 0) E. *(Logic)*
+56. **GIVEN** the shipped catalog asset, **THEN** `piece.rack.hammer` exists
+    with socket inside or open ground, cost 3 rock and 4 stick (`one_off`),
+    `storm_resist` 0, `storm_hp` 2, exposure inside, and a one-slot container
+    accepting `tool`. *(Config/Data: smoke check)*
+
+**Re-review revisions (2026-11-29)**
+
+57. **GIVEN** structures 1 and 2 in edge-adjacent lattice squares, **WHEN** a
+    wall is placed on structure 1's edge facing structure 2, **THEN** it is
+    accepted; **WHEN** a wall is then aimed at the same world edge from
+    structure 2, **THEN** refused Something is in the way; **GIVEN** a lone
+    stash in the square beside a house, **WHEN** the house's wall on that edge
+    is placed, **THEN** accepted. *(Logic)*
+58. **GIVEN** a cell with a doorway on its north edge, **WHEN** a stash is
+    placed backed onto the north edge, **THEN** refused Blocks the doorway;
+    backed onto the south edge, accepted; **GIVEN** a furnishing backed onto
+    an edge, **WHEN** a doorway is aimed at that edge, **THEN** refused Blocks
+    the doorway; **GIVEN** a stair flight, **WHEN** a wall is aimed at its foot
+    edge, **THEN** refused Occupied. *(Logic)*
+59. **GIVEN** foundations at (0, 0) and (1, 0), a level-0 wall on the edge
+    between them, level-1 floors at (0, 0) and (1, 0), and a level-1 floor at
+    (2, 0) held by the one-cell overhang, **WHEN** a player removes the
+    foundation at (1, 0), **THEN** refused Holds up other pieces (the floor at
+    (2, 0) would fail the footprint test); **WHEN** the same foundation is
+    taken out through the support worklist in a test fixture, **THEN** only
+    the floor at (2, 0) falls (the wall, and the floors at (0, 0) and (1, 0),
+    still pass through the foundation at (0, 0)). *(Logic)*
+60. **GIVEN** an outer wall with no roof in its outside cell, **THEN**
+    `IsCellCovered` of the outside cell is false and the wall is exposed and
+    not sheltered; **WHEN** an eave roof is added in the outside cell, **THEN**
+    that cell is covered, the wall is neither exposed nor damaged by
+    `ApplyStorm(1)`, and the eave roof is damaged. *(Logic)*
+61. **GIVEN** a stash ghost on open ground, **THEN** the ghost shows Not
+    sheltered as a warning and Place is accepted. *(UI: screenshot)*
+62. **GIVEN** 10,000 generated damaged sets with `repair_share` at every
+    0.05 step from 0 to 1, **THEN** F3 computed in integers equals the exact
+    rational ceiling, and the panel's `repair(m, S)` equals what
+    `TryRepairAll` takes. *(Logic)*
 
 ## Open Questions
 
@@ -1405,14 +1629,17 @@ screenshots in `production/qa/evidence/building/`). Criteria 7, 9, 10, 23,
 | 10 | More workbench pieces (a teal workbench for Crafting's better recipes) are defined here when Crafting asks; their costs are set here. | Crafting (13) | Crafting design doc |
 | 11 | **Answered at design review (2026-11-29):** repair is now as much as the player can pay, in a fixed order (R10, F3), reversing logged decision 8. The designer confirms at the first playable. | Designer | First playable |
 | 12 | More furniture for Pillar 5 (shelves that show contents, ore trophies: Economy's lasting-sink candidate, its Open Questions 1). | Designer | Tier 1a planning |
-| 13 | **Scope (designer decides): upgrade in place.** Placing a higher-tier piece on a filled socket of the same kind would swap it in one step (new cost taken, F4 refund of the old, same piece id, support unchanged). Today a stick foundation or floor under a built home can be made amber only by taking down everything above it; walls can be swapped one at a time. Reviewers recommend yes, at least for foundations and floors (Pillar 5). Not applied: it adds a verb. **Decided 2026-11-29 by the designer: yes, foundations and floors first (R6a): same cell, same piece id, everything it supports kept, the amber piece's full cost with no refund of the stick piece, condition reset to sound. Still open for walls, doorways, roofs and the other pieces.** | Designer | Before the first Building story (walls, roofs and others) |
-| 14 | "Strike the tent": a sound piece refunds in full (F4), so a player can take sound pieces down before a strong storm and rebuild after. A `refund_share` (about 0.75) for pieces older than one storm, full only inside a short undo window, would close it. | economy-designer | `/balance-check` |
+| 13 | **Scope (designer decides): upgrade in place.** Placing a higher-tier piece on a filled socket of the same kind would swap it in one step (new cost taken, same piece id, support unchanged). Today a stick foundation or floor under a built home can be made amber only by taking down everything above it; walls can be swapped one at a time. Reviewers recommend yes, at least for foundations and floors (Pillar 5). Not applied: it adds a verb. **Decided 2026-11-29 by the designer: yes, foundations and floors first (R6a): same cell, same piece id, everything it supports kept, the amber piece's full cost with no refund of the stick piece, condition reset to sound. Still open for walls, doorways, roofs and the other pieces.** | Designer | Before the first Building story (walls, roofs and others) |
+| 14 | **Closed at the re-review (2026-11-29), accepted:** "strike the tent" (take sound pieces down before a storm, rebuild after) costs only time; stashes must be emptied first and amber repair is valley materials. The proposed `refund_share` would round every amber piece's 1 gild to 0, a hidden ore sink, so it is not adopted (economy-designer; creative director). | economy-designer | Done |
 | 15 | Storm upkeep in valley time is unbounded: a three-level stick home's repair can take most of the valley's sticks. Add a check (F7) that a reference mid-size home's repair per storm stays under a set share of the valley's regrowth over Storms' `interval_min_s`. | economy-designer; Home Valley owner | Before Milestone B stories |
 | 16 | **Save shape (designer and Save & Load decide before format 1 freezes):** structure ids are never reused (a saved `nextStructureId`, like `nextPieceId`), and an edge socket is stored in one canonical form (x, y, level, N or E; S and W written as the neighbour's N or E). Not applied here; R2 only says an empty structure is deleted. **Decided 2026-11-29 by the designer: both. Structure ids come from a saved `nextStructureId` and are never reused; an edge is stored as its cell plus N, E, S or W, each shared edge once, on the cell with the lower x, then lower y (R2; Save & Load R2's `home` row, format 1, no migration).** | Designer; Save & Load owner; technical-director | Done |
 | 17 | Decor sockets (Full Vision): a lantern, banner or rug would take a wall's, roof's or floor's socket. Give decor host-dependent sub-sockets before that tier (Later-tier additions). | Designer | Full Vision planning |
 | 18 | **Answered by Home Valley (2026-11-29):** the lattice datum is the minimum-x, minimum-z corner of the building ground's bounding rectangle, stored in the layout record (Home Valley R1, R7). | Home Valley owner | Done |
 | 19 | The trade post (Full Vision) is a costly teal piece at stick fragility (0 / 2): two storms unsheltered fell it. Consider 1 / 3 and name its tier. A stick plot on open ground falls in two storms and loses its crop (Farming). | economy-designer; Farming owner | Their tiers |
 | 20 | Pieces are found by silhouette only; with the hammer equipped or in Build, damaged pieces could carry a pattern outline and a count, for low-vision players and large homes. Also: Too far's eye measure and refusal detail lines are new strings for Home HUD & Panels. | ux-designer | `/ux-design` for Building |
+| 21 | **ADR-0003 is behind this doc's save shape and requests:** its `home` lacks `nextStructureId` and the edge field, Decision 2 still says anchors are set freely (now a lattice square and a facing), Decision 14 is closed here (no free positions), and its interface lists no `TryUpgrade`. Amend before the first save story, or format 1 freezes without them. | technical-director | Before the first save story |
+| 22 | The upgrade loses to remove-and-replace where nothing stands on the piece (a sound stick floor refunds in full, F4, while an upgrade refunds nothing). The designer decided no refund (R6a) and the creative director upheld it at the re-review; the ghost says "Stick piece not refunded". Revisit at the first playable if players tear down to save materials. | Designer | First playable |
+| 23 | `StormResult` could split `fallen` into felled by damage and lost to the cascade, so the return screen can say the floor fell *because* the wall under it did (game-designer, re-review). Changes Storms' reading of the result. | Designer; Storms owner | First Storms story |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 
@@ -1470,3 +1697,25 @@ logged. The designer reviews them at the first playable.
     never reused through `nextStructureId`, and one canonical edge form (R2;
     OQ 16); a hammer rack, `piece.rack.hammer`, in the catalog (R3; Tools &
     Gear R13).
+
+18. **Design re-review, 2026-11-29** (verdict NEEDS REVISION; revisions
+    applied under the standing approval, the creative director's rulings
+    taken): column ownership by socket cells, not boxes, so walls between
+    structures work (R2, check 9); a furnishing may not block a doorway or a
+    stair's foot or landing, new refusal **Blocks the doorway** (R1, R3, R4);
+    stair foot edge takes no wall (R3); the overhang footprint is part of
+    support, and a leaving foundation re-tests its five columns at every level
+    (R5); cell cover `IsCellCovered`, edge pieces sheltered only with both
+    cells covered, eaves allowed as mastery (R8, R9); repair is instant when
+    fully payable and the panel opens only for a partial repair, showing what
+    this repair takes; refused only when nothing fits (R10, F3); readiness is
+    `SimulateStorm(max_storm_strength).fallen` empty, and Storms' ready line
+    covers every container piece (R12); `TryUpgrade` named in the Overview,
+    with Malformed, a *type changed* change list, a state row, an Upgrade
+    ghost reached only by the ray, and "Stick piece not refunded" (R6a, R13);
+    the structure frame and canonical edge spelled out (R1, R2); exact
+    integer F3 and a cross-multiplied repair order; F5's loader constraint
+    with Home Valley's flatness margin; `level_height_m` minimum 2.8; the
+    stash or hammer rack on open ground warns Not sheltered; OQ 14 closed as
+    accepted; acceptance criteria 34, 36, 48, 52 to 56 rewritten and 57 to 62
+    added.
