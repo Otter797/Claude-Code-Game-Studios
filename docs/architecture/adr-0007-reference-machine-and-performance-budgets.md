@@ -1,15 +1,9 @@
 # ADR-0007: Reference Machine and Performance Budgets
 
 ## Status
-Proposed
+Accepted
 
-> **Acceptance waits on the designer.** The designer named the machine on
-> 2026-11-30 (architecture decision 3) and decided that each ADR is brought to
-> them as it is written and none is accepted automatically (decision 2). This
-> ADR stays Proposed until the designer accepts it through
-> `/architecture-decision accept ADR-0007`. **None of the budgets below has been
-> measured yet;** they are the GDDs' targets, to be measured on this machine by
-> the stories named under Validation Criteria.
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0007`), after the technical director's review (APPROVE WITH CHANGES; required changes applied in `d1c4978`). **None of the budgets below has been measured yet;** they are the GDDs' targets, to be measured on this machine by the stories named under Validation Criteria.
 
 ## Date
 2026-11-30

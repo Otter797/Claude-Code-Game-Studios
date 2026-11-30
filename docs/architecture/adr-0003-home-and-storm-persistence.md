@@ -3,6 +3,8 @@
 ## Status
 Accepted
 
+> **Amended by ADR-0013** (Accepted 2026-11-30): the save format version 1 field list, number rules and the three items approved on 2026-11-30. This ADR stays Accepted; see ADR-0013's "What this changes in ADR-0003" for the clauses it amends.
+
 ## Date
 2026-11-27
 

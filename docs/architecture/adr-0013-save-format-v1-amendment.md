@@ -1,13 +1,9 @@
 # ADR-0013: Save Format Version 1 — Amendment to ADR-0003 (Every Field Approved Before the Freeze)
 
 ## Status
-Proposed
+Accepted
 
-> **Acceptance waits on the designer.** The designer approved the content on
-> 2026-11-30 (architecture decision 1) and also decided that each ADR is brought
-> to them as it is written and none is accepted automatically (decision 2). This
-> ADR stays Proposed until the designer accepts it through
-> `/architecture-decision accept ADR-0013`.
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0013`), after the technical director's review (APPROVE WITH CHANGES; required changes applied in `d1c4978`).
 
 ## Date
 2026-11-30

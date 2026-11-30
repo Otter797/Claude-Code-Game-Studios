@@ -5,7 +5,7 @@
 - Last Updated: 2026-11-30
 - Engine: Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, C#, PhysX; Netcode for GameObjects per ADR-0001 (not yet in `StarHaul/Packages/manifest.json`)
 - GDDs Covered: the 24 Approved MVP GDDs, systems-index rows 1–24: game-data-and-tuning, session-and-authority, input, ore-and-item-economy, home-valley, player-controller, save-and-load, pack, tools-and-gear, gathering, building, stash, crafting, storms, home-hud-and-panels, asteroid-world, health-and-damage, perception, oxygen, creature-ai, mining, run-flow, hunter-escalation, run-hud. Rows 25–35 are context only.
-- ADRs Referenced: ADR-0001 (Accepted), ADR-0002 (Accepted, amended by ADR-0003), ADR-0003 (Accepted); drafted 2026-11-30 and **Proposed**, awaiting the designer: ADR-0013 (ADR-0003 save-format amendment), ADR-0007 (reference machine and performance budgets)
+- ADRs Referenced: ADR-0001 (Accepted), ADR-0002 (Accepted, amended by ADR-0003), ADR-0003 (Accepted); drafted and **Accepted 2026-11-30** by the designer: ADR-0013 (ADR-0003 save-format amendment), ADR-0007 (reference machine and performance budgets)
 - Designer decisions, 2026-11-30 ("Your recommendations", seven decisions): (1) the ADR-0003 save-format amendment records every approved format-1 field plus integer anchors, the gather spots and a named generator (QQ-01; ADR-0013); (2) each ADR is brought to the designer as it is written and none is accepted automatically; (3) the reference machine is the designer's PC (QQ-02; ADR-0007); (4) a same-tick bite and suffocation: the bite is the cause of death, and a play-time note is written when a storm passes during a run (S5) (QQ-04, in part); (5) removing a stash that holds items is refused, "Empty it first" (QQ-09); (6) Netcode for GameObjects from day one, ADR-0001 stands, no in-process solo host (LP-FEASIBILITY 1); (7) systems 25–28 are out of Milestone A and `/estimate` counts the ADR and engine-spike work (QQ-10, LP-FEASIBILITY 6)
 - Inputs also read: `design/gdd/systems-index.md`, `design/registry/entities.yaml` (header only), cross-GDD reviews r1–r3, gate report `production/gate-checks/2026-11-30-systems-design-to-technical-setup-r2.md` (Accepted Risks 1–5)
 - How this was authored: `/create-architecture` at `review_mode: full`, `workflow: full`, `docs.density: thorough`, `automation: collaborative`, run under the designer's standing approval (the recommended option was taken at each ask and is recorded in `production/session-state/active.md`). **No ADR was accepted, written or changed by this run, and no save-format decision was made.** Every save-format item below is a question for the designer.
@@ -43,7 +43,7 @@ Audio (AudioSource/Mixer; MVP uses cues only), Animation (Animator, root motion 
 
 ### Facts checked in the project
 - `StarHaul/Packages/manifest.json`: URP 17.3.0, Input System 1.20.1, AI Navigation 2.0.16, Test Framework 1.6.0, Cinemachine 3.1.8, `com.unity.pipeline` 1.0.1. **Absent:** Netcode for GameObjects, Addressables, any JSON package.
-- `project.yaml`: `engine.rendering: URP`, `code_root: StarHaul/Assets`, no `performance.*` keys, no reference machine. (The designer named the reference machine on 2026-11-30, QQ-02; it is recorded in ADR-0007, Proposed, and is not yet in `project.yaml`.)
+- `project.yaml`: `engine.rendering: URP`, `code_root: StarHaul/Assets`, no `performance.*` keys, no reference machine. (The designer named the reference machine on 2026-11-30, QQ-02; it is recorded in ADR-0007, Accepted 2026-11-30, and is not yet in `project.yaml`.)
 
 ---
 
