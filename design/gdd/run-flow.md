@@ -250,7 +250,8 @@ written**: the haul's worth and any result line or statement appear only
 after the waited write lands, so the game never shows a result a crash could
 still take back.
 
-**R10. Abandoned runs.** Quitting during a run asks Session & Authority's
+**R10. Abandoned runs.** Quitting during a run (except from the death screen,
+which R7 ends as a death with no confirmation) asks Session & Authority's
 confirmation ("Quitting now ends the run. Everything you carry will be lost.").
 A quit or crash leaves the marker; at the next start Session & Authority
 resolves it (storms for the time actually played, carried items lost, marker
@@ -448,7 +449,9 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   decided 2026-11-30): the end of the run is raised with outcome died before
   the quit, so `deaths` rises, not `abandonedRuns`. A crash or power loss
   while the death screen shows, before that end is raised, still leaves only
-  the marker and resolves as an abandoned run (R10).
+  the marker and resolves as an abandoned run (R10). So does a quit from the
+  death screen whose run-end save fails: the rare fallback to an abandoned run
+  is accepted (decided 2026-11-30 by the designer, cross-GDD review r2).
 - **If the player crashes during Ending Run after the write landed**: the save
   has the outcome; the next start loads at home (Session & Authority).
 - **If a canister is in use at extraction**: the run ends; nothing is saved

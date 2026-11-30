@@ -594,7 +594,7 @@ session:
 | At Home | Normal drain within `quit_drain_timeout_s` |
 | At Home, waited write pending | Confirmation first (below). Stopping cancels the retry delay and makes one last attempt, waited for up to `waited_write_timeout_s` |
 | Launching Run | Confirmation first while the marker write is unconfirmed. The quit cancels the launch: the marker-free snapshot is queued behind the marker write (the queue is first in, first out) and both are drained, each attempt waited for up to `waited_write_timeout_s`, so a marker never outlives the quit unless a write fails |
-| In Run | The quit-during-run confirmation, then a normal drain; the marker stays |
+| In Run | The quit-during-run confirmation, then a normal drain; the marker stays. On the death screen there is no confirmation: Run Flow R7 raises the end of the run as died first, so the quit is handled as Ending Run after a death (cross-GDD review r2, N1) |
 | Ending Run | After an extraction, while the run-end write is unconfirmed: the one confirmation, "Quitting now may lose this haul. Quit anyway?" while no attempt has failed, "Quitting now loses this haul" once one has. After a death: no confirmation, since the next start gives the same outcome. Stopping waits for the write up to `waited_write_timeout_s`. Once it has landed (home scene loading), a normal drain with no confirmation |
 
 **Confirmation for an unconfirmed waited write.** One prompt per state, never
