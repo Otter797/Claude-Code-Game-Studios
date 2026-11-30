@@ -155,11 +155,11 @@ R1), every `tool` definition carries these, owned here. Ranges live once in
 the field-limits record `limits.tool`, owned here (Game Data & Tuning, R1),
 and the catalog checks every tool against it:
 
-| Field | Type | Range (`limits.tool`) | Meaning |
-|---|---|---|---|
-| `verb` | enum: `drill`, `repair` | (an enum) | Which system a use goes to: `drill` to Mining, `repair` to Building |
-| `drill_tier` | int, unit `count` (as on ores, Economy R3) | 0 to 3, step 1 | Highest ore `drill_tier` this tool can mine (F1). 0 for every non-drill tool |
-| `drill_power` | float, unit `level` (scale: 1 = the basic drill) | 0 to 6, step 0.1 | Toughness removed per second of drilling; Mining turns it into time per piece. 0 for every non-drill tool |
+| Field | Type | Range (`limits.tool`) | Apply (Game Data & Tuning R1) | Meaning |
+|---|---|---|---|---|
+| `verb` | enum: `drill`, `repair` | (an enum) | — (frozen: an enum) | Which system a use goes to: `drill` to Mining, `repair` to Building |
+| `drill_tier` | int, unit `count` (as on ores, Economy R3) | 0 to 3, step 1 | `live` | Highest ore `drill_tier` this tool can mine (F1). 0 for every non-drill tool |
+| `drill_power` | float, unit `level` (scale: 1 = the basic drill) | 0 to 6, step 0.1 | `live` (a drilling use already started keeps its start value: Mining) | Toughness removed per second of drilling; Mining turns it into time per piece. 0 for every non-drill tool |
 
 Two per-kind rules the data record cannot hold are checked by the Tools &
 Gear CI test (Game Data & Tuning, R3): a `drill` tool has `drill_tier` ≥ 1
@@ -208,7 +208,10 @@ the host refuses a select, the client puts the outline back on the host's
 index (Session & Authority, R4 step 6), so a refused press is never swallowed
 twice. If the equipped slot is empty, the player has **bare
 hands**: Use Tool does nothing and no tool is drawn (Gathering and pick-up use
-Interact, not Use Tool, so bare hands lose nothing). Selection:
+Interact, not Use Tool, so bare hands lose nothing). This includes a select
+refused with **Saving** (during a waited write): the client restores its
+hotbar highlight to the host's index and shows nothing else (Session &
+Authority, R4 step 6). Selection:
 
 - **Select Tool 1 / 2 / 3** (Input) equips that slot, empty or not. A key on
   an empty slot unequips: the tool lowers and the hands are empty, at home
@@ -289,9 +292,11 @@ rule sets the index at every load, so the save format gains no field.
 equipped tool, when the held tool is **Ready**, or Equipping with the press
 waiting (R6) (States). A `drill` use is **held**: it runs from the begin intent
 to the end intent or an end the host makes. A `repair` use is a **single
-press**: the begin intent asks Building to open its repair panel and nothing
-stays running, so it sets no `useActive` and sends no end intent (the panel
-that opens is then a stow on the client, R9).
+press**: the begin intent goes to Building, which repairs immediately when
+the player can pay for every damaged piece ("Repaired N") and otherwise opens
+its Repair panel for a partial repair (Building, R10); nothing stays running,
+so it sets no `useActive` and sends no end intent (a panel that opens is then
+a stow on the client, R9).
 
 1. **Where the verb has nothing to act on, no request is sent.** A `repair`
    tool on a run or a `drill` tool at home would be refused by Session &
@@ -305,15 +310,18 @@ that opens is then a stow on the client, R9).
    `drill_tier` and `drill_power` from its own catalog, and the owner reads
    Player Controller's look every tick itself (Mining, R1). On release (or
    toggle off, or Input releasing it, its R5) it sends the *end* intent for a
-   `drill`. End intents are always accepted, as a no-op when no use is running,
+   `drill`. The release is declared on the intent type: the drill use's begin
+   intent is declared as having an end intent, the flag Session & Authority R5
+   reads (applied as its open conflict 10 asked); the repair press declares
+   none. End intents are always accepted, as a no-op when no use is running,
    so a release during Paused or Saving never leaves a use running (Session &
    Authority, R4 and its state table: end intents accepted in every state).
 3. The owner decides everything that follows: what is in reach, what the use
    does, and any refusal and its message. For a `drill`, Mining handles every
    target in its ray: a seam (refused with **"Needs a better drill"** when
    F1 is false), a creature (contact time to Creature AI for the stun, Mining
-   R3; this system adds nothing), or rock. For the hammer, Building opens its
-   repair panel (Building, R10).
+   R3; this system adds nothing), or rock. For the hammer, Building repairs at
+   once or opens its Repair panel for a partial repair (Building, R10).
 4. **The owner may end a use itself** (the seam is spent, the run ends:
    Mining's States). It reports the end back; `useActive` clears and the state
    returns to Ready. A refusal ("Needs a better drill") does not end the use:
@@ -472,7 +480,7 @@ this changes an MVP rule above; each item applies from the tier named.
   | Id | Verb | `damage_hp` | `windup_s` / `recovery_s` | `reach_m` | Made from |
   |---|---|---|---|---|---|
   | `tool.club` | `strike` | 12 | 0.35 / 0.45 | 2.2 | `recipe.club` (Crafting owns the cost) |
-  | `tool.blade.amber` | `strike` | 25 | 0.30 / 0.40 | 2.4 | `recipe.blade.amber` (Crafting owns the cost) |
+  | `tool.blade.teal` | `strike` | 25 | 0.30 / 0.40 | 2.4 | `recipe.blade.teal` (Crafting owns the cost) |
 
   Weapons sit in the three slots, are lost on death (R10) and follow R9 (no use
   while sprinting). R8's begin intent goes to Melee Combat & Bosses for
@@ -897,7 +905,7 @@ found is included.
 
 | System | Hard / soft | What it needs | Status |
 |---|---|---|---|
-| Mining (21) | Hard | Begin and end intents (tool resolved by the host); F1; reports a use it ends itself; the per-tick order (R8.6) | Designed: its R3 and Interactions match and it owns creature contact (closes Open Questions 9). Not yet matching: its R1 says "Ready" where a use runs in Using; its States end the use on a refusal (Refused → Idle), where R8.4 keeps it running; it lists a canister as an end of its own, where here it is a stow reason |
+| Mining (21) | Hard | Begin and end intents (tool resolved by the host); F1; reports a use it ends itself; the per-tick order (R8.6) | Designed: its R3 and Interactions match and it owns creature contact (closes Open Questions 9). Its R1 (Using), its States (a refusal stays inside the use, R8.4) and its list of ends (the canister is a stow reason here) were matched on 2026-11-29 |
 | Building (11) | Hard | Begin intent for the hammer (`repair`, a single press); Build mode stows the tool | In Review: its R10 matches; its R3 lists `piece.rack.hammer` and names this doc as owner of the rack's container |
 | Crafting (13) | Hard | The tool slots as an output target; tool ids for recipes | In Review: `recipe.hammer` now `per_death` (closes Open Questions 13); full slots go to the nearest stash in range, else No room (closes Open Questions 1) |
 | Run Flow (22) | Hard | Tools listed at launch (R11); `Clear(death)` on the slots (R10); arrival for R7 | Designed: its R2 lists tools and "No drill" |
@@ -918,12 +926,11 @@ and Stash name Tools & Gear as a dependency, matching (checked 2026-11-29).
 Session & Authority now lists the select intent and always-accepted end
 intents (its R4 state table), matching. The systems index's Depends On for
 Tools & Gear now lists Game Data & Tuning, Ore & Item Economy, Session &
-Authority, Input and Save & Load (closes Open Questions 4). Not yet matching
-(re-checked in the second review, 2026-11-29): Mining (see its row); Oxygen
-R5.3 names Player Controller and Mining as readers of the canister flag but
-not Tools & Gear; Creature AI does not name Tools & Gear as a reader of
-`windup_s` (F4); Ore & Item Economy's container table has no hammer-rack
-row.
+Authority, Input and Save & Load (closes Open Questions 4). The second
+review's mismatches were fixed in the owners' docs on 2026-11-29: Mining (see
+its row); Oxygen R5.3 now names Tools & Gear as a reader of the canister
+flag; Creature AI names Tools & Gear as a reader of `windup_s` (F4); Ore &
+Item Economy's container table has a hammer-rack row.
 
 ## Tuning Knobs
 
@@ -1222,8 +1229,8 @@ select pressed at tick N" means one whose change tick, R6, is N)
     player dies, **THEN** the tool slots are empty at home and the state is
     Bare hands. *(Integration with Run Flow)*
 30. **GIVEN** a run with the better drill carried, **THEN** the at-risk
-    readout includes 235, the better drill's replacement worth (Economy, R9
-    and F5; Crafting's `recipe.drill.better` inputs 60 + 105 + 70).
+    readout includes 215, the better drill's replacement worth (Economy, R9
+    and F5; Crafting's `recipe.drill.better` inputs 40 + 105 + 70).
     *(Integration with Economy)*
 31. **GIVEN** a run launched with a basic drill, **WHEN** the game is killed
     and restarted, **THEN** the abandoned-run notice lists the basic drill and
@@ -1364,7 +1371,7 @@ R7's "skipped, not deferred, with a use in progress" cannot happen in the MVP
 | # | Question | Owner | Target |
 |---|---|---|---|
 | 1 | ~~Where a crafted tool goes when the tool slots are full.~~ **Closed 2026-11-29:** Crafting sends it to the nearest stash in range, else refuses with No room before spending (Crafting, Edge Cases). | Crafting | Done |
-| 2 | **Closed (2026-11-29, Crafting re-price):** Crafting now costs the better drill 6 seaglass, 3 verdite, 2 gild and prices it with Economy's F4 at H_attempt 435.4: **0.83 runs**, inside the `per_death` band; the canister is 0.11 runs. The follow-on question, whether the at-risk readout (Economy, R9) should show the F4 price rather than worth, is **closed as no** in the second review: at risk is a worth that adds to the pack's worth, while F4's price is a design-time number in runs; one readout cannot mix the two units. Economy's matching Open Question should close the same way. | Crafting, Ore & Item Economy | Crafting and Economy revisions; `/balance-check` |
+| 2 | **Closed (2026-11-29, Crafting re-price):** Crafting now costs the better drill 4 seaglass, 3 verdite, 2 gild (re-costed again after Economy's re-review priced `per_death` costs at basic-drill yields) and prices it with Economy's F4: **0.94 runs**, inside the `per_death` band; the canister is 0.11 runs. The follow-on question, whether the at-risk readout (Economy, R9) should show the F4 price rather than worth, is **closed as no** in the second review: at risk is a worth that adds to the pack's worth, while F4's price is a design-time number in runs; one readout cannot mix the two units. Economy's matching Open Question should close the same way. | Crafting, Ore & Item Economy | Crafting and Economy revisions; `/balance-check` |
 | 3 | Run Flow's launch prompt lists carried tools and "No drill" (Run Flow, R2: matching). Should "No drill" also say what it means in creature terms ("No drill: no way to stun")? | Run Flow; ux-designer | `/ux-design` for the launch prompt |
 | 4 | ~~The systems index's Depends On lists only Game Data & Tuning and Ore & Item Economy.~~ **Closed 2026-11-29:** it now lists Session & Authority, Input and Save & Load too. | `/map-systems` (producer) | Done |
 | 5 | ~~Player Controller should confirm the sprinting flag is readable for R9.~~ **Closed 2026-11-29:** Player Controller publishes the sprinting flag every tick (its R4 step 12); R9's host-source table uses it. | Player Controller | Done |

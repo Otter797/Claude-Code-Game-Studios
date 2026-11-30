@@ -439,7 +439,11 @@ container contract, ADR-0003); refund room (F4: the refund goes to the pack,
 then the same stashes as costs; if it does not all fit: **No room**, nothing
 changes). On success the piece leaves the model, its empty container is
 removed (Economy, `Remove`), the refund is added, the revision rises, and it
-is a save point. A player standing on the removed piece drops to whatever is
+is a save point. **The refund is of what was actually paid**, never the cost in
+force at removal: piece costs can change live in development builds (Game Data
+& Tuning, R12), so the host keeps the cost each piece was paid with when it was
+placed or upgraded in this session, and F4 reads that; a piece loaded from a
+save was paid at the catalog cost it loads with. A player standing on the removed piece drops to whatever is
 below (no fall damage: Player Controller).
 
 **R6a. Upgrade in place** *(decided 2026-11-29 by the designer, Open
@@ -857,7 +861,7 @@ The `removal_refund` formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| cost(p, m) | int, `count` | 0 to 999 | data file | Units of m in the piece's cost |
+| cost(p, m) | int, `count` | 0 to 999 | data file, as paid (R6) | Units of m in the piece's cost when it was placed or upgraded, not after a later live change |
 | storm_hp(p), condition(p) | int, `count` | as F1 | data file / calculated | Damage state |
 | refund(m) | int, `count` | 0 to cost(p, m) | calculated | Units of m returned |
 
@@ -1162,12 +1166,12 @@ with Storms' strengths (F2); `cost_stash_range_m` with Stash's placement.
 
 ### Knobs on definitions (Game Data & Tuning, R1)
 
-| Field | On | MVP values | Range | Rationale |
-|---|---|---|---|---|
-| `cost` | every `piece` | R3 table | 0 to 999 per id | Provisional; `/balance-check` against Economy F4 |
-| `storm_resist` | every `piece` | stick 0, amber 1 | 0 to 5 | Amber needs no repair at strength 1 |
-| `storm_hp` | every `piece` | stick 2, amber 3 | 1 to 10 | Stick falls after two unrepaired storms (concept) |
-| `repair_basis` | every `piece` except item-backed ones | stick: its cost; amber: its stick twin's cost | 0 to 999 per id, valley materials only | Repair is never paid in run ore, so amber keeps its promise of less upkeep (F3; added at design review) |
+| Field | On | MVP values | Range | Apply (`limits.piece`, Game Data & Tuning R1) | Rationale |
+|---|---|---|---|---|---|
+| `cost` | every `piece` | R3 table | 0 to 999 per id | `live` (a removal refunds what was paid, R6) | Provisional; `/balance-check` against Economy F4 |
+| `storm_resist` | every `piece` | stick 0, amber 1 | 0 to 5 | `live` | Amber needs no repair at strength 1 |
+| `storm_hp` | every `piece` | stick 2, amber 3 | 1 to 10 | `restart` (saved `condition` is counted against it) | Stick falls after two unrepaired storms (concept) |
+| `repair_basis` | every `piece` except item-backed ones | stick: its cost; amber: its stick twin's cost | 0 to 999 per id, valley materials only | `live` | Repair is never paid in run ore, so amber keeps its promise of less upkeep (F3; added at design review) |
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
@@ -1619,7 +1623,7 @@ Load; its in-memory half closes as Logic.
 |---|---|---|---|
 | 1 | **Answered by Home Valley (2026-11-29):** its building ground holds every height within ± 0.10 m of one reference height `H_ref` (its R1), so with F5 as revised every foundation fits. | Home Valley | Done |
 | 2 | How pieces replicate as data (ADR-0003: never networked objects) is an ADR-0001 amendment at the first Building story. | technical-director | First Building story |
-| 3 | Economy's one-off band (0.5 to 3 runs) suits a workbench, not every wall. Priced by yield (Economy F4), an amber wall is about 0.33 runs, not 0.15, and a 3 × 3 amber hall about 10 runs, a third to two-thirds of `ceiling_runs` (15 to 30): amber may be too dear at scale. Building should publish a *reference home* (about one 2 × 2 amber room on the stick base) for Economy's `ceiling_runs`; run `/balance-check`. Amber stairs alone carry no gild (2 ochre, 4 rock): confirm or change. | economy-designer | Before Milestone B stories |
+| 3 | **Hard gate: no Milestone B story starts until the reference home is published** (Ore & Item Economy re-review, 2026-11-29: its `ceiling_runs` cannot be computed without it). Economy's one-off band (0.5 to 3 runs) suits a workbench, not every wall. Priced by yield (Economy F4), an amber wall is about 0.33 runs, not 0.15, and a 3 × 3 amber hall about 10 runs, a third to two-thirds of `ceiling_runs` (15 to 30): amber may be too dear at scale. Building should publish a *reference home* (about one 2 × 2 amber room on the stick base) for Economy's `ceiling_runs`; run `/balance-check`. Amber stairs alone carry no gild (2 ochre, 4 rock): confirm or change. | economy-designer | Before Milestone B stories |
 | 4 | **Answered by Storms (2026-11-28):** two strengths (normal 1, strong 2) and a cap of one damage per piece per storm (`max_damage_per_storm`, F1), so F2 holds and strength decides which tiers are reached. | Storms (14) | Done |
 | 5 | Rubble is not saved, so it vanishes on reload rather than at repair. Saving rubble markers would change the save format (needs the designer's approval). | art-director; designer | First playable |
 | 6 | **Closed (2026-11-29):** the systems index's Depends On for Building lists Input and Session & Authority, and Save & Load's R2 names Building as owner of `home`. | `/map-systems` (producer); Save & Load owner | Done |

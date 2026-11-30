@@ -276,7 +276,7 @@ document is checked against the catalog (Game Data & Tuning, R14: *known*,
 | *(v3)* `stats.bossesBeaten` key | Dropped |
 | *(v3)* `market` key | Dropped |
 
-  **Not catalog ids, so not checked here:** gather spot ids in `valley` are
+  **Not catalog ids, so not checked here:** gather spot ids in `valley` (`layout.valley.spot.*`) are
   layout ids; a spot the layout no longer has is dropped and logged by Home
   Valley's own rule (Home Valley, Edge Cases), with no notice and no copy. A
   `farm.plots` entry whose piece is not in `home` is dropped the same way
@@ -287,8 +287,10 @@ document is checked against the catalog (Game Data & Tuning, R14: *known*,
   Ore & Item Economy's `Add` order (partial stacks first, then empty slots)
   and only where that container accepts the kind; then, only if there is no
   run marker (neither found nor rebuilt by R7), into `carried`'s pack, where
-  the pack accepts it; whatever remains goes to the `salvage` part (R2), never
-  destroyed, and the notice says the items are waiting in the salvage crate
+  the pack accepts it; whatever remains goes to the `salvage` part (R2), the
+  Ore & Item Economy container with the fixed container id `salvage` (its R4),
+  appended after its last slot and split into slots of the item's `stack_max`
+  (its stack scale is 1, so every slot keeps the cap rule), never destroyed, and the notice says the items are waiting in the salvage crate
   (Open Questions 10, decided 2026-11-29). A known container piece whose type now has fewer slots keeps
   its first slots; the stacks beyond are moved the same way. R5 removes only
   the piece itself: pieces left without support are not removed here

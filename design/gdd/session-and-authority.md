@@ -186,6 +186,12 @@ session state or the paused flag directly (player-controller.md R10). For a
 remote client the flag is advisory: it arrives late and the host does not
 enforce it (Open Questions 7).
 
+**The on-a-run flag.** Beside the frozen flag this system publishes an
+**on-a-run flag**: true in Launching Run, In Run and Ending Run, false in
+Starting, Loading, Resolving, At Home and Stopping. No flag is published in
+Off and Refused (there is no session). Player Controller reads it, never the
+session state, for what differs on a run (Player Controller R5).
+
 **R4. How a request is handled.** Network handlers on the host only put
 incoming requests in the queue; they never handle one directly (a request from
 the host's own player can arrive immediately, mid-frame). Once per rendered
@@ -193,7 +199,9 @@ frame, before that frame's ticks (F1), and **whether or not any tick runs this
 frame**, the host drains the queue, so a request made while paused or saving
 still gets its refusal at once. The drain handles only the requests present
 when it starts; a request enqueued during the drain (the host's own player,
-mid-frame) waits for the next frame's drain.
+mid-frame) waits for the next frame's drain. A change applied in a drain
+takes effect from the **change tick**: the first simulation tick that runs
+after that drain (Tools & Gear R6 times equips from it).
 
 1. Requests are taken in the order they arrived.
 2. The **checks** run in this order, and the first that applies gives the
@@ -267,7 +275,7 @@ change and a join follow their own row.
 
 | Intent class | Starting, Loading, Resolving, Stopping | At Home | Launching Run, Ending Run, or At Home with a waited write pending | In Run |
 |---|---|---|---|---|
-| Home action (place, remove, repair, gather, stash move, craft) | Refused: Not now | Accepted for checking, unless paused (Refused: Paused) | Refused: Saving | Refused: Wrong place |
+| Home action (place, remove, upgrade, repair, gather, stash move, craft, discard) | Refused: Not now | Accepted for checking, unless paused (Refused: Paused) | Refused: Saving | Refused: Wrong place |
 | Launch run | Refused: Not now | Accepted for checking, unless paused (Refused: Paused) | Refused: Saving | Refused: Wrong place |
 | Run action (mine, pick up, drop, use, extract) | Refused: Not now | Refused: Wrong place | Refused: Saving | Accepted for checking, unless paused (Refused: Paused) |
 | Select (choosing a tool slot, Tools & Gear R5) | Refused: Not now | Accepted for checking, unless paused (Refused: Paused) | Refused: Saving, **not shown** (the client reverts its outline, R4 step 6) | Accepted for checking, unless paused (Refused: Paused) |
@@ -292,7 +300,10 @@ is saved.
 (a launch accepted mid-repair, a death or extraction mid-drill moving to
 Ending Run, entering Stopping), and when a player's connection leaves, the
 host ends every running held use of the affected players before the new
-state's cells apply. An end intent that arrives afterwards is a no-op. So a
+state's cells apply, and clears any press waiting on the host for an equip to
+finish (Tools & Gear's `pendingBegin`, its R6); the owning system publishes
+its **"use ended"** event for each ended use in the change list (Tools &
+Gear R8.5). An end intent that arrives afterwards is a no-op. So a
 release is never lost and no use is left running, whether or not the client
 sends it.
 
@@ -639,7 +650,7 @@ docs. None of this changes an MVP rule above unless it says so.
 | **Off** | Main menu; no session | Stopped | None |
 | **Starting** | Transport chosen, host starting, Simulation being built (R11) | Stopped | Refused: Not now |
 | **Loading** | `LoadAndWait()` running on the save writer; no time-out (ADR-0003) | Stopped | Refused: Not now |
-| **Resolving** | A run marker was found: storms applied, carried items lost, marker cleared, written and waited for | Stopped | Refused: Not now |
+| **Resolving** | A run marker was found, or Save & Load R7 rebuilt one: storms applied, carried items lost, marker cleared, written and waited for | Stopped | Refused: Not now |
 | **At Home** | Home scene; normal play | Running unless paused | Per R5 |
 | **Launching Run** | Run marker write pending, then the run scene loading | Held | Refused: Saving |
 | **In Run** | Run scene | Running unless paused | Per R5 |
@@ -659,7 +670,7 @@ which has no run marker to write (R14).
 | Starting | Loading | Host started; Simulation built |
 | Starting | Refused | Host could not start |
 | Loading | At Home | Load result: loaded, loaded from a backup (player told), or new profile; no run marker. `AdvanceTo` runs once (R7) |
-| Loading | Resolving | Load result says a run was abandoned (marker found) |
+| Loading | Resolving | Load result says a run was abandoned (marker found, or rebuilt by Save & Load R7) |
 | Loading | Refused | Load result: newer version, locked by another running copy, or unreadable |
 | Resolving | At Home | Resolution written; abandoned-run notice shown |
 | Resolving | Resolving | Resolution write failed: retry (F3) |
@@ -1093,7 +1104,7 @@ The systems index row 2 lists Game Data & Tuning under Depends On (checked
 |---|---|---|---|
 | Input (3) | Soft | Session state (to choose its Frozen context), pause and quit | [input.md](input.md) (in review) |
 | Ore & Item Economy (4) | Hard, Authority side only | Container operations run only inside an accepted request; its refusal reasons are returned as the owning system's | [ore-and-item-economy.md](ore-and-item-economy.md) (in review) |
-| Home Valley (5) | Hard | Construction of the valley model (R11), the At Home and dormant states, the tick, the gather request path (R4), the save point after a home action (R10) | [home-valley.md](home-valley.md) |
+| Home Valley (5) | Hard | Construction of the valley model (R11), the At Home and dormant states, the tick, the gather request path (R4: Gathering's accepted request calls Home Valley's `TakeFromSpot(spotId, n, clockMs)`, with the play-time clock the Authority layer passes in), the save point after a home action (R10) | [home-valley.md](home-valley.md) |
 | Player Controller (6) | Hard | The one published frozen flag (R3), the host's trust of its position; new tuning values when the catalog revision changes | [player-controller.md](player-controller.md) |
 | Save & Load (7) | Hard | Its only caller; the load at start-up and every save point; it owns the abandoned-run notice's detection and text | [save-and-load.md](save-and-load.md) |
 | Pack (8) | Hard | Requests (pick up, drop), the session check, and published pack state | [pack.md](pack.md) |
@@ -1134,15 +1145,15 @@ documents. Conflicts 1 to 7 were applied by their owners on 2026-11-29
 
 Open (revision 4):
 
-8. `run-flow.md` R2: the first launch prompt needs a second line, that a
+8. **Applied 2026-11-29.** `run-flow.md` R2: the first launch prompt needs a second line, that a
    crash just after extracting can lose the haul, and its first line should
    read "from launch" rather than "during a run" so it covers the cancelled
    launch (Player Fantasy, Later-tier additions, UI Requirements 8). It may
    take two lines.
-9. `menus-and-settings.md` R2: the Ending Run quit confirmation after an
+9. **Applied 2026-11-29.** `menus-and-settings.md` R2: the Ending Run quit confirmation after an
    extraction reads "Quitting now may lose this haul. Quit anyway?" until an
    attempt has failed, and "Quitting now loses this haul" after (R13).
-10. `tools-and-gear.md` R5 and R6: the end intent is a flag the owning system
+10. **Applied 2026-11-29.** `tools-and-gear.md` R5 and R6: the end intent is a flag the owning system
     declares on the intent type (R5 here); a select refused with Saving is not
     shown and the client reverts its predicted outline (R4 step 6); its
     "Session & Authority: requested change" note can cite R5 as applied.
@@ -1712,10 +1723,9 @@ table at the end maps every rule, formula and state to its criteria.
     retry delay uses the new value from the next drain. *(Logic; [B]; R9,
     R10)*
 71. **GIVEN** the MVP build's first launch prompt, **THEN** a screenshot
-    shows the line that quitting or a crash during a run loses what is
+    shows the line that quitting or a crash from launch loses what is
     carried (run-flow.md R2), and the second line on a crash just after
-    extracting. *(UI; [B]; UI Requirements 8; the second line provisional on
-    Run Flow applying open conflict 8)*
+    extracting. *(UI; [B]; UI Requirements 8)*
 
 **Added in revision 4**
 

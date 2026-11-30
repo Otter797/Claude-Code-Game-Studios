@@ -289,10 +289,12 @@ inside `warning_lead_s` on arrival, its warning follows the statement (R4).
 per storm (R3), no ready piece falls to one storm (Building, F2 and R12), and a
 run meets at most one storm: only one storm is ever scheduled, it resolves at
 the run's end, and the next is then drawn from that moment (F1, F3). A home
-that is ready (Building's `IsHomeReady`, R12) with every non-empty stash
-sheltered therefore loses nothing to a storm during a run of any length. The
-launch prompt shows the preview, and Run Flow's "Home ready / Home needs
-repair" line from `IsHomeReady` (Run Flow R2), so the player can see this
+that is ready (Building's `IsHomeReady`, R12: no piece would fall to the
+strongest storm, `SimulateStorm(max)` with no fallen pieces) with every
+non-empty container piece sheltered (every stash and the hammer rack, Tools &
+Gear R13) therefore loses nothing to a storm during a run of any length. The
+launch prompt shows the preview, and Run Flow's "Home ready / Home not
+ready" line from `IsHomeReady` (Run Flow R2), so the player can see this
 before they go.
 
 **Where loss is meant to come from** (design review, 2026-11-29). A player who
@@ -526,6 +528,12 @@ found is included.
 
 **Timing**
 
+- **If a Storms tuning key changes live** (development builds): an action
+  already started keeps the values it started with (Game Data & Tuning R12): a
+  storm already scheduled or being applied keeps the strength and time it was
+  given. Exception: `storm.*` fields never change live at all (`limits.storm`
+  has no `live` field; Tuning Knobs).
+
 - **If a storm falls due on the tick the player launches a run**: Session &
   Authority's rule applies (its Edge Cases): the launch request holds the
   clock; the storm resolves at the run's end with the forecast result.
@@ -651,11 +659,11 @@ interval_min_s`. **Interacts:** `interval_min_s` with Run Flow's `max_run_s`
 
 ### Knobs on definitions (`storm.*`)
 
-| Field | Values | Range | Rationale |
-|---|---|---|---|
-| `strength` | normal 1, strong 2 | 1 to 5 | Strong reaches amber (resist 1); `storm.normal` must be the lowest (R3) |
-| `weight` | normal 3, strong 1 | 0 to 100 | A quarter of storms strong |
-| `pips` | 1, 2 | 1 to 5 | Shown on the forecast |
+| Field | Values | Range | Apply (`limits.storm`, Game Data & Tuning R1; never `live`) | Rationale |
+|---|---|---|---|---|
+| `strength` | normal 1, strong 2 | 1 to 5 | `restart` (scheduled storms are saved by id) | Strong reaches amber (resist 1); `storm.normal` must be the lowest (R3) |
+| `weight` | normal 3, strong 1 | 0 to 100 | `next_run` (weights only pick storms not yet scheduled) | A quarter of storms strong |
+| `pips` | 1, 2 | 1 to 5 | `restart` | Shown on the forecast |
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 

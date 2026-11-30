@@ -576,7 +576,11 @@ Damage are dependencies too (Open Questions 8).
 
 Warden `senses`, speeds and `bolt` fields (R2); route waypoints, pauses and
 facings; light zones; crate contents and `lock_toughness` / `lock_drill_tier`
-(Game Data & Tuning, R1).
+(Game Data & Tuning, R1). **Apply** (Game Data & Tuning R1, required per
+field): warden senses, speeds and `bolt` fields and `lock_toughness` are `live`
+in development builds (an action already started keeps its start values, R12);
+`lock_drill_tier` is `live`; routes, light zones and crate placements are layout
+data (restart-only); crate contents are references (frozen).
 
 ### Knobs owned elsewhere (pointed to)
 

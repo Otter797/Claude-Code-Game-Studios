@@ -385,7 +385,9 @@ the landing area at the start of a run), Player Controller places the capsule
 there: the `CharacterController` is disabled, the capsule's centre is set to
 the point + up × (`capsule_height` ÷ 2 + `skin_width_m`) and the facing set,
 and it is enabled again (a position set on an enabled controller can be undone
-by its next move); pitch 0, all velocities 0, the grace, slide-dwell and stuck
+by its next move); the pitch is the place's (an arrival point's baked pitch,
+Home Valley R3, 0° to −12°; 0 where the place gives none, decided 2026-11-29
+after Home Valley's re-review), all velocities 0, the grace, slide-dwell and stuck
 timers cleared, the eye's smoothing snapped to the new height (R11), and Input
 asked to clear the sprint toggle (R4). Placing never touches the frozen flag
 (R10): a player placed while frozen stays frozen. If there is no ground under
@@ -539,6 +541,10 @@ this changes an MVP rule above; each item applies from the tier named.
   as making no footstep noise. No sprinting while sneaking (R4). Sneak's speed
   and its silence hold in Build and Run Pack too, where Input keeps Sneak live
   (its R4). Height, eye and capsule are unchanged: R12's "no crouch" holds.
+  A toggled Sneak is never ended by the triggers that end a toggled sprint
+  (R4: Move at zero for `sprint_clear_s`, placement): those call
+  `ClearToggle(Sprint)` only, never `ClearToggle(Sneak)`, since stopping is
+  how a sneak is used; only Input's own resets (its R5) end a toggled Sneak.
 - **Block (Tier 3; Melee Combat & Bosses R4).** While Block is held with a
   weapon equipped, speed is `block_move_share` (0.5) of `walk_speed` through
   `g`, no sprinting (R4).
@@ -1213,7 +1219,7 @@ angle units); code converts once, at load (its R6), where it needs radians.
 | `eye_height` | float | 1.6 | 1.4 | 1.6 | 0.05 | `m` | live | Feels like crouching | (max 1.6 keeps the camera at least 0.15 m below the lowest capsule top, so it never clips a ceiling) | Average standing eye height; a change moves the camera the next frame |
 | `capsule_height` | float | 1.8 | 1.75 | 2.0 | 0.05 | `m` | restart | Fits under low ceilings it should not | Blocked by low cave ceilings | Standing adult. **Restart:** a live resize can embed the capsule in a ceiling or a built piece, and Building's clearance checks read it when they are built |
 | `capsule_radius` | float | 0.35 | 0.25 | 0.4 | 0.01 | `m` | restart | Slips through gaps between pieces | Snags on door frames | At its max, 0.8 m plus skin still fits well inside Building's 1.2 m doorway (Open Questions, 2). **Restart:** as `capsule_height` |
-| `step_offset` | float | 0.45 | 0.1 | 0.6 | 0.05 | `m` | live | Stuck on small ledges and foundations | Walks up waist-high blocks | Lets the player step onto a low foundation; Building keeps edges at or below it less the skin width (its `foundation_max_drop_m` is 0.40, so a foundation edge never sits exactly on the limit; Open Questions 2, answered). Well inside the engine's limit (`capsule_height` + 2 × `capsule_radius`) by range |
+| `step_offset` | float | 0.45 | 0.1 | 0.6 | 0.05 | `m` | restart | Stuck on small ledges and foundations | Walks up waist-high blocks | Restart-only (2026-11-29, Building's re-review): Building's F5 ground-fit constraint depends on it, so it never changes mid-session. Lets the player step onto a low foundation; Building keeps edges at or below it less the skin width (its `foundation_max_drop_m` is 0.40, so a foundation edge never sits exactly on the limit; Open Questions 2, answered). Well inside the engine's limit (`capsule_height` + 2 × `capsule_radius`) by range |
 | `slope_limit_deg` | float | 45 | 20 | 60 | 1 | `deg` | live | Cannot climb the valley's gentle slopes | Climbs out of the valley | Home Valley and Asteroid World author their walls steeper than this. Passed straight to the controller's slope limit, which takes degrees. Was `slope_limit_rad` 0.785 (registry rename, Open Questions 13) |
 | `fov_vertical_deg` | float | 70 | 55 | 90 | 1 | `deg` | live | Cramped, motion sickness risk | Fish-eye; distant seams too small | About 102° horizontal at 16:9. The designer default; the player's field of view setting (Menus & Settings owns its 60° to 90° range) overrides it (R11). Was `fov_vertical_rad` 1.222 |
 | `head_bob_amplitude_m` | float | 0.02 | 0 | 0.06 | 0.005 | `m` | live | 0: off | Nausea | Subtle. Plays only while the player's Head bob setting is on (default off); Reduce motion forces it off (R11) |
@@ -1604,7 +1610,7 @@ in teardown.
     to rest. *(Logic)*
 33. **GIVEN** the player at home below Home Valley's kill height, or outside
     its bounds box, **THEN** within one frame they are at an arrival point,
-    facing its facing, pitch 0, velocity 0, the eye at the new height with no
+    facing its facing and pitch, velocity 0, the eye at the new height with no
     smoothing, Input's `ClearToggle` called, the "Unstuck: moved to a safe
     spot" notice raised, and the frozen flag untouched (placed while frozen,
     still frozen). *(Integration with Home Valley)*

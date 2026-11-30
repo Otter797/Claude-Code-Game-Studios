@@ -99,7 +99,9 @@ once or with a "keep these settings?" timer: **a 15 s revert timer for
 resolution, window mode and display** (chosen).
 
 **R1. The title screen.** Over Home Valley's live menu view (its R9: the
-player's own valley, damage and any coming storm visible), a slate panel with:
+player's own valley, damage and any coming storm visible; the menu camera uses
+that view's fixed 60° vertical field of view and ignores the player's field of
+view setting), a slate panel with:
 
 - **Continue** (a save exists) or **Play** (none): starts the session (Session
   & Authority).
@@ -129,8 +131,9 @@ allowed during the run sequences: **Launching Run**, its confirmation while
 the marker write is unconfirmed ("Quitting now may lose the items you
 packed. Quit anyway?"), and the quit cancels the launch; **Ending Run after an
 extraction**, while the run-end write is unconfirmed, the one confirmation
-"Quitting now loses this haul"; **Ending Run after a death**, no
-confirmation.
+"Quitting now may lose this haul. Quit anyway?" until a save attempt has
+failed, and "Quitting now loses this haul" once one has (Session & Authority
+R13); **Ending Run after a death**, no confirmation.
 
 There is no "restart run", "reload" or "abandon and keep your gear" (Run Flow,
 Pillar 3). Escape on the top screen resumes.
@@ -500,6 +503,7 @@ under 30 s?
 | 2 | Is mouse sensitivity enough in the MVP Options page, or should the full Controls page (without rebinding) come early too? | ux-designer | First playtest |
 | 3 | The systems index row 27 should add Session & Authority, Player Controller, Audio and the HUDs. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 | 4 | Localisation: menu text keys and language selection are not designed (Game Data & Tuning OQ7). | localization | Vertical Slice |
+| 5 | No loading screen is specified for the start-up load (catalog, save and home scene before the title screen or Continue): what shows while it runs, and how long before it needs progress feedback? (Session & Authority re-review) | ux-designer, Session & Authority | Vertical Slice |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)
 

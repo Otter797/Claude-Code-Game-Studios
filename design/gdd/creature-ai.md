@@ -261,6 +261,7 @@ cancel a glob already thrown.
 | Asteroid World (16) | In | Dens (id, creature, position), `IsSafe`, navigation data, bounds | Asteroid World places dens |
 | Player Controller (6) | In | Player positions; creatures block like walls | Player Controller |
 | Mining (21) | In | Drill contact on a creature (continuous time), to stun | Mining owns the beam and its noise |
+| Tools & Gear (9) | Out | Every attack's `windup_s`, read by its swap check (its F4: a swap is shorter than the smallest wind-up) | This system owns the values |
 | Hunter Escalation (23) | In | Raise a hunter (where, tier, scaled speed and bite, flee limit) | Hunter Escalation owns when and how strong |
 | Run Flow (22) | In | Run start (spawn every den creature asleep at its den), the run's seed, run end (remove all) | Run Flow |
 | Run HUD (24) | None directly | (Damage cues come through Health & Damage) | — |
@@ -433,6 +434,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 | Hunter Escalation (23) | Hard | The burrower's behaviour for hunters; F2's speed bracket and the one-hit cap it must meet |
 | Perception (18) | Hard | Creature positions, facings, states, `senses` values |
 | Mining (21) | Hard | Creature bodies to drill; the stun response |
+| Tools & Gear (9) | Soft | Attack `windup_s` values for its swap check (F4) |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | States, tells, globs |
 | Stealth & Guard AI (33), Melee Combat & Bosses (34) | Soft (Full Vision) | The same state-machine pattern |
 
@@ -455,7 +457,11 @@ Every field of R1's table, per kind: `move_speed_mps`, `roam_speed_mps`,
 `stun_s`, `stuns_to_flee`, and Perception's `senses` values. Ranges live in
 `limits.creature` (Game Data & Tuning), with constraints checked at load:
 `see_m ≤ leash_m`, `stun_drill_s < windup_s` (so the stun can beat the bite),
-`damage_hp ≤ 50` (Health & Damage's cap).
+`damage_hp ≤ 50` (Health & Damage's cap). **Apply** (Game Data & Tuning R1):
+every numeric field of `limits.creature` is `live`, in development builds; an
+action already started keeps the values it started with (Game Data & Tuning
+R12): a windup, bite, spit or stun in progress finishes on its start values,
+and a chase keeps the `chase_time_s` it began with. No exception.
 
 | Field | Too low | Too high |
 |---|---|---|

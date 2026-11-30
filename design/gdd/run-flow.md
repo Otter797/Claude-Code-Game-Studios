@@ -118,7 +118,9 @@ R3 reserved that space for a launcher). Its footprint and ramp must fit that
 clearance with 2 m to spare: footprint radius plus ramp length at most
 `arrival_clearance_radius_m` − 2 m (8 m with Home Valley's provisional 10 m);
 the exact sizes come from the ship's model, and Home Valley's radius follows
-them (its Open Questions 11). The player spawn is at the ramp's foot. The one
+them (its Open Questions 11). The player spawn is at the ramp's foot, 12 to
+16 m horizontally from the building ground's corner, and the landing pocket
+reaches about 30 m out from that corner (Home Valley R3). The one
 made, straight-edged thing in the valley, with its cream beacon (art bible,
 Section 6). It is not a building piece, cannot be moved or damaged, and storms
 never touch it. Interact on its ramp ("E  Launch run") opens the **launch
@@ -135,9 +137,11 @@ top to bottom, and never skippable without being shown (art bible, Section 7):
 2. **What you carry**: every tool by name ("No drill" if none: Tools & Gear,
    R11), canisters "2 of 2", and the pack's contents summary.
 3. **At risk**: Economy's at-risk worth (its R9), the number in Haul Amber.
-   In the MVP the profile's first launch prompt adds one line under it:
-   "Quitting or crashing during a run loses everything you carry."
-   (Session & Authority owns the disclosure, its decision 32.)
+   In the MVP the profile's first launch prompt adds two lines under it:
+   "Quitting or crashing from launch loses everything you carry." and
+   "A crash just after extracting can lose the haul until the save lands."
+   (Session & Authority owns the disclosure, its decision 32 and open
+   conflict 8: "from launch" covers a cancelled launch too.)
    When any stash holding items is not sheltered, a line in the warning
    style: "N stashes are exposed and hold items" (Stash R12, decided
    2026-11-29). Information only: it never refuses a launch (R3).
@@ -168,7 +172,9 @@ In Run's first tick:
    tank).
 4. Player Controller places the player at Asteroid World's landing point.
 5. Tools & Gear's arrival equip (best drill, its R7).
-6. `stats.runsStarted` += 1.
+6. `stats.runsStarted` += 1. If this run-start write is lost and Save & Load
+   R7 rebuilds the launch save from the play-time note, the rebuild adds the
+   same 1, so F3's counter identity still holds.
 
 **R5. The run clock.** Run Flow counts the run's play time from 0 (ticks, so
 it stops while paused). It is read by Hunter Escalation (when hunters rise) and
@@ -211,7 +217,10 @@ death sink has run); calls `EndRun(outcome)`, which updates the statistics
 (F3) and clears the marker; writes and waits; loads the home scene. The player
 is placed at the ship's ramp; Tools & Gear's home equip runs; Home HUD & Panels
 shows any statements in order (abandoned run first, then "While you were away"
-from Storms).
+from Storms). **No extraction result is shown before the run-end save is
+written**: the haul's worth and any result line or statement appear only
+after the waited write lands, so the game never shows a result a crash could
+still take back.
 
 **R10. Abandoned runs.** Quitting during a run asks Session & Authority's
 confirmation ("Quitting now ends the run. Everything you carry will be lost.").
@@ -226,7 +235,9 @@ loss equals a death's; there is no other way to end a run early in the MVP.
 a recovery point**: Asteroid World's F4 choice. It is refused with "Not now:
 something is close" while any awake creature is within `recovery_refuse_m`
 (20 m) of the player, so it is never an escape (Player Controller, Open
-Questions 11). Player Controller's automatic stuck rule still applies.
+Questions 11). Player Controller's automatic stuck rule still applies, and
+whenever Player Controller reports the player stuck, Return to a recovery
+point is always offered, so a pit is never a softlock.
 
 **R12. Safe ground.** Run Flow owns `safe_radius` (34 m, `tuning.run_flow`;
 Game Data & Tuning R4), passed to Asteroid World, which answers `IsSafe`.

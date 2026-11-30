@@ -207,14 +207,23 @@ player's own pieces and teammates never get it, so the outline means
 deliberate hold (Input R9: Remove Piece, and any later one) becomes two
 presses: the first arms it (the hold ring shows full and the feedback line
 reads "Press again to confirm"), the second within `arm_window_s` (3 s), on
-the same target, confirms. Anything else (moving the aim off the target,
-another action, the window running out) disarms with no effect. The safety
-of the hold is kept: one press never removes anything.
+the same target, confirms, but only once the arming press has been released
+and the second press starts at least Input's `arm_min_gap_s` (0.25 s) after
+it (Input R9): a tremor's double press never confirms, and a press inside the
+gap is ignored and does not disarm. Anything else (another action, the window
+running out) disarms with no effect; when the aim moves off the target, the
+owner (Building, for Remove Piece) cancels the armed removal through Input's
+`Disarm(action)` call (Input R8). The safety of the hold is kept: one press
+never removes anything.
 
-**R7. Repeat gather while held.** With this on, holding Interact on a gather
-spot gathers again each time the gather lock ends (Gathering R6), as if the
-player pressed again, until the spot is empty, the pack is full, or the key
-is released. It never repeats any other Interact (a stash, a workbench, the
+**R7. Repeat gather while held.** With this on, Gathering's **repeat latch**
+applies (Gathering R6, "Held E"): a press that sends a gather arms the latch,
+and while Interact stays held each pile is gathered as its "E  Gather" prompt
+appears, so the player can hold E and walk from pile to pile. Between piles
+(no prompt: walking, looking at a stash, a pile out of range) the latch
+pauses without disarming. It disarms when Interact is released, on a refusal
+other than Busy, on a "(pack full)" result or when the Pack full prompt
+shows; only a fresh press re-arms it. It never repeats any other Interact (a stash, a workbench, the
 ship), and it is ignored for Input's no-auto-repeat rule only on gather
 spots (Input R2 is otherwise unchanged).
 
@@ -228,19 +237,29 @@ player can still rebind any action from them (Menus & Settings R6).
 | Sprint | Left Shift | Right Shift |
 | Sneak (Tier 2b) | Left Ctrl | Right Ctrl |
 | Dodge (Tier 3) | Space | Right Alt |
-| Block (Tier 3) | Mouse right, or Q on the keyboard | Mouse right, or U on the keyboard |
+| Block (Tier 3) | Mouse right, or Left Alt on the keyboard | Mouse right, or U on the keyboard |
 | Interact | E | O |
 | Build Mode | B | H |
-| Open Pack | Tab | P |
+| Open Pack | Tab | M |
 | Pause / Back | Escape | Backspace (Escape still works) |
-| Use Tool, Place | Mouse left | Mouse left |
-| Remove Piece | Mouse right (hold or arm) | Mouse right |
+| Use Tool, Place | Mouse left, or F | Mouse left, or N |
+| Remove Piece | Mouse right, or X (hold or arm) | Mouse right, or / (hold or arm) |
+| Next / Previous Piece | 5 / 4 | ] / [ |
 | Turn left / right (no mouse) | Z / C | , / . |
-| Look up / down (no mouse) | R / F | ; / ' |
+| Look up / down (no mouse) | T / V | ; / ' |
+| Navigate (Panel, Run Pack, Menu) | R / V / Z / C (up / down / left / right) | Arrow keys |
+| Confirm (second binding; Enter always works) | Space | ' |
 
-The exact keys are provisional and checked by Input's conflict rule per
-context (Input R7) when the layouts are authored (Open Questions 4); this
-table fixes only that each layout is complete on its side.
+The exact keys are **provisional** and checked by Input's conflict rule per
+context (Input R7) when the layouts are authored (Open Questions 4); Input's
+conflict check confirms them. This table fixes that each layout is complete
+on its side and, as chosen (revised 2026-11-29 after Input's fourth review),
+free of clashes inside its own contexts: on the left, Block is off Q (Use
+Canister keeps Q) and look up / down is off R and F (Rotate Piece keeps R, Use
+Tool and Place keep F); on the right, Open Pack is off P (Pause / Back's P).
+Keys shared between rows are only in contexts that are never active together
+(Navigate and the second Confirm live in Panel, Run Pack and Menu; Turn, Look,
+Rotate and Dodge in On Foot and Build).
 
 **R9. Gamepad.** The gamepad default layout (Input R10 defers it here): left
 stick move, right stick look (Input F3), A Interact and Confirm, B Back, X
@@ -273,8 +292,12 @@ first-launch screen and settings speak the focused element's name, value and
 description through the operating system's screen reader, using the engine's
 desktop screen reader support (Unity 6.3 LTS; the API is to be checked
 against `docs/engine-reference/unity/` before the story, Open Questions 3).
-In play, only statements (Home HUD & Panels R8) and the death screen are
-read; the HUDs are not.
+In play, only statements (Home HUD & Panels R8), the death screen and Player
+Controller's "Unstuck: moved to a safe spot" notice (its R9: the view fades
+through black, so the player needs to hear why they moved) are read; the
+HUDs are not. The Unstuck notice is also captioned under both caption
+settings (R4) as "[Unstuck: moved to a safe spot]", with Audio's unstuck
+sound.
 
 ### States and Transitions
 
@@ -463,9 +486,11 @@ until it is slowed or its change kept under 10%.
   (co-op, later): the arm is cleared; the second press does nothing.
 - **If arming, and a storm or a panel opens** (a context change): the arm is
   cleared (Input R5's rule for toggles).
-- **If repeat gather is on and the spot empties or the pack fills**: the
-  repeat stops with Gathering's own feedback ("+1 Stick (pack full)"); the
-  player must release and press again for the next spot.
+- **If repeat gather is on and a spot empties**: the latch pauses (no prompt
+  on an empty spot) and gathers the next pile whose prompt appears while E is
+  still held. **If the pack fills**: the latch disarms on the "(pack full)"
+  result or the Pack full prompt, with Gathering's own feedback ("+1 Stick
+  (pack full)"); the player must release and press again.
 - **If the one-handed layout collides with a rebinding**: rebinding wins; the
   layout is only a starting set; a later "Reset all" returns to the chosen
   layout, not to standard.
@@ -624,9 +649,13 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     outline 3 to 5 px wide at 1080 lines pulsing once a second; behind rock
     it has none; ore and pieces never do; with Reduce motion it does not
     pulse. *(Visual)*
-12. **GIVEN** Repeat gather while held, **WHEN** Interact is held on a spot
-    with 3 rocks, **THEN** three gathers happen, one per lock, then it stops;
-    holding Interact on a stash opens it once. *(Logic)*
+12. **GIVEN** Repeat gather while held and two full rock spots 4 m apart,
+    **WHEN** Interact is pressed on the first and held while the player walks
+    to the second, **THEN** the first is gathered, nothing is sent while no
+    prompt shows, and the second is gathered when its prompt appears, with no
+    second press; **WHEN** the pack fills, **THEN** the latch disarms and a
+    further pile is not gathered until a fresh press; holding Interact on a
+    stash opens it once. *(Logic; Gathering R6)*
 13. **GIVEN** the one-handed left layout, **THEN** every action is bound to
     the left half of the keyboard or the mouse with no conflict in any
     context (Input R7). *(Logic)*

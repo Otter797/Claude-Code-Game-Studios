@@ -113,7 +113,7 @@ and checked by the Crafting CI test, never set by hand against it).
 |---|---|---|---|---|---|
 | `recipe.hammer` | 2 rock, 4 stick | 1 `tool.hammer` | `per_death` | 0 | 0 |
 | `recipe.drill.basic` | 4 rock, 4 stick | 1 `tool.drill.basic` | `per_death` | 0 | 0 |
-| `recipe.drill.better` | 6 seaglass, 3 verdite, 2 gild | 1 `tool.drill.better` | `per_death` | 60 + 105 + 70 = 235 | max(235 / 435.4 = 0.540, teal `N_1` 15 / 18.03 = 0.832) = **0.83** (band 0.5 to 1.0) |
+| `recipe.drill.better` | 4 seaglass, 3 verdite, 2 gild | 1 `tool.drill.better` | `per_death` | 40 + 105 + 70 = 215 | max(215 / 435.4 = 0.494, teal `N_1` 13 / 13.83 = 0.940 at basic-drill yields) = **0.94** (band 0.5 to 1.0) |
 | `recipe.canister.oxygen` | 2 seaglass, 1 ochre | 1 `item.canister.oxygen` | `per_run` | 20 + 10 = 30 | max(30 / 435.4 = 0.069, teal `N_1` 2 / 18.03 = 0.111) = **0.11** (band ≤ 0.15) |
 | `recipe.refine.gild` | 1 gild | 3 ochre | `one_off` | 35 → 30 | conversion |
 | `recipe.refine.sunstone` | 1 sunstone | 3 gild | `one_off` | 120 → 105 | conversion |
@@ -127,10 +127,14 @@ restates F4's output and is re-read from it, not kept here.) **Re-priced at
 design review (2026-11-29):** the first costs (better drill 8 seaglass, 5
 verdite, 2 gild; canister 4 seaglass, 1 ochre) were priced by worth alone
 against 420 and came out at 1.28 and 0.22 runs under F4's yield price, above
-both bands; the better drill now uses Economy F4's own worked example. It
+both bands. **Re-costed again (2026-11-29, Economy re-review):** Economy F4
+prices `per_death` costs at basic-drill yields (teal tier-1 supply 13.83, not
+18.03), where 6 seaglass, 3 verdite and 2 gild came to 1.085 runs, above the
+band; 4 seaglass, 3 verdite and 2 gild prices at 0.94 runs (Economy F4's
+suggested re-cost). It
 needs no ore that only the better drill can mine (Economy's first-drill rule,
 CI check 4): seaglass, verdite and gild all have `drill_tier` 1. Its amber
-share is 70 / 235 = 29.8%, the canister's 10 / 30 = 33.3% (F3); both are
+share is 70 / 215 = 32.6%, the canister's 10 / 30 = 33.3% (F3); both are
 teal-main as Economy R2 asks of tools and canisters. The hammer is
 `per_death` because every carried tool is lost on death (Tools & Gear, R10).
 Refine-down recipes carry `one_off` only because every cost needs a tag;
@@ -266,7 +270,7 @@ this changes an MVP rule above; each item applies from the tier named.
   | `recipe.meal.stew` | 4 rootbulb | 1 `item.meal.stew` | `per_run` | Cookfire | Alpha |
   | `recipe.meal.broth` | 3 glowcap, 2 rootbulb | 1 `item.meal.broth` | `per_run` | Cookfire | Alpha |
   | `recipe.club` | 3 rock, 6 stick | 1 `tool.club` | `per_death` | Workbench | Tier 3 |
-  | `recipe.blade.amber` | 4 verdite, 4 seaglass, 2 gild | 1 `tool.blade.amber` | `per_death` | Workbench | Tier 3 |
+  | `recipe.blade.teal` | 4 verdite, 4 seaglass, 2 gild | 1 `tool.blade.teal` | `per_death` | Workbench | Tier 3 |
   | `recipe.refine.alloy` / `.circuit` | 1 good | 3 ochre / 3 seaglass | `one_off` | Workbench | Tier 2b |
   | `recipe.refine.core.sun` / `.tide` | 1 core | 3 gild / 3 verdite | `one_off` | Workbench | Tier 2b |
 
@@ -394,8 +398,8 @@ The `rebuild_crafting_need` formula is defined as:
 **Output Range:** with MVP values **rock 6, stick 8**. Home Valley's F3 sums
 these with Building's F6 terms (reference shelter 14 rock, 33 stick;
 workbench 4, 6) straight from the catalog, giving the flattened-home rebuild
-set **rock 24, stick 47**; its F3 passes (rock 30 ≤ 72, stick 59 ≤ 120 at a
-125% margin) and its F4 gathering time is about **115 s**, under 300 s.
+set **rock 24, stick 47**; its F3 passes (rock 30 ≤ 72, stick 59 ≤ 120 at
+`rebuild_margin` 1.25) and its F4 gathering time is about **128 s**, under 300 s.
 Those results are Home Valley's and are re-read from it, not kept here.
 **Revised at design review (2026-11-29):** this section used to claim rock
 12, stick 22 and about 53 s from Building's old F6 (a workbench plus one
@@ -419,7 +423,7 @@ The `recipe_amber_share` formula is defined as:
 | min_amber_share | float, share | 0 to 0.5 | data file (`tuning.crafting`) | Least amber share in a tool or canister recipe (0.2, Economy's "a fifth") |
 | share | float, share | 0 to 1 | calculated | Amber's share |
 
-**Output Range:** better drill 70 / 235 = **0.298** (7,000 ≥ 4,700), canister
+**Output Range:** better drill 70 / 215 = **0.326** (7,000 ≥ 4,300), canister
 10 / 30 = **0.333** (1,000 ≥ 600), Tier 3 blade 70 / 250 = **0.28** (7,000 ≥
 5,000); all pass. **The Crafting CI test fails the build** for any `per_run`
 or `per_death` recipe that holds ore (a cost id whose kind is ore) and fails
@@ -434,8 +438,8 @@ the threshold from failing by floating-point error.
 **Companion check (refine recipes).** The same CI test fails a refine-down
 recipe whose input is an ore of another family than its output, or whose output worth
 (`out_n` × worth) exceeds its input worth (R6).
-**Example:** a designer cuts the better drill's gild to 1: 35 / 200 = 0.175
-(3,500 < 4,000), fails.
+**Example:** a designer cuts the better drill's gild to 1: 35 / 180 = 0.194
+(3,500 < 3,600), fails.
 
 ## Edge Cases
 
@@ -567,11 +571,11 @@ missing (Open Questions, 5).
 
 ### Knobs on definitions (recipes)
 
-| Field | MVP values | Range | Rationale |
-|---|---|---|---|
-| `cost` | R1 table | 1 to 999 per id | Prototype counts mapped to the new ores; priced in Economy's bands |
-| `out_n` | 1 (tools, canister), 3 (refine) | 1 to 999 | Refine rate is Economy's R2 |
-| `recurrence` | R1 table | Economy's four values | Economy R10 |
+| Field | MVP values | Range | Apply (`limits.recipe`, Game Data & Tuning R1) | Rationale |
+|---|---|---|---|---|
+| `cost` | R1 table | 1 to 999 per id | `live` (a craft already accepted keeps what it took) | Prototype counts mapped to the new ores; priced in Economy's bands |
+| `out_n` | 1 (tools, canister), 3 (refine) | 1 to 999 | `live` | Refine rate is Economy's R2 |
+| `recurrence` | R1 table | Economy's four values | — (frozen: an enum) | Economy R10 |
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
@@ -627,7 +631,9 @@ craft effects.
   will go ("To your tool slots", "To your pack", "To the stash"). An input
   never held reads "0 / n" with its name. Buttons: Craft (Click / Confirm)
   and Craft several (Quick Move, F), the second shown only for recipes whose
-  output is an ore or an item (R4).
+  output is an ore or an item (R4). A recipe list longer than the panel
+  scrolls to keep the selection in view as Navigate moves it, and with the
+  mouse wheel (Input has no separate scroll action in Panel).
 - **Messages:** Not enough [item], No room, Too far, Made n (with the refusal
   that stopped a batch), Saving…, The workbench was destroyed in the storm.
 - **Interaction prompt:** "E  Use workbench", shared with Gathering and Stash.
@@ -646,7 +652,7 @@ writing epics.
 | `design/gdd/melee-combat-and-bosses.md` | Weapon table | The club and blade this doc's later-tier recipes make |
 | `design/gdd/building.md` | R3, F6, Open Questions 10 | The workbench piece; Building's rebuild share |
 | `design/gdd/stash.md` | R2, R10 | Stashes as sources and targets |
-| `design/gdd/home-valley.md` | F3, F4 | The rebuild checks Crafting feeds (need 24 rock, 47 stick; about 115 s) |
+| `design/gdd/home-valley.md` | F3, F4 | The rebuild checks Crafting feeds (need 24 rock, 47 stick; about 128 s) |
 | `design/gdd/save-and-load.md` | R2, R5 | `recipes` part; removed ids |
 | `design/gdd/game-data-and-tuning.md` | R2, prototype table | `recipe` kind owned here; prototype drill2 and canister counts |
 | `design/gdd/game-concept.md` | Recovery from failure; anti-pillars | Rebuild path; no waiting |
@@ -692,7 +698,7 @@ per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
 10. **GIVEN** a new game, **WHEN** the first seaglass enters the pack, **THEN**
     the better drill and the canister become known in the same step, the
     refine recipes do not, and the better drill's panel rows read seaglass
-    "1 / 6", verdite "0 / 3", gild "0 / 2". *(Integration with Ore & Item
+    "1 / 4", verdite "0 / 3", gild "0 / 2". *(Integration with Ore & Item
     Economy's ledger)*
 11. **GIVEN** a known better drill, **WHEN** the player dies and loses all ore
     and the game is reloaded, **THEN** it is still known. *(Integration with
@@ -721,7 +727,7 @@ per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
 19. **GIVEN** 4 gild in the pack, 12 empty pack slots and no stash in range,
     **WHEN** Craft several runs `recipe.refine.gild`, **THEN** "Made 4" and Not
     enough Gild show and the pack holds 12 ochre. *(Logic)*
-20. **GIVEN** F3, **THEN** the better drill reports 0.298 and the canister
+20. **GIVEN** F3, **THEN** the better drill reports 0.326 and the canister
     0.333 (each ± 0.001); a test catalog with the better drill at 1 gild
     fails the Crafting CI test, as do a `per_death` test recipe of 2 gild and
     1 seaglass (amber-main) and a refine recipe from sunstone to seaglass
@@ -746,8 +752,8 @@ per unit and a stash slot holds ten ore of a kind (Economy, R11; Stash).
     (0.8 s, ± one frame) and a second Craft pressed within that time is
     accepted on the next tick; a screenshot of the item on the bench is kept
     in `production/qa/evidence/`. *(Visual)*
-27. **GIVEN** the better drill chosen with 5 of 6 seaglass, **THEN** its row
-    reads "5 / 6" in numbers and words, Craft is disabled, and Craft several
+27. **GIVEN** the better drill chosen with 3 of 4 seaglass, **THEN** its row
+    reads "3 / 4" in numbers and words, Craft is disabled, and Craft several
     is not shown; with the tool slots full and a stash in range, the
     destination reads "To the stash". Screenshots kept in
     `production/qa/evidence/`. *(UI)*

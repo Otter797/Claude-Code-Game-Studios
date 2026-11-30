@@ -398,7 +398,9 @@ Farming, Storms and Save & Load are dependencies too (Open Questions 7).
 ### Knobs on definitions
 
 `demand_per_h` on every sellable holdable; `buy_price` on seeds and decor;
-worth (Economy); piece costs (Building).
+worth (Economy); piece costs (Building). **Apply** (Game Data & Tuning R1,
+required per field): `demand_per_h` and `buy_price` are `live` in development
+builds; a trade already accepted keeps the price it was offered at.
 
 ### Knobs owned elsewhere (pointed to)
 

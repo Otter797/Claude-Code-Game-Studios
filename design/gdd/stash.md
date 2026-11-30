@@ -307,9 +307,9 @@ the player. Stash owns its presentation and its take rules:
 - It shows its contents in the world by F3, laid out in rows of 6 places as
   many as its slots need.
 
-Whether `salvage` is an Economy container (its length is unlimited, Economy's
-`slots` range is 1 to 200) is Save & Load's and Economy's to settle (reported
-2026-11-29); R11's moves need it to answer to `Move`.
+`salvage` is an Economy container (settled by Economy R4, 2026-11-29: the
+fixed container id `salvage`, unlimited take-only slots outside the 1 to 200
+range), so R11's moves answer to `Move` and `TakeSlot` like any container.
 
 **R12. The exposed-stash warning at launch** *(decided 2026-11-29 by the
 designer, Open Questions 9)*. Stash offers Run Flow one read, `ExposedStashes`:
@@ -648,11 +648,11 @@ is removed: it was derived from H, so F1 only confirmed its own input.
 
 ### Knobs on definitions (the stash piece)
 
-| Field | Value | Range | Rationale |
-|---|---|---|---|
-| `container.slots` | 24 | 1 to 200; must equal the crate layout's place count (R8) | Economy's provisional value; F1 gives 12.5 successful runs |
-| `container.stack_scale` | 10 | 1 to 100 | Ten ore of a kind per slot |
-| `container.accepts` | all holdable kinds | Economy's kinds | A stash takes anything |
+| Field | Value | Range | Apply (`limits.piece`, Game Data & Tuning R1) | Rationale |
+|---|---|---|---|---|
+| `container.slots` | 24 | 1 to 200; must equal the crate layout's place count (R8) | `restart` (a lowered capacity needs Save & Load's overflow rule, never a live clamp) | Economy's provisional value; F1 gives 12.5 successful runs |
+| `container.stack_scale` | 10 | 1 to 100 | `restart` (as `container.slots`) | Ten ore of a kind per slot |
+| `container.accepts` | all holdable kinds | Economy's kinds | — (frozen: a list of kinds) | A stash takes anything |
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
@@ -721,6 +721,9 @@ layout and the small per-item display models.
   states stay focusable and announce their reason); the selected mark (R4).
   Keyboard: Navigate, Confirm (Unpack, select, or the focused button), Quick
   Move (F), Alternate Click (G), Back (clears a selection, else closes).
+  A list longer than the panel scrolls to keep the selection in view as
+  Navigate moves it, and with the mouse wheel (Input has no separate scroll
+  action in Panel).
 - **Hint strip** (bound keys' glyphs): Confirm Unpack · Quick Move Move stack
   · Alternate Click Move one · Back Close.
 - **Messages:** Too far (HUD feedback line, no panel), No room, Can't go there,

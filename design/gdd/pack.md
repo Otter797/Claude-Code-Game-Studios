@@ -309,7 +309,8 @@ designer: Ore & Item Economy Open Question 16; Open Questions, 8). **Presentatio
 has a replacement worth), the box shows worth alone, since two equal numbers read
 as noise; the at-risk line appears as soon as it differs. A carried tool made only
 from rock and stick has a replacement worth of 0; the pack panel (not the box)
-labels it with its re-make cost ("Re-make at home: 2 rock, 4 stick" for the
+shows it on a **per-tool line under the at-risk total**, one line per such
+tool, with its re-make cost ("Re-make at home: 2 rock, 4 stick" for the
 hammer, Tools & Gear R11) instead of a number (Economy, R9). At home the box shows worth and fill only (Home HUD & Panels,
 R1): nothing is at risk and nothing can be dropped there.
 
@@ -499,7 +500,7 @@ ore and never glow.
 
 ### F4. Escape checks: long-race crossover and catch fill (design checks)
 
-Two related checks, both validation warnings, never refusals.
+Two related checks, both warnings from Pack's CI tests (below), never refusals.
 
 **F4a.** The `escape_crossover_fill` formula (the long-race limit: the fill
 above which a sprinting player loses ground at all) is defined as:
@@ -528,7 +529,7 @@ slots); `f_catch(6)` = (1 − 4.025 / 6.2) / 0.5 = **0.702** (11.2 slots). So
 between about 9 and 11 slots the player loses ground but the chase times out
 first; from about 11 to 13 slots up a burrower that starts close catches them.
 
-**Warnings.** Validation reports **every** warning that applies (revised
+**Warnings.** The CI test reports **every** warning that applies (revised
 2026-11-29 by the re-review: stopping at the first one hid a second failure);
 the numbers give the display order only.
 
@@ -586,7 +587,7 @@ at full fill (fill 1, d 10 m) and at the mid-fill target (fill 0.75, d =
 **7.7 s**; `t_caught`(0.75, 6 m) = 6 / (4.4 − 3.875) = **11.4 s**; and
 `t_gain` = 10 / 1.8 = **5.6 s**. Player Controller's targets are full
 `t_caught` ≤ 8 s, mid-fill `t_caught` ≤ `chase_time` (16 s) and `t_gain` ≤ 6 s;
-validation warns (does not refuse) when any is missed. A mid-fill miss is
+Pack's CI test warns (does not fail the catalog) when any is missed. A mid-fill miss is
 reported as F4 rule 4 and an infinite `t_gain` as F4 rule 1b (the same tests),
 so each failure appears once; a finite `t_gain` above 6 s is reported here, and
 so is the mid-fill result when F4 rule 2 (slow 0) skips rule 4. With the prototype's
@@ -624,15 +625,17 @@ The `full_pack_gait_order` check is defined as:
 | full_pack_walk_slow, full_pack_slow | float, share | 0 to 0.6 | data file | This doc's slows |
 
 **Output:** true or false. MVP values: 3.8 × 0.7 = **2.66** < 6.2 × 0.5 =
-**3.1**: true. False raises a validation warning: a full walk at least as fast
+**3.1**: true. False raises a CI-test warning: a full walk at least as fast
 as a full sprint means sprinting stops paying off with a heavy pack.
 **Example:** walk slow 0.1: 3.42 ≥ 3.1: warned.
 
 **Who runs F4 to F6, and when.** They read three tuning sets (Pack, Player
-Controller, Creature AI), so they run in Game Data & Tuning's validation pass
-at load and on every live change to any key they read (`full_pack_slow` and
-`full_pack_walk_slow` apply live). Pack owns the formulas and their warning
-text; Game Data & Tuning owns when validation runs.
+Controller, Creature AI), so they are **Pack's own CI tests** reading the
+loaded catalog, not runtime validation: the runtime catalog has no warning
+tier, and checks spanning two systems' values are owner CI tests (Game Data &
+Tuning, R3). Pack owns the formulas, the tests and their warning text. A live
+change to a key they read (`full_pack_slow` and `full_pack_walk_slow` apply
+live) is not re-checked at runtime; the next CI run reports it.
 
 ## Edge Cases
 
@@ -824,8 +827,8 @@ Input (Open Questions, 4).
 | `drop_regrab_cone_deg` | float | 5 | 0 | 15 | 1 | deg | live | 0: the grace only applies with nothing else in range at all | The just-dropped unit steals the prompt from the unit under the crosshair, breaking the swap | Added 2026-11-29 by the re-review (creative director): the crosshair always wins over the grace |
 
 **Constraints:** `full_pack_slow` within the F4 to F6 window (0.492 to 0.571
-at MVP speeds with the walk slow at 0.3, validated by F4 to F6, not by a hard
-limit); F6:
+at MVP speeds with the walk slow at 0.3, checked by Pack's CI tests F4 to F6,
+not by a hard limit); F6:
 `walk_speed × (1 − full_pack_walk_slow) < sprint_speed × (1 − full_pack_slow)`;
 `drop_distance_m` ≤ `pickup_range_m`, so a drop can always be picked up from
 where the player stands. **Interacts:** `full_pack_slow` with Player
@@ -833,7 +836,10 @@ Controller's `sprint_speed` and Creature AI's burrower `move_speed_mps`,
 `chase_time_s` and `aggro_m` (F4, F5): name all of them in any balance pass.
 `full_pack_walk_slow` with `walk_speed` (F6) and with Creature AI's and
 Asteroid World's walk checks. `pack_slots` with every ore's `stack_max`
-(Economy): ore at 1 per slot is what makes 16 slots a choice.
+(Economy): ore at 1 per slot is what makes 16 slots a choice. Pack owns no
+definition kind: its container's numbers are the `tuning.pack` keys above, each
+with its own `apply` (`pack_slots` `restart`: a lowered capacity needs Save &
+Load's overflow rule, Edge Cases).
 
 ### Knobs owned elsewhere (pointed to, not duplicated)
 
@@ -1082,7 +1088,7 @@ stated. *(Re-review, 2026-11-29: ACs 5, 8, 12, 14, 16, 17, 26, 28, 30 to 32,
     3.68 m/s on a run and 6.2 m/s at home; walking, 2.87 m/s on a run.
     *(Integration with Player Controller)*
 25. **GIVEN** walk 3.8, sprint 6.2, walk slow 0.3, sprint slow 0.5, **WHEN**
-    validation runs, **THEN** F6 passes (2.66 < 3.1); **AND GIVEN** walk slow
+    Pack's CI test runs, **THEN** F6 passes (2.66 < 3.1); **AND GIVEN** walk slow
     0.1, **THEN** it warns. *(Logic)*
 
 **Readouts and panel (R8, R9)**
@@ -1142,10 +1148,10 @@ stated. *(Re-review, 2026-11-29: ACs 5, 8, 12, 14, 16, 17, 26, 28, 30 to 32,
 **Design checks (F4, F5)**
 
 36. **GIVEN** sprint 6.2, burrower 4.4, chase 16 s, `aggro_m` 6, slow 0.5,
-    **WHEN** validation runs, **THEN** F4a reports 0.581, F4b 0.782 (10 m) and
+    **WHEN** Pack's CI test runs, **THEN** F4a reports 0.581, F4b 0.782 (10 m) and
     0.702 (6 m), F5 7.7 s (full, 10 m), 11.4 s (0.75, 6 m) and 5.6 s, with no
     warning. *(Logic)*
-37. **GIVEN** AC36's values with one change each, **WHEN** validation runs
+37. **GIVEN** AC36's values with one change each, **WHEN** Pack's CI test runs
     (F4 to F6), **THEN** exactly these warnings are reported, and no others:
     - slow 0.6: {F4 rule 3 (`f*` 0.484), F6 (full walk 2.66 ≥ full sprint
       2.48)};
@@ -1240,6 +1246,8 @@ stated. *(Re-review, 2026-11-29: ACs 5, 8, 12, 14, 16, 17, 26, 28, 30 to 32,
 | 11 | A danger mark on the box at the catch fill (game-designer) was declined: the catch fill moves with distance and creature (0.70 to 0.78 for one burrower), and Game Feel keeps weight in the legs. Revisit if playtesters cannot feel the threshold. | Designer | First run playtest |
 | 12 | Co-op death: drop the dead player's pack as loose units a teammate can recover, instead of clearing it? Would change Economy R8's sink row and this doc's States. | Designer, co-op ADR | Co-op tier planning |
 | 13 | **Canister soft-lock at home** (Edge Cases, re-review 2026-11-29). A full pack holding more than `canister_carry` canisters, no rock or sticks and no stash cannot launch (Oxygen R6), drop or discard. Options: **A, Oxygen or Crafting caps the canisters a pack may take at home at `canister_carry`, so the state cannot happen (recommended by the re-review's creative director)**; B, Discard also accepts canisters above `canister_carry` (changes the designer's R5a and Economy's R10 row); C, Run Flow's launch refusal offers to leave the surplus at the arrival point (a new sink). Each changes another doc or a designer decision. | Designer; Oxygen, Crafting, Run Flow, Ore & Item Economy | Before Milestone A build |
+| 14 | **Drop-and-reclaim is a free escape** (Player Controller's fourth review, its Open Questions 25): five drops take a full pack to 11 slots, under the 11.2-slot catch edge (F4b at `aggro_m`), so the player escapes through the burrower's 16 s give-up, walks back and picks the ore up again at no cost. Options: loose ore draws the chaser, a give-up that leaves the burrower guarding the drop, or a pick-up cost. | Pack, Creature AI | Before Milestone B stories |
+| 15 | **Give pick-up the same host slack as Gathering** (Gathering re-review; its Open Questions 23): Pack's pick-up shares Gathering F3's reach but has no host slack, so an edge press while sprinting can be refused Too far after the prompt showed. Take `host_range_slack_m` (0.6 m), or Pack's own. | Pack | Next Pack revision |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)
 

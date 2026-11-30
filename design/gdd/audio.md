@@ -129,7 +129,7 @@ stir sounds and a creature's notice sound reach at least Perception's
 | Drill | Whine rising with the piece's progress (Mining); grind; louder reverb in the Deep |
 | Pieces | A crack and a chime pitched by ore tier (Mining) |
 | Creatures | Idle, stir steps 1 and 2 (Perception), notice, chase, wind-up hiss, bite, stun, glob throw, whistle and splat (Creature AI) |
-| Player | Footsteps (presentation only), breathing that rises while sprinting (Oxygen, R8), suit hiss |
+| Player | Footsteps (presentation only), breathing that rises while sprinting (Oxygen, R8), suit hiss; a soft whoosh under the fade when Player Controller's Unstuck placement moves the player (its R9; captioned and read by Accessibility & Options R11), at home too |
 | Ship | Hum near the ramp, door seal at launch and extraction (Run Flow) |
 
 No music plays on a run.
@@ -419,7 +419,7 @@ no screams or gore; death as silence, not a sting.
 | Asteroid beds | `landing`, `mid`, `deep` loops; escalation drone (pitchable) |
 | Drill and ore | Whine (progress-pitched), grind, skid, clank (tier too low), crack, chime ×3 tiers, clatter (dropped piece), wind-down |
 | Creatures | Burrower: snuffle idle, stir 1, stir 2 rattle, notice, chase scrabble, wind-up hiss, snap, stun screech, settle; spitter: click idle, stir, notice, sac pulse, throw, whistle, splat; hunter: rise roar, retreat grind, threat tone |
-| Player | Footsteps (rock, grass, wood, stone), breathing (calm, sprint, tight low-oxygen, choke), hit thud with crackle, canister hiss, tool swap, pick-up |
+| Player | Footsteps (rock, grass, wood, stone), breathing (calm, sprint, tight low-oxygen, choke), hit thud with crackle, canister hiss, tool swap, pick-up, unstuck whoosh |
 | Home | Theme, valley wind, storm swell, rain (outside, sheltered), wind gusts, drip, unpack pops, build snap, remove, repair, craft |
 | Ship | Hum, door seal, engine swell, lift-off |
 | UI | Panel open and close, focus tick, refusal tick, notice tick |

@@ -129,7 +129,10 @@ run; nothing hides them (not the pack panel, not a notice).
 
 **R3. The stake.** Worth pops with every piece that enters the pack (Pack's
 Visual/Audio) in fixed-width digits; at risk sits under it, on the box all
-run (Ore & Item Economy Open Question 16, decided 2026-11-29). When the pack
+run (Ore & Item Economy Open Question 16, decided 2026-11-29). In the Run Pack
+panel, a carried tool made only from rock and stick gets a per-tool line under
+the at-risk total with its re-make hint ("Re-make at home: 2 rock, 4 stick";
+Tools & Gear R11, Pack R8), never a 0. When the pack
 fills (16 / 16), the box outline pulses once, "Pack full" shows on the
 feedback line and a short cue plays (CD note: "Run HUD: a cue when the pack is
 full"); a piece that then drops at a seam repeats "Pack full" (Mining, R4).
@@ -170,7 +173,8 @@ and the "Lost:" list in grey over it, then the run ends.
 
 **R9. Busy and saving.** "Saving…" during the run-start and run-end waited
 writes (Session & Authority, F5), and Input's busy cue (icon plus text, at
-least 1.5 s), as at home.
+least 1.5 s), as at home: a new busy event restarts the cue's timer rather
+than stacking a second cue (Home HUD & Panels, R13).
 
 **R10. Views, not rules.** As Home HUD & Panels' R2: the HUD reads published
 state and events; it computes no game value (the canister preview reads
@@ -450,6 +454,12 @@ This whole document is UI. Screens and elements needing a UX spec before epics:
    forecast, the notice line with priority, the edges and chevron.
 2. **Run Pack panel** (shared frame; Pack's panel).
 3. **Death screen** (with Run Flow).
+4. **Toggles, crosshair and hint strip** (as Home HUD & Panels, UI
+   Requirements 10): a marker for each toggle that is on (a latched Sprint,
+   Use Tool, from Tier 2b Sneak), shape and word, not colour alone; the
+   crosshair hidden in the Run Pack view and scaled with resolution; any
+   control hints shown on a run (Input, UI Requirements 1) at the
+   accessibility floor below, on the slate backing.
 
 **Accessibility floor:** 16 px at 1080p and UI scale; never colour alone
 (ring segments and triangle, health arc length, chevron shape, crack line);

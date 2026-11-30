@@ -360,9 +360,9 @@ formulas:
       - worth
     output_range: [0, 1998000000000]
     expression: "sum over filled slots of count * worth(id); 64-bit"
-    notes: "F5. Feeds the pack worth readout and glow, crew haul worth (sum of extraction minus sum of launch over the crew, floored at 0) and best-haul statistics."
+    notes: "F5. Feeds the pack worth readout (not the glow, which counts ore slots: Pack F3), crew haul worth (sum of extraction minus sum of launch over the crew, floored at 0) and best-haul statistics."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: price_in_runs
     status: active
     source: design/gdd/ore-and-item-economy.md
@@ -381,7 +381,7 @@ formulas:
       - refine_rate
     output_range: [0, 999999]
     expression: "price = max(worth_price, yield_price); worth_price = sum(count * worth) / (H * success_rate); yield_price = max over families and tiers t of N_f,t / S_f,t, need and supply counted in tier-t units through refine-down (S_f,t = sum over s >= t of m(s,t) * expected_yield)"
-    notes: "F4. Validation-time report only. H 622 (Asteroid World H_ref), success_rate 0.7, H_attempt 435.4. Bands (tuning): canister <= 0.15 runs, lost drill 0.5 to 1.0, repair <= 0.25, one-off structure (a named set of pieces Building publishes) or workbench 0.5 to 3, priced per structure, not per piece; ceiling 15 to 30 runs over the first-build set (Building's reference home plus one first craft of each non-ore recipe)."
+    notes: "F4. Validation-time report only. H 622 (Asteroid World H_ref), success_rate 0.7, H_attempt 435.4. Bands (tuning): canister <= 0.15 runs, lost drill 0.5 to 1.0, repair <= 0.25, one-off structure (a named set of pieces Building publishes) or workbench 0.5 to 3, priced per structure, not per piece; ceiling 15 to 30 runs over the first-build set (Building's reference home plus one first craft of each non-ore recipe). Two yield sets: basic (tier-3 yield folded into tier 2, tier 3 at 0) prices the first-build set and per_death costs; better (Asteroid World's F3 values) prices the rest."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: rebuild_stock_ok
@@ -397,7 +397,7 @@ formulas:
       - rebuild_margin_pct
     output_range: [false, true]
     expression: "stock(m) >= ceil(need(m) * rebuild_margin_pct / 100), in integers; stock(m) = sum of yield over spots giving m"
-    notes: "F3. Validation refuses the catalog when false. need = a flattened home rebuilt from catalog costs: reference shelter, stick workbench, hammer, basic drill (Building F6, Crafting F2): 24 rock, 47 stick. MVP stock 72 rock, 120 stick; margin 125% (was rebuild_margin 1.25; the provisional 40/40 need is retired)."
+    notes: "F3. Validation refuses the catalog when false. need = a flattened home rebuilt from catalog costs: reference shelter, stick workbench, hammer, basic drill (Building F6, Crafting F2): 24 rock, 47 stick. MVP stock 72 rock, 120 stick; rebuild_margin 1.25 (a multiplier in data, apply restart), checked as the integer rebuild_margin_pct = round(rebuild_margin * 100) = 125; the provisional 40/40 need is retired."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: rebuild_gather_time
@@ -417,7 +417,7 @@ formulas:
       - walk_speed
     output_range: [0, 3850]
     expression: "sum over m of ceil(need(m)/yield(m)) * (t_pick + d_hop/walk_speed) + 2*d_home/walk_speed"
-    notes: "F4. Validation warning above valley_gather_time_max_s (300 s, half the concept's 10-minute rebuild). t_pick 0.1 to 3.5 s (Gathering F2), walk_speed 2 to 8 m/s (Player Controller), d_home 5 to 150 m to the primary arrival point's spawn. About 115 s with MVP values (need 24 rock, 47 stick; 18 pickups). An optimistic lower bound."
+    notes: "F4. Validation warning above valley_gather_time_max_s (300 s, half the concept's 10-minute rebuild). t_pick 0.1 to 3.5 s (Gathering F2), walk_speed 2 to 8 m/s (Player Controller), d_home 5 to 150 m to the primary arrival point's spawn. About 128 s with MVP values (need 24 rock, 47 stick; 18 pickups). An optimistic lower bound."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: valley_reserve_ok
@@ -434,9 +434,9 @@ formulas:
       - onboarding_share_max_pct
     output_range: [false, true]
     expression: "stock(m) >= need(m) + onboard(m) and onboard(m) * 100 <= onboarding_share_max_pct * stock(m)"
-    notes: "F6. Validation refuses the catalog when false for rock or stick. onboard = reference shelter, workbench, hammer, basic drill and piece.stash.stick: 28 rock, 55 stick. MVP: 52 <= 72 and 102 <= 120; share 39% and 46% under a 60% cap."
+    notes: "F6. Validation refuses the catalog when false for rock or stick. onboard = reference shelter, workbench, hammer, basic drill and piece.stash.stick: 28 rock, 55 stick. MVP: 52 <= 72 and 102 <= 120; share 39% and 46% under onboarding_share_max 0.6 (a share in data, apply restart; checked as the integer onboarding_share_max_pct = 60)."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: move_target_speed
     status: active
     source: design/gdd/player-controller.md
@@ -446,13 +446,14 @@ formulas:
       - walk_speed
       - sprint_speed
       - full_pack_slow
+      - full_pack_walk_slow
       - fill
       - move
     output_range: [0, 12]
-    expression: "(sprinting ? sprint_speed : walk_speed) * (1 - full_pack_slow * fill) * |move|"
-    notes: "F1. full_pack_slow and fill are Pack's; fill is 0 at home (slow on a run only). MVP with Pack's full_pack_slow 0.5: empty walk 3.8, empty sprint 6.2, full walk 1.9, full sprint 3.1 m/s. Escape targets (R5) need full_pack_slow >= 0.492 with burrower_speed 4.4 (full pack caught from 10 m in 7.7 s)."
+    expression: "(sprinting ? sprint_speed * (1 - full_pack_slow * fill) : walk_speed * (1 - full_pack_walk_slow * fill)) * g * |move|"
+    notes: "F1. full_pack_slow (the sprint slow when sprinting), full_pack_walk_slow (the walk slow when walking) and fill are Pack's; fill is 0 at home (slow on a run only); g is the later-tier gait share (1 in the MVP). MVP: empty walk 3.8, empty sprint 6.2, full walk 2.66, full sprint 3.1 m/s. Escape targets (R5) need full_pack_slow >= 0.492 with burrower_speed 4.4 (full pack caught from 10 m in 7.7 s)."
     added: 2026-11-28
-    revised: 2026-11-28
+    revised: "2026-11-29"
   - name: loaded_clock
     status: active
     source: design/gdd/save-and-load.md
@@ -477,7 +478,7 @@ formulas:
       - full_pack_slow
     output_range: [null, null]
     expression: "(1 - burrower_speed / sprint_speed) / full_pack_slow"
-    notes: "F4a. Can be negative (burrower at least as fast as a sprint) or above 1 (a full pack escapes), so the range is open. Validation warning outside 0.5 to 0.95; 0.581 with MVP values (9.3 of 16 slots). Ties Pack, Player Controller and Creature AI. The catch fill (escape_catch_fill) is the threshold players meet. Pack F5 adds escape times (7.7 s caught, 5.6 s gain)."
+    notes: "F4a. Can be negative (burrower at least as fast as a sprint) or above 1 (a full pack escapes), so the range is open. Pack's CI test warns only below 0.5 (its rule 3; no upper warning); 0.581 with MVP values (9.3 of 16 slots). Ties Pack, Player Controller and Creature AI. The catch fill (escape_catch_fill) is the threshold players meet. Pack F5 adds escape times (7.7 s caught, 5.6 s gain)."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: escape_catch_fill
@@ -537,10 +538,25 @@ formulas:
       - change_tick
       - equip_time_s
       - tick_rate_hz
-    output_range: [2, 60]
-    expression: "ready_tick = change_tick + ceil(equip_time_s * tick_rate_hz)"
-    notes: "F3. Output range is the delay in ticks; 9 ticks with MVP values (0.3 s at 30 Hz)."
+    output_range: [0, 30]
+    expression: "equip_ticks = ceil(equip_time_s * tick_rate_hz - 0.0001); ready_tick = change_tick + equip_ticks (a contents change: max(ready_tick, change_tick + equip_ticks); an automatic equip: arrival_tick)"
+    notes: "F3. Output range is the delay in ticks: 0 for an automatic equip on arrival or load, otherwise 2 (0.1 s at 20 Hz) to 30 (0.5 s at 60 Hz); 9 ticks with MVP values (0.3 s at 30 Hz)."
     added: 2026-11-28
+    revised: "2026-11-29"
+  - name: swap_check
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+      - design/gdd/creature-ai.md
+    variables:
+      - equip_ticks
+      - tick_rate_hz
+      - windup_s
+    output_range: [false, true]
+    expression: "swap_s = equip_ticks / tick_rate_hz; swap_ok = swap_s < min over attacks with a windup_s of windup_s"
+    notes: "F4. Design check (a warning, not a refusal): a swap alone is shorter than every wind-up. MVP 0.3 s < 0.55 s (burrower bite): true. A swap plus a stun (0.75 s) is not promised."
+    added: 2026-11-29
     revised: ""
   - name: gather_request_count
     status: active
@@ -583,9 +599,24 @@ formulas:
       - gather_lock_s
       - busy_tolerance_s
       - tick_rate_hz
-    output_range: [1, 45]
-    expression: "busy_ticks = max(1, floor((gather_lock_s - busy_tolerance_s) * tick_rate_hz))"
-    notes: "F4. Fewest ticks between two accepted gathers of one player on the host; 12 with MVP values (floor(0.4 * 30))."
+    output_range: [1, 90]
+    expression: "busy_ticks = max(1, floor((lock_ms - tol_ms) * tick_rate_hz / 1000)); lock_ms = round(gather_lock_s * 1000), tol_ms = round(busy_tolerance_s * 1000); integer arithmetic"
+    notes: "F4. Fewest ticks between two accepted gathers of one player on the host, in whole milliseconds; tick_rate_hz 20 to 60; 12 with MVP values (floor(400 * 30 / 1000))."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: gather_in_range
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/pack.md
+    variables:
+      - gather_range_m
+      - gather_height_m
+      - host_range_slack_m
+    output_range: [false, true]
+    expression: "in_range = h <= gather_range_m + slack AND |dy| <= gather_height_m + slack; h = horizontal distance from the feet to the spot centre; slack 0 on the client, host_range_slack_m on the host"
+    notes: "F3. Horizontal reach plus a height limit, not 3D distance. MVP: client 2.5 m, host 3.1 m (slack 0.6)."
     added: 2026-11-29
     revised: ""
   - name: gather_ray_reach_ok
@@ -602,9 +633,9 @@ formulas:
       - spot_target_radius_m
     output_range: [false, true]
     expression: "target_ray_m >= sqrt(gather_range_m^2 + (eye_height + gather_height_m)^2) - spot_target_radius_m"
-    notes: "F5. Validation refuses the catalog when false. MVP: 3.38 m needed, ray 4.0 m."
+    notes: "F5. Validation refuses the catalog when false. MVP: 3.38 m needed, ray 4.0 m. spot_target_radius_m range 0.4 to 1.0 (0.6)."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: storm_damage
     status: active
     source: design/gdd/building.md
@@ -772,7 +803,7 @@ formulas:
       - cost_basic_drill
     output_range: [0, 1000]
     expression: "need(m) = cost(recipe.hammer, m) + cost(recipe.drill.basic, m)"
-    notes: "F2. MVP rock 6, stick 8 (hammer 2/4, basic drill 4/4). Home Valley F3 sums it with Building F6: need 24 rock, 47 stick; its F4 gives about 115 s of gathering (the old 12/22 sum and 53 s are retired)."
+    notes: "F2. MVP rock 6, stick 8 (hammer 2/4, basic drill 4/4). Home Valley F3 sums it with Building F6: need 24 rock, 47 stick; its F4 gives about 128 s of gathering (the old 12/22 sum and 53 s are retired)."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: recipe_amber_share
@@ -787,7 +818,7 @@ formulas:
       - min_amber_share
     output_range: [0, 1]
     expression: "share = W_amber / (W_amber + W_teal); pass if W_teal > W_amber and share >= min_amber_share"
-    notes: "F3. Crafting CI test for per_run and per_death recipes with ore. Better drill 0.298, canister 0.333."
+    notes: "F3. Crafting CI test for per_run and per_death recipes with ore. Better drill 0.326 (70 of 215), canister 0.333."
     added: 2026-11-28
     revised: "2026-11-29"
   - name: storm_interval
@@ -949,14 +980,14 @@ formulas:
     variables:
       - d_route_max
       - walk_speed
-      - full_pack_slow
+      - full_pack_walk_slow
       - oxygen_tank_s
       - return_share_max
     output_range: [0, 400]
-    expression: "t_back = d_route_max / (walk_speed * (1 - full_pack_slow)); requires t_back <= return_share_max * oxygen_tank_s"
-    notes: "F1. Layout check: with MVP values d_route_max <= 266 m; target 250 m."
+    expression: "t_back = d_route_max / (walk_speed * (1 - full_pack_walk_slow)); requires t_back <= return_share_max * oxygen_tank_s"
+    notes: "F1. Layout check: walking uses Pack's walk slow full_pack_walk_slow (full walk 2.66 m/s); with MVP values d_route_max <= 372 m; target 250 m."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: asteroid_zone_value
     status: active
     source: design/gdd/asteroid-world.md
@@ -1287,12 +1318,12 @@ formulas:
       - splash_m
       - flight_s
       - walk_speed
-      - full_pack_slow
+      - full_pack_walk_slow
     output_range: [0, 1]
-    expression: "splash_m / flight_s <= walk_speed * (1 - full_pack_slow)"
-    notes: "F4. 1.76 needed vs 1.9 available; fails at full_pack_slow 0.6."
+    expression: "splash_m / flight_s <= walk_speed * (1 - full_pack_walk_slow)"
+    notes: "F4. Walking uses Pack's walk slow full_pack_walk_slow. 1.76 needed vs 2.66 available; fails at full_pack_walk_slow 0.6 (1.52)."
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: piece_time
     status: active
     source: design/gdd/mining.md
@@ -2357,7 +2388,30 @@ constants:
       - design/gdd/pack.md
     value: 3.0
     unit: s
-    notes: "tuning.pack; range 0 to 10; after a drop the unit just dropped keeps the prompt this long, so one E press takes it back"
+    notes: "tuning.pack; range 0 to 10; after a drop the unit just dropped keeps the prompt this long, so one E press takes it back (only while it lies within drop_regrab_cone_deg of the crosshair ray). The cant_drop_here refusal is retired (it could never fire)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: drop_regrab_cone_deg
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+      - design/gdd/game-data-and-tuning.md
+    value: 5
+    unit: deg
+    notes: "tuning.pack; range 0 to 15; live; the just-dropped unit keeps the prompt during drop_regrab_s only while within this angle of the crosshair ray"
+    added: 2026-11-29
+    revised: ""
+  - name: arm_min_gap_s
+    status: active
+    source: design/gdd/input.md
+    referenced_by:
+      - design/gdd/input.md
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/game-data-and-tuning.md
+    value: 0.25
+    unit: s
+    notes: "tuning.input; range 0.1 to 1.0; live; with arm then confirm, a confirm needs the arming press released and a second press at least this long after it; never below hold_release_grace_s (0.1)"
     added: 2026-11-29
     revised: ""
   - name: note_interval_s
@@ -2403,9 +2457,9 @@ constants:
       - design/gdd/asteroid-world.md
     value: 0.45
     unit: m
-    notes: "tuning.player_controller; Building must keep walkable piece edges at or below it or provide stairs"
+    notes: "tuning.player_controller; Building must keep walkable piece edges at or below it or provide stairs; restart-only (Building F5 depends on it)"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: slope_limit_deg  # was slope_limit_rad 0.785; renamed by design/gdd/player-controller.md (Game Data & Tuning R5: degrees)
     status: active
     source: design/gdd/player-controller.md
@@ -2427,9 +2481,9 @@ constants:
       - design/gdd/input.md
     value: 3
     unit: count
-    notes: "tuning.tools_and_gear; range 1 to 6; container carried.<playerId>.tools, stack_scale 1, accepts tool; keys 1 to 3"
+    notes: "tuning.tools_and_gear; range 1 to 3 (capped: Input has only Select Tool 1 to 3); container carried.<playerId>.tools, stack_scale 1, accepts tool; keys 1 to 3"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: equip_time_s
     status: active
     source: design/gdd/tools-and-gear.md
@@ -2437,9 +2491,9 @@ constants:
       - design/gdd/tools-and-gear.md
     value: 0.3
     unit: s
-    notes: "tuning.tools_and_gear; range 0.1 to 1.0; kept below the burrower's 0.55 s bite wind-up"
+    notes: "tuning.tools_and_gear; range 0.1 to 0.5; kept below the burrower's 0.55 s bite wind-up (swap_check, F4)"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: gather_range_m
     status: active
     source: design/gdd/gathering.md
@@ -2476,11 +2530,11 @@ constants:
     source: design/gdd/gathering.md
     referenced_by:
       - design/gdd/gathering.md
-    value: 0.25
+    value: 0.6  # was 0.25; changed by design/gdd/gathering.md re-review (three ticks at sprint speed)
     unit: m
-    notes: "tuning.gathering; range 0 to 0.5; host-only allowance on gather_range_m for a slightly stale position (F3)"
+    notes: "tuning.gathering; range 0 to 1.0; host-only allowance on gather_range_m and on gather_height_m (applies to height too) for a slightly stale position (F3)"
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: busy_tolerance_s
     status: active
     source: design/gdd/gathering.md
@@ -2508,9 +2562,9 @@ constants:
       - design/gdd/building.md
     value: 3.0
     unit: m
-    notes: "tuning.building; range 2.6 to 4.0; restart; doorway 2.2 m tall, 1.2 m wide"
+    notes: "tuning.building; range 2.8 to 4.0 (minimum raised from 2.6 at the re-review); restart; doorway 2.2 m tall, 1.2 m wide"
     added: 2026-11-28
-    revised: ""
+    revised: "2026-11-29"
   - name: max_home_pieces
     status: active
     source: design/gdd/building.md

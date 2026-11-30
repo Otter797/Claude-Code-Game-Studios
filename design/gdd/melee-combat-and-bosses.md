@@ -12,7 +12,7 @@
 Melee Combat & Bosses is the planet trade: long extraction runs across big
 maps where creatures fight up close and one boss guards the richest cache in
 the game. It adds a strike verb for carried weapons (a club made from valley
-materials and an amber blade from run ore), a held block with a parry at its
+materials and a teal blade from run ore), a held block with a parry at its
 start, and a dodge that costs oxygen. Planet creatures have health and can be
 killed, but drop nothing; a boss has three phases, telegraphed attacks and an
 arena it never leaves. Death costs everything carried, as on every run.
@@ -31,7 +31,7 @@ the ship or die and lose everything carried.
 
 The player fights with a new tool verb, **strike**, on carried weapons that
 sit in Tools & Gear's three slots beside the drill and hammer: a **club** made
-from rocks and sticks (always re-makeable) and an **amber blade** made from
+from rocks and sticks (always re-makeable) and a **Teal blade** (`tool.blade.teal`) made from
 run ore. A strike commits: a short wind-up, the hit, a recovery. Holding the
 strike makes a **heavy** hit. **Block** (held) takes most of the damage of a
 blockable attack from the front, and a block started just before a hit is a
@@ -134,7 +134,7 @@ strike's sweep, as a cone). Two weapons (costs provisional):
 | Id | `damage_hp` | `windup_s` / `recovery_s` | `reach_m` | Cost (Crafting) | Recurrence | Price (Economy F4) |
 |---|---|---|---|---|---|---|
 | `tool.club` | 12 | 0.35 / 0.45 | 2.2 | 3 rock, 6 stick | `per_death` | 0 |
-| `tool.blade.amber` | 25 | 0.30 / 0.40 | 2.4 | 4 verdite, 4 seaglass, 2 gild (worth 250; teal-main, amber 70, 28%: Economy R2) | `per_death` | max(250 / 435.4, teal 16 / 18.03) = **0.89 runs** |
+| `tool.blade.teal` | 25 | 0.30 / 0.40 | 2.4 | 4 verdite, 4 seaglass, 2 gild (worth 250; teal-main, amber 70, 28%: Economy R2) | `per_death` | max(250 / 435.4, teal 16 / 18.03) = **0.89 runs** |
 
 Weapons take a tool slot, are lost on death like every carried tool (Tools &
 Gear, R10), and are made at the workbench (Crafting). The club keeps the
@@ -146,8 +146,9 @@ once: the weapon winds up for `windup_s`, then hits every creature or boss
 with `health` inside `reach_m` and the arc (F1), then recovers for
 `recovery_s`, during which no other strike, block or dodge starts (the
 commitment). The strike is **heavy** if Use Tool is still held at
-`heavy_hold_s` (0.5 s) after the press (Input R9's charge-action rule: the
-wind-up never waits to learn whether the press is a tap or a hold):
+`heavy_hold_s` (0.5 s) after the press, timed on Input's real-time clock from
+the press's frame time, as Input times its holds (Input R9's charge-action
+rule: the wind-up never waits to learn whether the press is a tap or a hold):
 `heavy_mult` (2.0) damage and `heavy_recovery_add_s` (0.4) more recovery.
 Both weapons' `windup_s` is shorter than `heavy_hold_s`, so when the hit lands
 relative to the heavy check is open (Open Questions).
@@ -159,8 +160,9 @@ strike on something with no `health` (asteroid creatures, wardens, rock) has
 no effect beyond a dull clang. Striking makes Perception's noise as a piece
 breaking free (`break_noise`) at the hit, so fights wake nearby dens.
 
-**R4. Block and parry.** **Block** (a new held action; provisional: right
-mouse button, Input decides) raises the weapon: while held the player moves
+**R4. Block and parry.** **Block** (a new held action; provisional defaults:
+V on the keyboard and the right mouse button, Input decides, so Tier 3 stays
+keyboard-playable) raises the weapon: while held the player moves
 at `block_move_share` (0.5) and cannot sprint or strike. A **blockable** hit
 whose source is inside the block cone (`block_cone_cos` 0.5, in front) deals
 F1's reduced damage. A hit that lands within `parry_window_s` (0.2 s) of the
@@ -176,7 +178,10 @@ which no damage is taken, then `dodge_cooldown_s` (0.6 s), measured from
 the dodge's end. The distance shrinks with the pack: `dodge_m × (1 −
 full_pack_slow × fill)` over the same `dodge_s` (Pack R6; at 15 of 16 slots
 1.6 m), and there is no sprinting during a dodge or its cooldown, so chaining
-dodge with sprint never outruns the escape checks (Player Controller R5). Each dodge takes
+dodge with sprint never outruns the escape checks (Player Controller R5): the
+dodge-and-walk cycle averages 4.22 m/s at 15 of 16 slots, not the 5.53 m/s
+once quoted for a cycle with sprinting (Player Controller, Open Questions 21).
+Each dodge takes
 `dodge_oxygen_s` (4 s) from the tank at once (a request to Oxygen; refused
 "Not enough air" below 4 s). Dodge works on every run (on asteroids it costs
 the same oxygen); it is not allowed while a canister is in use (Oxygen, R5)
@@ -503,6 +508,10 @@ dependencies too (Open Questions 8).
 Weapon fields (R2); creature `health`, attacks and senses (R6); boss health,
 attack table and arena radius (R8); `air_drain_mult` and the hunter
 definition on each planet destination; kill-hit bands per creature.
+**Apply** (Game Data & Tuning R1, required per field): weapon, creature and
+boss numbers are `live` in development builds; a strike, attack or phase
+already started keeps the values it started with (R12); `air_drain_mult` is
+`next_run`; arena radius is layout data (restart-only).
 
 ### Knobs owned elsewhere (pointed to)
 
@@ -565,7 +574,7 @@ costs (Economy, Crafting).
 
 ## Acceptance Criteria
 
-1. **GIVEN** the amber blade, **WHEN** a light strike hits a brute, **THEN** it
+1. **GIVEN** the teal blade, **WHEN** a light strike hits a brute, **THEN** it
    loses 25; a heavy strike (held 0.5 s), 50. *Logic.*
 2. **GIVEN** a brute at 90, **WHEN** struck four times with the blade, **THEN**
    it dies on the fourth and drops nothing. *Logic.*
@@ -625,6 +634,6 @@ costs (Economy, Crafting).
 3. The boss never leaves its arena and keeps its damage for the run.
 4. Weapons do nothing to asteroid creatures and wardens.
 5. Planet air drains oxygen at 0.3; Run Flow is asked for a per-trade `max_run_s`.
-6. Two weapons (a valley club and an amber blade), two creatures, one boss with three attacks and three phases.
+6. Two weapons (a valley club and a teal blade), two creatures, one boss with three attacks and three phases.
 7. The cache pays six tier 3 cores and a placeable trophy.
 8. "Bosses beaten" needs a save change; proposed and left to the designer, who approved it on 2026-11-29 (made in Save & Load's format version 3).

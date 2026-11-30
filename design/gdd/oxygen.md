@@ -131,7 +131,8 @@ carried in the pack. **Use Canister** (Q, run only; Input) sends a request:
    by `canister_refill` (0.45) of a full tank in total, capped at full (F3).
    Suffocation stops the moment `o` > 0 (R4).
 3. While a canister is in use the player can walk but cannot sprint, drill or
-   use another canister (Player Controller and Mining read the flag); a second
+   use another canister (Player Controller, Mining and Tools & Gear read the
+   flag: Tools & Gear treats it as a stow reason, its R9); a second
    press is refused "Already in use". Taking damage does not interrupt it.
 
 A refill above full is wasted, and the HUD shows how much a canister gives
@@ -203,6 +204,7 @@ Per player, during a session:
 | Ore & Item Economy (4), Pack (8) | Out (calls) | `Take(item.canister.oxygen, 1)` from the user's pack | Economy owns the operation |
 | Input (3) | In | Use Canister (Q), run only | Input |
 | Mining (21) | Out | "Canister in use" (no drilling) | Mining |
+| Tools & Gear (9) | Out | "Canister in use" as a stow reason: no tool use, a running use ends (its R9) | Tools & Gear |
 | Run Flow (22) | Both | In: run start and end. Out: the launch check rule (`canister_carry`); tank values for its longest-run figure (F2) | Run Flow enforces at launch |
 | Asteroid World (16) | Out | `oxygen_tank_s` for its F1 | Asteroid World |
 | Storms (14) | Out (indirect) | F2's longest run feeds Run Flow's `max_run_s` | Run Flow |
@@ -362,6 +364,7 @@ named in their own docs as feeding Oxygen.
 | Run Flow (22) | Hard | Run start and end calls; the `canister_carry` launch check; F2 for `max_run_s` |
 | Run HUD (24) | Hard | Share, states, canister count and preview |
 | Mining (21) | Soft | "Canister in use" (no drilling) |
+| Tools & Gear (9) | Soft | "Canister in use" as a stow reason (its R9) |
 | Asteroid World (16) | Soft | `oxygen_tank_s` for its F1 |
 | Crafting (13) | Soft | What a canister does (prices it) |
 | Visual Feedback & Lighting (25), Audio (26) | Soft | Low, Empty, breathing |

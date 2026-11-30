@@ -184,21 +184,31 @@ every mode; during the unpacking sequence it stays, dimmed (R11):
 and, on runs, Pack's pick-up; Gathering, Open Questions 5). On foot, the
 target is the nearest hit of Player Controller's view ray among the owners'
 targetable things (Gathering, R2), and only the owner decides whether it is in
-range. When a target is valid and in range, a cream rim at the crosshair and
+range. Which target wins is the client-side Interact arbiter's ranking
+(Gathering R2): an in-range offer beats every out-of-range one; then the
+nearest hit, except that a surface offer (a stash, a workbench, a loose unit)
+beats a gather spot's volume entered less than `spot_target_radius_m` before
+it; then the lower spot id. When a target is valid and in range, a cream rim
+on the target (for a gather spot, on the pile: Home Valley, Visual/Audio) and
 one line show the bound key by the player's own keyboard layout (Input, R6)
 and the verb: "E  Gather", "E  Open stash", "E  Use workbench". One prompt at a
 time; it appears and disappears in the frame the target changes. Out of range,
-no prompt; a press then gets the owner's "Too far" on the feedback line. No
-prompt is shown in Build (Interact there only leaves Build; Input).
+no rim and no prompt; a press then gets "Too far" on the feedback line, for a
+gather spot shown locally with no request sent and no owner reply (Gathering
+R3). In range with the pack full for that spot, the prompt is a dimmed **"Pack
+full"** with no key label, the rim still showing, and a press shows the No
+room line locally (Gathering R3). No prompt is shown in Build (Interact there
+only leaves Build; Input).
 
 **R5. The hammer hint.** With the hammer equipped on foot, the hint strip
 shows "[Use Tool]  Repair" and the number of damaged pieces from Building, or
-"Nothing needs repair". Use Tool then opens the Repair panel (Building, R10;
-R11 here).
+"Nothing needs repair". Use Tool then repairs at once when the sources cover
+every damaged piece (feedback line "Repaired N"), or opens the Repair panel
+for a partial repair (Building, R10; R11 here).
 
 **R6. The feedback line.** One line under the crosshair carries every short,
-action-bound message at home: gather results ("+3 Rock", "+1 Stick (pack
-full)": Gathering, R5, for `result_text_s`), refusals the owner marks as
+action-bound message at home: gather results ("+3 Rocks", "+1 Stick (pack
+full)": Gathering, R5), refusals the owner marks as
 shown (Session & Authority's UI Requirements 1: the owner's reason, "Saving…"
 as the reason a press was refused, "Can't do that here") and Pack's hints. The
 save *state* ("Saving…", "Unsaved changes") is never on this line; it is the
@@ -206,8 +216,11 @@ save status (R13). Rules:
 
 1. The newest message replaces the one showing: feedback always describes the
    last press.
-2. A message stays for F2's time, except gather results (Gathering's
-   `result_text_s`).
+2. A message stays for F2's time, except an accepted gather result without
+   "(pack full)", which stays Gathering's `result_text_s` (1.0 s); a "(pack
+   full)" result and every gather refusal stay F2's `t_msg` (Gathering R5).
+   Building's instant repair writes **"Repaired N"** here, and "Nothing needs
+   repair" is a feedback line, not a panel (Building R10).
 3. The same text again within `repeat_merge_s` (1 s, real time) is not shown
    again; its timer restarts (Session & Authority: repeats within a second show
    once).
@@ -363,10 +376,14 @@ lists them in full):
   preview detail (which pieces would be damaged or fall, which stashes would
   be emptied and their worth), plus the last statement of each kind (R8)
   under "Last storm", "While you were away" and "Abandoned run".
-- **Repair panel** (Building, R10): damaged count, each material's cost with
-  have / need and a tick when met, one Repair button (Confirm); "Nothing needs
-  repair" with the button disabled when none; and the same Next storm detail
-  as the pack panel, so the player sees what the repair prevents.
+- **Repair panel** (Building, R10): opens **only for a partial repair**, when
+  the sources cannot pay for every damaged piece (a full repair is instant,
+  R5). It shows the damaged count and "K fallen, place again"; each material's
+  cost with have / need and a tick when met, the have counts labelled "Pack +
+  stashes within reach"; the second line **"This repair: [cost], fixes N of
+  M"**, or "Fixes 0 of M" with the button disabled; one Repair button
+  (Confirm); and the same Next storm detail as the pack panel, so the player
+  sees what the repair prevents.
 
 **R12. When a storm resolves while a panel is open.** The panel redraws from
 the change list (R10.5). If its stash was removed (its piece fell) or its
@@ -380,7 +397,8 @@ behind the dim, and the aftermath statement waits until the panel closes (R8).
 **R13. Busy and save status.** During Frozen (Input, R4) at home, the
 crosshair and prompts hide, the forecast stays, and Input's busy event shows
 an hourglass icon and "One moment…" in the centre for at least
-`busy_show_s` (1.5 s; the floor in Input's busy-cue paragraph). "Saving…" appears in the save status
+`busy_show_s` (1.5 s; the floor in Input's busy-cue paragraph). A new busy event while the cue
+is showing restarts its `busy_show_s` timer; cues never stack. "Saving…" appears in the save status
 by Session & Authority's F5; "Unsaved changes" stays there until a save
 succeeds. The blocking failed-save notice (Retry, Quit) is a dialog in the Menu
 context, drawn by this system at home with Session & Authority's wording.
@@ -941,12 +959,26 @@ to get a UX spec before epics:
    "Home ready" / "Home not ready" in those words where Run Flow's launch
    prompt shows readiness (no HUD badge, decision 6); a hover outline (a
    pattern, not colour alone) on the piece Remove Piece targets; the ghost's
-   **Upgrade** state (Building R6a).
+   **Upgrade** state (Building R6a) with "Stick piece not refunded"; the
+   refusal **"Blocks the doorway"**; the ghost's **"Not sheltered"** warning
+   (not a refusal); and the arrival-point refusal "Keep the landing spot
+   clear" (Home Valley R3).
 9. **Strings decided 2026-11-29**, for specs 4 and 6 and Run Flow's launch
    prompt (which uses this frame): the home pack panel's **Discard** button
-   (Pack R5a); "+N" beside the stash worth in the count-up (Stash R5); the
+   (Pack R5a), with its message-line strings "Discarded [item] × [n]" and
+   "Only rock and sticks can be discarded" (Pack R5a: the panel's message
+   line, R10.2); "+N" beside the stash worth in the count-up (Stash R5); the
    launch prompt's warning-style line "N stashes are exposed and hold items"
    (Stash R12, Run Flow R2), information only.
+10. **Toggles, crosshair and hint strip** (from Input's and Player
+    Controller's reviews, 2026-11-29), for spec 1: each toggled action shows
+    whether it is on (a small marker by the hotbar for a latched Sprint, Use
+    Tool and, from Tier 2b, Sneak, in a shape and word, not colour alone); the
+    crosshair hides while the pack panel is open and scales with resolution
+    (F1's `screen_h / 1080`); the hint strip is never below the accessibility
+    floor below (F1's `text_floor_px`, 16 px at 1080p, with UI scale) and sits
+    on the slate backing, which Accessibility & Options' Solid HUD backing
+    makes opaque, so it stays readable over any sky or ground.
 
 **Accessibility floor** (feeds `design/accessibility-requirements.md`, not yet
 written): 16 px at 1080p and the UI scale setting (F1); never colour alone
@@ -1067,8 +1099,10 @@ documented playtest).
     of each stash that would be emptied. *(Logic: contents; UI: screenshot)*
 17. **GIVEN** the Repair panel with 2 rock / 8 stick needed and 1 rock and 8
     sticks held, **WHEN** drawn, **THEN** rock shows "1 / 2" without a tick and
-    stick "8 / 8" with a tick; with nothing damaged it shows "Nothing needs
-    repair", the button is disabled and Navigate skips it. *(UI)*
+    stick "8 / 8" with a tick and the line "This repair: [cost], fixes N of
+    M"; with nothing damaged no panel opens and "Nothing needs repair" shows
+    on the feedback line; with every piece payable the press repairs at once
+    and "Repaired N" shows on the feedback line. *(UI)*
 18. **GIVEN** a stash panel open on a stash whose piece falls in a storm,
     **WHEN** the change list arrives, **THEN** the panel closes and "The stash
     was lost in the storm" shows as a notice card; for an emptied, standing

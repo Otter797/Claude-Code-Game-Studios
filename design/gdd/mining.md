@@ -102,7 +102,8 @@ crosshair (chosen); (c) walking while drilling or rooted: **walking allowed**,
 progress continues while the seam stays in range and aim (chosen); (d) overflow
 when the pack is full: **onto the ground at the seam**, never lost (chosen).
 
-**R1. Aiming.** On a run, with a drill equipped and Ready (Tools & Gear), each
+**R1. Aiming.** On a run, with a drill equipped and a use running (Tools &
+Gear's Using state), each
 tick Mining casts Player Controller's view ray up to `mine_range_m` (3.6 m)
 from the eye. The first thing hit is the **target**: a seam's drilling surface,
 a creature's body, or rock (nothing to drill). A seam is *in range* when the
@@ -122,8 +123,7 @@ An empty seam shows nothing (it is a cracked socket). This is how the player
 stops it. The begin intent carries no tool data and no ray: Mining reads the
 equipped drill's `drill_tier` and `drill_power` from the host's tool slots
 (Tools & Gear, its Interactions) and casts the look each tick (R1). When
-Mining ends a use itself (the seam is spent, a canister starts, the run
-ends), it tells Tools & Gear "use ended" so its `useActive` clears and a fresh
+Mining ends a use itself (the seam is spent, the run ends), it tells Tools & Gear "use ended" so its `useActive` clears and a fresh
 press is needed (Tools & Gear, R8.4). While the use is on, every tick:
 
 1. If the target is a seam in range with pieces left and the drill's tier is
@@ -136,14 +136,17 @@ press is needed (Tools & Gear, R8.4). While the use is on, every tick:
    or the use stops.
 3. If the target is rock or nothing, the drill spins with a short scrape and no
    noise (nothing bites).
-4. If the tier is too low, the use is refused once per press with "Needs a
+4. If the tier is too low, the seam is refused once per press with "Needs a
    better drill" (Tools & Gear's edge case: never repeated every tick); no
-   progress, no noise.
+   progress, no noise. The refusal stays inside the drilling use and does not
+   end it (Tools & Gear R8.4): the use keeps running until the release, and
+   turning to a seam the drill can mine starts progress with no new press.
 
 The player can walk while drilling; progress continues while the same seam
 stays targeted and in range. Use Tool is not live while sprinting, during a
-canister (Oxygen, R5) or in a panel, and a use in progress ends then (Tools &
-Gear, R9).
+canister (Oxygen, R5) or in a panel, and a use in progress ends then: these
+are Tools & Gear's stow reasons (its R9), which end the use there, not ends of
+Mining's own.
 
 **R4. A piece breaks free.** When the current piece's progress reaches the
 ore's `toughness` (F1), in the same tick:
@@ -187,9 +190,8 @@ Gear R8), or decide noise falloff and waking (Perception).
 
 | State | Meaning | Ends when |
 |---|---|---|
-| **Idle** | No begin intent | Begin intent → Drilling (or Refused) |
-| **Drilling** | Each tick acts on the target (R3) | End intent, sprint, canister, panel, death, run end → Idle; the seam is spent → Idle |
-| **Refused** | Tier too low: message once | → Idle until the next press |
+| **Idle** | No begin intent | Begin intent → Drilling |
+| **Drilling** | Each tick acts on the target (R3); a seam the drill's tier cannot mine shows "Needs a better drill" once per press and makes no progress, inside this state | End intent, or Tools & Gear ending the use (a stow reason: sprint, canister, panel; death; a session-state change) → Idle; Mining's own ends: the seam is spent, the run ends → Idle |
 
 **A seam** (per run):
 
@@ -332,6 +334,11 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   (Asteroid World, R8); loose units go to Economy's left-in-the-world sink.
 - **If the player dies with loose ore on the ground**: it stays until the run
   ends, then the sink (Run Flow).
+- **If an ore's `toughness` or a drill's `drill_power` changes live**
+  (development builds): an action already started keeps the values it started
+  with (Game Data & Tuning R12): the piece being drilled keeps the time per
+  piece it began with; the next piece uses the new values. `mine_range_m` and
+  `range_grace_m` are tuning keys and apply on the next tick (no exception).
 
 ## Dependencies
 

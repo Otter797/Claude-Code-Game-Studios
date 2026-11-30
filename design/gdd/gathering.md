@@ -842,7 +842,7 @@ animation and the gather sounds.
   is no press buffer (creative director's ruling).
 - **Playtest questions:** does gathering the 71 units of a rebuild (24 rock,
   47 stick) feel like a pleasant stroll (target) or a chore? Measure the time
-  against Home Valley's F4 (about 115 s of gathering). Can a new player find
+  against Home Valley's F4 (about 128 s of gathering). Can a new player find
   gather spots without hunting, given they look like the valley's own rocks
   and sticks (criterion 27)? If not, the fix is the art-director's (placement
   and a far cue), not a glow.

@@ -188,9 +188,10 @@ building ground. Home Valley answers one placement question for Building:
 
 - **Outside building ground**: a box of a piece that touches the ground is not
   wholly inside the building ground.
-- **Blocks the arrival point**: any box of any piece (touching the ground or
+- **Keep the landing spot clear** (the reason's one player-facing string,
+  shared with Building): any box of any piece (touching the ground or
   not) overlaps the clearance of any arrival point (R3). Since every clearance
-  lies wholly outside the building ground plus one 3 m cell, this is a
+  lies wholly outside the building ground plus its 3.1 m margin, this is a
   backstop: it can fire only for an upper piece reaching past the edge
   further than Building allows, or after a layout patch.
 
@@ -215,11 +216,15 @@ points; the first is the **primary**. Each arrival point has:
 
 - a **clearance**: a vertical cylinder of radius `arrival_clearance_radius_m`
   from the ground to the top of the valley's bounds (R6), every point of which
-  is at least 3 m (one Building cell, its longest overhang) from the building
-  ground's outline, measured horizontally (so the margin is rounded at the
-  ground's corners), so no piece can ever stand in it; no gather spot or tree
-  stands in it either. "Outside the building ground plus one 3 m cell"
-  elsewhere in this doc means this;
+  is at least 3.1 m from the building ground's outline (one 3 m Building
+  cell, its longest overhang, plus the 0.1 m a wall standing at that overhang
+  reaches past it; revised 2026-11-29 after Building's re-review), measured
+  horizontally (so the margin is rounded at the ground's corners), so no piece
+  can ever stand in it; no gather spot or tree stands in it either. "Outside
+  the building ground plus one 3 m cell" elsewhere in this doc means this
+  3.1 m margin. **The strip one cell (3 m) wide outside the outline is kept
+  clear** of trees, rocks and every other valley prop, so nothing in the
+  valley stands under an overhang Building allows;
 - a **player spawn**: a position inside the clearance and a facing (a yaw and
   a pitch).
 
@@ -254,7 +259,7 @@ bisector, a spawn 12 m out sees the outline span about 77.5° (±38.8°) and one
 the storm horizon point should lie inside the outline's span. Closer than about
 10 m no facing fits ±40°. The clearance's radius is sized from Run Flow's ship
 footprint plus its ramp plus 2 m (Open Questions, 11); with the provisional
-10 m and the 3 m margin above, the clearance centre lies at least 13 m from the
+10 m and the 3.1 m margin above, the clearance centre lies at least 13.1 m from the
 corner, and with the ship behind the spawn about 18 to 22 m, so the widened
 pocket must reach about 30 m out from the corner.
 
@@ -281,7 +286,7 @@ the case is logged.
 rocks or sticks lie. Each spot has:
 
 - a **spot id**, stable and never reused for a different spot, the same rule
-  as catalog ids (Game Data & Tuning, R2), for example `valley.spot.rock.07`;
+  as catalog ids (Game Data & Tuning, R2), for example `layout.valley.spot.rock.07`;
 - a **gatherable** id naming what lies there: `gatherable.rock` or
   `gatherable.stick` (the `gatherable` kind is owned here: Game Data & Tuning,
   R2's kinds table names "Home Valley / Gathering"; this doc owns the
@@ -392,7 +397,9 @@ baked from the authored scene into one layout record at authoring time, and
 loaded with the catalog: the building ground's outline, its reference height
 (`H_ref`), its lattice datum corner (R1) and its height grid (samples at most 1 m apart), the arrival
 points (clearance centre, player spawn and facing), the gather spots (id,
-gatherable, position), the bounds box, the kill height, the lowest walkable
+gatherable, position: the ground point under the middle of the pile, which
+Gathering's F3 and F5 measure from; every spot sits at least Gathering's
+`spot_target_radius_m` (at most 1.0 m) clear of ledges, lips and walls), the bounds box, the kill height, the lowest walkable
 ground height, slope samples above the tree line, the storm horizon (the
 bearing of the rim section the storm rises over, for Presentation, and the
 **storm horizon point**: the rim crest's highest point at that bearing, which
@@ -404,7 +411,12 @@ breaks them; each refusal names the rule and the offending id or field
 (Acceptance Criteria, 1 to 3). How the record is baked and stored →
 becomes an ADR (Open Questions, 4). The record is a Game Data & Tuning
 layout record (its R1, kind `layout`: restart-only and fingerprinted;
-decided 2026-11-29).
+decided 2026-11-29), with the id `layout.valley`; its spots are
+`layout.valley.spot.<material>.<nn>`. Every number in it passes Game Data &
+Tuning's D1 against this doc's `limits.layout` entries (its R1 and R9 check 8,
+`apply: restart`): positions and heights on each axis within the bounds box
+(R6), distances in `m` within the layout facts' ranges (Tuning Knobs), and
+bearings and facings in `deg` within one turn (0 to 360).
 
 **R8. What is saved.** Only gather spots that are not full are saved: for each,
 its spot id, `remaining` and `regrow_at`. Full spots are
@@ -443,8 +455,8 @@ Applied at the designer's request from the later-tier design docs. None of
 this changes an MVP rule above; each item applies from the tier named.
 
 - **Seed spots (Alpha; Farming R2).** The wild margin gains
-  `valley.spot.root.*` (8 spots, `item.seed.rootbulb`, 2 units) and
-  `valley.spot.glowcap.*` (3 spots, `item.seed.glowcap`, 1 unit, in the shade under
+  `layout.valley.spot.root.*` (8 spots, `item.seed.rootbulb`, 2 units) and
+  `layout.valley.spot.glowcap.*` (3 spots, `item.seed.glowcap`, 1 unit, in the shade under
   the tree line), with R4 and R5 (regrowth) and R8 (saving non-full spots)
   unchanged; `gives` names Farming's seed items (R4). Seed spots are not part
   of F1 to F4 or F6, which cover rock and stick only. Farming places the root
@@ -585,7 +597,8 @@ The `rebuild_stock_ok` formula is defined as:
 |----------|------|-------|--------|-------------|
 | stock(m) | int, `count` | 8 to 2,000 | calculated (F1) | Full-valley stock |
 | need(m) | int, `count` | 0 to 1,000 | calculated from catalog costs (below) | Units of m needed, from nothing, to rebuild a *flattened* home: the reference shelter built again from Fallen, a workbench, a hammer and a basic drill (concept, Recovery from failure; Player Fantasy) |
-| rebuild_margin_pct | int, percent | 100 to 300 | data file (`tuning.home_valley`) | Headroom, so a few spots already taken do not break the rebuild |
+| rebuild_margin | float, `multiplier` | 1.0 to 3.0 | data file (`tuning.home_valley`) | Headroom, so a few spots already taken do not break the rebuild |
+| rebuild_margin_pct | int | 100 to 300 | calculated: `round(rebuild_margin × 100)`, exact at its 0.05 step | The margin as an integer, so the check runs in integers |
 | rebuild_ok(m) | bool | true / false | calculated | Whether a full valley alone covers the rebuild |
 
 **The rebuild set.** `need(m)` is the sum of the catalog costs in m of: the
@@ -598,7 +611,8 @@ With MVP costs: shelter 14 rock, 33 stick; workbench 4, 6; hammer 2, 4; drill
 4, 4; **need 24 rock, 47 stick**. Validation computes it from the catalog, so a
 cost change in Building or Crafting re-runs the check.
 
-The margin is held as an integer percent and the check computed in integers,
+The margin is a `multiplier` in data (Game Data & Tuning R5 has no percent
+unit), turned into the integer `rebuild_margin_pct` and the check computed in integers,
 `ceil(need × margin)` = `(need × rebuild_margin_pct + 99) div 100`, so no
 floating-point error can add a unit.
 
@@ -682,14 +696,15 @@ division can turn the percent into 0).
 | clock_at_first_take | double, `ms` | 0 to any play time | calculated (the play-time clock, ADR-0003 Decision 4) | The clock at the take that lowered the spot from Full |
 | regrow_s | float, `seconds` | 60 to 3,600 | data file (`gatherable` definition) | Regrow duration |
 | 1000 | int | — | constant | Milliseconds per second (Game Data & Tuning, D3) |
-| regrow_jitter_max_pct | int, percent | 0 to 25 | data file (`tuning.home_valley`) | Largest shortening of one spot's regrow time |
+| regrow_jitter_max | float, `share` | 0 to 0.25 | data file (`tuning.home_valley`) | Largest shortening of one spot's regrow time |
+| regrow_jitter_max_pct | int | 0 to 25 | calculated: `round(regrow_jitter_max × 100)`, exact at its 0.05 step | The jitter in whole hundredths |
 | u(s) | double, share | 0 to just under 1 | calculated, fixed per spot | The spot's jitter: the 32-bit FNV-1a hash of the spot id's UTF-8 bytes, passed through murmur3's 32-bit finalizer `fmix32`, divided by 2³² |
 | regrow_ms(s) | double, `ms` | over 45,000, up to 3,600,000 | calculated | The spot's regrow time |
 | regrow_at | double, `ms` | clock_at_first_take + (45,000, 3,600,000] | calculated | The clock time at which the spot fills |
 
 **Why the finalizer.** FNV-1a alone spreads ids that differ only in their last
 character over a narrow band: the last byte changes only the low bits before
-one multiply by about 2²⁴, so `valley.spot.rock.00` to `.09` would land within
+one multiply by about 2²⁴, so `layout.valley.spot.rock.00` to `.09` would land within
 about 0.06 of each other in u and regrow within about 9 s of each other at
 600 s, making a stripped valley come back in a few bursts (re-review,
 2026-11-29). `fmix32` (xor-shift 16, multiply 0x85EBCA6B, xor-shift 13,
@@ -726,7 +741,8 @@ The `valley_reserve_ok` formula is defined as:
 | stock(m) | int, `count` | 8 to 2,000 | calculated (F1) | Full-valley stock |
 | need(m) | int, `count` | 0 to 1,000 | calculated (F3) | The flattened-home rebuild set |
 | onboard(m) | int, `count` | 0 to 1,000 | calculated from catalog costs | The first home the concept's onboarding builds: the reference shelter, a workbench, a hammer, a basic drill and `piece.stash.stick` |
-| onboarding_share_max_pct | int, percent | 30 to 100 | data file (`tuning.home_valley`) | The most of the valley's stock the first home may take |
+| onboarding_share_max | float, `share` | 0.3 to 1.0 | data file (`tuning.home_valley`) | The most of the valley's stock the first home may take |
+| onboarding_share_max_pct | int | 30 to 100 | calculated: `round(onboarding_share_max × 100)`, exact at its 0.05 step | The share as an integer, so the check runs in integers |
 | reserve_ok(m) | bool | true / false | calculated | Whether both checks pass |
 
 **Why:** F3 assumes a full valley, but the likely disaster is a storm that
@@ -767,8 +783,10 @@ zero, maximum, simultaneous and degenerate cases; every case found is included.
   two players in co-op later): they are handled in arrival order (Session &
   Authority, R4). The first takes what it asks for; the second gets what is
   left, or **Already taken** if nothing is.
-- **If a take names a spot id the layout does not have**: Session & Authority
-  refuses it as **Malformed**; Home Valley is not called.
+- **If a take names a spot id the layout does not have**: Gathering refuses it
+  itself as **Malformed** (its R4 step 1: a spot id is checked against the
+  layout, not by Session & Authority's catalog-id check); Home Valley is not
+  called.
 - **If a take arrives while the player is far from the spot**: Gathering's
   range check refuses it; Home Valley does not check range.
 - **If a spot fills while the player stands on it**: it fills. Gatherables
@@ -945,10 +963,10 @@ column.
 
 | Key | Type | Value | Min | Max | Step | Unit | Apply | Too low | Too high | Rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `rebuild_margin_pct` | int | 125 | 100 | 300 | 5 | percent | restart (validation) | 100: the rebuild needs every spot full | Forces many spots or a cheap rebuild set; Crafting's costs get squeezed | A quarter of headroom covers a few spots already taken when disaster strikes. Integer percent so F3's rounding is exact |
-| `onboarding_share_max_pct` | int | 60 | 30 | 100 | 5 | percent | restart (validation) | The first home must be tiny or the valley huge | A first session can strip the valley before the player learns it comes back | The first home leaves at least 40% of each material lying in the valley (F6) |
-| `regrow_jitter_max_pct` | int | 25 | 0 | 25 | 5 | percent | restart | 0: spots emptied together all return together (a bursty refill) | Above 25% the shortest regrow drops well under the designed wait, and F5's range assumes 25 at most | Enough spread that a stripped valley comes back over a few minutes, not in one moment (F5) |
-| `valley_gather_time_max_s` | float | 300 | 60 | 600 | 10 | s | restart (validation warning) | Forces spots close together and the building ground small | Lets a rebuild drag past the concept's 10 minutes | Half of the concept's suggested 10-minute rebuild; the rest is building and crafting |
+| `rebuild_margin` | float | 1.25 | 1.0 | 3.0 | 0.05 | multiplier | restart | 1.0: the rebuild needs every spot full | Forces many spots or a cheap rebuild set; Crafting's costs get squeezed | A quarter of headroom covers a few spots already taken when disaster strikes. F3 checks it at validation, as the integer `rebuild_margin_pct` (exact at the 0.05 step) so its rounding is exact |
+| `onboarding_share_max` | float | 0.6 | 0.3 | 1.0 | 0.05 | share | restart | The first home must be tiny or the valley huge | A first session can strip the valley before the player learns it comes back | The first home leaves at least 40% of each material lying in the valley (F6, checked at validation) |
+| `regrow_jitter_max` | float | 0.25 | 0 | 0.25 | 0.05 | share | restart | 0: spots emptied together all return together (a bursty refill) | Above 25% the shortest regrow drops well under the designed wait, and F5's range assumes 25 at most | Enough spread that a stripped valley comes back over a few minutes, not in one moment (F5) |
+| `valley_gather_time_max_s` | float | 300 | 60 | 600 | 10 | s | restart | Forces spots close together and the building ground small | Lets a rebuild drag past the concept's 10 minutes | Half of the concept's suggested 10-minute rebuild; the rest is building and crafting |
 | `arrival_clearance_radius_m` | float | 10.0 | 4.0 | 20.0 | 0.5 | m | restart | The ship or its ramp pokes out of the clearance | Eats wild margin; the landing pocket must widen | Provisional: the ship's footprint plus its ramp plus 2 m, once Run Flow states the footprint (Open Questions, 11) |
 
 Constraint: none between keys. The former `provisional_rebuild_need_rock` and
@@ -958,10 +976,10 @@ needed.
 
 ### Knobs on definitions (Game Data & Tuning, R1)
 
-| Definition field | Value | Range | Too low | Too high | Interacts with |
-|---|---|---|---|---|---|
-| `gatherable.*.yield` | rock 3, stick 5 | 1 to 20 | Many pickups per wall; gathering feels like a chore | A few pickups fill the pack; walking to spots stops mattering | F1 stock, F3, F4 pickups, F6; Gathering's `t_pick` |
-| `gatherable.*.regrow_s` | 600 | 60 to 3,600 | Spots refill almost at once; the valley is effectively endless and walking stops mattering | A player who rebuilds twice in an hour waits | F2 supply, F5 |
+| Definition field | Value | Range | Apply (`limits.gatherable`, Game Data & Tuning R1) | Too low | Too high | Interacts with |
+|---|---|---|---|---|---|---|
+| `gatherable.*.yield` | rock 3, stick 5 | 1 to 20 | `live` (a spot keeps its saved `remaining`) | Many pickups per wall; gathering feels like a chore | A few pickups fill the pack; walking to spots stops mattering | F1 stock, F3, F4 pickups, F6; Gathering's `t_pick` |
+| `gatherable.*.regrow_s` | 600 | 60 to 3,600 | `live` (a saved `regrow_at` does not move, F5) | Spots refill almost at once; the valley is effectively endless and walking stops mattering | A player who rebuilds twice in an hour waits | F2 supply, F5 |
 
 ### Layout facts (authored, validated, not tuned)
 
@@ -976,7 +994,8 @@ ground; every point of the ground's edge within 25 m of a rock spot and a
 stick spot, and every point of the ground within 45 m of each; nearest rock
 and stick spot each within 57 m of the primary spawn; no gatherable-size loose
 props outside spots; at least two arrival points, every point of each
-clearance at least 3 m from the outline, with no spot or tree in it, each
+clearance at least 3.1 m from the outline, with no spot or tree in it, no prop
+in the one-cell strip outside the outline, each
 spawn inside its clearance, the secondary on another side (the outline edge
 nearest a clearance's centre is its *side*; the primary, at a corner, counts
 as on both edges that meet there); the primary's spawn 12 to 16 m from the
@@ -1142,7 +1161,7 @@ automated EditMode test; **Integration** an integration test or a documented
 playtest; **Visual/Feel** a retained screenshot in `production/qa/evidence/`
 plus lead sign-off; **UI** a retained screenshot of each screen touched;
 **Config/Data** a smoke or CI check. Unless a criterion says otherwise, tests
-use `regrow_jitter_max_pct` 0 so regrow times are exact, and take every tuning
+use `regrow_jitter_max` 0 so regrow times are exact, and take every tuning
 value from the tuning set, never a literal.
 
 **Layout validation (R1 to R7, F3, F6)**
@@ -1163,8 +1182,8 @@ value from the tuning set, never a literal.
      spot 30.1 m out; an edge point more than 25 m from any rock spot; an edge
      point more than 25 m from any stick spot; a ground point more than 45 m
      from any rock spot; the nearest stick spot 58 m from the primary spawn.
-   - *1c, arrivals (R3):* one arrival point; a clearance point 2.9 m from the
-     outline (3.0 m accepted); a spot inside a clearance; a tree inside a
+   - *1c, arrivals (R3):* one arrival point; a clearance point 3.0 m from the
+     outline (3.1 m accepted); a spot inside a clearance; a tree inside a
      clearance; a spawn outside its clearance; the secondary on the primary's
      side; the primary spawn 11.9 m or 16.1 m from the corner; an outline
      point 40.1° from the primary yaw (40.0° accepted); a pitch of −13°.
@@ -1260,9 +1279,9 @@ value from the tuning set, never a literal.
     before that tick, **THEN** the take is refused Already taken and the spot
     is Full after the tick (requests drain before ticks).
     *(Logic)*
-15. **GIVEN** `regrow_jitter_max_pct` 25, `regrow_s` 600 and a fixture layout
-    whose 48 spot ids follow the MVP pattern (`valley.spot.rock.00` to `.23`,
-    `valley.spot.stick.00` to `.23`), **WHEN** each spot's `regrow_ms` is
+15. **GIVEN** `regrow_jitter_max` 0.25, `regrow_s` 600 and a fixture layout
+    whose 48 spot ids follow the MVP pattern (`layout.valley.spot.rock.00` to `.23`,
+    `layout.valley.spot.stick.00` to `.23`), **WHEN** each spot's `regrow_ms` is
     computed in two separate process launches, **THEN** both give identical
     values; every value lies in (450,000, 600,000] ms; at least 30 of the 48
     values are distinct to the millisecond; the largest minus the smallest is

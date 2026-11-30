@@ -127,8 +127,8 @@ and a roofed garden does not. Nothing about a plot needs light or water.
 
 **R2. Seeds from the valley.** Home Valley's wild margin gains two kinds of
 gather spot (its R4 and R5 rules, regrowth included; counts provisional):
-`valley.spot.root.*` (8 spots, `item.seed.rootbulb`, 2 per full spot) along the
-meadow edges (the valley has no water), and `valley.spot.glowcap.*` (3 spots, `item.seed.glowcap`, 1 per
+`layout.valley.spot.root.*` (8 spots, `item.seed.rootbulb`, 2 per full spot) along the
+meadow edges (the valley has no water), and `layout.valley.spot.glowcap.*` (3 spots, `item.seed.glowcap`, 1 per
 full spot) in the shade under the tree line. Gathering's request, lock and
 feedback apply unchanged (its R4 to R7; units go into the pack).
 
@@ -471,6 +471,11 @@ Questions 7).
 `grow_s`, `base_yield`, `plot_tier` on each crop; `plot_tier`, `plot_speed`,
 `plot_yield_mult` and costs on each plot piece; `fed_hp` on each meal; spot
 counts and units on Home Valley's seed spots (Game Data & Tuning, R1).
+**Apply** (Game Data & Tuning R1, required per field): crop, plot and meal
+numbers are `live` in development builds, except `plot_tier` (`restart`: it
+gates what a saved plot may hold); a crop already growing keeps the `grow_s`
+it was planted with (Game Data & Tuning R12). Seed-spot counts are layout data
+(restart-only).
 
 ### Knobs owned elsewhere (pointed to)
 

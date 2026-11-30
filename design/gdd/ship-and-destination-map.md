@@ -540,6 +540,10 @@ Questions 7).
 `range_tier`, `layout`, `map_angle`, `pacing_haul_worth`,
 `pacing_success_rate` on each `dest`; `cost` and `parts` on each
 `upgrade` (Game Data & Tuning, R1: one thing's numbers live on it).
+**Apply** (Game Data & Tuning R1, required per field): `range_tier`,
+`map_angle` and the pacing fields are `next_run` (a run in progress keeps the
+destination it launched to); `layout` is a reference (frozen); upgrade `cost`
+is `live` and `parts` `restart` (saved ship progress counts against it).
 
 ### Knobs owned elsewhere (pointed to)
 

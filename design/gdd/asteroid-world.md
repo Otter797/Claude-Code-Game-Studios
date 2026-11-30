@@ -396,9 +396,10 @@ Midfield and the Deep, as in the prototype's 590-worth retest run).
 
 **Output Range:** expected yield per attempted run: ochre 1.53, seaglass 1.47,
 gild 3.39, verdite 3.42, sunstone 0.70, tidestone 0.70. `share_amber` 0.499,
-`share_teal` 0.501 (R3 requires 0.4 to 0.6). `H_ref` = **622**, within 15% of
-Economy's placeholder `pacing_haul_worth` 600 (validation warns outside 15%;
-it does not fail, since both are estimates). A zone with `visit_share` 0
+`share_teal` 0.501 (R3 requires 0.4 to 0.6). `H_ref` = **622**, equal to
+Economy's `pacing_haul_worth` 622, which follows it (Economy F4; a report
+flags the two drifting more than 15% apart; it does not fail, since both are
+estimates). A zone with `visit_share` 0
 contributes nothing; `pieces(z)` is never 0 for a zone with a share above 0
 (validation). Tier-3 yield assumes the better drill; a basic-drill player
 cannot mine sunstone or tidestone (Economy, R2), so their real yield shifts to

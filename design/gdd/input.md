@@ -119,7 +119,7 @@ document, requested by its owner.
 | Turn | Axis 1D | On Foot, Build | Left / Right arrow | Player Controller (keyboard-only look) |
 | Look Up/Down | Axis 1D | On Foot, Build | Up / Down arrow | Player Controller |
 | Sprint | Button (hold, or toggle by setting) | On Foot, Build, Run Pack (Locomotion group, R4) | Left Shift | Player Controller, Oxygen |
-| Use Tool | Button (hold, or toggle by setting) | On Foot | Left mouse button; F | The equipped tool: Mining (drill), Building (hammer, repair); from Tier 3 Melee Combat & Bosses (strike, a charge action, R9) |
+| Use Tool | Button (hold, or toggle by setting) | On Foot | Left mouse button; F | The equipped tool: Mining (drill), Building (hammer, repair: one press repairs at once when the player can pay for everything, and opens the Repair panel only for a partial repair, Building R10); from Tier 3 Melee Combat & Bosses (strike, a charge action, R9) |
 | Interact | Button | On Foot, Build; Panel (close only, R4) | E | Gathering, Stash, Crafting, Pack (pick up), Run Flow (exits). In Build it only leaves build mode; a second press acts on the target (no panel opens from Build) |
 | Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in Pack's drop target, the cheapest slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses; Pack's home **Discard** (rock and sticks only, Pack R5a, decided 2026-11-29) is a button in the pack panel, reached with Click or Navigate and Confirm, with no key binding of its own |
 | Select Tool 1 / 2 / 3 | Button | On Foot | 1 / 2 / 3 | Tools & Gear (a key on an empty slot unequips: hands empty, Tools & Gear R5) |
@@ -442,7 +442,7 @@ this changes an MVP rule above; each item applies from the tier named.
   | Action | Type | Contexts | Default (keyboard and mouse) | Owner |
   |---|---|---|---|---|
   | Sneak | Button (hold, or toggle by setting, R8) | On Foot, Build, Run Pack (Locomotion group, R4) | Left Ctrl | Player Controller |
-  | Block | Button (hold) | On Foot | Right mouse button | Melee Combat & Bosses (refuses without a weapon equipped; Input does not disable it, R2) |
+  | Block | Button (hold) | On Foot | V; right mouse button | Melee Combat & Bosses (refuses without a weapon equipped; Input does not disable it, R2) |
   | Dodge | Button | On Foot | Space | Melee Combat & Bosses |
 
   Gamepad defaults for these three belong to Accessibility & Options' gamepad
@@ -464,9 +464,9 @@ this changes an MVP rule above; each item applies from the tier named.
 - The one-handed layouts (Accessibility & Options R8) already list these
   three; every shipped set must pass R7's requirement (zero conflicts in every
   context, every live action reachable, AC 49).
-- **Tensions recorded for Tier 3:** Block's only default is the right mouse
-  button, so it has no keyboard default yet (a V default is requested of
-  Melee and Accessibility & Options, Open Questions 14); Dodge and Block are
+- **Tensions recorded for Tier 3:** Block's keyboard default is V, beside its
+  right mouse button (applied in Melee R4, 2026-11-29, Open Questions 17);
+  Dodge and Block are
   not live in Run Pack, so a player with the pack open on a run can flee but
   not dodge (making Dodge live there would change Melee's scope; reported, not
   applied).
@@ -1284,6 +1284,7 @@ at the end maps every rule, formula, state and edge case to its criteria.
 | 15 | **Implementation notes for the input ADR or first input story** (from the third review's engine check; behaviour is fixed above, mechanism is not): action maps grouped so the Locomotion group stays enabled across On Foot, Build and Run Pack and hold-mode Sprint and Sneak read the key as it is after a map change (R5); the UI input module given this project's UI map with Navigate repeat off and no cancel action (R2, R7, R10); restricting the actions asset to keyboard and mouse (R10); background behaviour, Editor play-mode input behaviour, dynamic update and Input running before its listeners (R3, R5); scroll read once per frame (F5); stable binding IDs for saved overrides and Escape/Enter excluded from rebinding (R7); the package version installed with 6.3 | gameplay-programmer, technical-director | Input ADR / first input story |
 | 16 | **Interact arbiter.** One owner must decide what a single Interact (E) press means when a gather spot, a stash, a workbench and a loose unit are all in reach (today Gathering, Stash, Crafting and Pack each claim E for their own target). Input delivers one press; which system receives it is not decided. Owner to be named by the technical director (raised by the Gathering review, 2026-11-29). | technical-director | Before epics |
 | 17 | **Requests from the fourth review (2026-11-29), for the owners' next revisions.** **Accessibility & Options**: the one-handed sets fail R7's requirement as written (left: Block on Q meets Use Canister on Q in On Foot, Look up/down on R/F meets Rotate Piece R and Place F in Build, so the no-mouse rows have no keyboard Use Tool or Place; right: Open Pack on P meets Pause / Back's P); add keyboard paths for Remove Piece, Next/Previous Piece, Navigate and a second Confirm binding; reword R6 so the owner disarms through Input's Disarm(action) when its target changes, and add the release-and-gap rule (`arm_min_gap_s`) to R6; consider scaling `arm_window_s` with the hold multiplier; a toggle or arm option for Block. **Player Controller**: its ClearToggle stop and turn triggers apply to Sprint only, never to Sneak (stopping is how a sneak is used). **Melee Combat & Bosses**: a keyboard default for Block (V suggested) so Tier 3 stays keyboard-playable; whether Dodge should be live in Run Pack (a scope change for Melee; recorded as a tension in Later-tier additions); `heavy_hold_s` timed on Input's real-time clock and press frame time. **Home HUD & Panels, Run HUD**: show each toggle's on/off state; a new busy event restarts the cue's 1.5 s timer rather than stacking; the Frozen state shown on its own so held input gets feedback; the hint strip's readability floor and overflow order, and the arrow keys' meaning per context. **Stash, Crafting**: whether long panel lists need a UI scroll action (R2 has none in Panel) | Accessibility & Options, Player Controller, Melee, HUD, Stash and Crafting owners | Their next revisions |
+| 18 | **A gamepad look curve** (Player Controller's fourth review): F4 covers mouse look; the right stick's response curve after `stick_deadzone` (and whether it is a player setting) is not designed. Gamepad is Alpha (R10, Accessibility & Options R9). | Input, Player Controller | Alpha (with the gamepad layout) |
 
 ### Decisions taken on the designer's behalf (2026-11-27, autonomous mode)
 
@@ -1347,7 +1348,7 @@ second `/design-review`; also logged in the decision log:
 21. **(c) No panels from Build**: Interact in Build leaves build mode; a second
     Interact acts on the target (R2, States).
 22. **(d) Drop Item (G)** is live in Run Pack on the selected slot, is
-    Alternate Click's keyboard default in Panel, and On Foot drops the last
+    Alternate Click's keyboard default in Panel, and On Foot drops the cheapest
     filled slot, matching Pack R5 (R2).
 23. **(e) Locomotion group**: Move and Sprint stay live through On Foot, Build
     and Run Pack; a toggled sprint resets only on a change to Panel, Menu or
