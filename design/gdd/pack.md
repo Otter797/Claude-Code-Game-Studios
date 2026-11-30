@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean re-review after Revision 2)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Crafting downstream row Hard, matching Crafting's upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C13: Game Data & Tuning upstream; Save & Load moved upstream; C5 gaps marked reconciled; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
+> **Last Updated**: 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (cross-GDD review r3 W2: Crafting downstream row Hard, matching Crafting's upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C13: Game Data & Tuning upstream; Save & Load moved upstream; C5 gaps marked reconciled; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: 16 one-ore slots (R1), fill slows the player (R6, F2, with the F4 crossover check), worth is the largest number and the glow is on the player's back (R7, R8). Pillar 3 by the death sink emptying the whole pack (R3, States) with nothing softening it. Pillar 2 by worth and at risk always shown on a run (R8). No drop at home (R5) avoids a hidden loss. No anti-pillar crossed; Pillars 4 and 5 are not served directly and need not be. Re-checked after the 2026-11-28 revision (slow raised to 0.5, run only, F5 escape times): Pillars 1 and 3 are served more strongly, the home payoff no longer drags; APPROVED stands, with the harsher crossover named in Open Question 7.
@@ -182,7 +182,11 @@ accepted requests:
 did not fit when mined, and anything dropped. The player looks at one and
 presses Interact (E). **Targeting:** of the loose units within
 `pickup_range_m`, the one nearest the crosshair ray is targeted and drawn with
-the shared cream rim. **Regrab grace:** for `drop_regrab_s` (3 s) after a
+the shared cream rim. Its offer distance is the closest approach of its centre
+along the view ray, and it is targetable only when that distance is less than
+the `InteractBlock` hit distance, so a unit behind a rock or wall cannot be
+picked up through it; as a surface offer it gets the arbiter's surface margin
+over gather volumes (Gathering R2; ADR-0006 choice 7; designer, 2026-11-30). **Regrab grace:** for `drop_regrab_s` (3 s) after a
 drop, the unit just dropped is targeted when it is in range **and no other
 loose unit lies within `drop_regrab_cone_deg` (5°) of the crosshair ray**; the
 crosshair always wins, so the swap "drop the cheap stack, press E on the rich

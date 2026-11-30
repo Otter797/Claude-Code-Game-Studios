@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; the re-review's blocking items are resolved and no MVP rule contradicts another doc)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: AC 21 now names the reference machine (ADR-0007); still advisory until first measured on it); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C8: F2's worst case recomputed (≈196 s); stash cost 4 rock and 8 stick; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: `aim_s` applies `restart` (validation only)); 2026-11-29 (re-review revision: held-E latch, lock clock, staged apply, Gather result, arbiter ranking, local Too far and Pack full, F4 in whole milliseconds, criteria rewritten)
+> **Last Updated**: 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (ADR-0007 accepted: AC 21 now names the reference machine (ADR-0007); still advisory until first measured on it); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C8: F2's worst case recomputed (≈196 s); stash cost 4 rock and 8 stick; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: `aim_s` applies `restart` (validation only)); 2026-11-29 (re-review revision: held-E latch, lock clock, staged apply, Gather result, arbiter ranking, local Too far and Pack full, F4 in whole milliseconds, criteria rewritten)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes: a loss never ends a save), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3's "never ends a save" is served by rules: gathering needs no tool, is blocked only by a full pack, and keeps the rebuild inside Home Valley's 300 s gathering budget (R1, R8, R9, F2, criterion 20). Pillar 5 by the home being built from units the player carried by hand, with walking to spots kept meaningful (stock, not pick rate, limits a session: F2). Pillar 1 is protected, not weakened: gathered things are worth 0 and never glow (R7). Pillar 2 is untouched (no danger at home from gathering). No anti-pillar crossed: no upkeep, no timer forcing anything, nothing granted. The Player Fantasy's moment (rebuilding after a death) is delivered by R4 and R9, not only by fantasy text.
@@ -150,11 +150,17 @@ range or not, surface or volume). A collider (stash, workbench, a loose unit)
 is a *surface* offer; a spot sphere is a *volume* offer. A single client-side
 Interact arbiter ranks the offers:
 
-1. An in-range offer beats every out-of-range offer.
+1. An in-range offer beats every out-of-range offer. A third kind,
+   **presence** (Run Flow's exit volume: the player stands in it, nothing is
+   looked at), ranks after every in-range surface or volume offer and before
+   every out-of-range one, so a press meant for a looked-at target in reach
+   never ends a run (ADR-0006 choice 5; designer, 2026-11-30).
 2. Among offers of the same rank, the nearest hit distance wins, except that
    a surface offer beats a volume offer entered less than
    `spot_target_radius_m` before it (a sphere has no surface, so it must not
-   steal a stash or a dropped unit the player is clearly looking at).
+   steal a stash or a dropped unit the player is clearly looking at). The
+   margin applies to every surface owner, Pack's loose units included
+   (ADR-0006; designer, 2026-11-30).
 3. Two volume offers at the same distance go to the lower spot id.
 
 A press goes to the winner's owner only. Gathering keeps offering its

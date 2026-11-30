@@ -1,7 +1,9 @@
 # ADR-0006: Input and the Interact Arbiter — One Per-Frame Snapshot, Software Context Gating, and a Client-Side Arbiter Owned by Input
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0006`), after the technical director's review (APPROVE WITH CHANGES; changes applied in `cbe4ca7`). The designer confirmed design choices A, B and C below the same day; Gathering R2, Home HUD R4 and Pack R4 are synced.
 
 ## Date
 2026-11-30
@@ -114,12 +116,12 @@ Every gameplay system needs player input, and six systems (Gathering, Stash, Cra
 2. **Gating: Input's own code over always-enabled gameplay maps; only the UI map is toggled** (over per-context map switching; Alternative 1).
 3. **Read path: polling into Input's snapshot** (over callbacks or `PlayerInput`; Alternative 2).
 4. **Rebind storage: engine binding overrides as JSON in player settings, conflict check in Input's own code** (Alternative 4).
-5. **[Design choice awaiting the designer's confirmation]** **Run Flow's exit is a third offer kind, Presence, ranked after every in-range looked-at target and before every out-of-range one.** The GDDs name only Surface and Volume; read literally, an exit volume at distance 0 would beat a dropped unit the player is looking at and end the run on a press meant for a pick-up. *New; needs GDD sync in Gathering R2 and Home HUD R4 (below).*
+5. **[Design choice — confirmed by the designer 2026-11-30]** **Run Flow's exit is a third offer kind, Presence, ranked after every in-range looked-at target and before every out-of-range one.** The GDDs name only Surface and Volume; read literally, an exit volume at distance 0 would beat a dropped unit the player is looking at and end the run on a press meant for a pick-up. *New; needs GDD sync in Gathering R2 and Home HUD R4 (below).*
 6. **Owner order for exact ties: Pack, Stash, Crafting, rack, Run Flow, Gathering.** Exact ties between owners need equal doubles and are near-impossible in play; the order exists so the result is defined and testable.
-7. **[Design choice awaiting the designer's confirmation]** **Pack loose-unit distance: closest approach of the unit centre along the view ray, and not through `InteractBlock`** (a loose unit behind a wall is not targetable). Pack R4 chooses a unit by nearness to the crosshair, not by a hit; the arbiter needs a distance on the same axis as the others. *Pack R4 does not say whether a unit behind a wall is targetable; this ADR says not. Needs GDD sync in Pack R4 (below).*
+7. **[Design choice — confirmed by the designer 2026-11-30]** **Pack loose-unit distance: closest approach of the unit centre along the view ray, and not through `InteractBlock`** (a loose unit behind a wall is not targetable). Pack R4 chooses a unit by nearness to the crosshair, not by a hit; the arbiter needs a distance on the same axis as the others. *Pack R4 does not say whether a unit behind a wall is targetable; this ADR says not. Needs GDD sync in Pack R4 (below).*
 8. **A single shared ray per frame (`IInteractRay`)** instead of one raycast per owner (Gathering's "owned by the arbiter's owner and shared with Building's targeting").
 
-### Design choices awaiting the designer's confirmation (TD review, 2026-11-30)
+### Design choices confirmed by the designer (TD review flagged them; confirmed 2026-11-30)
 The technical director accepted the mechanism but flagged three player-facing rules this ADR set without a GDD saying so. They are design choices, not technical ones: the arbiter is built to them, but each stands only once the designer confirms it and the named GDD is synced. If the designer chooses differently, only the key's input changes (kind, tier or the Pack distance), not the arbiter.
 
 | # | Choice | Player-facing effect | GDD sync needed |
@@ -290,7 +292,7 @@ Invariant: `Offer` may be called by each owner at most once per frame; a second 
 - Input's core is more code than the engine's map switching or callbacks (latch, gating table, conflict check).
 - Every offering system must write a small targeting step and a handler instead of reading E directly.
 - A new offering system needs an amendment to place it in the owner order.
-- Presence (choice 5), the unit-behind-a-wall rule (choice 7) and Pack's Surface margin are design choices awaiting the designer's confirmation; Gathering R2, Home HUD R4 and Pack R4 each need a sync before the stories that depend on them.
+- Presence (choice 5), the unit-behind-a-wall rule (choice 7) and Pack's Surface margin were confirmed by the designer on 2026-11-30; Gathering R2, Home HUD R4 and Pack R4 are synced.
 - The host trusting the client's targeting (no LOS re-check) stays an accepted co-op shortcut.
 
 ## Risks
