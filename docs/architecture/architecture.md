@@ -448,10 +448,10 @@ Every ADR below has an Engine Compatibility section naming editor 6000.3.29f1, a
 | ADR-0013 Save format v1 | Accepted | amends ADR-0003 | — |
 | ADR-0014 Network amendment: tick, scenes, replication, `IWorldQuery` | Accepted | amends ADR-0001 | Network spike items 1–6 before the first networked story; 7 (NetworkTransform apply stage, owner authority) before Tier 2a. S&A R9 revised to match D2 (2026-12-01). |
 | ADR-0015 Save write path and serializer | Accepted | amends ADR-0002 | W1–W9 spike (IL2CPP) open. |
-| ADR-0009 UI Toolkit HUD framework | Being drafted | — | Not yet Accepted. |
-| ADR-0010 Home rendering and URP feature set | Being drafted | — | Not yet Accepted. |
-| ADR-0011 Asteroid navigation and host world queries | Being drafted | implements ADR-0014 D8's nav members | Not yet Accepted. |
-| ADR-0012 Run scene presentation | Being drafted | — | Not yet Accepted. |
+| ADR-0009 UI Toolkit HUD framework | Accepted 2026-12-01 | ✅ 6000.3.29f1 (spiked 2026-12-01) | Covers its gap TRs (architecture review 2026-12-01). |
+| ADR-0010 Home rendering and URP feature set | Accepted 2026-12-01 | ✅ 6000.3.29f1 (spiked 2026-12-01) | Covers its gap TRs (architecture review 2026-12-01). |
+| ADR-0011 Asteroid navigation and host world queries | Accepted 2026-12-01 | implements ADR-0014 D8's nav members | Spiked 2026-12-01 (N1, N2, N6, N9). |
+| ADR-0012 Run scene presentation | Accepted 2026-12-01 | ✅ 6000.3.29f1 (spiked 2026-12-01) | Covers its gap TRs (architecture review 2026-12-01). |
 
 No Accepted ADR is invalid for the pinned engine, and no two conflict (the review found three low-severity text inconsistencies; all three are fixed by the 2026-12-01 amendments and notes above).
 
@@ -494,12 +494,12 @@ are held by this list.
 
 | # | ADR | Covers | Before |
 |---|---|---|---|
-| 9 | **ADR-0009 UI Toolkit HUD framework** (Home HUD OQ13/OQ8/OQ6: focus graph, zero-GC text, shared components, localisation tables, UI scale) | TR-homehud-001…013, TR-runhud-001…007, TR-input-002 | first HUD story (Milestone A) |
-| 10 | **ADR-0010 Home rendering: piece views, stash contents instancing, URP feature set** (art director's URP list, Stash F3 4,800 models, Building views) | TR-stash-006/007, TR-building-014/015, TR-storms-012, TR-valley-011/013 | first Building view story |
-| 11 | **ADR-0011 Asteroid navigation and host world queries** (Asteroid OQ1, Creature AI OQ2, Perception OQ4: scene-loaded nav vs baked data; route graph build) | TR-asteroid-002/003/006, TR-creature-003/004/009, TR-hunter-003, TR-runflow-010, TR-perception-003/005 | first Creature AI story (Milestone B) |
-| 12 | **ADR-0012 Run scene presentation: lighting zones, hunter light dim, low-health post weight** | TR-asteroid-008, TR-hunter-007, TR-runhud-005 | first asteroid art story |
+| 9 | **ADR-0009 UI Toolkit HUD framework** — **Accepted 2026-12-01 (designer)** (Home HUD OQ13/OQ8/OQ6: focus graph, zero-GC text, shared components, localisation tables, UI scale) | TR-homehud-001…013, TR-runhud-001…007, TR-input-002 | first HUD story (Milestone A) |
+| 10 | **ADR-0010 Home rendering: piece views, stash contents instancing, URP feature set** — **Accepted 2026-12-01 (designer)** (art director's URP list, Stash F3 4,800 models, Building views) | TR-stash-006/007, TR-building-014/015, TR-storms-012, TR-valley-011/013 | first Building view story |
+| 11 | **ADR-0011 Asteroid navigation and host world queries** — **Accepted 2026-12-01 (designer)** (Asteroid OQ1, Creature AI OQ2, Perception OQ4: scene-loaded nav vs baked data; route graph build) | TR-asteroid-002/003/006, TR-creature-003/004/009, TR-hunter-003, TR-runflow-010, TR-perception-003/005 | first Creature AI story (Milestone B) |
+| 12 | **ADR-0012 Run scene presentation: lighting zones, hunter light dim, low-health post weight** — **Accepted 2026-12-01 (designer)** | TR-asteroid-008, TR-hunter-007, TR-runhud-005 | first asteroid art story |
 
-ADR-0009–0012 are being drafted (2026-12-01); none is Accepted yet.
+ADR-0009–0012 are Accepted 2026-12-01 (2026-12-01); none is Accepted yet.
 
 ### Can defer to implementation
 Storm VFX/sky technique; audio mixer layout and cue routing (Audio is Vertical Slice);
@@ -542,11 +542,11 @@ Resynced 2026-12-01: QQ-01–06 and QQ-08 are settled by Accepted ADRs; QQ-09 an
 | QQ-04 | Tick order for Oxygen, H&D rate step, Hunter, Run Flow; S2-ADR tie (recommended: rate step last, bite wins); S5 (recommended: note on storm Passed during a run). **S2-ADR and S5 decided 2026-11-30 by the designer: the bite is the cause of death; a play-time note is written when a storm passes during a run.** The rest of the order stays open. **Decided 2026-11-30 (Accepted) in ADR-0005 D3/D4:** T5 Creature AI → T6 Hunter → T7 Oxygen → T8 rate step → T9 Run Flow, plus a cause rule (a non-lethal bite then lethal suffocation in one tick still names the bite); the note on storm Passed is T11. | High | **Settled:** ADR-0005 (Accepted 2026-11-30) |
 | QQ-05 | Windows atomic replace when no main file exists; title screen reading without the lock; archive atomicity; drain timeout owner. **Answered in ADR-0015 (Accepted, 2026-11-30): first write by `File.Move`, every crash point repaired by reconcile; the title screen reads nothing and only a hosting process opens the store; archive by one `Directory.Move` of `current/`; S&A's `quit_drain_timeout_s` owns the drain.** | High | **Settled:** ADR-0015 (Accepted 2026-11-30) |
 | QQ-06 | Simulation assembly with `noEngineReferences: true` and an own `Vec3d` type, or engine maths allowed? **Decided in ADR-0004 (D4), Accepted 2026-11-30: engine-free `StarHaul.Core` and `StarHaul.Simulation`, own `Vec3d`/`Vec2d` (double), narrowed to `Vector3` only at the engine boundary.** | Medium | **Settled:** ADR-0004 (Accepted 2026-11-30) |
-| QQ-07 | Host navigation: query Unity NavMesh with the asteroid scene loaded (solo-true), or baked scene-independent data? | Medium (Milestone B) | Open: ADR-0011 (being drafted) |
+| QQ-07 | Host navigation: query Unity NavMesh with the asteroid scene loaded (solo-true), or baked scene-independent data? | Medium (Milestone B) | Open: ADR-0011 (Accepted 2026-12-01) |
 | QQ-08 | Oxygen `o` as integer thousandths or double with tolerance (Oxygen OQ8). **Decided 2026-11-30 (Accepted) in ADR-0005 D7: integer, `long` thousandths of a tick (`o_mt`); seconds only for display.** | Medium | **Settled:** ADR-0005 (Accepted 2026-11-30) |
 | QQ-09 | Stash OQ2: removing a non-empty stash — refuse, or move contents to the pack (ADR-0003 allows either). **Decided 2026-11-30 by the designer: refused, "Empty it first" (moving the contents to the pack could overflow it).** | Medium | Done (Stash OQ2, Building OQ9) |
 | QQ-10 | Systems 25–28 in or out of the MVP estimate (Accepted Risk 3) — affects whether Audio/Visual Feedback ADRs move up. **Decided 2026-11-30 by the designer: systems 25–28 are out of Milestone A; `/estimate` counts the ADR and engine-spike work (likely a few months).** | Medium | `/estimate` (scope fixed) |
-| QQ-11 | Unity Terrain vs authored meshes for the valley (Valley OQ8); VFX Graph on URP; grass wind at 60 fps. | Low | Open: ADR-0010 (being drafted) and its technical-artist spike |
+| QQ-11 | Unity Terrain vs authored meshes for the valley (Valley OQ8); VFX Graph on URP; grass wind at 60 fps. | Low | Open: ADR-0010 (Accepted 2026-12-01) and its technical-artist spike |
 | QQ-12 | Stale line: Stash R5 says the HUD hides the forecast during unpacking; HUD R3/R11 say dimmed, never hidden. | Low | Stash GDD one-line fix |
 
 ---

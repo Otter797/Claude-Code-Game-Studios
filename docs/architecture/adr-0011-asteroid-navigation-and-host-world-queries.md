@@ -1,7 +1,9 @@
 # ADR-0011: Asteroid Navigation and Host World Queries
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-12-01 by the designer** (`/architecture-decision accept ADR-0011`), after the technical director's review (2026-12-01; changes applied) and its before-acceptance engine spikes (results in its Status notes below). Designer choices confirmed 2026-12-01.
 
 > Written 2026-12-01 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken under standing approval". Player-facing choices no GDD settles are listed separately under "Design choices awaiting the designer". **Acceptance is the designer's** (`/architecture-decision accept ADR-0011`); nothing here is accepted automatically. Navigation spike items **N1, N2, N6 and N9 must pass before acceptance**; the rest before the first story that uses them. Results go into `docs/engine-reference/unity/modules/navigation.md`.
 
@@ -40,7 +42,7 @@ Creatures need paths, the route graph needs a build, and `IWorldQuery`'s three n
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0014 (Accepted) — D8 owns `IWorldQuery`, `AgentKind`, `PathBuffer`; this ADR implements the three navigation members against that shape. ADR-0004 (Accepted) — layout record slots for the route graph (D6), the explicit bake and CI re-bake check, assemblies and `Vec3d` (D4), validation (D5). ADR-0005 (Accepted) — the tick (D3: T5 Creature AI, T6 Hunter, T9 Run Flow), determinism rules (D6, D7). ADR-0007 (Accepted) — reference machine and the 0.5 ms Creature AI budget. ADR-0008 (Accepted) — the `World` layer used as bake source. ADR-0001 (Accepted) — host authority, plain-C# rules. ADR-0002 (Accepted) — nothing about a run is saved. |
-| **Enables** | Creature AI movement, chase and roam stories; Hunter Escalation rise stories; Run Flow's recovery stories; the asteroid layout bake story (route graph and nav data); `HostWorldQuery`'s navigation members. ADR-0012 (Proposed, being drafted) is related, not dependent: creature views read published positions. |
+| **Enables** | Creature AI movement, chase and roam stories; Hunter Escalation rise stories; Run Flow's recovery stories; the asteroid layout bake story (route graph and nav data); `HostWorldQuery`'s navigation members. ADR-0012 (Accepted) is related, not dependent: creature views read published positions. |
 | **Blocks** | The asteroid bake story (route graph, nav agents); the `HostWorldQuery` navigation story; every Creature AI story that moves a creature; Hunter Escalation R3; Run Flow R11's refusal; Asteroid World R7/F4 recovery choice |
 | **Ordering Note** | Spike N1, N2, N6 and N9 before acceptance, results in `docs/engine-reference/unity/modules/navigation.md`. The first Creature AI story is in Milestone B (architecture.md row 11). ADR-0007's budget table already carries the Run Flow refusal worst-tick row (added 2026-12-01 with a dated note, marked Proposed); it gains this ADR's other navigation rows on acceptance (Migration Plan). |
 
@@ -326,5 +328,5 @@ No navigation code exists. Record each N1–N11 result in `docs/engine-reference
 - ADR-0005 (Accepted) — tick steps T5, T6, T9 and determinism rules
 - ADR-0007 (Accepted) — reference machine and Creature AI's 0.5 ms budget
 - ADR-0008 (Accepted) — `World` layer as the bake source; no new layer added
-- ADR-0012 (Proposed, being drafted) — run scene presentation; creature views
+- ADR-0012 (Accepted) — run scene presentation; creature views
 - `design/gdd/asteroid-world.md` R2, R6, R7, R9, F1, F4, OQ1; `creature-ai.md` R2, R4, R8, R9, R11, AC15, OQ2; `run-flow.md` R11, AC12; `hunter-escalation.md` R3, AC5–6; `session-and-authority.md` R9, OQ1; `perception.md` OQ4

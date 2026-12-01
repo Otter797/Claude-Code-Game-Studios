@@ -1,7 +1,9 @@
 # ADR-0010: Home Rendering — Piece Views, Stash Contents Instancing, URP Feature Set
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-12-01 by the designer** (`/architecture-decision accept ADR-0010`), after the technical director's review (2026-12-01; changes applied) and its before-acceptance engine spikes (results in its Status notes below). Designer choices confirmed 2026-12-01.
 
 > Written 2026-12-01 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken on the designer's behalf". **Acceptance is the designer's** (`/architecture-decision accept ADR-0010`); nothing here is accepted automatically. The home render spike (R1–R4 and R10 below) has run (spike note below); **acceptance now waits only on the designer**.
 
@@ -347,6 +349,6 @@ No game rendering code exists yet; the project has the URP template settings. At
 - ADR-0008 (Accepted) — layers and `PhysicsLayers`; this ADR adds the render-only `Hands` layer
 - ADR-0003 (Accepted) — home model, 2,000-piece target, views rebuilt from the model
 - ADR-0006 (Accepted) — `InteractBlock` hits the piece and stash colliders placed here
-- ADR-0009, ADR-0011, ADR-0012 — Proposed (being drafted); ADR-0012 works within D1 (`RunScreenFxFeature` on the shared `PC_Renderer`, `RunLookQuality` starting step set by the preset, D10's shadow floor in every preset, joint VFX Graph spike R9 = its R4)
+- ADR-0009, ADR-0011, ADR-0012 — Accepted 2026-12-01; ADR-0012 works within D1 (`RunScreenFxFeature` on the shared `PC_Renderer`, `RunLookQuality` starting step set by the preset, D10's shadow floor in every preset, joint VFX Graph spike R9 = its R4)
 - `design/art/art-bible.md` Sections 2, 6, 8; `design/gdd/home-valley.md` R1, R9, R10, OQ 8; `player-controller.md` R11; `pack.md` R7, F3; `building.md` R2, States, Game Feel, AC 46/51; `stash.md` R8, F3, AC 41/43/50; `storms.md` R7, AC 21/24; `visual-feedback-and-lighting.md` R4, R6–R10, F4, F6; `accessibility-and-options.md` (reduced weather); `menus-and-settings.md` (quality preset, field of view)
 - `docs/architecture/architecture.md` — Engine Knowledge Gap Summary (Rendering), Required ADRs row 10, QQ-11

@@ -5,7 +5,7 @@ Accepted
 
 > **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0006`), after the technical director's review (APPROVE WITH CHANGES; changes applied in `cbe4ca7`). The designer confirmed design choices A, B and C below the same day; Gathering R2, Home HUD R4 and Pack R4 are synced.
 
-> **Note 2026-12-01 (takes effect when ADR-0009 is accepted):** Decision 1 partly amended by ADR-0009 (Proposed): the UI module reads pointer actions only; `AlternateClickPointer` added. (The UI-map exception's wording is in §2 and the Implementation Guidelines below; it is left unchanged until then.)
+> **Note 2026-12-01 (in effect: ADR-0009 Accepted 2026-12-01):** Decision 1 partly amended by ADR-0009: the UI module reads pointer actions only; `AlternateClickPointer` added. (The UI-map exception's wording is in §2 and the Implementation Guidelines below; it is left unchanged until then.)
 
 ## Date
 2026-11-30

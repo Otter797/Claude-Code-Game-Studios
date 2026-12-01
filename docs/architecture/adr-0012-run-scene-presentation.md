@@ -1,7 +1,9 @@
 # ADR-0012: Run Scene Presentation — Lighting Zones, Hunter Light Dim, Low-Health Post Weight
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-12-01 by the designer** (`/architecture-decision accept ADR-0012`), after the technical director's review (2026-12-01; changes applied) and its before-acceptance engine spikes (results in its Status notes below). Designer choices confirmed 2026-12-01.
 
 > Written 2026-12-01 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken on the designer's behalf". Three player-facing choices no GDD settles are marked **a design choice awaiting the designer**, and one look is the art director's to confirm at the first grey-box (both listed in that section; the rest are technical). **Acceptance is the designer's** (`/architecture-decision accept ADR-0012`); nothing here is accepted automatically. The before-acceptance spike has run (note below); **acceptance now waits only on the designer**.
 
@@ -381,6 +383,6 @@ No run-scene rendering code exists yet. On acceptance: add `com.unity.visualeffe
 - ADR-0014 (Accepted) — `PublishedStateMirror`, run events; follow-up for `HunterRose{level}`.
 - ADR-0004 (Accepted) — display data, catalog tuning, `[ReadOnlyQuery]` allow-list.
 - ADR-0005 (Accepted) — Presentation after P8; ADR-0008 (Accepted) — layer masks.
-- ADR-0009 (Proposed, being drafted) — HUD clock, chevron element, HUD drain.
-- ADR-0010 (Proposed, being drafted) — URP asset, the shared `PC_Renderer` (lists `RunScreenFxFeature`), default-profile bloom and tonemapping, the Low/Medium/High preset that sets `RunLookQuality`'s starting step, camera rig, valley looks (VFL R6, R7); joint VFX Graph spike (its R9 = R4 here) and probe spike R10.
+- ADR-0009 (Accepted) — HUD clock, chevron element, HUD drain.
+- ADR-0010 (Accepted) — URP asset, the shared `PC_Renderer` (lists `RunScreenFxFeature`), default-profile bloom and tonemapping, the Low/Medium/High preset that sets `RunLookQuality`'s starting step, camera rig, valley looks (VFL R6, R7); joint VFX Graph spike (its R9 = R4 here) and probe spike R10.
 - `design/gdd/visual-feedback-and-lighting.md`, `asteroid-world.md`, `hunter-escalation.md`, `run-hud.md`; `design/art/art-bible.md` Sections 2, 5, 6, 8.
