@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 4 resolved all fourth-review blockers)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28 (twice) and 2026-11-29 (twice): NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (ADR-0005/0008/0014 sync: R6 tick entry and tick order, R9 frame placement, `tick_rate_hz` 30 no longer provisional; Open Questions 1 decided); 2026-11-30 (ADR-0007 accepted: Game Feel and AC 1 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4: R6, a same-tick bite and suffocation, the bite is the cause of death; R7 and F4, a play-time note when a storm passes during a run, cross-GDD S5); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
+> **Last Updated**: 2026-12-01 (architecture review sync, designer approved: R9 frame order matches ADR-0014 D2, the host reads the owner's report and NetworkTransform is display-only (NGO 2.14.0 applies it in `PreLateUpdate`, spike S1-bis); AC 76 updated; R4, R8 and Open Questions 1 cite ADR-0014 instead of "the ADR-0001 amendment"); 2026-11-30 (ADR-0005/0008/0014 sync: R6 tick entry and tick order, R9 frame placement, `tick_rate_hz` 30 no longer provisional; Open Questions 1 decided); 2026-11-30 (ADR-0007 accepted: Game Feel and AC 1 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4: R6, a same-tick bite and suffocation, the bite is the cause of death; R7 and F4, a play-time note when a storm passes during a run, cross-GDD S5); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
 > **Last Verified**: 2026-11-29 (lean re-review: open conflicts 1 to 10 checked applied in their owners' docs; 11 flagged)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
@@ -254,8 +254,8 @@ The host builds the full state at drain time, between ticks, stamped with the
 model revision and the catalog revision it was taken at. While it is on its
 way, the view buffers incoming change lists; when it arrives, the view
 applies it, drops buffered lists at or below the stamp and applies the rest
-in order. A full state may be larger than one message; how it is split into
-chunks is for the ADR-0001 amendment (R8). An ask from a connection with no
+in order. A full state may be larger than one message; it is split into
+numbered chunks of at most `full_state_chunk_bytes` (ADR-0014 D4, R8). An ask from a connection with no
 player in the session is ignored and logged. At most one full state is in
 flight per connection: a further ask while one is on its way joins it.
 Continuous values (oxygen, positions) appear in a full state only as their
@@ -389,8 +389,9 @@ included, learns about game state only from what this system publishes:
 replicated values and change lists, each carrying the revision number of the
 model it came from, so a view can apply changes in order without rebuilding
 everything. Built pieces are published as data, never one networked object
-each (ADR-0003). How seams and the home are replicated is decided at the first
-gameplay story and recorded as an ADR-0001 amendment. Perception's
+each (ADR-0003). How seams and the home are replicated is decided by
+ADR-0014 (D2, D4): seams, pieces, creatures and containers are published data
+read through one mirror on every peer, never a networked object each. Perception's
 per-creature `stir_step` is replicated to every client, since each
 client shows the stir cues (Perception R8).
 
@@ -437,19 +438,30 @@ guidance:
   events; the next tick's rules consume them, and no rule code runs inside a
   callback. `simulationMode` is project-wide, so clients never step and get
   no trigger callbacks: Presentation must not rely on them.
-- **Players move with a CharacterController** and an owner-authoritative
-  NetworkTransform; there is no NetworkRigidbody. **Frame order, on every
-  peer:** network receive → NetworkTransform applies received state → frame
-  `Physics.SyncTransforms()` → Player Controller's `CharacterController.Move`
-  → the tick (host only: `SyncTransforms` → world queries → rules →
-  `Simulate`). So `Move` sweeps against colliders as the last tick left them
-  (an accepted one-tick lag), and the tick's queries see every player at
-  this frame's position. The frame sync runs on every peer, not only the
-  host, so a client's `Move` never sweeps against stale colliders. The exact
-  placement is **decided 2026-11-30 by ADR-0005** (the frame pipeline's
-  `FrameSync`, `LocalMovement` and `Ticks` slots, P3–P7) and **ADR-0008**
-  (D2: where physics is synced and stepped), recorded as ADR-0001's
-  amendment by ADR-0014 (Open Questions 1); the order itself is this rule.
+- **Players move with a CharacterController**; there is no
+  NetworkRigidbody. Each owner writes a **movement report** (position, yaw,
+  pitch, sprinting/moving flags) once per frame after its `Move`, and the
+  host's tick reads **that report's latest received value**, never a
+  NetworkTransform's transform (ADR-0014 D2). An owner-authoritative
+  NetworkTransform also replicates position and yaw, **for remote
+  Presentation only**; rules never read it, so where NGO applies it does not
+  affect the tick. **Frame order, on every peer:** network receive (NGO's
+  `EarlyUpdate`) → frame `Physics.SyncTransforms()` → the owner's
+  `CharacterController.Move` and report → the tick (host only:
+  `SyncTransforms` → world queries → rules → `Simulate`). So `Move` sweeps
+  against colliders as the last tick left them (an accepted one-tick lag),
+  and the tick's queries see the host's own player at this frame's position
+  and each remote player at its latest received report (likely one frame
+  behind in co-op, accepted, ADR-0014 D2). NGO 2.14.0 applies a remote
+  NetworkTransform's received state in `PreLateUpdate`, **after** the tick
+  entry (spike S1-bis), so a remote player's displayed body may lag its
+  report by a frame; that is display only. The frame sync runs on every
+  peer, not only the host, so a client's `Move` never sweeps against stale
+  colliders. The placement is **decided 2026-11-30 by ADR-0005** (the frame
+  pipeline's `FrameSync`, `LocalMovement` and `Ticks` slots, P3–P7),
+  **ADR-0008** (D2: where physics is synced and stepped) and **ADR-0014**
+  (D1 tick entry, D2 the report); the measured co-op lag is ADR-0014
+  Verification 7. Solo is unaffected: the host owns its only player.
 - **Creatures move by NavMesh queries** (path and sample) with their movement
   integrated by the tick. A NavMeshAgent may be used only as a path helper
   with `updatePosition` and `updateRotation` off; no NavMeshAgent moves
@@ -1328,8 +1340,8 @@ per message named. A criterion that needs more than one kind of evidence is
 split into one criterion per kind. Each criterion names its milestone: **[A]** testable in
 Milestone A (the valley, no runs), **[B]** from Milestone B (runs). Criteria
 marked **(provisional on X)** cannot be finished until X's design doc or ADR
-exists. R8's replication method and R12's scene-change mechanism are deferred
-by ADR-0001 and get criteria in their amendment's stories. The traceability
+exists. R8's replication method and R12's scene-change mechanism are decided
+by ADR-0014 (D4, D5) and get criteria in its stories. The traceability
 table at the end maps every rule, formula and state to its criteria.
 
 **Session and start-up**
@@ -1787,11 +1799,14 @@ table at the end maps every rule, formula and state to its criteria.
     unpauses, the frozen flag is clear, a home action is refused with Saving
     and "Saving…" stays on; **WHEN** the next retry fails, **THEN** the notice
     opens again. *(Logic; [B]; R9, R10, decision 26)*
-76. **GIVEN** a frame driven with a fake NetworkTransform, Player Controller
+76. **GIVEN** a frame driven with a fake network receive, Player Controller
     and tick that each log their call, **THEN** the calls come in the order
-    receive apply → frame `SyncTransforms` → `Move` → tick (`SyncTransforms`,
-    queries, rules, `Simulate`) on the host, and receive apply → frame
-    `SyncTransforms` → `Move` on a client, with no tick; **GIVEN** a trigger
+    receive → frame `SyncTransforms` → `Move` and report → tick
+    (`SyncTransforms`, queries, rules, `Simulate`) on the host, and receive →
+    frame `SyncTransforms` → `Move` and report on a client, with no tick;
+    **GIVEN** a remote player's report and a NetworkTransform holding a
+    different position, **THEN** the tick reads the report's position, never
+    the NetworkTransform's (ADR-0014 D2); **GIVEN** a trigger
     contact during `Simulate`, **THEN** no rule runs inside the callback and
     the next tick consumes the queued event. *(Logic; [A]; R9)*
 77. **GIVEN** a fake owning system returning a refusal it marks as shown,
@@ -1813,7 +1828,7 @@ table at the end maps every rule, formula and state to its criteria.
 | R5 Session check, select, end intents, held uses ended on state changes, owning-system reasons | 13, 14, 22, 23, 27, 69, 72, 73, 74 |
 | R6 Fixed tick, unscaled time | 25, 27, 78 |
 | R7 Play-time clock, `AdvanceTo` | 26, 32 |
-| R8 Publishing | 11 (change list and revision); replication in the ADR-0001 amendment (61 is its spike) |
+| R8 Publishing | 11 (change list and revision); replication in ADR-0014 D4 (61 is its spike) |
 | R9 Pause, system modals, physics, frame order and movement rules | 17, 27, 28, 29, 30, 31, 42, 65, 70, 75, 76 |
 | R10 Save points, waited writes, failed saves, Keep playing at home | 11, 34, 36, 38, 39, 42, 44, 47, 64, 70, 75 |
 | R11 Building the Simulation | 29, 60 |
@@ -1830,7 +1845,7 @@ Total: 81 criteria (1 to 78, plus 2b, 15b and 15c).
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Which per-frame entry after network receive runs F1 (a frame update, or a PlayerLoop entry after Netcode's receive step; the network tick and FixedUpdate are struck, since neither can follow F1, R6), how seams and the home are replicated (including how a full-state resync is split into chunks, R4), and how the home-to-run scene change runs under a host. The physics and movement rules are fixed (R9). Seam replication and the scene change stay deferred by ADR-0001 to the first gameplay story; record as an ADR-0001 amendment. `tick_rate_hz` stays provisional until then. The amendment also verifies against the installed package: where NetworkTransform applies received state (R9's frame order), Netcode's receive stage, the shutdown completion signal (`ShutdownInProgress`, `OnServerStopped`, `IsListening`), whether `OnApplicationPause(true)` fires for a minimised exclusive-fullscreen window on Windows with Run In Background on and whether the player keeps updating there, and that a NavMeshAgent used as a path helper does not drift (else use `NavMesh.CalculatePath` and `SamplePosition` with no agent). **Decided 2026-11-30 by ADR-0014 (the ADR-0001 amendment) with ADR-0005 and ADR-0008:** tick entry = the PlayerLoop system at the head of `Update`, after Netcode's `EarlyUpdate` receive (ADR-0014 D1, ADR-0005 D1); tick order = ADR-0005 D3; frame placement = ADR-0005 P3–P7 and ADR-0008 D2; `tick_rate_hz` 30, no longer provisional (ADR-0005 D5); replication and full-state chunks ADR-0014 D4; scene change ADR-0014 D5; shutdown signal ADR-0014 D7. The package checks remain ADR-0014's network-spike verifications (co-op items before Tier 2a; `OnApplicationPause` is its Verification 8); the NavMeshAgent-drift item moves to ADR-0011. | technical-director / network-programmer | First gameplay story (Milestone A for the tick and home replication; Milestone B for seams and the scene change) |
+| 1 | Which per-frame entry after network receive runs F1 (a frame update, or a PlayerLoop entry after Netcode's receive step; the network tick and FixedUpdate are struck, since neither can follow F1, R6), how seams and the home are replicated (including how a full-state resync is split into chunks, R4), and how the home-to-run scene change runs under a host. The physics and movement rules are fixed (R9). Seam replication and the scene change were deferred by ADR-0001 to the first gameplay story, to be recorded in ADR-0014. ADR-0014 also verifies against the installed package: where NetworkTransform applies received state (R9's frame order), Netcode's receive stage, the shutdown completion signal (`ShutdownInProgress`, `OnServerStopped`, `IsListening`), whether `OnApplicationPause(true)` fires for a minimised exclusive-fullscreen window on Windows with Run In Background on and whether the player keeps updating there, and that a NavMeshAgent used as a path helper does not drift (else use `NavMesh.CalculatePath` and `SamplePosition` with no agent). **Decided 2026-11-30 by ADR-0014 with ADR-0005 and ADR-0008:** tick entry = the PlayerLoop system at the head of `Update`, after Netcode's `EarlyUpdate` receive (ADR-0014 D1, ADR-0005 D1); tick order = ADR-0005 D3; frame placement = ADR-0005 P3–P7 and ADR-0008 D2; `tick_rate_hz` 30, no longer provisional (ADR-0005 D5); replication and full-state chunks ADR-0014 D4; scene change ADR-0014 D5; shutdown signal ADR-0014 D7; NetworkTransform is display-only and the host reads the owner's report (ADR-0014 D2; NGO 2.14.0 applies it in `PreLateUpdate`, after the tick entry, spike S1-bis; R9 revised 2026-12-01). The package checks remain ADR-0014's network-spike verifications (co-op items before Tier 2a; `OnApplicationPause` is its Verification 8); the NavMeshAgent-drift item moves to ADR-0011. | technical-director / network-programmer | First gameplay story (Milestone A for the tick and home replication; Milestone B for seams and the scene change) |
 | 2 | ~~Row 2's Depends On~~ **Resolved 2026-11-29**: `systems-index.md` row 2 lists Game Data & Tuning | — | Closed |
 | 3 | ~~Storms' focus-loss question~~ **Resolved 2026-11-29**: `storms.md` no longer asks it; auto-pause is on in release builds (decision 21) and storms never come due while paused (storms.md R1, R10) | — | Closed |
 | 4 | Whether a co-op host may pause, and what guests see; join and leave rules; whose home it is | Co-op ADR | Before Tier 2a |
@@ -1966,3 +1981,5 @@ fourth `/design-review`; to be logged in the decision log:
 40. **Frame order is a rule here** (receive, NetworkTransform apply,
     `SyncTransforms` on every peer, `Move`, tick), trigger callbacks only
     queue; the PlayerLoop placement is the ADR-0001 amendment's (R9).
+    *(Revised 2026-12-01: the "NetworkTransform apply" step is gone; the
+    host reads the owner's report, ADR-0014 D2.)*

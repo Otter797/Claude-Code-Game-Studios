@@ -1325,7 +1325,7 @@ requirements:
 - id: TR-storms-012
   system: storms
   gdd: design/gdd/storms.md
-  requirement: "60 s storm show; 1% low ≤16.7 ms incl. reduced weather (R7, AC21, AC24)"
+  requirement: "60 s storm show; 1% low ≤16.6 ms (aligned to ADR-0007, 2026-12-01) incl. reduced weather (R7, AC21, AC24)"
   created: 2026-12-01
   revised: ""
   status: active

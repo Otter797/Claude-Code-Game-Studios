@@ -5,6 +5,8 @@ Accepted
 
 > **Amended by ADR-0014** (`adr-0014-network-model-amendment-tick-scenes-replication-world-query.md`, Accepted 2026-11-30): the tick entry, scene flow under the host, replication of data models on NGO 2.14.0, and the single owner of `IWorldQuery`. Its clauses are listed there and are in effect.
 
+> **Version note 2026-12-01 (architecture review, designer approved).** The Engine Compatibility row below cites Unity's manual for NGO **3.2.1** and says the resolved version is NOT ASSESSED. The installed version is **NGO 2.14.0** (in the manifest since 2026-11-30, exercised by the engine spike S1/S5), and **ADR-0014 governs** every NGO API this project uses. The decision text below is unchanged.
+
 ## Date
 2026-11-26
 

@@ -5,6 +5,8 @@ Accepted
 
 > **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0007`), after the technical director's review (APPROVE WITH CHANGES; required changes applied in `d1c4978`). **None of the budgets below has been measured yet;** they are the GDDs' targets, to be measured on this machine by the stories named under Validation Criteria.
 
+> **Amended 2026-12-01 (designer approved, architecture review).** Budgets added from their GDDs (no number changed): TR-economy-011 (Ore & Item Economy AC 34–35), TR-tools-012 (Tools & Gear AC 40), TR-mining-008 (Mining Game Feel) and TR-oxygen-007 (Oxygen Game Feel). The tick heading no longer calls `tick_rate_hz` provisional (ADR-0005 D5 fixed 30 Hz). The storm show 1% low read 16.7 ms against the 16.6 ms frame budget everywhere else; it is aligned to **16.6 ms** here and in Storms AC 24. The ADR stays Accepted.
+
 ## Date
 2026-11-30
 
@@ -76,21 +78,24 @@ This machine is well above a typical player's PC. Passing a budget here does not
 | Budget | Source |
 |---|---|
 | Whole frame p95 ≤ 16.6 ms with up to 4,800 stash display models, 2,000-piece home, 1080p | Stash AC 50 (TR-stash-007) |
-| Storm show at home: 1% low frame time ≤ 16.7 ms over 60 s, also with reduced weather (the other frame budgets say 16.6 ms; the Storms owner aligns it) | Storms AC 24 |
+| Storm show at home: 1% low frame time ≤ 16.6 ms over 60 s, also with reduced weather (was 16.7 ms; aligned to the 16.6 ms frame budget 2026-12-01) | Storms AC 24 (TR-storms-012) |
 | The Deep holds 60 fps with every creature awake; rendering ≤ 4 ms of the frame | Asteroid World AC 17, Performance budget (TR-asteroid-008) |
 | Zone and `IsSafe` queries < 0.05 ms per player per frame (maximum) | Asteroid World AC 17 (TR-asteroid-005) |
 | Home UI ≤ 0.5 ms per frame with a panel open, ≤ 2 ms on a panel's first frame; 0 bytes GC per frame (binding) | Home HUD & Panels Game Feel, AC 28 (TR-homehud-004) |
 | Run UI ≤ 0.5 ms per frame, Deep, pack panel open | Run HUD AC 14 (TR-runhud-007) |
 | Movement maths average < 0.05 ms, worst < 0.2 ms over 600 frames | Player Controller AC 46 (TR-player-013) |
 | Gather targeting p95 < 0.05 ms per frame | Gathering AC 21 (TR-gathering-014) |
+| Tool select/cycle: 0 bytes GC on every measured frame over 10,000 ticks after 100 warm-up ticks, Development player (`ProfilerRecorder` "GC Allocated In Frame" or the Performance Testing package; API unverified, Verification 1) | Tools & Gear AC 40 (TR-tools-012) |
 
-**Simulation tick (default 30 Hz, about 33.3 ms per tick; Session & Authority `tick_rate_hz`, provisional):**
+**Simulation tick (30 Hz, about 33.3 ms per tick; Session & Authority `tick_rate_hz`, fixed by ADR-0005 D5):**
 
 | Budget | Source |
 |---|---|
 | Creature logic p95 < 0.5 ms per tick, 26 creatures awake | Creature AI AC 15 (TR-creature-009) |
 | `Perception.Tick` p95 < 0.1 ms per tick, 26 sleepers, IL2CPP release | Perception AC 21 (TR-perception-008) |
 | Health and damage < 0.01 ms every tick (maximum), four attackers | Health & Damage AC 17 (TR-health-007) |
+| Mining: one drill ray per drilling player per tick, < 0.02 ms per tick | Mining, Game Feel "Budget" (TR-mining-008) |
+| Oxygen < 0.01 ms per tick on the host | Oxygen, Game Feel "Budget" (TR-oxygen-007; its CI pacing checks, F2 and F4, are build checks, not timings) |
 
 **Per action at home:**
 
@@ -101,6 +106,7 @@ This machine is well above a typical player's PC. Passing a budget here does not
 | `Storms.Preview` p95 < 5 ms, `home_2000` | Storms AC 23 (TR-storms-008) |
 | `Gathering.Apply` p95 < 0.1 ms | Gathering AC 21 (TR-gathering-014) |
 | `RegrowTo` (48 spots) and `CheckFootprint` (8 boxes) median < 0.05 ms | Home Valley, Performance criterion after AC 39 (TR-valley-012) |
+| Containers: 10,000 mixed `Add`/`Take`/`Move` on a 200-slot container after 1,000 warm-up calls allocate 0 bytes (EditMode, `Is.Not.AllocatingGCMemory()`, blocking); < 10 ms in total (advisory) | Ore & Item Economy AC 34–35 (TR-economy-011) |
 
 **Loading:**
 
@@ -181,6 +187,7 @@ Whether each AC that calls itself advisory "until the machine is named" becomes 
 | save-and-load.md | OQ 14: name the reference machine for AC 25 | Names it |
 | home-hud-and-panels.md | OQ 8: 0.5 ms advisory until a reference machine is named | Names it; measurement still pending |
 | All fourteen GDDs in the replacement table | Performance ACs on an unnamed machine (TR-building-008, TR-storms-008, TR-stash-007, TR-creature-009, TR-perception-008, TR-health-007, TR-valley-012, TR-gathering-014, TR-homehud-004, TR-runhud-007, TR-data-015, TR-save-014, TR-player-013, TR-asteroid-008) | One machine, one budget table |
+| ore-and-item-economy.md, tools-and-gear.md, mining.md, oxygen.md | Budgets missing from the table (TR-economy-011, TR-tools-012, TR-mining-008, TR-oxygen-007; architecture review 2026-12-01) | Added to the budget table by the 2026-12-01 amendment |
 
 GDD sync: checked the 14 GDDs in the table; no interface names are renamed by this ADR. The machine wording is listed above for update on acceptance.
 
@@ -196,6 +203,6 @@ On acceptance: add the `performance` block to `project.yaml` (a config change: a
 
 ## Related
 - ADR-0003 (Accepted) — snapshot budget (Decision 10)
-- ADR-0013 (Proposed) — save format; its freeze waits on the snapshot spike measured here
+- ADR-0013 (Accepted) — save format; its freeze waits on the snapshot spike measured here
 - `docs/architecture/architecture.md` — Required ADRs row 7, QQ-02, Architecture Principle 6
 - `.claude/docs/technical-preferences.md` — 60 fps, 16.6 ms

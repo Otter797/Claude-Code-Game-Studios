@@ -5,6 +5,8 @@ Accepted
 
 > **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0005`), after the technical director's review (APPROVE WITH CHANGES) and the S1-bis spike (Verification 1–3 PASS); D4's second bullet confirmed the same day.
 
+> **Amended 2026-12-01 (designer approved, architecture review).** D6 adds a named determinism primitive, **`spotjitter32/1`** (32-bit FNV-1a of a string id, then murmur3's `fmix32`), which Home Valley F5 uses for the per-spot regrow jitter (TR-valley-007; `architecture-review-2026-12-01.md`, GDD Revision Flags). The FNV-1a 64 heading now says "the one 64-bit hash of string ids". No other clause changes; the ADR stays Accepted and Home Valley is unchanged.
+
 > **S1-bis run 2026-11-30: Verification 1–3 PASS** (editor with domain reload off, Mono and IL2CPP players, dev and release; evidence `docs/architecture/spikes/2026-11-30-engine-spikes.md`, section S1-bis). The head of `Update` is confirmed: 301/301 frames once each; `Update` order is StarHaulFrame, `NetworkUpdateLoop+NetworkUpdate`, `ScriptRunBehaviourUpdate`, …; the Input System (`ProcessEventsInDynamicUpdate`) runs in `PreUpdate.NewInputUpdate`, so a key event queued in frame N−1 is seen at the entry in frame N (at the fallback spot, N+1); a stale entry is removed on re-entry. A real (non-virtual) key press was not tested. The fallback is not needed.
 
 > Written 2026-11-30 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken under standing approval". **Acceptance is the designer's** (`/architecture-decision accept ADR-0005`); nothing here is accepted automatically. Written together with ADR-0008 (physics mode and player controller) and ADR-0014 (ADR-0001 amendment) so the three describe one pipeline (TD-ARCHITECTURE condition 2).
@@ -132,7 +134,13 @@ One tick is one call to `TickSequencer.RunTick(in TickContext)`. `TickContext` c
 
 **`hash64/1` — the one 64-bit hash of integers.** `Mix64(v)` is the output of the reference SplitMix64 step (S. Vigna, `splitmix64.c`) taken with state `v`: `z = v + 0x9E3779B97F4A7C15; z = (z ^ (z >> 30)) × 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) × 0x94D049BB133111EB; return z ^ (z >> 31)`. **`Hash64(a, b) = Mix64(Mix64(a) ^ b)`** on the unsigned bit patterns of two int64 values. For a fixed `a`, distinct `b` give distinct results (`Mix64` is a bijection), so every run of a profile gets a different seed. This is Run Flow F1's `hash64`.
 
-**FNV-1a 64 — the one hash of string ids.** Over the id's UTF-8 bytes (ordinal, no normalisation), offset basis `0xCBF29CE484222325`, prime `0x100000001B3`. Used only to turn a stable string id or a fixed stream name into an int64; never the engine's or .NET's `GetHashCode`.
+**FNV-1a 64 — the one 64-bit hash of string ids.** Over the id's UTF-8 bytes (ordinal, no normalisation), offset basis `0xCBF29CE484222325`, prime `0x100000001B3`. Used only to turn a stable string id or a fixed stream name into an int64; never the engine's or .NET's `GetHashCode`.
+
+**`spotjitter32/1` — the one 32-bit hash of string ids to a share** *(added 2026-12-01, amendment)*. `SpotJitter32(id) = Fmix32(Fnv1a32(id))`, with:
+- `Fnv1a32`: FNV-1a over the id's UTF-8 bytes (ordinal, no normalisation), 32-bit, offset basis `0x811C9DC5`, prime `0x01000193`, unsigned 32-bit arithmetic;
+- `Fmix32`: murmur3's 32-bit finalizer, `h ^= h >> 16; h *= 0x85EBCA6B; h ^= h >> 13; h *= 0xC2B2AE35; h ^= h >> 16` (unsigned 32-bit, `unchecked`).
+
+Its result `h` is a `uint`; the share is `u = h / 2^32` (a double in [0, 1), exact). Used only by Home Valley F5's per-spot regrow jitter `u(s)` (TR-valley-007); the finalizer exists because FNV-1a alone spreads ids that differ only in their last character over a narrow band (Home Valley F5, "Why the finalizer"). It draws nothing and has no state, so it is not a stream and nothing is saved. Any other use, or any change to the constants, is a new name by amendment.
 
 **Who seeds what:**
 
@@ -294,6 +302,7 @@ public interface IFramePipeline { void Register(FrameSlot slot, IFrameStep step)
 | storms.md | R2, F1, F2: named, versioned generator, seeded from `profileSeed`, 32-bit integer draws (TR-storms-002/003) | D6 `pcg32/1`, `NextBelow` |
 | run-flow.md | F1: `run_seed = hash64(profile_seed, runs_started)` with a fixed documented hash (TR-runflow-004); R8 one outcome, first processed wins (TR-runflow-006) | D6 `hash64/1`; T9 |
 | home-valley.md | R5: `RegrowTo(clock)` at the start of each home tick, after the drain | H2 |
+| home-valley.md | F5: per-spot regrow jitter `u(s)` from the 32-bit FNV-1a hash of the spot id then murmur3 `fmix32` (TR-valley-007) | D6 `spotjitter32/1` (amendment 2026-12-01) |
 
 **GDD sync:** checked 9 referenced GDDs. ⚠️ **GDD SYNC REQUIRED** (not edited by this ADR; for the designer or the next GDD pass): **oxygen.md** F1/R3/R5 type `o` as float seconds — restate as integer thousandths of a tick (`o_mt`) per D7, with seconds as a display conversion; **storms.md** R2 still names the save field `generatorState` (ADR-0013 renamed it `clock.generator`) and says "the first Storms story picks" the algorithm — now `pcg32/1`; **session-and-authority.md** R6/OQ1 and `tick_rate_hz`'s "provisional until the ADR-0001 amendment fixes the tick source" — fixed by D1/D5; **player-controller.md** R3 "set with the engine's script execution order" — now the pipeline's `LocalMovement` slot. No interface name in any GDD is renamed.
 

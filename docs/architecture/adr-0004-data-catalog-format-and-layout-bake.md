@@ -25,7 +25,7 @@ Every Star Haul system takes its definitions, tuning, field limits, layouts and 
 
 | Field | Value |
 |-------|-------|
-| **Engine** | Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, C#, Netcode for GameObjects (ADR-0001; not yet in the manifest) |
+| **Engine** | Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, C#, Netcode for GameObjects 2.14.0 (installed 2026-11-30; ADR-0001 as amended by ADR-0014) |
 | **Domain** | Core (scripting runtime, asset import, build pipeline) |
 | **Layer** | Foundation (architecture.md layer map: Game Data & Tuning) |
 | **Knowledge Risk** | HIGH — Unity 6.3 LTS is after the LLM knowledge cutoff (VERSION.md), and `docs/engine-reference/unity/` has no core, scripting, asset-import or build page: **no API this ADR names is confirmed by the engine reference** |
