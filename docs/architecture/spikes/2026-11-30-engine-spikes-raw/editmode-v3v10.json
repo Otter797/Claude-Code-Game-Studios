@@ -1,0 +1,12 @@
+{
+  "v3v10.editmodeTest.golden.exactBytes": "True",
+  "v3v10.editmodeTest.golden.fingerprint16": "5850a597319b90cb",
+  "v3v10.editmodeTest.golden.length": "194",
+  "v3v10.editmodeTest.golden.sha256": "5850a597319b90cb6d4200fae990d6ce01ba51a6d07679e9658fd81b368705cd",
+  "v3v10.editmodeTest.sha.vector.448bit": "PASS 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+  "v3v10.editmodeTest.sha.vector.896bit": "PASS cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1",
+  "v3v10.editmodeTest.sha.vector.abc": "PASS ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "v3v10.editmodeTest.sha.vector.empty": "PASS e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "v3v10.editmodeTest.sha.vector.million_a": "PASS cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0",
+  "v3v10.editmodeTest.sha.vectorsPassed": "5/5"
+}

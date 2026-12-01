@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-30 23:25:35Z" end-time="2026-11-30 23:25:45Z" duration="9.7295057">
+  <test-suite type="TestSuite" id="1000" name="StarHaul" fullname="StarHaul" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-30 23:25:35Z" end-time="2026-11-30 23:25:45Z" duration="9.729506" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1005" name="Spikes.Tests.EditMode.dll" fullname="C:/Dev/Claude-Code-Game-Studios-trusting/StarHaul/Library/ScriptAssemblies/Spikes.Tests.EditMode.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-30 23:25:35Z" end-time="2026-11-30 23:25:45Z" duration="9.718888" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="99356" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1006" name="Spikes" fullname="Spikes" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-30 23:25:35Z" end-time="2026-11-30 23:25:45Z" duration="9.718241" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1007" name="Tests" fullname="Spikes.Tests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-30 23:25:35Z" end-time="2026-11-30 23:25:45Z" duration="9.717873" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="SpikeEditModeTests" fullname="Spikes.Tests.SpikeEditModeTests" classname="Spikes.Tests.SpikeEditModeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-30 23:25:35Z" end-time="2026-11-30 23:25:45Z" duration="9.716247" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="S6_Snapshot_MonoEditor_EditMode" fullname="Spikes.Tests.SpikeEditModeTests.S6_Snapshot_MonoEditor_EditMode" methodname="S6_Snapshot_MonoEditor_EditMode" classname="Spikes.Tests.SpikeEditModeTests" runstate="Runnable" seed="209693167" result="Passed" start-time="2026-11-30 23:25:35Z" end-time="2026-11-30 23:25:37Z" duration="1.520742" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1004" name="V1_V2_S1_S2_S5_PlayModeEnteredTwice_DomainReloadOff" fullname="Spikes.Tests.SpikeEditModeTests.V1_V2_S1_S2_S5_PlayModeEnteredTwice_DomainReloadOff" methodname="V1_V2_S1_S2_S5_PlayModeEnteredTwice_DomainReloadOff" classname="Spikes.Tests.SpikeEditModeTests" runstate="Runnable" seed="1880698243" result="Passed" start-time="2026-11-30 23:25:37Z" end-time="2026-11-30 23:25:45Z" duration="8.154432" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[
+IgnoreFailingMessages:true
+NetworkSceneManager is skipping duplicate scene path entry Assets/Spikes/Scenes/SpikeMain.unity. Make sure your scenes in build list does not contain duplicates!
+NetworkSceneManager is skipping duplicate scene path entry Assets/Spikes/Scenes/SpikeBootstrap.unity. Make sure your scenes in build list does not contain duplicates!
+[Spike] in-play spikes done
+NetworkSceneManager is skipping duplicate scene path entry Assets/Spikes/Scenes/SpikeMain.unity. Make sure your scenes in build list does not contain duplicates!
+NetworkSceneManager is skipping duplicate scene path entry Assets/Spikes/Scenes/SpikeBootstrap.unity. Make sure your scenes in build list does not contain duplicates!
+[Spike] in-play spikes done
+]]></output>
+            </test-case>
+            <test-case id="1003" name="V3_V10_Golden_And_Vectors_EditMode" fullname="Spikes.Tests.SpikeEditModeTests.V3_V10_Golden_And_Vectors_EditMode" methodname="V3_V10_Golden_And_Vectors_EditMode" classname="Spikes.Tests.SpikeEditModeTests" runstate="Runnable" seed="961688649" result="Passed" start-time="2026-11-30 23:25:45Z" end-time="2026-11-30 23:25:45Z" duration="0.020952" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/steve/AppData/LocalLow/DefaultCompany/StarHaul\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
