@@ -1,7 +1,9 @@
 # ADR-0014: Amendment to ADR-0001 — Tick Entry, Scene Flow, Replication, and the Single Owner of `IWorldQuery`
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0014`), after the technical director's review (APPROVE WITH CHANGES). Network spike items 1–6 run before the first networked story.
 
 > Written 2026-11-30 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken under standing approval". **Acceptance is the designer's** (`/architecture-decision accept ADR-0014`). It amends ADR-0001 (Accepted) by a new ADR, as ADR-0013 amends ADR-0003; ADR-0001's decision text is not edited. Written together with ADR-0005 and ADR-0008 (TD-ARCHITECTURE condition 2); it is the one owner of `IWorldQuery` (TD-ARCHITECTURE condition 4).
 
@@ -33,7 +35,7 @@ ADR-0001 deferred three choices "to the first gameplay story" and required that 
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (Accepted) — the ADR this amends. ADR-0005 (Proposed) — the PlayerLoop entry and frame pipeline this ADR records as ADR-0001's tick source. ADR-0008 (Proposed) — the physics layers and masks `IWorldQuery`'s host implementation uses. ADR-0003 (Accepted) — pieces as data; run sequences; quit drain. ADR-0004 (Accepted) — assemblies (`IWorldQuery` in `StarHaul.Simulation`, implementation in `StarHaul.Authority`), bootstrap scene at index 0, `Vec3d`. |
+| **Depends On** | ADR-0001 (Accepted) — the ADR this amends. ADR-0005 (Accepted) — the PlayerLoop entry and frame pipeline this ADR records as ADR-0001's tick source. ADR-0008 (Accepted) — the physics layers and masks `IWorldQuery`'s host implementation uses. ADR-0003 (Accepted) — pieces as data; run sequences; quit drain. ADR-0004 (Accepted) — assemblies (`IWorldQuery` in `StarHaul.Simulation`, implementation in `StarHaul.Authority`), bootstrap scene at index 0, `Vec3d`. |
 | **Enables** | ADR-0011 (asteroid navigation and host world queries: implements `TryPath`, `HasPathTo`, `SampleNav` and fills `AgentKind`, `PathBuffer` capacity and the path-request cadence, referencing this interface); the co-op ADR (wire byte layout, join, chunk tuning, remote position tolerance, S&A OQ7) |
 | **Blocks** | The Session & Authority stories for `ISessionHost`, the request path, publishing and full-state resync, quit/shutdown, and the home-to-run scene change; Building's view stories (they read the published model); Pack's client copy (TR-pack-009); every story that implements or calls `IWorldQuery` (Perception sight, Creature AI line of fire and paths, Mining's host drill ray and drop point, Pack drop point, Hunter rise points, Run Flow recovery refusal) |
 | **Ordering Note** | ADR-0005 is Accepted first (D1 refers to its entry). The network spike (Verification 1–6) runs before the first networked story, not before acceptance; item 7 runs before Tier 2a. It amends ADR-0001 without replacing it: ADR-0001 stays Accepted and in force except for the clauses listed under "What this changes in ADR-0001". |
@@ -285,8 +287,8 @@ No networked code exists. On acceptance: add a note under ADR-0001's Status poin
 
 ## Related
 - ADR-0001 (Accepted) — amended by this ADR, clauses listed above
-- ADR-0005 (Proposed) — the PlayerLoop entry (D1) and frame slots this ADR refers to
-- ADR-0008 (Proposed) — physics masks used by `HostWorldQuery`; player placement
+- ADR-0005 (Accepted) — the PlayerLoop entry (D1) and frame slots this ADR refers to
+- ADR-0008 (Accepted) — physics masks used by `HostWorldQuery`; player placement
 - ADR-0003 (Accepted) — pieces as data, run sequences; ADR-0013 (Accepted) — the precedent for amending by a new ADR
 - ADR-0011 (planned) — implements `IWorldQuery`'s navigation members against D8
 - `docs/architecture/spikes/2026-11-30-engine-spikes.md` — S1, S3/V2, S4, S5

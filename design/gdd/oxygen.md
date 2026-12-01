@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: D2: F4's margin covers terrain, not a hunter chase; playtest criterion (decision 4); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: the tank-only run of about seven minutes and the 0.40 low line kept, integer `o` deferred to architecture); 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (ADR-0005 sync: F1's integer form, `o` in thousandths of a tick; Open Questions 8 closed); 2026-11-30 (gate-concern fixes, cross-GDD review r2: D2: F4's margin covers terrain, not a hunter chase; playtest criterion (decision 4); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: the tank-only run of about seven minutes and the 0.40 low line kept, integer `o` deferred to architecture); 2026-11-29 (design review 1 revisions; earlier the same day, later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: every second spent drilling is oxygen not spent walking home (R2), and canisters cost run ore (Crafting) with a carry limit (R6). Pillar 2 by a ring that is always visible and a low line checked by CI to sit above Asteroid World's walk-home share (R3, F4), a steady drain with one heard multiplier (R2, R8), and a suffocation window long enough to use a canister (R4). Pillar 3 by no regeneration and no refill at the ship (R2), and suffocation losing the pack. Anti-pillar "no timers that force a run" is not crossed: the tank times a run already chosen, never forces one to start. Looked hardest for a softened loss: none. *Re-confirmed 2026-11-29 (design review 1, creative-director):* the low line now keeps `low_margin_s` (25 s) above the walk home (R3, F4), so the Pillar 2 evidence holds with a real margin.
@@ -245,7 +245,7 @@ The oxygen_drain formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| o | float, `s` | 0 to `oxygen_tank_s` | calculated | Oxygen left, in seconds of walking |
+| o | int64, thousandths of a tick (`o_mt`); shown in `s` | 0 to the full tank | calculated | Oxygen left; seconds of walking are a display conversion (below) |
 | oxygen_tank_s | float, `s` | 120 to 1,200 | data file (420) | A full tank at the base rate |
 | sprint_oxygen_mult | float, `multiplier` | 1 to 5 | data file (2.4) | Drain while sprinting |
 | tick_dt_s | float, `s` | 1/60 to 1/20 | calculated (Session & Authority) | One tick |
@@ -254,11 +254,29 @@ The oxygen_drain formula is defined as:
 canister refill (F3), then the cap at `oxygen_tank_s`; Low and Empty are judged
 on the result.
 
+**Integer form (decided 2026-11-30 by ADR-0005 D7; Open Questions 8):** the
+Simulation keeps `o` as a `long` count of thousandths of a tick (`o_mt`; one
+tick of base drain = 1,000). The seconds in this document (R3, R5, F1 to F4)
+are the design reading; the rule runs on these integers:
+- full tank = `oxygen_tank_s × tick_rate_hz × 1000` (12,600,000 at 420 s and 30 Hz);
+- a walking tick drains 1,000; a sprinting tick drains
+  `round(sprint_oxygen_mult × 1000)` (2,400);
+- a canister's refill total `round(canister_refill × tank)` is spread over its
+  `canister_use_s × tick_rate_hz` ticks by integer division with the remainder
+  carried (as Session & Authority F2), so the total is exact (F3);
+- the Low line is `round(oxygen_low × tank)` (R3, F4); "Tank full" is space
+  ≤ 1,000;
+- seconds shown to the player are `o_mt / (1000 × tick_rate_hz)`.
+Conversions are made once per run from the catalog's exact decimals, half away
+from zero (ADR-0004 D1). `o` is never saved and `tick_rate_hz` is `restart`, so
+the unit never changes under a live value.
+
 **Output Range:** a full tank lasts 420 s at the base rate and 175 s
 sprinting the whole time. Never below 0. With `sprint_oxygen_mult` 1,
 sprinting is free and Pillar 1's walk-home cost disappears; at 5 a full tank
 lasts 84 s sprinting.
 **Example:** `o` 150, one tick sprinting at 30 Hz: 150 − 0.08 = 149.92.
+In `o_mt`: 4,500,000 − 2,400 = 4,497,600 (149.92 s shown).
 
 ### F2. The longest run
 
@@ -615,7 +633,7 @@ does a run on the tank alone (about six to seven minutes) feel too short?
 | 5 | Co-op (Full Vision, Co-op Sessions #32): teammates could hand canisters over on a run, so the launch check alone would not bound F2. Count canisters used per player per run (`canisters_used ≤ canister_carry`) when crews are designed, and say how one player's suffocation affects the others. | game-designer | Co-op Sessions design doc |
 | 6 | The concept gives mining runs 10 to 15 minutes; a run on the tank alone lasts at most about seven (F2). Kept on purpose (540 s "felt easy" in the round-1 retest); the designer confirms, or the tank is retuned. **Decided 2026-11-30 by the designer: kept; canisters stretch a run.** | designer | Done |
 | 7 | The alternative to raising `oxygen_low` to 0.40: keep 0.35 and lower Asteroid World's `return_share_max` to about 0.27 (a smaller map). Asteroid World's decision if the designer prefers it. **Decided 2026-11-30 by the designer: `oxygen_low` stays 0.40; Asteroid World keeps its size.** | designer, Asteroid World | Done |
-| 8 | Keep `o` as an integer (for example thousandths of a second, as Health & Damage keeps `owed`) for exact tests, or keep float seconds with the ACs' tolerances. | lead-programmer | Deferred: architecture |
+| 8 | Keep `o` as an integer (for example thousandths of a second, as Health & Damage keeps `owed`) for exact tests, or keep float seconds with the ACs' tolerances. | lead-programmer | **Decided 2026-11-30 by ADR-0005 (D7): integer `o_mt`, thousandths of a tick; seconds are display only (F1).** |
 | 9 | Whether the ring should also mark the walk-home share from the player's position (from Asteroid World's routes), with the fixed low line as the backstop. | game-designer, ux-designer | Run HUD UX spec |
 | 10 | Whether a canister should sit in the pack at all on a 2-canister run that always pays back its ore (Crafting's price check: 0.12 runs each). | economy-designer | Crafting / Economy pacing report |
 

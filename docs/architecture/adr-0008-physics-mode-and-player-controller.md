@@ -1,7 +1,9 @@
 # ADR-0008: Physics Simulation Mode and the Player Controller
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0008`), after the technical director's review (APPROVE WITH CHANGES). Verification 3 (IL2CPP) and 6 (triggers) run before the first movement story.
 
 > Written 2026-11-30 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken under standing approval". **Acceptance is the designer's** (`/architecture-decision accept ADR-0008`). Written together with ADR-0005 (tick entry and order) and ADR-0014 (ADR-0001 amendment), TD-ARCHITECTURE condition 2. The tick/physics engine spike that LP-FEASIBILITY concern 2 made a hard gate before this ADR has run (S2, 2026-11-30, PASS).
 
@@ -33,7 +35,7 @@ Session & Authority R9 requires that physics never moves anything the rules read
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (Accepted) — owner-authoritative movement; rules query physics only through `IWorldQuery`. ADR-0005 (Proposed) — the `FrameSync`, `LocalMovement` slots and the tick's `IWorldStep` seam. ADR-0006 (Accepted) — Input's snapshot and the `InteractBlock` ray after look. ADR-0007 (Accepted) — AC46 measured on the reference machine. |
+| **Depends On** | ADR-0001 (Accepted) — owner-authoritative movement; rules query physics only through `IWorldQuery`. ADR-0005 (Accepted) — the `FrameSync`, `LocalMovement` slots and the tick's `IWorldStep` seam. ADR-0006 (Accepted) — Input's snapshot and the `InteractBlock` ray after look. ADR-0007 (Accepted) — AC46 measured on the reference machine. |
 | **Enables** | ADR-0011 (navigation and host world queries: uses this ADR's layers and masks); ADR-0014 (`IWorldQuery`'s host implementation uses this ADR's masks and sync rule); Building's piece colliders and the ghost; Mining's host drill ray; Pack drop points |
 | **Blocks** | The Player Controller epic (TR-player-001…004, 009, 013); the Session & Authority physics-step story (TR-session-009); any story that adds a collider, trigger or physics query to a rule |
 | **Ordering Note** | ADR-0005 must be Accepted first (this ADR fills its slots). The controller spike (Verification 1) runs before the first controller story, not before acceptance: every item has a fallback in D5. |
@@ -243,7 +245,7 @@ No code exists. On acceptance: set `DynamicsManager.asset` Simulation Mode to Sc
 - A paused frame's screenshot equals the previous frame's for every rule-driven object (S&A R9).
 
 ## Related
-- ADR-0005 (Proposed) — the slots and `IWorldStep` this ADR fills
+- ADR-0005 (Accepted) — the slots and `IWorldStep` this ADR fills
 - ADR-0014 (Proposed) — `IWorldQuery`, which uses D4's masks; NetworkTransform apply order for co-op (its Verification 7; deferred to the co-op ADR)
 - ADR-0006 (Accepted) — `InteractBlock` and the shared view ray after look
 - ADR-0011 (planned) — navigation; adds nav-only layers if needed

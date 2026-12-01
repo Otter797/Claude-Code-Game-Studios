@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29: design review NEEDS REVISION, revisions applied; lean re-review NEEDS REVISION on the preview line order, fixed; confirming check APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: ACs 23 and 24 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4, cross-GDD S5: R8, a play-time note when a storm passes during a run); 2026-11-30 (gate-concern fixes, cross-GDD review r2: D4: Player Fantasy 2 reworded (decision 13); C10: Run Flow and Ore & Item Economy upstream (Soft); `interval_max_s` minimum a number; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (ADR-0005 sync: R2 names the generator `pcg32/1`, its state two int64 words in `clock.generator`; Open Questions 2 closed); 2026-11-30 (ADR-0007 accepted: ACs 23 and 24 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4, cross-GDD S5: R8, a play-time note when a storm passes during a run); 2026-11-30 (gate-concern fixes, cross-GDD review r2: D4: Player Fantasy 2 reworded (decision 13); C10: Run Flow and Ore & Item Economy upstream (Soft); `interval_max_s` minimum a number; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls that normal storms (three in four) never touch and that only a third strong storm could fell (R3); amber repair spends no ore (Building F3), so the payoff is less upkeep, not a saving at repair (design review note: strength matters only once the home has amber, Open Questions 8). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any run (R9, F1). Looked hardest for a surprise loss: none; the preview equals the result.
@@ -130,7 +130,8 @@ crash can lose (ADR-0003, Decision 8).
 
 **R2. The schedule.** The save holds `previousStormAtMs`, `nextStormAtMs` (both
 64-bit integer milliseconds), `nextStormStrength` (a `storm.*` id) and
-`generatorState` (ADR-0003, Decision 5; Save & Load R2). The generator is a
+the generator's state, saved as `clock.generator` (ADR-0003, Decision 5;
+ADR-0013; Save & Load R2). The generator is a
 deterministic random generator whose whole state is saved; it is seeded once
 when a new game starts, from the save's `profileSeed` (Save & Load R2). When a storm resolves, the next one is drawn at once:
 its interval by F1 and its strength by F2. Loading the same save always gives
@@ -139,10 +140,17 @@ it is always normal (R3).
 
 The generator's contract (design review, 2026-11-29):
 
-- It is a named, versioned algorithm owned by Storms (the first Storms story
-  picks it, for example PCG32), never `System.Random` or `UnityEngine.Random`,
-  whose state is not ours to save. Changing the algorithm is a save format
-  change (Save & Load).
+- It is a named, versioned algorithm, never `System.Random` or
+  `UnityEngine.Random`, whose state is not ours to save. **Decided 2026-11-30
+  by ADR-0005 (D6):** the algorithm is **`pcg32/1`** (PCG-XSH-RR, 64-bit state,
+  32-bit output), the string written to `clock.generator.algorithm`; its state
+  is saved in `clock.generator.state` as exactly **two int64 words**, `[0]` =
+  `state` and `[1]` = `inc` (each the two's-complement bit pattern of the
+  unsigned word; `inc` always odd). A new game seeds it with
+  `profileSeed` and the stream name `"storms"` (ADR-0005 D6). A saved
+  generator with another algorithm name, another array length or an even
+  `inc` is inconsistent (Save & Load). Changing the algorithm, its constants
+  or the layout is a new name and a save format change (Save & Load, ADR-0013).
 - Every draw is a 32-bit unsigned integer `r`, and all schedule arithmetic is
   integer (F1, F2): no floating point touches the schedule, so Mono, IL2CPP and
   every platform give the same storms.
@@ -876,8 +884,8 @@ pieces with 40 chests.
     the roof, **THEN** the chest is not emptied by that storm, the preview
     beforehand said so, and the next preview lists the chest. *(Integration
     with Building and Stash)*
-27. **GIVEN** `generatorState` S, **WHEN** `Preview()` runs 50 times, **THEN**
-    `generatorState`, `playTimeMs`, `stats` and the home model are
+27. **GIVEN** `clock.generator` S, **WHEN** `Preview()` runs 50 times, **THEN**
+    `clock.generator`, `playTimeMs`, `stats` and the home model are
     byte-identical to before. *(Logic)*
 28. **GIVEN** a wall at condition 1 supporting a sound roof, **THEN** preview
     and report both list the roof as fallen (cascade). *(Integration with
@@ -920,7 +928,7 @@ pieces with 40 chests.
 | # | Question | Owner | Target |
 |---|---|---|---|
 | 1 | Run Flow must keep the longest possible run below `interval_min_s` (F3) and show the forecast and preview on the launch prompt (R4, R5). **Answered 2026-11-29: Run Flow R2 shows forecast, preview and readiness; since F1's `max` rule a run meets one storm whatever its length, so `max_run_s` is only a pacing check (F3).** | Run Flow (22) | Done |
-| 2 | The generator algorithm and how it is seeded at a new game (any source is fine; only its saved state matters) belong in the first Storms story or an ADR-0003 note. **Partly answered 2026-11-29: the seed source is `profileSeed` (Save & Load R2); the algorithm stays with the first Storms story.** Its contract (integer draws, two per storm in a fixed order, sorted ids) is R2 since the design review. | lead-programmer | First Storms story |
+| 2 | The generator algorithm and how it is seeded at a new game (any source is fine; only its saved state matters) belong in the first Storms story or an ADR-0003 note. **Partly answered 2026-11-29: the seed source is `profileSeed` (Save & Load R2); the algorithm stays with the first Storms story.** Its contract (integer draws, two per storm in a fixed order, sorted ids) is R2 since the design review. **Decided 2026-11-30 by ADR-0005 (D6): `pcg32/1`, state as two int64 words, seeded from `profileSeed` (R2).** | lead-programmer | Done |
 | 3 | Should strong storms be rarer in the first hours (a weight that grows with storms weathered)? Out of the MVP; check at the first playtest. | Designer | First playable |
 | 4 | Does the storm horizon (Home Valley) vary per storm or stay fixed? Presentation only. | art-director, Home Valley | `/asset-spec` |
 | 5 | `pacing_cycle_s` (1,200 s) is an estimate; Economy's `storm_rate` should be re-measured at the first Milestone B playtest. | economy-designer | First Milestone B playtest |

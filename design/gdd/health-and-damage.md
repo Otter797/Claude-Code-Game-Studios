@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: AC 17 now names the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4: a bite and suffocation in the same tick, the bite is the cause of death; Edge Cases, Open Questions 9 closed); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `max_health` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, no limit on simultaneous wind-ups, the 0.45 low-health line confirmed); 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-11-30 (designer confirmed ADR-0005 D4's second case: a bite that does not kill, then suffocation in the same tick, shows the biting creature's death; Edge Cases); 2026-11-30 (ADR-0007 accepted: AC 17 now names the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4: a bite and suffocation in the same tick, the bite is the cause of death; Edge Cases, Open Questions 9 closed); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `max_health` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, no limit on simultaneous wind-ups, the 0.45 low-health line confirmed); 2026-11-29 (first design review's revisions: the `Damage` result and `IsDead`, the hunter call path, the low-health line at 0.45, integer thresholds, F3's rounded step, knob floors, testable acceptance criteria; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: a CI-enforced one-hit cap so death needs at least two hits (R6, F2), a suffocation floor long enough to use a canister (F3), health always visible with a hit-direction cue and a low-health cue a hit or two before death (R7, F4). Pillar 3 by no regeneration and no healing during a run (R8) and death costing everything carried through Run Flow (R5). No anti-pillar touched. Looked hardest for a softened loss: health resets at the next run, which is a fresh attempt, not a softening; the cost of death is the haul. Flagged for Hunter Escalation: its prototype scaling breaks the cap at tier 5 (Open Questions, 2; answered 2026-11-29: Hunter Escalation caps scaling at level 3, bite 32 hp with `bite_step` 0.15).
@@ -376,6 +376,13 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   Authority's fixed order (the tick-order ADR, ADR-0005), so the bite's call
   is the one that reaches 0; if that order ever changed, the cause rule still
   names the bite.
+- **If a bite does not kill, and suffocation reaches 0 in the same tick**
+  (the bite leaves 1 hp, then R4a's rate step is the call that reaches 0):
+  the death is shown as the biting creature's death, not "Suffocated" — for
+  example "Killed by a burrower" (a splash counts the same way). A creature
+  hit that was applied earlier in the same tick names the cause; it changes
+  only the cause shown, never health, the tick of death or the order
+  (confirmed by the designer 2026-11-30; mechanism in ADR-0005 D4).
 - **If several hits land in the same tick or a few ticks apart** (two level-3
   hunters: 64 hp; a splash, a bite and a hunter bite: 72 hp): each is applied;
   the cap is per hit, not per moment. Accepted for the MVP: every hit has its

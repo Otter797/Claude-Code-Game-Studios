@@ -1,7 +1,9 @@
 # ADR-0005: Simulation Tick — Entry Point, Fixed Tick Order and Determinism Primitives
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0005`), after the technical director's review (APPROVE WITH CHANGES) and the S1-bis spike (Verification 1–3 PASS); D4's second bullet confirmed the same day.
 
 > **S1-bis run 2026-11-30: Verification 1–3 PASS** (editor with domain reload off, Mono and IL2CPP players, dev and release; evidence `docs/architecture/spikes/2026-11-30-engine-spikes.md`, section S1-bis). The head of `Update` is confirmed: 301/301 frames once each; `Update` order is StarHaulFrame, `NetworkUpdateLoop+NetworkUpdate`, `ScriptRunBehaviourUpdate`, …; the Input System (`ProcessEventsInDynamicUpdate`) runs in `PreUpdate.NewInputUpdate`, so a key event queued in frame N−1 is seen at the entry in frame N (at the fallback spot, N+1); a stale entry is removed on re-entry. A real (non-virtual) key press was not tested. The fallback is not needed.
 
@@ -14,7 +16,7 @@ Proposed
 2026-11-30
 
 ## Decision Makers
-Designer (project owner): a lethal bite beats suffocation as cause of death (D4, first bullet) and the storm-passed note were decided on 2026-11-30 (architecture decision 4, cross-GDD S2-ADR and S5); D4's second bullet (a non-lethal bite followed by suffocation in the same tick) is **awaiting the designer**; every other choice was taken under the designer's standing approval (recommended option each time). Drafted with Claude (`/architecture-decision`, normal authoring). Engine-specialist validation (step 5.5) and the technical-director gate TD-ADR (step 5.6): **NOT ASSESSED** — not run for this draft; the parent session runs them next. Engine facts are taken from the engine spike of 2026-11-30 (`docs/architecture/spikes/2026-11-30-engine-spikes.md`, S1–S5). TD review 2026-11-30: APPROVE WITH CHANGES; changes applied.
+Designer (project owner): a lethal bite beats suffocation as cause of death (D4, first bullet) and the storm-passed note were decided on 2026-11-30 (architecture decision 4, cross-GDD S2-ADR and S5); D4's second bullet (a non-lethal bite followed by suffocation in the same tick shows the biting creature's death) was confirmed by the designer on 2026-11-30, with the wording in Health & Damage's Edge Cases; every other choice was taken under the designer's standing approval (recommended option each time). Drafted with Claude (`/architecture-decision`, normal authoring). Engine-specialist validation (step 5.5) and the technical-director gate TD-ADR (step 5.6): **NOT ASSESSED** — not run for this draft; the parent session runs them next. Engine facts are taken from the engine spike of 2026-11-30 (`docs/architecture/spikes/2026-11-30-engine-spikes.md`, S1–S5). TD review 2026-11-30: APPROVE WITH CHANGES; changes applied.
 
 ## Summary
 Every Simulation rule in Star Haul advances in a fixed tick on the host, but where that tick is entered in Unity's frame, the order in which the systems run inside it, and the generator and hash that make runs and storms reproducible were left open (Session & Authority R6 and OQ1, Health & Damage OQ9, Oxygen OQ8, Storms OQ2, ADR-0013 freeze precondition (a)). This ADR decides that one custom PlayerLoop system at the head of `Update` (after Netcode's receive in `EarlyUpdate`) runs a fixed per-frame pipeline whose tick step runs 0..n 30 Hz ticks by Session & Authority F1, fixes the in-run and home tick orders (creature damage before the oxygen and damage-over-time steps, with a cause rule that names the bite), and names the determinism primitives: the generator **`pcg32/1`** (PCG-XSH-RR 64/32, saved as two int64 words), **`hash64/1`** (two-round SplitMix64 mix) and **FNV-1a 64** for string ids.
@@ -116,7 +118,7 @@ One tick is one call to `TickSequencer.RunTick(in TickContext)`. `TickContext` c
 
 ### D4. The cause of death when a bite and suffocation land in the same tick
 - **By order (designer, 2026-11-30):** creature damage (T5) is applied before Oxygen (T7) and the rate step (T8), so a lethal bite is always the call that reaches 0 and its cause is the cause of death.
-- **By rule — DESIGN DECISION AWAITING THE DESIGNER, not decided.** If confirmed, the wording lives in Health & Damage's Edge Cases and this ADR keeps only the mechanism below; if rejected, this bullet is deleted. Proposed, for the case order alone does not cover (a bite that leaves 1 hp, then suffocation's rate step reaches 0 in the same tick): Health & Damage remembers, per player and per tick, the cause of the last **Applied** creature-sourced `Damage` call (`bite` or `splash`). When the rate step's call is Lethal and such a cause exists for that tick, `Died` carries that creature cause, not `suffocation`. The memory is cleared at T0 of every tick. This is the H&D Edge Case's own wording ("if that order ever changed, the cause rule still names the bite"); it changes only the cause shown, never `hp`, the tick of death, or the order.
+- **By rule — confirmed by the designer 2026-11-30; the wording lives in Health & Damage's Edge Cases.** Mechanism, for the case order alone does not cover (a bite that leaves 1 hp, then suffocation's rate step reaches 0 in the same tick): Health & Damage remembers, per player and per tick, the cause of the last **Applied** creature-sourced `Damage` call (`bite` or `splash`). When the rate step's call is Lethal and such a cause exists for that tick, `Died` carries that creature cause, not `suffocation`. The memory is cleared at T0 of every tick. It changes only the cause shown, never `hp`, the tick of death, or the order.
 
 ### D5. Fixed tick rate
 `tick_rate_hz` = **30** (S&A's default; range 20–60 and `apply: restart` unchanged). It is no longer provisional on the tick source: this ADR fixes the source (D1). Changing it is a tuning change, not an architecture change, but every tick-counted timer is re-checked by the GDDs' own CI checks (S&A Tuning Knobs).
@@ -272,7 +274,7 @@ public interface IFramePipeline { void Register(FrameSlot slot, IFrameStep step)
 - **S1-bis fails** (the head of `Update` is not after the Input System's event processing, or the entry is not called once per frame). Mitigation: Alternative 1's spot, with Input polling unchanged; this ADR's slots and tick order do not move.
 - **An exception in a slot stops the frame.** Mitigation: per-slot `try/catch` (Verification 5); a tick rule that throws is handled by S&A's Edge Cases.
 - **A remote client's NetworkTransform apply lands after P3** (co-op only). Mitigation: where it lands is determined by ADR-0014 Verification 7; deferred to the co-op ADR; solo has no remote transforms.
-- **The D4 cause rule is a design decision awaiting the designer** (a bite that did not kill, followed by suffocation in the same 33 ms tick, is shown as "Killed by a burrower"). Mitigation: if confirmed, the wording moves to H&D's Edge Cases and D4 keeps only the mechanism; if rejected, D4's second bullet is deleted.
+- **The D4 cause rule** (a bite that did not kill, followed by suffocation in the same 33 ms tick, is shown as the biting creature's death) was confirmed by the designer 2026-11-30; the wording lives in Health & Damage's Edge Cases. Mitigation: D4 keeps only the mechanism, so a wording change is a GDD edit, not an ADR change.
 - **A primitive is mistyped** (a wrong constant reproduces nothing). Mitigation: reference-vector tests in Mono and IL2CPP before the first Storms or save story.
 
 ## GDD Requirements Addressed

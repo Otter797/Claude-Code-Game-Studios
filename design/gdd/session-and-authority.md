@@ -3,7 +3,7 @@
 > **Status**: Approved (lean narrow re-review 2026-11-29, verdict APPROVED; revision 4 resolved all fourth-review blockers)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28 (twice) and 2026-11-29 (twice): NEEDS REVISION, see `design/gdd/reviews/session-and-authority-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: Game Feel and AC 1 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4: R6, a same-tick bite and suffocation, the bite is the cause of death; R7 and F4, a play-time note when a storm passes during a run, cross-GDD S5); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
+> **Last Updated**: 2026-11-30 (ADR-0005/0008/0014 sync: R6 tick entry and tick order, R9 frame placement, `tick_rate_hz` 30 no longer provisional; Open Questions 1 decided); 2026-11-30 (ADR-0007 accepted: Game Feel and AC 1 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4: R6, a same-tick bite and suffocation, the bite is the cause of death; R7 and F4, a play-time note when a storm passes during a run, cross-GDD S5); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C6: `tick_rate_hz` rationale uses current timings; Tools & Gear downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revision 4, after the fourth `/design-review`: end intents, held uses ended on state changes, Keep playing on the home waited-write notice, frame order, disclosure from launch; earlier the same day F2 became 64-bit integer ms per Save & Load)
 > **Last Verified**: 2026-11-29 (lean re-review: open conflicts 1 to 10 checked applied in their owners' docs; 11 flagged)
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard); co-op designed in (concept, Technical Risks)
 
@@ -349,15 +349,19 @@ engine's scaled frame time: `frame_dt_s` is the difference of successive
 after network receive** (a frame update, or a PlayerLoop entry placed after
 Netcode's receive step; Netcode is expected to receive in EarlyUpdate, which
 would make a plain Update qualify, to be verified against the installed
-package) and runs F1 there; the exact entry is fixed by the ADR-0001
-amendment (Open Questions 1). Netcode's network tick and the
+package) and runs F1 there. **Decided 2026-11-30 by ADR-0005 (D1), recorded
+as ADR-0001's amendment by ADR-0014 (D1):** the entry is one custom PlayerLoop
+system at the head of `Update`, after Netcode's `EarlyUpdate` receive, which
+runs a fixed frame pipeline; F1 runs in its `Ticks` slot (Open Questions 1).
+Netcode's network tick and the
 engine's FixedUpdate are ruled out: neither can follow F1 (each has its own
 step and catch-up rule). The tick and pause stay independent of the engine's
 time scale and of Netcode's network time (which does not pause).
 Within a run tick, Player Controller's published position and flags come
 first, then Mining, then Perception, then Creature AI (Perception R11,
-Creature AI R11); where the other systems sit is fixed with the tick-order
-ADR. One result is already decided (2026-11-30, by the designer): when a bite
+Creature AI R11); where the other systems sit is fixed by the tick-order
+ADR, **ADR-0005 (D3, decided 2026-11-30)**: its T0–T11 order in a run tick
+and H2–H5 at home is the order. One result is already decided (2026-11-30, by the designer): when a bite
 and suffocation land in the same tick, the bite is the cause of death
 (Health & Damage, Edge Cases), so creature damage is applied before Oxygen
 and Health & Damage's rate step, or the ADR's cause rule says the bite wins.
@@ -442,8 +446,10 @@ guidance:
   (an accepted one-tick lag), and the tick's queries see every player at
   this frame's position. The frame sync runs on every peer, not only the
   host, so a client's `Move` never sweeps against stale colliders. The exact
-  PlayerLoop placement or execution order is fixed by the ADR-0001
-  amendment (Open Questions 1); the order itself is this rule.
+  placement is **decided 2026-11-30 by ADR-0005** (the frame pipeline's
+  `FrameSync`, `LocalMovement` and `Ticks` slots, P3–P7) and **ADR-0008**
+  (D2: where physics is synced and stepped), recorded as ADR-0001's
+  amendment by ADR-0014 (Open Questions 1); the order itself is this rule.
 - **Creatures move by NavMesh queries** (path and sample) with their movement
   integrated by the tick. A NavMeshAgent may be used only as a path helper
   with `updatePosition` and `updateRotation` off; no NavMeshAgent moves
@@ -780,7 +786,7 @@ changes the session state, the frame's remaining ticks are not run (R4).
 |----------|------|-------|--------|-------------|
 | frame_dt_s | double | ≥ 0 | calculated | Real, unscaled time since the last frame |
 | max_frame_dt_s | double | 0.1–1 | data file | Longest frame counted; a longer one (a debugger break, a disk stall) counts as this |
-| tick_rate_hz | int | 20–60 | data file | Simulation ticks per second (default 30, provisional until the ADR-0001 amendment fixes the tick source) |
+| tick_rate_hz | int | 20–60 | data file | Simulation ticks per second (default 30; no longer provisional: ADR-0005 D1 fixed the tick source and D5 the rate, 2026-11-30) |
 | tick_dt_s | double | 1/60–1/20 | calculated | Length of one tick |
 | max_ticks_per_frame | int | 2–60 | calculated | Most ticks run in one frame: ceil(max_frame_dt_s × tick_rate_hz); 8 at the defaults |
 | acc | double | 0 to < tick_dt_s after each frame | calculated | Unspent time carried to the next frame |
@@ -1824,7 +1830,7 @@ Total: 81 criteria (1 to 78, plus 2b, 15b and 15c).
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Which per-frame entry after network receive runs F1 (a frame update, or a PlayerLoop entry after Netcode's receive step; the network tick and FixedUpdate are struck, since neither can follow F1, R6), how seams and the home are replicated (including how a full-state resync is split into chunks, R4), and how the home-to-run scene change runs under a host. The physics and movement rules are fixed (R9). Seam replication and the scene change stay deferred by ADR-0001 to the first gameplay story; record as an ADR-0001 amendment. `tick_rate_hz` stays provisional until then. The amendment also verifies against the installed package: where NetworkTransform applies received state (R9's frame order), Netcode's receive stage, the shutdown completion signal (`ShutdownInProgress`, `OnServerStopped`, `IsListening`), whether `OnApplicationPause(true)` fires for a minimised exclusive-fullscreen window on Windows with Run In Background on and whether the player keeps updating there, and that a NavMeshAgent used as a path helper does not drift (else use `NavMesh.CalculatePath` and `SamplePosition` with no agent) | technical-director / network-programmer | First gameplay story (Milestone A for the tick and home replication; Milestone B for seams and the scene change) |
+| 1 | Which per-frame entry after network receive runs F1 (a frame update, or a PlayerLoop entry after Netcode's receive step; the network tick and FixedUpdate are struck, since neither can follow F1, R6), how seams and the home are replicated (including how a full-state resync is split into chunks, R4), and how the home-to-run scene change runs under a host. The physics and movement rules are fixed (R9). Seam replication and the scene change stay deferred by ADR-0001 to the first gameplay story; record as an ADR-0001 amendment. `tick_rate_hz` stays provisional until then. The amendment also verifies against the installed package: where NetworkTransform applies received state (R9's frame order), Netcode's receive stage, the shutdown completion signal (`ShutdownInProgress`, `OnServerStopped`, `IsListening`), whether `OnApplicationPause(true)` fires for a minimised exclusive-fullscreen window on Windows with Run In Background on and whether the player keeps updating there, and that a NavMeshAgent used as a path helper does not drift (else use `NavMesh.CalculatePath` and `SamplePosition` with no agent). **Decided 2026-11-30 by ADR-0014 (the ADR-0001 amendment) with ADR-0005 and ADR-0008:** tick entry = the PlayerLoop system at the head of `Update`, after Netcode's `EarlyUpdate` receive (ADR-0014 D1, ADR-0005 D1); tick order = ADR-0005 D3; frame placement = ADR-0005 P3–P7 and ADR-0008 D2; `tick_rate_hz` 30, no longer provisional (ADR-0005 D5); replication and full-state chunks ADR-0014 D4; scene change ADR-0014 D5; shutdown signal ADR-0014 D7. The package checks remain ADR-0014's network-spike verifications (co-op items before Tier 2a; `OnApplicationPause` is its Verification 8); the NavMeshAgent-drift item moves to ADR-0011. | technical-director / network-programmer | First gameplay story (Milestone A for the tick and home replication; Milestone B for seams and the scene change) |
 | 2 | ~~Row 2's Depends On~~ **Resolved 2026-11-29**: `systems-index.md` row 2 lists Game Data & Tuning | — | Closed |
 | 3 | ~~Storms' focus-loss question~~ **Resolved 2026-11-29**: `storms.md` no longer asks it; auto-pause is on in release builds (decision 21) and storms never come due while paused (storms.md R1, R10) | — | Closed |
 | 4 | Whether a co-op host may pause, and what guests see; join and leave rules; whose home it is | Co-op ADR | Before Tier 2a |

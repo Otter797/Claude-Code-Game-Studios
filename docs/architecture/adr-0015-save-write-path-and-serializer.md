@@ -1,7 +1,9 @@
 # ADR-0015: Windows Save Write Path and Save Serializer — Amendment to ADR-0002
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0015`), after the technical director's review (APPROVE WITH CHANGES). W1–W9 must still pass before the first save story; the final `companyName` is still to be chosen.
 
 > Written 2026-11-30 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken on the designer's behalf". **Acceptance is the designer's** (`/architecture-decision accept ADR-0015`); nothing here is accepted automatically.
 
