@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (ADR-0012 sync, designer confirmed: the hit chevron keeps the positions at the hit and uses the current view yaw each frame, so it turns with the view (R6, F2)); 2026-11-30 (ADR-0007 accepted: Game Feel Budget and AC 14 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-12-01 (ADR-0009 U3 spike sync, designer's standing approval: Game Feel Budget and AC 14 state the run UI's allocation rule as Home HUD & Panels R15.2 now words it: 0 B on any frame where no displayed text changes, text written only when its displayed value changes); 2026-12-01 (ADR-0012 sync, designer confirmed: the hit chevron keeps the positions at the hit and uses the current view yaw each frame, so it turns with the view (R6, F2)); 2026-11-30 (ADR-0007 accepted: Game Feel Budget and AC 14 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: oxygen and health always visible in one widget (R1, R2), every hit pointing to its source and low health deepening at the edges (R6, F2, F3), danger notices pre-empting everything else (R4, F4), the forecast always shown. Pillar 1 by worth as the largest text, popping per piece, and the pack-full cue (R3). Pillar 3 by the drain to grey and the plain loss list (R8). The art bible's four-element run screen holds at rest (R1). Looked hardest for a hidden number: none; and no counter replaces a world cue.
@@ -482,7 +482,12 @@ second.
   crosshair; the pack box and hotbar return when they have news.
 - **Budget.** All run UI under 0.5 ms of main-thread time per frame on
   the reference machine (ADR-0007) with the pack panel open (shared with Home HUD & Panels'
-  budget method).
+  budget method). Allocation, as Home HUD & Panels R15.2 (revised 2026-12-01
+  after ADR-0009's U3 spike): 0 bytes on any frame where no displayed text
+  changes; a text change allocates only through UI Toolkit's text
+  regeneration; every number and text is written only when its displayed
+  value changes (no label changes every frame; the oxygen readout and any
+  timer at their displayed resolution).
 
 ## UI Requirements
 
@@ -573,7 +578,11 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     no kick or slide plays, and both still show. *(UI)*
 14. **GIVEN** a profiler capture on the reference machine (ADR-0007) with the pack panel open in
     the Deep, **THEN**
-    run UI takes at most 0.5 ms per frame. *(Performance)*
+    run UI takes at most 0.5 ms per frame; and a ProfilerRecorder in a
+    development player reads 0 bytes of GC allocation on every frame in which
+    no displayed text changed, with each label written only when its displayed
+    value changes (Home HUD & Panels AC 28 method, revised 2026-12-01).
+    *(Performance)*
 15. **GIVEN** `notice_queue_max` 3 with a rank-1 notice showing and three
     notices waiting (ranks 1, 2, 3), **WHEN** a rank-2 notice arrives, **THEN**
     the rank-3 notice is dropped and the queue shows them in the order rank 1,
@@ -631,3 +640,10 @@ they have after one glance? Do they notice every hunter rise?
 8. **Confirmed (no value change):** the low-health line stays at 0.45 of full
    health (Health & Damage, `low_health_share`) and the low oxygen line at
    0.40 (Oxygen, `oxygen_low`).
+
+### Decisions taken 2026-12-01 (designer's standing approval)
+
+9. Run UI's allocation rule follows ADR-0009 Decision 6 as revised after the
+   U3 spike (Home HUD & Panels R15.2): 0 B on any frame where no displayed
+   text changes; text written only when its displayed value changes (Game
+   Feel Budget, AC 14).

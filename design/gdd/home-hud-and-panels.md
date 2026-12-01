@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; first review 2026-11-29 NEEDS REVISION, revisions applied)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (ADR-0009 sync, designer confirmed choices A, C and D: the MVP ships in English only; numbers are grouped by the game's language, not the Windows region; the preview line is cut by fit); 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (ADR-0007 accepted: Game Feel Performance budget and AC 28 now say advisory until first measured on the reference machine (ADR-0007); Open Questions 8 closed, answered by ADR-0007, measurement still pending); 2026-11-30 (designer's architecture decisions: UI Requirements 8 lists the "Empty it first" refusal; Open Questions 8, the reference machine named in ADR-0007 (Proposed)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
+> **Last Updated**: 2026-12-01 (ADR-0009 U3 spike sync, designer's standing approval: the zero-allocation rule in R15.2, Game Feel and AC 28 now reads "0 B on any frame where no displayed text changes; text changes allocate only through UI Toolkit's text regeneration; text is written only when its displayed value changes"); 2026-12-01 (ADR-0009 sync, designer confirmed choices A, C and D: the MVP ships in English only; numbers are grouped by the game's language, not the Windows region; the preview line is cut by fit); 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (ADR-0007 accepted: Game Feel Performance budget and AC 28 now say advisory until first measured on the reference machine (ADR-0007); Open Questions 8 closed, answered by ADR-0007, measurement still pending); 2026-11-30 (designer's architecture decisions: UI Requirements 8 lists the "Empty it first" refusal; Open Questions 8, the reference machine named in ADR-0007 (Proposed)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: no home-wide wealth total, no minimap, worth shown only on the stash in use, panels opened only by using a piece (R1, R10, R14). Pillar 2 by a forecast with its exact preview line visible in every mode (R3) and the next storm's detail in two panels (R11). The one exception is the unpacking sequence, at most 4 s (1 s held) inside a modal panel where nothing at home can change; accepted as the art bible's own rule. Pillar 3 by grey statements with no softening, never auto-hidden before 10 s and kept for re-reading (R8, F6). Pillar 1 by the count-up being the only screen that clears everything (R11). Anti-pillars hold: the countdown sets a deadline for preparing, and no HUD element prompts a run. Looked hardest for a counter replacing the home: none.
@@ -429,7 +429,13 @@ the player opens, and never blocks play with a statement.
    animations, and the unpacking show. Everything else redraws only when a
    change list or a catalog change touches it. The countdown redraws only when
    F5's `s` changes, from a string table built once, so a second's tick
-   allocates nothing.
+   allocates nothing in HUD code. **Allocation rule** (ADR-0009 Decision 6,
+   revised 2026-12-01 after the U3 spike): 0 bytes on any frame where no
+   displayed text changes; a frame that changes text may allocate only
+   through UI Toolkit's own text regeneration; every number and text is
+   written only when its displayed value changes (no label changes every
+   frame; a timer updates at its displayed resolution, the countdown once per
+   shown second).
 3. **Revisions** (Session & Authority's two streams). A view that sees a gap
    in model revisions asks for the full state and buffers change lists
    meanwhile, as Session & Authority specifies; a catalog revision change
@@ -927,8 +933,11 @@ total ticks up in place, keeping its length and pops.
 - **Weight of the count-up.** One pop per ore, the total ticking in step:
   the same feel as the run's pack box (art bible: "the same small pop per
   ore"), so home and run share one reward language.
-- **Performance budget.** No per-frame GC allocation from home UI, including
-  countdown ticks (R15.2): this is binding and tested. Main-thread time, at
+- **Performance budget.** No GC allocation from home UI on any frame where no
+  displayed text changes; a text change (a countdown tick included) allocates
+  only through UI Toolkit's text regeneration, and text is written only when
+  its displayed value changes (R15.2, revised 2026-12-01): this is binding and
+  tested. Main-thread time, at
   most 0.5 ms per frame with a panel open and at most 2 ms in a panel's first
   frame (panels are built once, R15.4), is an advisory target until first measured on
   the reference machine (ADR-0007). Measured with the profiler in
@@ -1156,8 +1165,13 @@ documented playtest).
     with 500 px available, **THEN** it returns "3 walls will fall · +2 more";
     with 1,000 px, all three items uncut. *(Logic, EditMode)*
 28. **GIVEN** a panel open and no change lists for 300 frames, including
-    countdown ticks, **WHEN** a ProfilerRecorder reads GC allocation, **THEN**
-    home UI allocates 0 bytes in every frame. *(Logic, PlayMode)* The 0.5 ms
+    countdown ticks, **WHEN** a ProfilerRecorder reads GC allocation in a
+    development player, **THEN** every frame in which no displayed text
+    changed allocates 0 bytes, HUD code allocates 0 bytes on every frame, and
+    each label is written with a new string only when its displayed value
+    changes (the countdown once per shown second); a frame that changed text
+    may show allocation only from UI Toolkit's text regeneration (revised
+    2026-12-01 after ADR-0009's U3 spike). *(Logic, PlayMode)* The 0.5 ms
     main-thread target is checked by profiler capture and is advisory until first measured on the reference machine (ADR-0007).
 29. **GIVEN** pseudo-localisation at +30% length in every field, **WHEN** the CI
     string check runs at 1080p scale 1, **THEN** no field overflows; at +40%,
@@ -1275,3 +1289,13 @@ R12).
    rack was emptied: the hammer is lost" (R8), so the statement after a storm
    matches Storms R5's preview ("the hammer will be lost"); cross-GDD review,
    Info.
+
+### Decisions taken 2026-12-01 (designer's standing approval)
+
+10. Decision 8 (zero per-frame allocation) is reworded after ADR-0009's U3
+    spike, which measured idle frames and same-string writes at 0 B but a
+    realistic HUD at 384 B on 1 of 299 frames (IL2CPP) inside UI Toolkit's
+    text regeneration: 0 B on any frame where no displayed text changes; text
+    changes allocate only through the engine's text regeneration; text is
+    written only when its displayed value changes (R15.2, Game Feel, AC 28).
+    Still binding and tested.

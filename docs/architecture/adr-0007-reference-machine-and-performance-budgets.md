@@ -9,6 +9,8 @@ Accepted
 
 > **Note 2026-12-01 (technical director's review of ADR-0011).** One row added to the tick table: the Run Flow recovery refusal's **worst tick ≤ 0.35 ms** (ADR-0011 D7 caps it at 4 `HasPathTo` calls per tick, round-robin, reusing Creature AI's fresh paths), beside its p95 < 0.05 ms. ADR-0011 is still Proposed; the row is marked so and its other navigation rows are added when it is accepted. No existing budget changed. The ADR stays Accepted.
 
+> **Note 2026-12-01 (ADR-0009 U3 spike, designer's standing approval).** The UI rows' "0 bytes GC per frame" is reworded to **0 B on any frame where no displayed text changes; a frame that changes text may allocate only through UI Toolkit's text regeneration; number and text updates are throttled to when the displayed value changes** (no per-frame changing labels; timers at their displayed resolution). The spike (`docs/architecture/spikes/2026-12-01-ui-nav-spikes.md`) measured idle and same-string frames at 0 B, a realistic HUD at 0 B in Mono and 384 B on 1 of 299 frames in IL2CPP, and all labels changing every frame up to 21,024 B, inside the engine. Matching wording applied in Home HUD & Panels (R15.2, Game Feel, AC 28) and Run HUD (Game Feel Budget, AC 14). No time budget changed. The ADR stays Accepted.
+
 ## Date
 2026-11-30
 
@@ -83,8 +85,8 @@ This machine is well above a typical player's PC. Passing a budget here does not
 | Storm show at home: 1% low frame time ≤ 16.6 ms over 60 s, also with reduced weather (was 16.7 ms; aligned to the 16.6 ms frame budget 2026-12-01) | Storms AC 24 (TR-storms-012) |
 | The Deep holds 60 fps with every creature awake; rendering ≤ 4 ms of the frame | Asteroid World AC 17, Performance budget (TR-asteroid-008) |
 | Zone and `IsSafe` queries < 0.05 ms per player per frame (maximum) | Asteroid World AC 17 (TR-asteroid-005) |
-| Home UI ≤ 0.5 ms per frame with a panel open, ≤ 2 ms on a panel's first frame; 0 bytes GC per frame (binding) | Home HUD & Panels Game Feel, AC 28 (TR-homehud-004) |
-| Run UI ≤ 0.5 ms per frame, Deep, pack panel open | Run HUD AC 14 (TR-runhud-007) |
+| Home UI ≤ 0.5 ms per frame with a panel open, ≤ 2 ms on a panel's first frame; 0 bytes GC on any frame where no displayed text changes, a text change allocates only through UI Toolkit's text regeneration, text written only when its displayed value changes (binding; reworded 2026-12-01, see the Status note) | Home HUD & Panels Game Feel, R15.2, AC 28 (TR-homehud-003/004) |
+| Run UI ≤ 0.5 ms per frame, Deep, pack panel open; GC rule as the Home UI row | Run HUD AC 14 (TR-runhud-007) |
 | Movement maths average < 0.05 ms, worst < 0.2 ms over 600 frames | Player Controller AC 46 (TR-player-013) |
 | Gather targeting p95 < 0.05 ms per frame | Gathering AC 21 (TR-gathering-014) |
 | Tool select/cycle: 0 bytes GC on every measured frame over 10,000 ticks after 100 warm-up ticks, Development player (`ProfilerRecorder` "GC Allocated In Frame" or the Performance Testing package; API unverified, Verification 1) | Tools & Gear AC 40 (TR-tools-012) |

@@ -727,7 +727,7 @@ not yet set.
 | `ground_snap_m` | 0.75 | m | restart | Creature re-grounding after a step |
 | `fact_reuse_m` | 0.5 | m | restart | Run Flow R11's per-pair path cache: fresh while neither has moved further |
 | `refusal_queries_per_tick_max` | 4 | count | live | Run Flow R11's path checks per tick, all players |
-| `safe_prism_sides` | 64 | count | restart | Sides of the non-walkable safe-ground prism in creature navigation |
+| `safe_stripe_width_m` | 1.0 | m | restart | Width of each Not Walkable modifier-volume stripe that marks safe ground in creature navigation (ADR-0011 D2; replaced `safe_prism_sides` 2026-12-01) |
 
 ### Knobs on definitions (`zone.*`)
 
