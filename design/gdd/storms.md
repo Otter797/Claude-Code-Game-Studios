@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29: design review NEEDS REVISION, revisions applied; lean re-review NEEDS REVISION on the preview line order, fixed; confirming check APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (architecture review, designer approved: AC 24's 1% low aligned from 16.7 ms to the 16.6 ms frame budget, as amended in ADR-0007); 2026-11-30 (ADR-0005 sync: R2 names the generator `pcg32/1`, its state two int64 words in `clock.generator`; Open Questions 2 closed); 2026-11-30 (ADR-0007 accepted: ACs 23 and 24 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4, cross-GDD S5: R8, a play-time note when a storm passes during a run); 2026-11-30 (gate-concern fixes, cross-GDD review r2: D4: Player Fantasy 2 reworded (decision 13); C10: Run Flow and Ore & Item Economy upstream (Soft); `interval_max_s` minimum a number; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-12-01 (ADR-0009 sync, designer confirmed choice D: R5's `Preview()` returns ordered preview items and Home HUD & Panels draws the line and HUD forms; the HUD form is shortened by fit, not a fixed item count); 2026-12-01 (architecture review, designer approved: AC 24's 1% low aligned from 16.7 ms to the 16.6 ms frame budget, as amended in ADR-0007); 2026-11-30 (ADR-0005 sync: R2 names the generator `pcg32/1`, its state two int64 words in `clock.generator`; Open Questions 2 closed); 2026-11-30 (ADR-0007 accepted: ACs 23 and 24 now name the reference machine (ADR-0007)); 2026-11-30 (designer's architecture decision 4, cross-GDD S5: R8, a play-time note when a storm passes during a run); 2026-11-30 (gate-concern fixes, cross-GDD review r2: D4: Player Fantasy 2 reworded (decision 13); C10: Run Flow and Ore & Item Economy upstream (Soft); `interval_max_s` minimum a number; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C3: the preview counts the hammer rack (R5, AC 7); C1: interval keys `next_run`, `pacing_cycle_s` `restart`; D3 decision); 2026-11-29 (design review fixes: generator contract, F1 `max` rule, `shelteredAtStart` and `SimulateStorm`, Passed state, preview line order, criteria rewritten; earlier the same day: seed and previousStormAtMs per Save & Load; later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every storm is forecast with time, strength and an exact preview of its effect from the same pure function (R4, R5), with a ten-minute warning (F4) and a saved schedule that cannot be rerolled (R2). Pillar 3 by real losses (falling pieces, emptied stashes: R6) left standing until repaired. Pillar 1 by the forecast on runs pulling against "one more seam" (R4). Pillar 5 by amber walls that normal storms (three in four) never touch and that only a third strong storm could fell (R3); amber repair spends no ore (Building F3), so the payoff is less upkeep, not a saving at repair (design review note: strength matters only once the home has amber, Open Questions 8). Anti-pillars hold: storms are the one home threat, set a deadline for preparing and not for leaving, never come due while paused or closed (R1, R10), and a ready home survives any run (R9, F1). Looked hardest for a surprise loss: none; the preview equals the result.
@@ -237,15 +237,20 @@ take (lost with the falls, emptied with the stashes emptied), with no worth
 figure; an empty rack is never named. "Nothing will be lost" shows only when
 no piece would fall and no container piece that holds anything, stash or
 rack, would be emptied or lost.
-**The HUD form.** `Preview()` also returns a second form of the line for
-the home HUD: no worth figure (Pillar 5: worth appears only on the stash in
+**The HUD form.** `Preview()` returns the **ordered preview items**; Home HUD & Panels'
+templates draw both forms from them, the line form above and the HUD form for the home
+HUD (ADR-0009 choice 7, wording synced 2026-12-01). The HUD form has no worth
+figure (Pillar 5: worth appears only on the stash in
 use), each emptied or lost stash named by where it stands instead (for
 example "1 stash will be emptied (by the workshop)"; the wording is Home HUD
 & Panels'), the rack named as in the line ("the hammer will be lost"), and items in the same order (falls first: stashes lost, then
 pieces that fall; then stashes emptied; then pieces damaged), so a cut never
 hides the worst. The launch prompt and the Next storm detail keep the worth.
-Home HUD & Panels owns the shortening ("· +n more") and where the detail lives
-(its R3 and R11: the panels, no new key); the order above decides what
+Home HUD & Panels owns the shortening and where the detail lives; the HUD
+form is shortened **by fit, not by a fixed item count**: items are added in
+the order above while the line fits its field, then "· +n more", and the
+worst item always shows (designer, 2026-12-01, ADR-0009 choice D). The detail
+lives in the panels (its R3 and R11, no new key); the order above decides what
 survives a cut. Because preview and storm come from one function on the same
 inputs, the storm does exactly what the last preview said, if the home does not
 change in between (ADR-0003 verification 6: "the storms applied are the same

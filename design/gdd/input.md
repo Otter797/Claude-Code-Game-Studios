@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION; second `/design-review` 2026-11-28: NEEDS REVISION, rulings applied in revision 2; third `/design-review` 2026-11-29: NEEDS REVISION, rulings applied in revision 3; fourth `/design-review` 2026-11-29: NEEDS REVISION, rulings a to m applied in revision 4; see `design/gdd/reviews/input-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-11-30 (cross-GDD review r3 W2: Home HUD & Panels and Run HUD downstream row Hard, matching their upstream rows); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C4: Discard includes surplus canisters); 2026-11-29 (revision 4: stale cross-doc values fixed (AC38, AC42, F4 units, MVP Options list); UI actions, cursor capture, co-op focus loss, swap, shift-click modifier, arm gap and Disarm, default-set requirement; acceptance criteria 47 to 52)
+> **Last Updated**: 2026-12-01 (ADR-0009 sync, designer confirmed choice B: R4 gains a Death screen context (Confirm, Interact and Click dismiss; Pause / Back opens the pause menu); R1 names the pointer path (Point and Click through the UI module; Navigate and Confirm through Input's snapshot)); 2026-11-30 (cross-GDD review r3 W2: Home HUD & Panels and Run HUD downstream row Hard, matching their upstream rows); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C4: Discard includes surplus canisters); 2026-11-29 (revision 4: stale cross-doc values fixed (AC38, AC42, F4 units, MVP Options list); UI actions, cursor capture, co-op focus loss, swap, shift-click modifier, arm gap and Disarm, default-set requirement; acceptance criteria 47 to 52)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice); accessibility floor (remappable input)
 
@@ -92,15 +92,18 @@ value, hold progress, and the press's frame time), never the engine's action
 objects or their callbacks. The snapshot is where the latch, toggles,
 ClearToggle, Frozen and cursor capture (R5, R8, R11) take effect, so a listener
 that reads the engine directly would bypass them. **The one exception is the
-UI actions** (Point, Click, Navigate, Confirm): they go to the engine's UI
-module, which reads the engine's actions. Input gates them instead: they are
-enabled only in Panel, Run Pack and Menu, and on entering one of those
-contexts a Navigate control already held (an arrow held for Turn) counts as a
-held Button for the latch (R5), so it does not step the selection until it is
-released and pressed again. A panel that needs a modifier (Quick Move's
-shift-click, R2) reads it from the snapshot, never from the keyboard. How the
-gating is done is for the input ADR (Open Questions 15). An action has a
-*type*:
+pointer actions** (Point, Click, and Alternate Click's mouse button): they go
+to the engine's UI module, which reads the engine's actions. Navigate and
+Confirm (and Quick Move and Alternate Click's G) reach panels through Input's
+snapshot like every other action (ADR-0009 Decision 4, 2026-12-01), so the
+latch applies to them directly: a Navigate control already held on entering
+a panel (an arrow held for Turn) is a held Button for the latch (R5) and does
+not step the selection until it is released and pressed again. Input gates
+the pointer actions by context: they are enabled only in Panel, Run Pack and
+Menu. A panel that needs a modifier (Quick Move's shift-click, R2) reads it
+from the snapshot, never from the keyboard. The death screen reads its
+dismiss presses (Confirm, Interact, Click) from the snapshot (R4). An action
+has a *type*:
 
 - **Button** (pressed or not, with press and release moments): Use Tool,
   Interact, Sprint, Place, Pause / Back…
@@ -120,7 +123,7 @@ document, requested by its owner.
 | Look Up/Down | Axis 1D | On Foot, Build | Up / Down arrow | Player Controller |
 | Sprint | Button (hold, or toggle by setting) | On Foot, Build, Run Pack (Locomotion group, R4) | Left Shift | Player Controller, Oxygen |
 | Use Tool | Button (hold, or toggle by setting) | On Foot | Left mouse button; F | The equipped tool: Mining (drill), Building (hammer, repair: one press repairs at once when the player can pay for everything, and opens the Repair panel only for a partial repair, Building R10); from Tier 3 Melee Combat & Bosses (strike, a charge action, R9) |
-| Interact | Button | On Foot, Build; Panel (close only, R4) | E | Gathering, Stash, Crafting, Pack (pick up), Run Flow (exits). In Build it only leaves build mode; a second press acts on the target (no panel opens from Build) |
+| Interact | Button | On Foot, Build; Panel (close only, R4); Death screen (dismiss, R4) | E | Gathering, Stash, Crafting, Pack (pick up), Run Flow (exits). In Build it only leaves build mode; a second press acts on the target (no panel opens from Build) |
 | Drop Item | Button | On Foot, Run Pack | G | Pack. On Foot (panel closed): drops the whole stack in Pack's drop target, the cheapest slot (Pack R5). In Run Pack: drops the selected slot. At home Pack refuses; Pack's home **Discard** (rock, sticks and surplus canisters, Pack R5a, decided 2026-11-29; canisters added per cross-GDD review C4, 2026-11-30) is a button in the pack panel, reached with Click or Navigate and Confirm, with no key binding of its own |
 | Select Tool 1 / 2 / 3 | Button | On Foot | 1 / 2 / 3 | Tools & Gear (a key on an empty slot unequips: hands empty, Tools & Gear R5) |
 | Cycle Tool | Axis 1D | On Foot | Scroll wheel | Tools & Gear |
@@ -135,8 +138,8 @@ document, requested by its owner.
 | Pause / Back | Button | Every context | Escape (always, R7); P | By context, table below |
 | Point | Axis 2D | Panel, Run Pack, Menu | Mouse cursor | UI |
 | Navigate | Axis 2D | Panel, Run Pack, Menu | Arrow keys | UI (moves the selected slot or button) |
-| Click | Button | Panel, Run Pack, Menu | Left mouse button | UI (on the slot or button under the cursor) |
-| Confirm | Button | Panel, Run Pack, Menu | Enter (always, R7) | UI (on the selected slot or button) |
+| Click | Button | Panel, Run Pack, Menu; Death screen (dismiss, R4) | Left mouse button | UI (on the slot or button under the cursor) |
+| Confirm | Button | Panel, Run Pack, Menu; Death screen (dismiss, R4) | Enter (always, R7) | UI (on the selected slot or button) |
 | Alternate Click | Button | Panel, Run Pack | Right mouse button; G in Panel (in Run Pack, G is Drop Item) | The owning panel (for example Pack: drop the clicked slot on a run, Pack R5) |
 | Quick Move | Button | Panel | F; also a mouse shortcut: a Click made while Quick Move's modifier (Left Shift by default, rebindable) is held. Input's snapshot reports the modifier held alongside the Click; Click is still delivered (nothing suppressed) and the panel decides to treat it as Quick Move. A modifier already held when the panel opened is latched like any Button (R5) | The owning panel (moves the selected or hovered stack to the other container) |
 
@@ -162,6 +165,7 @@ carries two actions in a context (R7):
 |---|---|
 | On Foot | Opens the pause menu (Session & Authority pauses, solo) |
 | Build | Leaves build mode (back to On Foot); a second press opens the pause menu |
+| Death screen | Opens the pause menu; it is not a dismiss press (Run Flow R7) |
 | Panel, Run Pack | Closes the panel (back to the context it was opened from) |
 | Frozen | Where Session & Authority allows Paused (its R9): opens the pause menu, pausing in solo only, as On Foot. In Starting, Loading, Resolving and Stopping: opens nothing and raises the busy cue (R5) |
 | Menu | Goes back one screen; on the pause menu's top screen, unpauses |
@@ -200,10 +204,11 @@ match in this order:
 |---|---|---|---|
 | 1 | **Menu** | Main menu, pause menu, refused screen, any confirmation dialog | Free |
 | 2 | **Frozen** | Session & Authority's published frozen flag is set (its R3, "The frozen flag"; Input adds no conditions of its own) and no menu is open | Hidden; only Pause / Back is live (fresh presses raise the busy cue, R5) |
-| 3 | **Run Pack** | The pack panel is open during a run | Free |
-| 4 | **Panel** | A stash, workbench, Repair or pack panel is open at home | Free |
-| 5 | **Build** | Build mode is on (home only) | Locked to the view |
-| 6 | **On Foot** | Otherwise, at home or on a run | Locked to the view |
+| 3 | **Death screen** | Run Flow's death screen is showing (Run Flow R7, its Dead state) and no menu is open | Free. Confirm, Interact and Click are live as dismiss presses (Run Flow R7); Pause / Back opens the pause menu; every other action is dead (designer, 2026-12-01, ADR-0009 choice B) |
+| 4 | **Run Pack** | The pack panel is open during a run | Free |
+| 5 | **Panel** | A stash, workbench, Repair or pack panel is open at home | Free |
+| 6 | **Build** | Build mode is on (home only) | Locked to the view |
+| 7 | **On Foot** | Otherwise, at home or on a run | Locked to the view |
 
 Only the actions listed for the active context are live; all others are
 ignored. An action listed as **close only** in a context does one thing there:

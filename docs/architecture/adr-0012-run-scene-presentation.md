@@ -5,6 +5,8 @@ Proposed
 
 > Written 2026-12-01 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken on the designer's behalf". Three player-facing choices no GDD settles are marked **a design choice awaiting the designer**, and one look is the art director's to confirm at the first grey-box (both listed in that section; the rest are technical). **Acceptance is the designer's** (`/architecture-decision accept ADR-0012`); nothing here is accepted automatically.
 
+> **Designer 2026-12-01:** design choices 1–3 confirmed as recommended (the helmet lamp casts shadows; no distance fog on the asteroid; the hit chevron follows the current view yaw); the Visual Feedback & Lighting and Run HUD wording for them applied 2026-12-01. Item 4 (the flatter unbaked fill) and ADR-0010's matte/gloss mask threshold stay open for the art director at the first grey-box. Status stays Proposed.
+
 ## Date
 2026-12-01
 
@@ -84,9 +86,9 @@ Run HUD (ADR-0009) and `RunLookDirector` call the **same** functions; neither re
 | **Fill (ambient)** | `RenderSettings.ambientMode = Custom`; the director builds a `SphericalHarmonicsL2` from the blended fill (sky colour above, ground colour below, both from the state's fill colour and temperature × F2's dim) and writes `RenderSettings.ambientProbe` **only when the blended value changes** (epsilon 1/1024 per channel) | State fill × F2 (D4) |
 | **No lightmaps** on the asteroid | Asteroid rock and terrain are **not** lightmapped (Contribute GI off; no baked light probes) | — |
 | **Contact shadowing** | URP Screen Space Ambient Occlusion renderer feature (built-in), already on the shared `PC_Renderer` (ADR-0010 D1), plus each rock material's own occlusion map. Its settings are not public or Volume-driven in URP 17.3, so nothing blends its intensity: the director only toggles the feature with `ScriptableRendererFeature.SetActive` (unless R1 proves a public path, added then by amendment) | Constant settings; on/off by fallback step 1 (D8) |
-| **Helmet lamp** | One URP Spot light, Realtime, ~4,000 K, soft cone, parented to the first-person camera rig (ADR-0010), **casts shadows** (*a design choice awaiting the designer*, see below) | F3 (D5) |
+| **Helmet lamp** | One URP Spot light, Realtime, ~4,000 K, soft cone, parented to the first-person camera rig (ADR-0010), **casts shadows** (*confirmed by the designer 2026-12-01*, see below) | F3 (D5) |
 | **Accents** | Emissive HDR colour on standard URP Lit materials, made visible by the global bloom (ADR-0010): ore (Economy colours, glint), creature eye-points (magenta), pack (Haul Amber, F4), ship beacon and ramp edge (Beacon Cream). **None is a `Light` component.** | Pack glow, creature state events, constant |
-| **Fog** | Off on the asteroid; darkness comes from light, not fog (*a design choice awaiting the designer*) | — |
+| **Fog** | Off on the asteroid; darkness comes from light, not fog (*confirmed by the designer 2026-12-01*) | — |
 
 **Why the fill is the ambient probe and nothing is lightmapped.** A lightmapped surface takes its indirect light from the lightmap and ignores the runtime ambient probe, so a baked fill could not be dimmed per hunter level or blended per zone without re-baking or lighting scenarios. Writing the ambient SH is a CPU-side constant update with no GPU cost, so the per-level dim (TR-hunter-007) is effectively free and VFL R2's fallback is not expected to trigger. The cost — flatter fill without baked bounce — is answered by SSAO and per-material occlusion maps, inside the 4 ms (D8). This departs from VFL's technical-artist note "baked lightmaps for the static asteroid where possible" (GDD sync below).
 
@@ -138,7 +140,7 @@ Rules for this and any later run pass:
 
 ### D7. Hit chevron (TR-runhud-005, Run HUD R6, F2)
 
-The chevron is a Run HUD element (ADR-0009's UI Toolkit component set; one sprite, magenta, art bible Section 3). This ADR fixes only its input: on each mirror `Damaged` event for the local player that carries a source position, Run HUD stores `{sourcePos, playerPosAtHit, startTime}` per source (same source refreshes, Run HUD Edge Cases) and each frame computes `RunHudMath.ChevronAngle(source, playerAtHit, currentYaw)` and the ellipse position at `chevron_inset`, for `hit_cue_s`. Positions are those at the hit (F2: "Positions at the hit"); the yaw is the current view yaw, so the chevron keeps pointing to where the hit came from as the player turns (*a design choice awaiting the designer*). Suffocation (no source) shows none; distance 0 uses the creature's facing reversed, which Health & Damage's event must carry (F2 Output Range). Yaw convention: `atan2(dx, dz)`, 0 = +z, clockwise from above; Player Controller's published yaw is converted at the boundary if it differs (F2).
+The chevron is a Run HUD element (ADR-0009's UI Toolkit component set; one sprite, magenta, art bible Section 3). This ADR fixes only its input: on each mirror `Damaged` event for the local player that carries a source position, Run HUD stores `{sourcePos, playerPosAtHit, startTime}` per source (same source refreshes, Run HUD Edge Cases) and each frame computes `RunHudMath.ChevronAngle(source, playerAtHit, currentYaw)` and the ellipse position at `chevron_inset`, for `hit_cue_s`. Positions are those at the hit (F2: "Positions at the hit"); the yaw is the current view yaw, so the chevron keeps pointing to where the hit came from as the player turns (*confirmed by the designer 2026-12-01*). Suffocation (no source) shows none; distance 0 uses the creature's facing reversed, which Health & Damage's event must carry (F2 Output Range). Yaw convention: `atan2(dx, dz)`, 0 = +z, clockwise from above; Player Controller's published yaw is converted at the boundary if it differs (F2).
 
 ### D8. Budgets, measurement and the quality fallback (TR-asteroid-008, VFL R10)
 
@@ -254,12 +256,12 @@ Sorted per the TD review (2026-12-01). **Technical (no designer call):** items 1
 7. Fallback order SSAO → lamp shadows → edge blur → VFX density → dim via exposure → dim off; `auto` steps down only, on GPU time, from the preset's starting step.
 8. Blends and drain on the HUD clock.
 
-### Design choices awaiting the designer (player-facing, no GDD settles them)
-Items 1–3 are the designer's; item 4 is the art director's, at the first grey-box. (ADR-0010 holds the other designer choices: hands FOV 55°, Low/Medium preset cuts, SMAA vs FXAA, grass under stairs/pieces, the menu FOV field; and the art director's matte/gloss mask threshold, which also governs asteroid rock and ore.)
-1. **The helmet lamp casts shadows** (recommended: yes, fallback step 2 removes them). The art bible names it as a possible second shadow caster without deciding.
-2. **No distance fog on the asteroid** (recommended: none; the Deep's dark is light, and the beacon stays visible from every zone entrance). No GDD or art bible row says whether the Deep is foggy.
-3. **The chevron turns with the view** (recommended: positions at the hit, current yaw each frame, so it keeps pointing to the source while it shows). Run HUD F2 fixes the positions but not whether yaw is sampled once or per frame.
-4. **Asteroid look without baked bounce light — art director at the first grey-box** (recommended: real-time sun, runtime fill, SSAO and material occlusion). This trades VFL's "baked lightmaps … where possible" for a dimmable fill; the art director should confirm the flatter fill is acceptable at the first grey-box.
+### Design choices (player-facing, no GDD settled them)
+Items 1–3 are the designer's and were **confirmed by the designer 2026-12-01** as recommended; item 4 is the art director's, at the first grey-box, and **stays open**. (ADR-0010 holds the other designer choices: hands FOV 55°, Low/Medium preset cuts, SMAA vs FXAA, grass under stairs/pieces, the menu FOV field; and the art director's matte/gloss mask threshold, which also governs asteroid rock and ore.)
+1. **The helmet lamp casts shadows** (recommended: yes, fallback step 2 removes them). The art bible names it as a possible second shadow caster without deciding. *Confirmed by the designer 2026-12-01.*
+2. **No distance fog on the asteroid** (recommended: none; the Deep's dark is light, and the beacon stays visible from every zone entrance). No GDD or art bible row said whether the Deep is foggy. *Confirmed by the designer 2026-12-01.*
+3. **The chevron turns with the view** (recommended: positions at the hit, current yaw each frame, so it keeps pointing to the source while it shows). Run HUD F2 fixed the positions but not whether yaw is sampled once or per frame. *Confirmed by the designer 2026-12-01.*
+4. **Asteroid look without baked bounce light — art director at the first grey-box** (recommended: real-time sun, runtime fill, SSAO and material occlusion). This trades VFL's "baked lightmaps … where possible" for a dimmable fill; the art director should confirm the flatter fill is acceptable at the first grey-box. *Open: the art director's, at the first grey-box.*
 
 ## Alternatives Considered
 

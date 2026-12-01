@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N1: R2 notes the death-screen exception; N2: `fov_min_deg`/`fov_max_deg` give their `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
+> **Last Updated**: 2026-12-01 (ADR-0009 and ADR-0010 sync, designer confirmed: R1's menu field of view is Home Valley's layout field `menu_view.fov_vertical_deg` (60); the MVP ships in English only, so it has no language selection (Open Questions 4); the quality preset's Low and Medium cuts and SMAA are Visual Feedback & Lighting R10's); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N1: R2 notes the death-screen exception; N2: `fov_min_deg`/`fov_max_deg` give their `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: the title opens on the player's own live valley (R1). Pillar 2 by a pause that stops every clock and by run-ending choices that always name the cost (R2, R8). Pillar 3 respected: no reload, restart or keep-your-gear option (R2, R10). No anti-pillar touched. Note: R4 adds a small Options page to the MVP build to meet Player Controller's comfort floor.
@@ -100,8 +100,9 @@ resolution, window mode and display** (chosen).
 
 **R1. The title screen.** Over Home Valley's live menu view (its R9: the
 player's own valley, damage and any coming storm visible; the menu camera uses
-that view's fixed 60° vertical field of view and ignores the player's field of
-view setting), a slate panel with:
+that view's fixed 60° vertical field of view, Home Valley's layout field
+`menu_view.fov_vertical_deg` (designer, 2026-12-01, ADR-0010), and ignores the
+player's field of view setting), a slate panel with:
 
 - **Continue** (a save exists) or **Play** (none): starts the session (Session
   & Authority).
@@ -150,7 +151,7 @@ the video ones in R5:
 | Page | Settings (owner who applies it) |
 |---|---|
 | **Controls** | Mouse sensitivity, keyboard look speed, invert vertical look, sprint mode, Use Tool mode (Input R8); **rebinding** (R6) |
-| **Video** | Resolution, window mode, display, vertical sync, frame-rate cap, quality preset (low / medium / high: Visual Feedback & Lighting's fallbacks), field of view (Player Controller) |
+| **Video** | Resolution, window mode, display, vertical sync, frame-rate cap, quality preset (low / medium / high, high the default: Visual Feedback & Lighting's fallbacks, R10), field of view (Player Controller) |
 | **Audio** | Master, Effects, Ambience, Music, Interface volumes (Audio R1; F3) |
 | **Comfort** | Reduce motion (Player Controller), auto-pause on focus loss (Session & Authority), UI scale (the HUDs' F1), reduced weather effects (Visual Feedback & Lighting, Audio); **Show guidance** and **Show tips again** (First-Run Guidance, Vertical Slice); from Alpha the page is grouped as Accessibility & Options' R1 lists (Motion, Seeing, Hearing, Controls, Reading), with its presets |
 
@@ -507,7 +508,7 @@ under 30 s?
 | 1 | Session & Authority's refused screen says its one action is Quit; Save & Load's R8 says the unreadable-save screen also offers Start a new game. This doc follows Save & Load (R8 here); Session & Authority should match. **Resolved 2026-11-29: Session & Authority now lists the unreadable-save screen's extra actions.** | Session & Authority | Done |
 | 2 | Is mouse sensitivity enough in the MVP Options page, or should the full Controls page (without rebinding) come early too? | ux-designer | First playtest |
 | 3 | The systems index row 27 should add Session & Authority, Player Controller, Audio and the HUDs. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
-| 4 | Localisation: menu text keys and language selection are not designed (Game Data & Tuning OQ7). | localization | Vertical Slice |
+| 4 | Localisation: menu text keys and language selection are not designed (Game Data & Tuning OQ7). **Partly decided 2026-12-01 by the designer (ADR-0009 choice A): the MVP ships in English only, so the MVP has no language selection; text comes from project string tables ready for more languages (ADR-0009 Decision 11).** Language selection for later languages stays open. | localization | Vertical Slice |
 | 5 | No loading screen is specified for the start-up load (catalog, save and home scene before the title screen or Continue): what shows while it runs, and how long before it needs progress feedback? (Session & Authority re-review) | ux-designer, Session & Authority | Vertical Slice |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)

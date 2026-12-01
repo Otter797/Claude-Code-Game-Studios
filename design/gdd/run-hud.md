@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: Game Feel Budget and AC 14 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-12-01 (ADR-0012 sync, designer confirmed: the hit chevron keeps the positions at the hit and uses the current view yaw each frame, so it turns with the view (R6, F2)); 2026-11-30 (ADR-0007 accepted: Game Feel Budget and AC 14 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: oxygen and health always visible in one widget (R1, R2), every hit pointing to its source and low health deepening at the edges (R6, F2, F3), danger notices pre-empting everything else (R4, F4), the forecast always shown. Pillar 1 by worth as the largest text, popping per piece, and the pack-full cue (R3). Pillar 3 by the drain to grey and the plain loss list (R8). The art bible's four-element run screen holds at rest (R1). Looked hardest for a hidden number: none; and no counter replaces a world cue.
@@ -166,8 +166,10 @@ better drill", "Pack full", "No room", "Too far", "Tank full", "No canister",
 "Already in use".
 
 **R6. Danger at the edges.** A hit with a source shows a magenta chevron at the
-screen edge pointing to it (F2) for Health & Damage's `hit_cue_s`; several hits
-show several chevrons. Low health greys the edges by F3. At Empty oxygen the
+screen edge pointing to it (F2) for Health & Damage's `hit_cue_s`; it turns
+with the view while it shows, so it keeps pointing to where the hit came from
+as the player turns (designer, 2026-12-01, ADR-0012); several hits show
+several chevrons. Low health greys the edges by F3. At Empty oxygen the
 edges darken (Oxygen's Visual/Audio). Reduce motion removes the camera kick,
 never the chevron.
 
@@ -291,7 +293,7 @@ The hit_chevron formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | source, player | vector, `m` | — | calculated (Health & Damage's Damaged event; Player Controller) | Positions at the hit |
-| yaw | float, `rad` (converted from data degrees) | any | calculated (Player Controller) | View yaw |
+| yaw | float, `rad` (converted from data degrees) | any | calculated (Player Controller) | The current view yaw, read each frame while the chevron shows (designer, 2026-12-01, ADR-0012 D7); the positions stay those at the hit |
 | θ | float | −π to π | calculated | Direction to the source relative to the view (0 = straight ahead) |
 | chevron_inset | float, `share` | 0.6 to 0.95 | data file (0.85) | How near the edge the chevron sits |
 

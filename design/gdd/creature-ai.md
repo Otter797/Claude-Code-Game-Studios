@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review, addendum after Open Question 10 ranges)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: AC 15 now names the reference machine (ADR-0007)); 2026-11-30 (cross-GDD review r3 W1: AC 23, a sleeping creature cannot be drilled); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature cannot be drilled (Mining treats it like rock, decision 16); C11: Mining and Perception links Soft; Run Flow downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
+> **Last Updated**: 2026-12-01 (ADR-0011 sync, designer confirmed choices A–D: R8 creatures climb what the player climbs (step 0.45 m, slope 45°), use the same one-way drops, at most `path_requests_per_tick_max` path requests per tick, a player within `target_snap_m` (1.0 m) of creature navigation is reachable, a rooted spitter has no path; the "path blocked" edge case names ADR-0011 D3's fallback; Open Questions 2 decided; Tuning Knobs points to `tuning.navigation`); 2026-11-30 (ADR-0007 accepted: AC 15 now names the reference machine (ADR-0007)); 2026-11-30 (cross-GDD review r3 W1: AC 23, a sleeping creature cannot be drilled); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature cannot be drilled (Mining treats it like rock, decision 16); C11: Mining and Perception links Soft; Run Flow downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-30 (designer decisions from the Milestone B reviews: a burrower stops roaming at its first stir, a spitter's aggro needs a clear line, no limit on simultaneous wind-ups, no stun immunity or den rest in the MVP, the 2.8 m lunge kept); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: bite lunge, 0.8 s wind-up and 0.4 s stun, spitter line of fire, movement model, stun from every awake state, hunters held to F1; earlier the same day: later-tier additions requested by Melee Combat & Bosses, Stealth & Guard AI)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every attack has a held wind-up or a marked landing ring (R4, R6), creatures idle and alert visibly (R2, R3), and CI checks keep kills from being fast and globs dodgeable (F1, F4). Pillar 1 by the speed bracket that lets an empty pack escape and a full one not (F2, with Pack), so the haul is what the chase costs. Pillar 3 by bites that can end a run, with no weapon and only a noisy stun (R7). Concept respected: no weapons in the MVP. Looked hardest for a cheap death: none in the den creatures; hunter scaling past level 3 would create one, flagged to Hunter Escalation (Open Questions, 1; answered by its cap at level 3).
@@ -229,15 +229,28 @@ edge. **Movement model:** each tick a creature steps along a path computed on
 the navigation data, moved kinematically by the Simulation; no navigation
 agent moves it outside the tick. A path is recomputed at most every
 `repath_interval_s` (0.25 s, staggered by creature id) or when its target has
-moved more than `repath_move_m` (1 m). Creatures block players and each other
+moved more than `repath_move_m` (1 m), and at most `path_requests_per_tick_max`
+(6, `tuning.navigation`) path requests are made per tick across all
+creatures; due creatures that miss the cap keep their current path and are
+served first next tick (ADR-0011 D4). **Where creatures can climb** (designer,
+2026-12-01, ADR-0011 choices B and C): a creature's step height and slope
+equal the player's `step_offset` (0.45 m) and `slope_limit_deg` (45°), so a
+creature follows anywhere the player can walk if its body fits, and creatures
+use the same one-way drops as the player (Asteroid World R6), so a drop is
+not an escape from a chaser. Creatures block players and each other
 like walls (Player Controller); nothing pushes anything: a step that would
 overlap another creature or a player is shortened to touching, and the
 creature stepped later in id order waits. A creature never leaves the
 asteroid's bounds. Distances in these rules (`reach_m`, `range_m`, leash) are
 horizontal, from the creature's position to the player's. **Has-a-path
 query:** `HasPathTo(creature, player)` is true when a path on this navigation
-data (safe ground excluded) joins the creature to the player; Run Flow's
-recovery refusal (its R11) reads it for awake creatures.
+data (safe ground excluded) joins the creature to the player, with the
+player's position snapped to creature navigation within `target_snap_m`
+(1.0 m, `tuning.navigation`): a player standing further than that from
+ground a creature fits on has no path (designer, 2026-12-01, ADR-0011 choice
+D). A rooted creature (the spitter, speed 0) has no navigation and never has a
+path (designer, 2026-12-01, ADR-0011 choice A). Run Flow's recovery refusal
+(its R11) reads it for awake creatures.
 
 **R9. Hunters.** Hunter Escalation raises a hunter (a burrower definition with
 its threat level and scaled level) at a point it chooses; it **rises** for
@@ -504,8 +517,10 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   its den and sleeps; it can be woken again later (a third waking resets its
   stun count).
 - **If a burrower's path to its target is blocked** (navigation finds no path):
-  it moves to the nearest reachable point and waits; the chase timer still
-  runs, so it gives up.
+  it follows its last path to that target to its end, or holds where it
+  stands, facing the target, if it has none, and waits there; it asks again
+  at its next due repath, and the chase timer still runs, so it gives up
+  (ADR-0011 D3, wording synced 2026-12-01).
 - **If the target dies**: every creature targeting them returns (den) or stays
   where it is (hunter) until the run ends.
 - **If a creature is pushed off navigation** (physics glitch): it is placed
@@ -627,7 +642,8 @@ the defaults:
 - Hunter threat levels, `scale_cap_level`, speed and bite steps,
   `escape_margin_mps`, rise time, flee limit (Hunter Escalation).
 - `max_health`, the one-hit cap (Health & Damage).
-- `walk_speed`, `sprint_speed`, `eye_height`, `step_offset` (Player Controller); `full_pack_slow` and `full_pack_walk_slow` (Pack);
+- `walk_speed`, `sprint_speed`, `eye_height`, `step_offset`, `slope_limit_deg` (Player Controller; creature step and slope equal them, R8); `full_pack_slow` and `full_pack_walk_slow` (Pack);
+- Navigation: `path_requests_per_tick_max`, `target_snap_m` and the rest of `tuning.navigation` (Asteroid World, ADR-0011 D9);
   mining range (Mining).
 
 ## Visual/Audio Requirements
@@ -798,7 +814,7 @@ Is the drill stun learnable within a few runs?
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | Hunter Escalation's cap at level 3 answers the speed (F2: 5.72 < 5.9) and the one-hit cap. Its `bite_step` 0.3 failed F1 at levels 2 and 3 (bites 35 and 42, 5.4 s < 6). **Answered 2026-11-29: Hunter Escalation set `bite_step` 0.15 (bites 25, 29, 32; 7.7 s at every level, F1 passes).** | Hunter Escalation (23) | Done |
-| 2 | Navigation on the host (Asteroid World, Open Questions 1): baked data or Unity's navigation with the scene loaded. | technical-director | Before the first creature story |
+| 2 | **Decided 2026-12-01 by the designer (ADR-0011 D1, choices A–E confirmed):** Unity navigation with the run scene loaded on the host, queried through the world query; no navigation agent is used. Navigation on the host (Asteroid World, Open Questions 1): baked data or Unity's navigation with the scene loaded. | technical-director | Done |
 | 3 | Mining must let the drill beam hit creatures (continuous contact time) and emit noise while doing so. **Resolved: Mining sends contact time on a creature (its R3) with the drill noise as usual.** | Mining (21) | Done |
 | 4 | Co-op target switching (a creature leaving one player for a closer one). | Co-op Sessions (32) | Tier 2a |
 | 5 | The prototype's mix of kinds per den is the starting point; whether a third kind is needed for the Deep is a playtest question. | game-designer | First Milestone B playtest |

@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N1: AC 22 holds once the run-end write lands; N2: `safe_radius` gives its `restart` reason; C13: Game Data & Tuning upstream; Input, Crafting, Home HUD upstream, Mining, Oxygen downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; S2: a quit from the death screen counts as a death (R7, AC 22); C3: the launch line names the hammer rack; D2 playtest item); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, R11's refusal only for an awake creature with a path to the player); 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-12-01 (ADR-0011 and ADR-0009 sync, designer confirmed: R11 a rooted creature (the spitter) never refuses Return to a recovery point, and the refusal is computed each tick and published (ADR-0011 D7); R7 names Input's Death screen context); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N1: AC 22 holds once the run-end write lands; N2: `safe_radius` gives its `restart` reason; C13: Game Data & Tuning upstream; Input, Crafting, Home HUD upstream, Mining, Oxygen downstream; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; S2: a quit from the death screen counts as a death (R7, AC 22); C3: the launch line names the hammer rack; D2 playtest item); 2026-11-30 (designer decisions from the Milestone B reviews: "Killed by a hunter" on the death screen, R11's refusal only for an awake creature with a path to the player); 2026-11-29 (design review, lean: run-start count moved into `BeginRun`, first-prompt rule, death-screen press and timing, R11 wording, ACs 16 to 22; earlier: profileSeed in the save; later-tier additions requested by Ship & Destination Map, Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 3 (Bright world, real stakes), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 3 is served by rules: death and abandoning both lose everything carried (R7, R10) with a plain death screen and no consolation; no abandon option that keeps tools. Pillar 2 by a launch prompt that cannot be skipped without showing the forecast, the preview, home readiness and the stake (R2), with nothing but the canister limit refusing a launch (R3). Pillar 1 by extraction in one press with the haul kept in the pack (R6). Anti-pillars hold: the run clock is never shown as a countdown and never ends a run (R5); no missions. Note: R1 answers the designer's open question on where runs launch (the ship in the valley); flagged for the designer's review (Open Questions, 1).
@@ -219,7 +219,9 @@ pack (Stash, R6); tools and canisters come home with the player.
    with outcome **died**. Pause is not a dismiss press: it opens the pause
    menu, where Quit first raises the end of the run with outcome **died**, as
    a dismiss would, and then quits: a quit from the death screen counts as a
-   death (decided 2026-11-30 by the designer, cross-GDD review S2), and
+   death (decided 2026-11-30 by the designer, cross-GDD review S2; Input's
+   Death screen context, its R4, makes these presses live, designer
+   2026-12-01, ADR-0009 choice B), and
    Session & Authority handles it as a quit in Ending Run after a death (no
    confirmation; the run-end write is waited for). Both times are counted in
    ticks from Died, so they stop while paused. The cause line comes from a
@@ -266,7 +268,13 @@ something is close" while any awake creature within `recovery_refuse_m`
 (20 m) of the player has a navigation path to them (Creature AI R8), so it is
 never an escape (Player Controller, Open Questions 11). An awake creature
 nearby that has no path to the player (a player in a pit it cannot enter)
-does not refuse it (designer, 2026-11-30). The option is always listed in the
+does not refuse it (designer, 2026-11-30). **A rooted creature (the spitter)
+never refuses it**: it cannot move, so it has no navigation path to anyone,
+and walking away also escapes it (designer, 2026-12-01, ADR-0011 choice A). A
+player further than `target_snap_m` (1.0 m) from ground a creature fits on
+has no path (Creature AI R8). The refusal is computed in Run Flow's tick
+step every tick of a run and published, so the pause menu reads the state at
+the moment of pausing (ADR-0011 D7). The option is always listed in the
 pause menu on a run; the refusal lifts as soon as no awake creature within
 `recovery_refuse_m` has a path to the player.
 Player Controller's automatic stuck rule (a player Sliding without net

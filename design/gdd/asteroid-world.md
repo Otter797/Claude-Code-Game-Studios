@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: Performance budget and AC 17 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: run length note says canisters are needed (Info); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D5 accepted for the MVP, Open Questions 9 closed); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
+> **Last Updated**: 2026-12-01 (ADR-0011 sync, designer confirmed choices A–E: F4's `walk(p, n)` is measured in the player's walking direction; R6 creatures use the one-way drops too; R9 names ADR-0011 for navigation and the route graph and its record gains `nav_agents`, `nav_safe_radius_m`, `route_grid`; Tuning Knobs gains `tuning.navigation`; Open Questions 1 decided); 2026-11-30 (ADR-0007 accepted: Performance budget and AC 17 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: run length note says canisters are needed (Info); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D5 accepted for the MVP, Open Questions 9 closed); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: value rises with depth, enforced by validation (R3, F2), the richest ore is placed furthest from the exit, and the asteroid holds about seven packs so the pack fills first (F2). Pillar 2 by a walk home capped at a third of a tank (F1), dens that can be scouted (R4), the beacon visible from every zone entrance (R5), and no falls or traps (R6). Pillar 3 by the Deep holding the best ore among eight dens. Pillar 4's link by both families at every depth with a branch leaning each way (R3). Looked hardest for an unreadable death: none on the ground; the danger is creatures and hunters, owned elsewhere. Concern noted, not blocking: a fixed layout may wear thin over many runs (Open Questions, 7).
@@ -265,7 +265,9 @@ minus `kill_margin_m` (5 m). There is no void to fall into.
 ground (the Shelf's raised edge, the Ridge's crest), the drop is either walled
 (as an outer edge) or a **one-way drop**: at most `drop_max_m` (3 m), landing
 on the main walkable area, and recorded as a one-way edge of the route graph
-(R9), so F1 and F4 see it.
+(R9), so F1 and F4 see it. Creatures use the same one-way drops (each is
+baked as a one-way navigation link for every creature kind), so a drop is not
+an escape from a chaser (designer, 2026-12-01, ADR-0011 choice C).
 
 **No traps.** Nothing walkable or reachable by falling holds a V of two slopes
 steeper than `slope_limit_deg` or a pit deeper than Player Controller's
@@ -319,10 +321,15 @@ catalog: zone areas (2D outlines with a height band and a priority, R2) and
 their zone ids; zone entrance points (R2); seams (id, ore, pieces, position,
 facing, drilling point); dens (id, creature, position); the ship's position,
 the beacon's sample points, the landing point and the exit volume; recovery
-points; the bounds outline and kill height (R6); and the walking route graph.
-Creatures' walkable surface is baked as navigation data from the same scene
-(Unity's AI Navigation); whether the host queries it with the scene loaded or
-from baked data is an ADR question (Open Questions, 1).
+points; the bounds outline and kill height (R6); the walking route graph
+(`route_nodes`, `route_edges`, `route_grid`); the creature navigation kinds
+(`nav_agents`: name, radius, height, step, slope per kind) and the safe radius
+the navigation was baked with (`nav_safe_radius_m`, refused at load when it
+differs from `safe_radius`). Creatures' walkable surface is baked as
+navigation data from the same scene (Unity's AI Navigation) and queried by
+the host with the run scene loaded (ADR-0011 D1, D2; Open Questions 1). A
+creature kind's step and slope equal the player's `step_offset` and
+`slope_limit_deg` (designer, 2026-12-01, ADR-0011 choice B).
 
 **The route graph** is what "walking distance" means everywhere in this doc
 (F1, F4, R7, R4's way through). Its nodes sit on ground the **player** can walk
@@ -333,9 +340,9 @@ exit volume joined to their nearest node. Edges are two-way except R6's
 one-way drops. Each node stores its walking distance to the exit volume,
 computed at bake, so F1 and F4 are lookups at run time. A position off the
 graph (in the air, below the kill height, outside the bounds) maps to the node
-nearest the player's last grounded position. How the graph is built (for
-example from a navigation mesh baked for the player's size) is the ADR's
-(Open Questions, 1), not this doc's.
+nearest the player's last grounded position. How the graph is built is
+ADR-0011 D5's (a bake-only navigation mesh for the player's size, nodes on a
+grid, exit distances by Dijkstra), not this doc's.
 
 **Validation** has two parts, and refuses to ship a layout that fails either
 (Acceptance Criteria):
@@ -532,14 +539,18 @@ The recovery_point formula is defined as:
 `n = the route node nearest x`; `P_far = { p in P : walk(p, ship) ≥ walk(n, ship) }`.
 **Not chased:** `chosen = argmin over p in P_clear of walk(p, n)`, where `P_clear = { p in P : distance(p, c) ≥ recovery_clear_m for every awake creature c }`; if `P_clear` is empty, `chosen = argmax over p in P_far of min over c distance(p, c)`.
 **While any creature is chasing the player:** `chosen = argmin over p in P_far′ of walk(p, n)`, where `P_far′ = { p in P_far : distance(p, c) ≥ recovery_clear_m for every awake creature c not chasing the player }` (the chasers' clearance is ignored); if `P_far′` is empty, use `P_far`; if `P_far` is empty, the point with the largest `walk(p, ship)`.
-Ties in every branch go to the lower point id.
+Ties in every branch go to the lower point id. **Walk direction** (designer,
+2026-12-01, ADR-0011 choice E): `walk(p, n)` is measured from the player's
+position to the recovery point, the way the player would walk, so a point
+the player could reach only by climbing back up a one-way drop is far,
+however close it looks.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | x | vector, `m` | on walkable ground | calculated (Player Controller: last grounded position) | Where the player last stood, never where they fell to |
 | n | route node | — | calculated (R9: the node nearest x) | x on the route graph |
-| walk(a, b) | float, `m` | 0 to 400 | calculated (R9: route graph, baked distances) | Walking distance |
+| walk(a, b) | float, `m` | 0 to 400 | calculated (R9: route graph, baked distances) | Walking distance along the route graph: `walk(p, ship)` is p's baked distance to the exit; `walk(p, n)` runs from the player's node n to the point p, the way the player would walk, so a one-way drop counts only downward (designer, 2026-12-01, ADR-0011 choice E) |
 | P | set | 1 or more points | layout (R7, the landing point included) | Recovery points |
 | c | vector, `m` | — | calculated (Creature AI: awake creatures, hunters included) | Positions of awake creatures |
 | recovery_clear_m | float, `m` | 0 to 30 | data file (12) | How far from an awake creature a point must be |
@@ -699,6 +710,24 @@ own docs; the undesigned downstream systems must name it when written.
 | `drop_max_m` | float | 3 | 0.5 | 6 | 0.5 | m | restart | Raised ground must be walled | Drops become escapes from pursuers | R6 |
 | `route_node_spacing_m` | float | 2 | 0.5 | 5 | 0.5 | m | restart | Large record, slow bake | Distances too coarse for F4 | R9 |
 | `h_ref_warn_share` | float | 0.15 | 0.05 | 0.5 | 0.05 | share | restart | Warnings for every estimate | Real drift unnoticed | F3 against Economy's H |
+
+### Navigation tuning set: `tuning.navigation`
+
+Owned by this system (ADR-0011 D9, synced 2026-12-01); read by Creature AI,
+Run Flow and Hunter Escalation through the host's world query. All `restart`
+unless marked `live`. Defaults are ADR-0011's; ranges (min, max, step) are
+not yet set.
+
+| Knob | Default | Unit | Apply | Meaning |
+|---|---|---|---|---|
+| `path_corners_max` | 64 | count | restart | Path buffer capacity; the bake check keeps sampled paths at or below half |
+| `path_requests_per_tick_max` | 6 | count | live | Path requests per tick across all creatures (Creature AI R8) |
+| `from_snap_m` | 0.75 | m | restart | Snap of a creature's own position onto its navigation |
+| `target_snap_m` | 1.0 | m | restart | How far a player may stand from creature-walkable ground and still be reachable (designer, 2026-12-01, ADR-0011 choice D) |
+| `ground_snap_m` | 0.75 | m | restart | Creature re-grounding after a step |
+| `fact_reuse_m` | 0.5 | m | restart | Run Flow R11's per-pair path cache: fresh while neither has moved further |
+| `refusal_queries_per_tick_max` | 4 | count | live | Run Flow R11's path checks per tick, all players |
+| `safe_prism_sides` | 64 | count | restart | Sides of the non-walkable safe-ground prism in creature navigation |
 
 ### Knobs on definitions (`zone.*`)
 
@@ -932,7 +961,7 @@ needs? Is a run 10 to 15 minutes?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | Creatures need pathfinding: does the host query Unity's navigation with the asteroid scene loaded (true in solo), or baked data independent of the scene (ADR-0001's plain-C# rules)? | technical-director (`/architecture-decision`) | Before the first Creature AI story |
+| 1 | **Decided 2026-12-01 by the designer (ADR-0011 D1, D2, D5; choices A–E confirmed):** the host queries Unity's navigation with the run scene loaded; the route graph is baked from a bake-only player navigation mesh. Creatures need pathfinding: does the host query Unity's navigation with the asteroid scene loaded (true in solo), or baked data independent of the scene (ADR-0001's plain-C# rules)? | technical-director (`/architecture-decision`) | Done |
 | 2 | ~~Is there a pause-menu "return to a recovery point" on a run, and is it refused while a creature hunts the player?~~ **Answered** by Run Flow R11: yes, F4's choice, refused while an awake creature within `recovery_refuse_m` (20 m) has a navigation path to the player (designer, 2026-11-30: a pit-stuck player may return), always offered when Player Controller reports the player stuck. | Run Flow (22) | Done (2026-11-29 review) |
 | 3 | Economy's yield price counts each ore id alone, but refine-down turns one tier-2 piece into three tier-1 (Economy, R2). With F3's yields, 8 seaglass reads as 5.4 runs while the teal family's tier 2 supplies about 10 seaglass-worth per run. Should the pacing report count refine-down supply? | Ore & Item Economy (4), economy-designer | Next Economy revision, before `/balance-check` |
 | 4 | ~~Oxygen's low warning (prototype 30%) is below "a third of a tank gets you home" (F1).~~ **Answered** by Oxygen R3 and F4: `oxygen_low` 0.40 (168 s) ≥ `return_share_max` 0.333 (139.86 s) + `low_margin_s` 25 s. Raising `return_share_max` past that line would reopen it. | Oxygen (19) | Done (2026-11-29 review) |

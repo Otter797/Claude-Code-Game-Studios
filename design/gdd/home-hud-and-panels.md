@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; first review 2026-11-29 NEEDS REVISION, revisions applied)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (ADR-0007 accepted: Game Feel Performance budget and AC 28 now say advisory until first measured on the reference machine (ADR-0007); Open Questions 8 closed, answered by ADR-0007, measurement still pending); 2026-11-30 (designer's architecture decisions: UI Requirements 8 lists the "Empty it first" refusal; Open Questions 8, the reference machine named in ADR-0007 (Proposed)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
+> **Last Updated**: 2026-12-01 (ADR-0009 sync, designer confirmed choices A, C and D: the MVP ships in English only; numbers are grouped by the game's language, not the Windows region; the preview line is cut by fit); 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (ADR-0007 accepted: Game Feel Performance budget and AC 28 now say advisory until first measured on the reference machine (ADR-0007); Open Questions 8 closed, answered by ADR-0007, measurement still pending); 2026-11-30 (designer's architecture decisions: UI Requirements 8 lists the "Empty it first" refusal; Open Questions 8, the reference machine named in ADR-0007 (Proposed)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: no home-wide wealth total, no minimap, worth shown only on the stash in use, panels opened only by using a piece (R1, R10, R14). Pillar 2 by a forecast with its exact preview line visible in every mode (R3) and the next storm's detail in two panels (R11). The one exception is the unpacking sequence, at most 4 s (1 s held) inside a modal panel where nothing at home can change; accepted as the art bible's own rule. Pillar 3 by grey statements with no softening, never auto-hidden before 10 s and kept for re-reading (R8, F6). Pillar 1 by the count-up being the only screen that clears everything (R11). Anti-pillars hold: the countdown sets a deadline for preparing, and no HUD element prompts a run. Looked hardest for a counter replacing the home: none.
@@ -707,14 +707,16 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
   waiting card is dropped, never the one showing (R7). The forecast warning
   is never lost this way: the forecast block itself carries "On the way".
 - **If the preview line is longer than the space under the forecast**: it is
-  cut at the last whole item with "· +n more" ("2 walls will fall · +2
+  cut by fit, not by a fixed item count (designer, 2026-12-01, ADR-0009
+  choice D): items are added in severity order while the line fits, then it
+  is cut at the last whole item with "· +n more" ("2 walls will fall · +2
   more"); the full detail is in the home pack panel and the Repair panel. The
   HUD cuts in the order Storms gives in its HUD form, sorted by severity
   (Storms R5), so the cut never hides the worst.
 - **If a material count or worth exceeds the field**: the capped fields (pack
   worth, stash worth, slot counts, each side of have / need, build bar counts)
   are sized for the widest locale form of "999,999+" in fixed-width digits;
-  beyond 999,999 they show "999,999+" in the locale's grouping. No MVP value
+  beyond 999,999 they show "999,999+" in the game language's grouping. No MVP value
   comes near it (a full stash is about 16 hauls, Stash F1). The HUD preview
   line carries no worth (R3).
 - **If the UI scale is 2.0 on a 1280 × 720 window**: the build bar scrolls
@@ -998,7 +1000,12 @@ layout; statements are dismissable but kept for re-reading.
 
 **Localisation:** every string through the localisation table with plural
 forms ("+1 Stick", "+3 Sticks"; "1 wall will fall", "2 walls will fall"); 30%
-room in every field; numbers grouped by locale; the countdown is digits only.
+room in every field; numbers grouped by the game's language (its string
+table entries), not the Windows region, so a German Windows with the game in
+English shows "1,250" (designer, 2026-12-01, ADR-0009 choice C); the
+countdown is digits only. **The MVP ships in English only**; the tables are
+ready for more languages and CI runs a pseudo-locale for the 30% room
+(designer, 2026-12-01, ADR-0009 choice A).
 
 > **📌 UX Flag — Home HUD & Panels**: This system has UI requirements. In
 > Phase 4 (Pre-Production), run `/ux-design` to create a UX spec for each

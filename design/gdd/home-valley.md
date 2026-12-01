@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29: design review and re-review NEEDS REVISION, revisions applied; narrow lean re-review APPROVED)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: the Performance criterion after AC 39 now names the reference machine (ADR-0007); pending until first measured on it); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C12: Crafting listed upstream (Soft); Building F5 budget −0.15/+0.20 m; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revisions from the first design review and from the re-review: see `reviews/home-valley-review-log.md`)
+> **Last Updated**: 2026-12-01 (ADR-0010 sync, designer confirmed: the layout's menu view gains the field `menu_view.fov_vertical_deg` (60), read by the bake's framing check and the menu camera (R7, R9); grass is hidden under every ground-touching piece (Visual/Audio)); 2026-11-30 (ADR-0007 accepted: the Performance criterion after AC 39 now names the reference machine (ADR-0007); pending until first measured on it); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C12: Crafting listed upstream (Soft); Building F5 budget −0.15/+0.20 m; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (revisions from the first design review and from the re-review: see `reviews/home-valley-review-log.md`)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-28 — run in-session as a checklist (no agent spawned). CONCERNS found: R5 let a Partial spot never regrow, so a player whose pack was always nearly full could leave the valley holding less than a rebuild needs, weakening the concept's "never ends a save" that Pillar 3's sting relies on (R5, States, F5, Edge Cases, AC 11). Revised: the regrow timer now starts at the first take from a Full spot. Pillars 2 and 5 are served by rules (R3 and R7 storm horizon and arrival framing, AC 22, now AC 25; R1 and R10 a plain valley, AC 30, now AC 4 and 35); Pillar 1 is kept with the haul by the valley holding only worth-0 materials (R4); Pillar 4 does not apply to the valley; no anti-pillar is crossed (regrowth comes due for nobody). Not re-run after revision.
@@ -404,7 +404,7 @@ ground height, slope samples above the tree line, the storm horizon (the
 bearing of the rim section the storm rises over, for Presentation, and the
 **storm horizon point**: the rim crest's highest point at that bearing, which
 the framing checks in R3 and R9 project), the menu
-view (R9), the footstep ground-type tags (Audio), and the two distances F4
+view (R9, with its field of view `menu_view.fov_vertical_deg`, 60), the footstep ground-type tags (Audio), and the two distances F4
 measures. The host never reads the scene. A validation step checks the record
 against R1 to R6 and R9, and F3 and F6 (reading the rebuild and onboarding
 sets from their `set` records, F3, never from ids in code), and refuses to
@@ -428,8 +428,10 @@ comes from the build. The arrival point the player was placed at is not saved:
 loading always places the player by R3.
 
 **R9. The menu view.** The layout names one fixed camera position and facing,
-with its own fixed field of view of 60° vertical (the player's field-of-view
-setting does not apply to it): on the slope roughly opposite the storm
+with its own fixed field of view of 60° vertical, stored in the layout as
+`menu_view.fov_vertical_deg` (value 60) so the bake's framing check and the
+menu camera read one number (designer, 2026-12-01, ADR-0010 D3; the player's
+field-of-view setting does not apply to it): on the slope roughly opposite the storm
 horizon, 15 to 25 m above the floor, pitched down 10° to 15°, and at least 30°
 of bearing away from the primary player spawn as seen from the building
 ground's centre (so the ship, which stands behind the spawn, never lies on the
@@ -1074,7 +1076,10 @@ system.
 
 **Animation and style constraints:** grass and leaves sway as soft clumps in a
 light breeze at calm and harder in a storm; trees do not fall or break; nothing
-in the valley animates on its own beyond wind. Performance: the storm's wind
+in the valley animates on its own beyond wind. Grass is hidden under every
+ground-touching built piece, a stair flight's first cell and the ground under
+stairs included, so a foundation never has grass through it (designer,
+2026-12-01, ADR-0010 D6). Performance: the storm's wind
 sway and rain are already flagged for a 60 fps check (art bible, Section 6);
 the valley's grass density is part of the test-valley measurement the art
 bible's Section 8 budgets wait for.

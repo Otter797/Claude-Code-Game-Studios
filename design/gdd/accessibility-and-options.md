@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: Tuning column headed Apply (Info)); 2026-11-29
+> **Last Updated**: 2026-12-01 (ADR-0009 sync, designer confirmed choice A: the MVP ships in English only (Open Questions 2 partly decided)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Tuning column headed Apply (Info)); 2026-11-29
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every danger cue gets a second channel a player can turn up (captions with direction, stronger threat outlines; R4, R5), and no option can hide a warning (R10). Pillar 3 is protected: options change how the game is seen, heard and controlled, never the risk (R10; the assist-mode question is left open, Open Questions 1). No anti-pillar touched.
@@ -682,7 +682,7 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | Should Star Haul offer an assist mode that changes rules (more oxygen, less damage, slower hunters) for players who need it, and if so how is it framed against Pillar 3? | creative-director | Before Alpha content lock |
-| 2 | Language selection and localised captions (Game Data & Tuning OQ7; First-Run Guidance OQ6). | localization | Alpha |
+| 2 | Language selection and localised captions (Game Data & Tuning OQ7; First-Run Guidance OQ6). **Partly decided 2026-12-01 by the designer (ADR-0009 choice A): the MVP ships in English only, with tables ready for more languages.** Language selection and localised captions for later languages stay open. | localization | Alpha |
 | 3 | Unity 6.3's desktop screen reader API is not in `docs/engine-reference/unity/`; verify it and its platform coverage before the R11 story. | unity-ui-specialist | R11 story |
 | 4 | The one-handed layouts' exact keys (R8) need an authoring pass with Input's conflict check and keyboard layouts other than QWERTY. | ux-designer, gameplay-programmer | Alpha |
 | 5 | The systems index row 29 should add Audio, Player Controller, Visual Feedback & Lighting, Gathering and Health & Damage. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |

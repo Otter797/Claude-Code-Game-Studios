@@ -1037,9 +1037,9 @@ formulas:
       - recovery_clear_m
     output_range: [0, 1]
     expression: "n = route node nearest x (last grounded position); P_far = points with walk(p, ship) >= walk(n, ship). Not chased: argmin walk(p, n) over points >= recovery_clear_m from every awake creature, else argmax over P_far of distance to the nearest creature. Chased: argmin walk(p, n) over P_far points clear of awake non-chasers, else P_far, else the point with the largest walk(p, ship). Ties to the lower point id"
-    notes: "F4 (rewritten 2026-11-29; was nearest clear point, else the point furthest from its nearest creature). Output is a point id; every route node within 15 m of a point (R7); chasing states are Creature AI's."
+    notes: "F4 (rewritten 2026-11-29; was nearest clear point, else the point furthest from its nearest creature). walk(p, n) runs from the player's node n to p, the player's walking direction, so one-way drops count only downward (ADR-0011 choice E, designer 2026-12-01). Output is a point id; every route node within 15 m of a point (R7); chasing states are Creature AI's."
     added: 2026-11-28
-    revised: "2026-11-29"
+    revised: "2026-12-01"
   - name: asteroid_den_cover
     status: active
     source: design/gdd/asteroid-world.md
@@ -2486,11 +2486,12 @@ constants:
       - design/gdd/player-controller.md
       - design/gdd/building.md
       - design/gdd/asteroid-world.md
+      - design/gdd/creature-ai.md
     value: 0.45
     unit: m
-    notes: "tuning.player_controller; Building must keep walkable piece edges at or below it or provide stairs; restart-only (Building F5 depends on it)"
+    notes: "tuning.player_controller; Building must keep walkable piece edges at or below it or provide stairs; restart-only (Building F5 depends on it); creature navigation kinds use the same step (Creature AI R8, ADR-0011 choice B, designer 2026-12-01)"
     added: 2026-11-28
-    revised: "2026-11-29"
+    revised: "2026-12-01"
   - name: slope_limit_deg  # was slope_limit_rad 0.785; renamed by design/gdd/player-controller.md (Game Data & Tuning R5: degrees)
     status: active
     source: design/gdd/player-controller.md
@@ -2498,11 +2499,12 @@ constants:
       - design/gdd/player-controller.md
       - design/gdd/home-valley.md
       - design/gdd/asteroid-world.md
+      - design/gdd/creature-ai.md
     value: 45
     unit: deg
-    notes: "tuning.player_controller; range 20 to 60; Home Valley's rim and Asteroid World's walls must be steeper"
+    notes: "tuning.player_controller; range 20 to 60; Home Valley's rim and Asteroid World's walls must be steeper; creature navigation kinds use the same slope (Creature AI R8, ADR-0011 choice B, designer 2026-12-01)"
     added: 2026-11-28
-    revised: "2026-11-29"
+    revised: "2026-12-01"
   - name: tool_slots
     status: active
     source: design/gdd/tools-and-gear.md
@@ -2847,6 +2849,18 @@ constants:
     unit: m
     notes: "tuning.asteroid_world; range 0.5 to 5; route graph node spacing (R9; F1 and F4 distances)"
     added: 2026-11-29
+    revised: ""
+  - name: target_snap_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/creature-ai.md
+      - design/gdd/run-flow.md
+    value: 1.0
+    unit: m
+    notes: "tuning.navigation (ADR-0011 D9, choice D confirmed by the designer 2026-12-01); restart; how far a player may stand from creature-walkable ground and still have a creature path (Creature AI R8, Run Flow R11); range not yet set"
+    added: 2026-12-01
     revised: ""
   - name: asteroid_stock_pieces
     status: active
