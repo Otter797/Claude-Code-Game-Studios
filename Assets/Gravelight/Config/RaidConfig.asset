@@ -19,7 +19,7 @@ MonoBehaviour:
     Count: 3
   - ItemId: lockpick
     Count: 9
-  StarterGold: 0
+  StarterGold: 150
   StashFileName: gravelight-stash.json
   Loadout:
   - ItemId: longsword

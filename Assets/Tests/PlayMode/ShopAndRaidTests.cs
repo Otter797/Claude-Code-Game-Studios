@@ -94,10 +94,37 @@ namespace Gravelight.Tests.PlayMode
             CollectionAssert.DoesNotContain(raid.ChosenSkills.ToList(), SkillId.Charge);
 
             Assert.AreEqual(Shop.Result.Ok, raid.BuyUnlock(SkillId.Charge));
-            Assert.AreEqual(500 - _configs.Shop.SkillUnlockPrice, raid.Stash.Gold);
+            Assert.AreEqual(500 - _configs.Shop.PriceOf(SkillId.Charge), raid.Stash.Gold);
             Assert.IsTrue(raid.ToggleSkill(SkillId.Charge), "unlocked now");
             CollectionAssert.Contains(raid.ChosenSkills.ToList(), SkillId.Charge);
             Assert.IsTrue(raid.IsUnlocked(_fighter, SkillId.ShieldBash), "starting picks are always open");
+        }
+
+        [UnityTest]
+        public IEnumerator StrongerSkills_CostMore_AndEachUnlockChargesItsOwnPrice()
+        {
+            ShopConfig shop = _configs.Shop;
+            Assert.Greater(shop.PriceOf(SkillId.WolfCompanion), shop.PriceOf(SkillId.SnareTrap));
+            Assert.Greater(shop.PriceOf(SkillId.ChainLightning), shop.PriceOf(SkillId.FrostNova));
+            Assert.Greater(shop.PriceOf(PerkId.SpellEcho), shop.PriceOf(PerkId.ArcaneSight));
+            Assert.AreEqual(shop.SkillUnlockPrice, shop.PriceOf(SkillId.Vanish), "an unlisted skill uses the default price");
+
+            RaidSession raid = Build(Stash(1000, ("longsword", 1)));
+            yield return null;
+            raid.SelectClass(PlayerClass.Fighter);
+            Assert.AreEqual(Shop.Result.Ok, raid.BuyUnlock(SkillId.WhirlwindCleave));
+            Assert.AreEqual(1000 - shop.PriceOf(SkillId.WhirlwindCleave), raid.Stash.Gold);
+            Assert.AreEqual(Shop.Result.Ok, raid.BuyUnlock(PerkId.Bulwark));
+            Assert.AreEqual(1000 - shop.PriceOf(SkillId.WhirlwindCleave) - shop.PriceOf(PerkId.Bulwark), raid.Stash.Gold);
+        }
+
+        [UnityTest]
+        public IEnumerator NewStash_StartsWithTheStarterGold()
+        {
+            _configs.Raid.StarterGold = 150;
+            RaidSession raid = Build();
+            yield return null;
+            Assert.AreEqual(150, raid.Stash.Gold);
         }
 
         [UnityTest]
@@ -152,6 +179,33 @@ namespace Gravelight.Tests.PlayMode
             Assert.Less(after.Count, before.Count + 1);
             foreach (string room in rooms)
                 Assert.IsTrue(after.Any(b => _manor.Navigator.RoomName(b.transform.position) == room), $"{room} keeps an enemy");
+        }
+
+        [UnityTest]
+        public IEnumerator HiddenChest_CannotBeTargetedOrPicked()
+        {
+            RaidSession raid = Build();
+            yield return null;
+            var all = Object.FindObjectsByType<LockedChest>(FindObjectsSortMode.None).ToList();
+            raid.SetSeed(42);
+            Assert.IsTrue(raid.BeginRaid());
+            yield return null;
+            LockedChest hidden = all.FirstOrDefault(c => !c.gameObject.activeInHierarchy);
+            Assert.IsNotNull(hidden, "the raid hid some chest spots");
+
+            // Stand right in front of the hidden chest, looking at it.
+            Vector3 front = hidden.transform.position + hidden.transform.forward * 1.4f;
+            var cc = _manor.Player.GetComponent<CharacterController>();
+            cc.enabled = false;
+            _manor.Player.transform.position = new Vector3(front.x, 0f, front.z);
+            cc.enabled = true;
+            Vector3 look = hidden.InteractPoint - _manor.Player.Eyes.position;
+            _manor.Player.SetViewAngles(Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg,
+                -Mathf.Atan2(look.y, new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg);
+            yield return null;
+            yield return null;
+            Assert.AreNotSame(hidden, raid.Target, "an invisible chest is not offered");
+            Assert.IsFalse(raid.TryStartLockpicking(hidden), "and cannot be picked");
         }
 
         [UnityTest]

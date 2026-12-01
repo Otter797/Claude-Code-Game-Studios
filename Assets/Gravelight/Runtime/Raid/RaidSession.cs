@@ -37,7 +37,8 @@ namespace Gravelight.Raid
         [SerializeField] private ExitPoint[] _exits = new ExitPoint[0];
         [SerializeField] private ManorNavigator _navigator;
 
-        private readonly Dictionary<LockedChest, LockpickModel> _locks = new Dictionary<LockedChest, LockpickModel>();
+        private readonly Dictionary<Component, LockpickModel> _locks = new Dictionary<Component, LockpickModel>();
+        [SerializeField] private LockedDoor[] _doors = new LockedDoor[0];
         private readonly ScriptedFighterInput _idleInput = new ScriptedFighterInput();
         private readonly StringBuilder _sb = new StringBuilder();
         private IFighterInput _savedInput;
@@ -130,6 +131,23 @@ namespace Gravelight.Raid
         public IReadOnlyList<ClueNote> Clues => _clues;
         /// <summary>The loot minigame host.</summary>
         public LootMinigameHost LootHost => _lootHost;
+
+        /// <summary>Locked doors anyone can pick (manor only).</summary>
+        public void SetDoors(LockedDoor[] doors) => _doors = doors ?? new LockedDoor[0];
+
+        /// <summary>The locked doors.</summary>
+        public IReadOnlyList<LockedDoor> Doors => _doors;
+
+        /// <summary>Opens the lock screen on <paramref name="door"/> (also used by tests).</summary>
+        public bool TryStartLockpicking(LockedDoor door)
+        {
+            if (door == null || door.IsOpen) return false;
+            return StartLock(door, door.Tier, () =>
+            {
+                door.Open();
+                MakeNoise(door.transform.position, 6f);
+            });
+        }
 
         /// <summary>Room-and-door map, for the room name banner (manor only).</summary>
         public void SetNavigator(ManorNavigator navigator) => _navigator = navigator;
@@ -376,26 +394,38 @@ namespace Gravelight.Raid
         /// <summary>Opens the lock screen on <paramref name="chest"/> (also used by the demo).</summary>
         public bool TryStartLockpicking(LockedChest chest)
         {
-            if (CurrentPhase != Phase.Raid || chest == null || chest.IsOpen || _minigame.IsActive) return false;
+            if (CurrentPhase != Phase.Raid || chest == null || chest.IsOpen || !chest.gameObject.activeInHierarchy || _minigame.IsActive) return false;
             if (Carry.Gear.Count(_config.LockpickId) <= 0)
             {
                 Toast("Locked. You need a lockpick.");
                 return false;
             }
 
-            if (!_locks.TryGetValue(chest, out LockpickModel lockModel))
+            return StartLock(chest, chest.Tier, () => OpenChest(chest));
+        }
+
+        // Shared by chests and doors: one lock (and sweet spot) per object for the whole raid.
+        private bool StartLock(Component key, LockTier tier, System.Action onOpened)
+        {
+            if (CurrentPhase != Phase.Raid || _minigame.IsActive) return false;
+            if (Carry.Gear.Count(_config.LockpickId) <= 0)
             {
-                LockpickSettings settings = _lockpickConfig.ToSettings(chest.Tier);
+                Toast("Locked. You need a lockpick.");
+                return false;
+            }
+            if (!_locks.TryGetValue(key, out LockpickModel lockModel))
+            {
+                LockpickSettings settings = _lockpickConfig.ToSettings(tier);
                 settings.PickDurability *= _player.Modifiers.PickDurability;   // Light Fingers
                 lockModel = new LockpickModel(settings, _lockpickConfig.RandomSweetSpot());
-                _locks[chest] = lockModel;
+                _locks[key] = lockModel;
             }
 
             TakePlayerInput();
-            _minigame.Begin(lockModel, chest.Tier,
+            _minigame.Begin(lockModel, tier,
                 () => Carry.Gear.TryRemove(_config.LockpickId) && Carry.Gear.Count(_config.LockpickId) > 0,
                 () => Carry.Gear.Count(_config.LockpickId),
-                () => OpenChest(chest));
+                onOpened);
             return true;
         }
 
@@ -632,6 +662,7 @@ namespace Gravelight.Raid
             }
 
             if (Target is LockedChest chest && input.InteractPressed) TryStartLockpicking(chest);
+            if (Target is LockedDoor lockedDoor && input.InteractPressed) TryStartLockpicking(lockedDoor);
             if (Target is LootInteractable loot && input.InteractPressed) TryStartLoot(loot);
             if (Target is ClueNote note && input.InteractPressed) Toast(note.Read(), 5f);
 
@@ -641,6 +672,8 @@ namespace Gravelight.Raid
             _prompt.enabled = Target != null;
             if (Target is LockedChest c)
                 _prompt.text = Carry.Gear.Count(_config.LockpickId) > 0 ? $"[F] Pick the lock  ({LockTiers.Name(c.Tier)})" : $"{LockTiers.Name(c.Tier)} lock - no lockpicks left";
+            else if (Target is LockedDoor d)
+                _prompt.text = Carry.Gear.Count(_config.LockpickId) > 0 ? $"[F] Pick the {d.DisplayName.ToLowerInvariant()}  ({LockTiers.Name(d.Tier)})" : $"{d.DisplayName}: {LockTiers.Name(d.Tier)} lock - no lockpicks left";
             else if (atExit)
                 _prompt.text = _extractProgress > 0f ? "Extracting..." : $"[F] Hold to extract ({exitTarget.DisplayName})";
             else if (exitTarget != null)
@@ -680,11 +713,14 @@ namespace Gravelight.Raid
             for (int i = 0; i < _chests.Length; i++)
             {
                 LockedChest chest = _chests[i];
-                if (chest == null || chest.IsOpen) continue;
+                // Chest spots the raid left empty are switched off: never offer them.
+                if (chest == null || chest.IsOpen || !chest.gameObject.activeInHierarchy) continue;
                 Consider(chest, chest.InteractPoint, eyes, ref best, ref bestAngle);
             }
             for (int i = 0; i < _exits.Length; i++)
                 if (_exits[i] != null) Consider(_exits[i], _exits[i].InteractPoint, eyes, ref best, ref bestAngle);
+            for (int i = 0; i < _doors.Length; i++)
+                if (_doors[i] != null && !_doors[i].IsOpen) Consider(_doors[i], _doors[i].InteractPoint, eyes, ref best, ref bestAngle);
             if (_loot != null)
             {
                 for (int i = 0; i < _lootSpots.Length; i++)
@@ -875,7 +911,7 @@ namespace Gravelight.Raid
                     {
                         Title = (slot == 0 ? "[Q] " : slot == 1 ? "[E] " : "") + ClassKits.DisplayName(skill),
                         Detail = !built ? "Coming in a later build"
-                            : open ? KitText.Describe(skill) : $"LOCKED  ·  unlock at the shop ({_shopConfig.SkillUnlockPrice} gold)",
+                            : open ? KitText.Describe(skill) : $"LOCKED  ·  unlock at the shop ({_shopConfig.PriceOf(skill)} gold)",
                         Selected = slot >= 0,
                         Available = built && open,
                     };
@@ -894,7 +930,7 @@ namespace Gravelight.Raid
                     {
                         Title = ClassKits.DisplayName(perk),
                         Detail = !built ? "Coming in a later build"
-                            : open ? KitText.Describe(perk) : $"LOCKED  ·  unlock at the shop ({_shopConfig.PerkUnlockPrice} gold)",
+                            : open ? KitText.Describe(perk) : $"LOCKED  ·  unlock at the shop ({_shopConfig.PriceOf(perk)} gold)",
                         Selected = IndexOf(chosenPerks, perk) >= 0,
                         Available = built && open,
                     };

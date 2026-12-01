@@ -97,6 +97,14 @@ namespace Gravelight.Game
                     refs.Raid.SetLoot(c.Loot, loot.Loot.ToArray(), loot.Clues.ToArray());
                 }
 
+                // Postern doors: locked doors anyone with a lockpick can open.
+                if (layout.PosternDoors != null && layout.PosternDoors.Length > 0)
+                {
+                    var doors = new LockedDoor[layout.PosternDoors.Length];
+                    for (int i = 0; i < doors.Length; i++) doors[i] = BuildPostern(parent, layout.PosternDoors[i], layout, m);
+                    refs.Raid.SetDoors(doors);
+                }
+
                 // Hunters: built now, hidden until the bells toll.
                 if (layout.HunterSpawns != null && layout.HunterSpawns.Length > 0)
                 {
@@ -117,6 +125,43 @@ namespace Gravelight.Game
             // Colliders were moved after creation: make physics see them before the first raycast.
             Physics.SyncTransforms();
             return refs;
+        }
+
+        // A heavy wooden door with iron bands in the doorway, hinged on one side, locked.
+        private static LockedDoor BuildPostern(Transform parent, ManorOpening o, ManorConfig layout, ArenaMaterials m)
+        {
+            bool alongX = IsOnXWall(layout, o.Position);
+            var go = new GameObject(o.Name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(o.Position.x, 0f, o.Position.y);
+            go.transform.localRotation = Quaternion.Euler(0f, alongX ? 0f : 90f, 0f);
+
+            var hinge = new GameObject("Hinge").transform;
+            hinge.SetParent(go.transform, false);
+            hinge.localPosition = new Vector3(-o.Width * 0.5f, 0f, 0f);
+            float height = Mathf.Min(2.4f, layout.WallHeight - 0.2f);
+            ArenaBuilder.Primitive(PrimitiveType.Cube, "Panel", hinge, new Vector3(o.Width * 0.5f, height * 0.5f, 0f),
+                new Vector3(o.Width, height, 0.14f), m.Roof != null ? m.Roof : m.Chest, true);
+            for (int i = 0; i < 3; i++)
+                ArenaBuilder.Primitive(PrimitiveType.Cube, "Band" + i, hinge, new Vector3(o.Width * 0.5f, 0.35f + i * (height - 0.7f) * 0.5f, 0f),
+                    new Vector3(o.Width, 0.08f, 0.18f), m.Iron != null ? m.Iron : m.Sword, false);
+            ArenaBuilder.Primitive(PrimitiveType.Cube, "Lock", hinge, new Vector3(o.Width - 0.2f, 1.1f, 0f),
+                new Vector3(0.14f, 0.2f, 0.22f), m.Gold, false);
+
+            var door = go.AddComponent<LockedDoor>();
+            door.Configure(hinge, layout.PosternTier, "Postern door");
+            return door;
+        }
+
+        // True when the opening sits on a wall that runs along x (a z = const line).
+        private static bool IsOnXWall(ManorConfig layout, Vector2 p)
+        {
+            foreach (ManorRoom r in layout.Rooms)
+            {
+                float minZ = r.Center.y - r.Size.y * 0.5f, maxZ = r.Center.y + r.Size.y * 0.5f;
+                if (Mathf.Abs(p.y - minZ) < Epsilon || Mathf.Abs(p.y - maxZ) < Epsilon) return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -157,7 +202,7 @@ namespace Gravelight.Game
                     return;
                 }
             }
-            foreach (ManorOpening d in layout.Doors) Cut(d);
+            foreach (ManorOpening d in layout.AllDoors()) Cut(d);
             foreach (ManorOpening e in layout.Exits) Cut(e);
 
             var result = new List<WallSegment>();

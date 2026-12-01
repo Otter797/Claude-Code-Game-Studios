@@ -234,6 +234,34 @@ namespace Gravelight.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PosternDoor_LetsAnyClassIntoTheTreasury_ByPickingAMasterLock()
+        {
+            RaidSession raid = StartRaid(PlayerClass.Wizard);
+            yield return null;
+            Assert.AreEqual(1, raid.Doors.Count, "one postern into the treasury");
+            LockedDoor door = raid.Doors[0];
+            Assert.AreEqual(LockTier.Master, door.Tier);
+            Vector3 from = door.transform.position + new Vector3(0f, 1f, -1.5f);   // library side
+            Assert.IsTrue(Physics.Raycast(from, Vector3.forward, 3f), "the closed door blocks the doorway");
+
+            var minigame = Object.FindFirstObjectByType<LockpickMinigame>();
+            var picks = new ScriptedLockpickInput { Speed = 600f };
+            minigame.SetInput(picks);
+            Assert.IsTrue(raid.TryStartLockpicking(door), "a wizard may pick it");
+            yield return null;
+            picks.TargetAngle = minigame.Model.SweetSpotAngle;
+            yield return new WaitForSeconds(0.4f);
+            picks.TensionHeld = true;
+            float start = Time.time;
+            while (!door.IsOpen && Time.time - start < 4f) yield return null;
+            Assert.IsTrue(door.IsOpen, "the Master lock gives");
+            yield return new WaitForSeconds(1.2f);
+            Physics.SyncTransforms();
+            Assert.IsFalse(Physics.Raycast(from, Vector3.forward, 3f), "the doorway is clear");
+            Assert.AreEqual("Treasury", _manor.Navigator.RoomName(door.transform.position + new Vector3(0f, 0f, 1f)));
+        }
+
+        [UnityTest]
         public IEnumerator RuneVault_OpensForAnyone_AndUsesUpTheLegendaryRelic()
         {
             RaidSession raid = StartRaid(PlayerClass.Rogue);

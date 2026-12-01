@@ -153,7 +153,7 @@ namespace Gravelight.Game
 
         private static bool Blocked(ManorConfig layout, Vector2 point, float clearance)
         {
-            foreach (ManorOpening d in layout.Doors)
+            foreach (ManorOpening d in layout.AllDoors())
                 if (Vector2.Distance(point, d.Position) < d.Width * 0.5f + clearance) return true;
             foreach (ManorOpening e in layout.Exits)
                 if (Vector2.Distance(point, e.Position) < e.Width * 0.5f + clearance) return true;

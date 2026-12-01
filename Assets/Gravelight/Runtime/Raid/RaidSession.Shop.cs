@@ -72,13 +72,13 @@ namespace Gravelight.Raid
         /// <summary>Unlocks a skill for good.</summary>
         public Shop.Result BuyUnlock(SkillId skill) =>
             _shopConfig == null ? Shop.Result.Invalid
-                : AfterPurchase(Shop.Buy(Stash, new ShopOffer(ShopKind.Unlock, UnlockIds.Of(skill), _shopConfig.SkillUnlockPrice)),
+                : AfterPurchase(Shop.Buy(Stash, new ShopOffer(ShopKind.Unlock, UnlockIds.Of(skill), _shopConfig.PriceOf(skill))),
                     $"Unlocked {ClassKits.DisplayName(skill)}.");
 
         /// <summary>Unlocks a perk for good.</summary>
         public Shop.Result BuyUnlock(PerkId perk) =>
             _shopConfig == null ? Shop.Result.Invalid
-                : AfterPurchase(Shop.Buy(Stash, new ShopOffer(ShopKind.Unlock, UnlockIds.Of(perk), _shopConfig.PerkUnlockPrice)),
+                : AfterPurchase(Shop.Buy(Stash, new ShopOffer(ShopKind.Unlock, UnlockIds.Of(perk), _shopConfig.PriceOf(perk))),
                     $"Unlocked {ClassKits.DisplayName(perk)}.");
 
         /// <summary>Sells every treasure in the stash; returns the gold earned.</summary>
@@ -201,21 +201,21 @@ namespace Gravelight.Raid
                 foreach (SkillId s in ClassKits.SkillsOf(cls.Class))
                 {
                     if (!SkillCaster.IsBuilt(s) || IsUnlocked(cls, s)) continue;
-                    _shownUnlocks.Add(new ShopOffer(ShopKind.Unlock, UnlockIds.Of(s), _shopConfig.SkillUnlockPrice));
+                    _shownUnlocks.Add(new ShopOffer(ShopKind.Unlock, UnlockIds.Of(s), _shopConfig.PriceOf(s)));
                     unlocks.Add(new ShopRow
                     {
-                        Text = $"Skill: {ClassKits.DisplayName(s)}  ·  {_shopConfig.SkillUnlockPrice} gold",
-                        Enabled = Stash.Gold >= _shopConfig.SkillUnlockPrice,
+                        Text = $"Skill: {ClassKits.DisplayName(s)}  ·  {_shopConfig.PriceOf(s)} gold",
+                        Enabled = Stash.Gold >= _shopConfig.PriceOf(s),
                     });
                 }
                 foreach (PerkId p in ClassKits.PerksOf(cls.Class))
                 {
                     if (!SkillCaster.IsBuilt(p) || IsUnlocked(cls, p)) continue;
-                    _shownUnlocks.Add(new ShopOffer(ShopKind.Unlock, UnlockIds.Of(p), _shopConfig.PerkUnlockPrice));
+                    _shownUnlocks.Add(new ShopOffer(ShopKind.Unlock, UnlockIds.Of(p), _shopConfig.PriceOf(p)));
                     unlocks.Add(new ShopRow
                     {
-                        Text = $"Perk: {ClassKits.DisplayName(p)}  ·  {_shopConfig.PerkUnlockPrice} gold",
-                        Enabled = Stash.Gold >= _shopConfig.PerkUnlockPrice,
+                        Text = $"Perk: {ClassKits.DisplayName(p)}  ·  {_shopConfig.PriceOf(p)} gold",
+                        Enabled = Stash.Gold >= _shopConfig.PriceOf(p),
                     });
                 }
                 if (unlocks.Count == 0)

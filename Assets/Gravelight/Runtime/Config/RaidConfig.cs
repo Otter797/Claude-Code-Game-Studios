@@ -47,7 +47,8 @@ namespace Gravelight.Config
         [Header("Stash")]
         [Tooltip("What a brand-new (or reset) stash holds.")]
         public ItemCount[] StarterItems = { new ItemCount("longsword", 3), new ItemCount("lockpick", 9) };
-        [Min(0)] public int StarterGold = 0;
+        [Tooltip("Gold a new (or reset) stash starts with, so the shop matters on the first visit (designer, 2026-11-30).")]
+        [Min(0)] public int StarterGold = 150;
         [Tooltip("Saved under Application.persistentDataPath.")]
         public string StashFileName = "gravelight-stash.json";
 

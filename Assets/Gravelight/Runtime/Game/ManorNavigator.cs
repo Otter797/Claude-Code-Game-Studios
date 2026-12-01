@@ -39,12 +39,12 @@ namespace Gravelight.Game
                 foreach (ManorRoom r in config.Rooms)
                     rooms.Add(new RoomRect(r.Name, r.Center.x - r.Size.x * 0.5f, r.Center.y - r.Size.y * 0.5f,
                         r.Center.x + r.Size.x * 0.5f, r.Center.y + r.Size.y * 0.5f));
-                foreach (ManorOpening d in config.Doors) doors.Add((d.Position.x, d.Position.y));
+                foreach (ManorOpening d in config.AllDoors()) doors.Add((d.Position.x, d.Position.y));
             }
             var graph = new ManorGraph(rooms, doors, config != null ? config.DoorPassThroughDistance : 1.2f,
                 config != null ? config.DoorExitDepth : 2f);
             foreach (int i in graph.UnlinkedDoors)
-                Debug.LogWarning($"[Gravelight] Manor door {i} at {config.Doors[i].Position} is not on the shared wall of two rooms.");
+                Debug.LogWarning($"[Gravelight] Manor door {i} at {config.AllDoors()[i].Position} is not on the shared wall of two rooms.");
             return graph;
         }
 

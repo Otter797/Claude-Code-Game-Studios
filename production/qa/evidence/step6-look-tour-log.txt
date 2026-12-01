@@ -1,4 +1,4 @@
-Look tour started 2026-11-30 15:17:21, Unity 6000.3.29f1
+Look tour started 2026-11-30 22:06:06, Unity 6000.3.29f1
 Screenshot step6-01-gatehouse.png
 Screenshot step6-02-great-hall.png
 Screenshot step6-03-portrait-gallery.png
@@ -9,3 +9,4 @@ Screenshot step6-07-treasury.png
 Screenshot step6-08-servants-wing.png
 Screenshot step6-09-hound-model.png
 Screenshot step6-10-safe-model.png
+Screenshot step7-07-postern-door.png

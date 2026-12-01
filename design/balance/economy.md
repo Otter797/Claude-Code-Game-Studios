@@ -10,9 +10,11 @@ so tuning means editing those assets, not code.
   one skill or perk (150–200 gold) with some left over for tools.
 - **A death stings but doesn't end the run.** A death costs the carried gear (about 135–210 gold
   to replace) plus that raid's loot. It never costs unlocks or banked gold.
-- **Unlocking a whole class takes several raids.** Three skills and three perks per class cost 1,050 gold,
-  which is about 2–3 good raids per class and 8–10 across all four classes. That is enough progression for a
+- **Unlocking a whole class takes several raids.** Three skills and three perks per class cost 1,075–1,275
+  gold, which is about 2–3 good raids per class and 9–10 across all four classes. That is enough progression for a
   one-map first build.
+- **Stronger picks cost more** (designer, 2026-11-30). See the unlock price table below.
+- **A first visit can buy something** (designer, 2026-11-30): a new stash starts with 150 gold.
 - **Nobody gets stuck.** A broke player with no weapon gets a free loaner from the quartermaster. Tools
   and ammo come along only as far as the stash holds them; only the weapon is required to raid.
 
@@ -34,7 +36,7 @@ Class-only loot on top of that (averages):
 | Rogue | safe 80–160, pickpocket 15–40 | 148 |
 | Ranger | trapped coffer 60–110, three hidden mechanisms 50–100 | 310 |
 | Wizard | alchemist's seal 70–130, ritual skulls 70–130 | 200 |
-| Fighter | puzzle box 60–120, plus the treasury behind the portcullis (its chests and the vault) | 90 + treasury |
+| Fighter | puzzle box 60–120, and the winch: a free way into the treasury | 90 + easy treasury |
 
 A full clear is about **700–900 gold**. A realistic raid (half the manor, then out before the
 bells) is about **400–550 gold**.
@@ -43,8 +45,8 @@ bells) is about **400–550 gold**.
 
 | Cost | Price | Why |
 |---|---|---|
-| Skill unlock | 200 | One good raid. Skills change how a class plays, so they cost more than perks. |
-| Perk unlock | 150 | Perks are smaller boosts. |
+| Skill unlock | 150–300 | See the unlock price table: stronger skills cost more. A middle skill is about one good raid. |
+| Perk unlock | 125–250 | Perks are smaller boosts, priced by strength the same way. |
 | Replacement weapon | 80 (90 for the longbow) | Under a fifth of a raid, so dying with your only weapon is painful but survivable. |
 | 3 lockpicks | 30 | Lockpicks break; a raid uses 1–3. |
 | 20 arrows | 25 | The ranger's ammo. |
@@ -55,6 +57,20 @@ bells) is about **400–550 gold**.
 
 **Cost of a death** = the weapon (80) + 3 lockpicks (30) + holy water (25), plus class tools
 (ranger +75, wizard +60), so **135–210 gold** of gear plus everything found that raid.
+
+## Unlock prices (`ShopConfig.SkillPrices`, `PerkPrices`)
+
+Each class's two starting skills and two starting perks are free, including Vanish and Blink. The rest are
+priced by how much they change a fight:
+
+| Class | Skills | Perks | Whole class |
+|---|---|---|---|
+| Fighter | Battle Cry 150, Charge 200, Whirlwind Cleave 250 | Bulwark 125, Heavy Hitter 175, Second Wind 200 | 1,100 |
+| Ranger | Snare Trap 150, Hunter's Mark 200, Wolf Companion 300 | Tracker 125, Light Step 150, Scavenger 175 | 1,100 |
+| Rogue | Caltrops 150, Poisoned Blades 200, Shadowstep 250 | Light Fingers 125, Fleet Foot 150, Escape Artist 200 | 1,075 |
+| Wizard | Frost Nova 200, Arcane Ward 200, Chain Lightning 300 | Arcane Sight 125, Elemental Attunement 200, Spell Echo 250 | 1,275 |
+
+Starting gold is 150: enough for the cheapest skill, or a perk plus tools, on the first shop visit.
 
 ## The bells
 
@@ -73,8 +89,9 @@ counts down to the bells.
 
 ## Open questions for the designer
 
-1. **The treasury is fighter-only in practice.** The warded vault is meant to be open to anyone with a legendary relic, but it sits
-   behind the portcullis, and only a fighter can work the winch. Should another class get in another way
-   (a key, a second door), or is the treasury the fighter's payoff?
-2. **Starting gold** is 0. Give a first-timer something to spend (say 150) so the shop matters on day one?
-3. **Unlock prices are flat.** Should strong picks (Vanish, Blink, Volley) cost more than weaker ones?
+1. ~~**The treasury is fighter-only in practice.**~~ **Resolved (designer, 2026-11-30):** the warded vault is the
+   end-game vault any class can open. A locked **postern door** (Master lock, any class with a lockpick)
+   now leads from the Library into the Treasury beside the portcullis. The fighter's winch stays the
+   quick, pick-free way in.
+2. ~~**Starting gold**~~ **Resolved (designer, 2026-11-30):** new stashes start with 150 gold.
+3. ~~**Unlock prices are flat.**~~ **Resolved (designer, 2026-11-30):** stronger picks cost more; see the table above.

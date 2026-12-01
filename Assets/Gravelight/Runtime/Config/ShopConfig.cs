@@ -21,6 +21,34 @@ namespace Gravelight.Config
         }
     }
 
+    /// <summary>What a skill costs to unlock.</summary>
+    [Serializable]
+    public struct SkillPrice
+    {
+        public SkillId Skill;
+        [Min(0)] public int Price;
+
+        public SkillPrice(SkillId skill, int price)
+        {
+            Skill = skill;
+            Price = price;
+        }
+    }
+
+    /// <summary>What a perk costs to unlock.</summary>
+    [Serializable]
+    public struct PerkPrice
+    {
+        public PerkId Perk;
+        [Min(0)] public int Price;
+
+        public PerkPrice(PerkId perk, int price)
+        {
+            Perk = perk;
+            Price = price;
+        }
+    }
+
     /// <summary>What the shop pays for one treasure.</summary>
     [Serializable]
     public struct TreasurePrice
@@ -71,8 +99,44 @@ namespace Gravelight.Config
         };
 
         [Header("Unlocks")]
+        [Tooltip("Price of a skill not listed below.")]
         [Min(0)] public int SkillUnlockPrice = 200;
+        [Tooltip("Price of a perk not listed below.")]
         [Min(0)] public int PerkUnlockPrice = 150;
+        [Tooltip("Stronger skills cost more to learn (designer, 2026-11-30). Starting picks are free and not listed.")]
+        public SkillPrice[] SkillPrices =
+        {
+            new SkillPrice(SkillId.BattleCry, 150), new SkillPrice(SkillId.Charge, 200), new SkillPrice(SkillId.WhirlwindCleave, 250),
+            new SkillPrice(SkillId.SnareTrap, 150), new SkillPrice(SkillId.HuntersMark, 200), new SkillPrice(SkillId.WolfCompanion, 300),
+            new SkillPrice(SkillId.Caltrops, 150), new SkillPrice(SkillId.PoisonedBlades, 200), new SkillPrice(SkillId.Shadowstep, 250),
+            new SkillPrice(SkillId.FrostNova, 200), new SkillPrice(SkillId.ArcaneWard, 200), new SkillPrice(SkillId.ChainLightning, 300),
+        };
+        [Tooltip("Stronger perks cost more to learn. Starting picks are free and not listed.")]
+        public PerkPrice[] PerkPrices =
+        {
+            new PerkPrice(PerkId.Bulwark, 125), new PerkPrice(PerkId.HeavyHitter, 175), new PerkPrice(PerkId.SecondWind, 200),
+            new PerkPrice(PerkId.Tracker, 125), new PerkPrice(PerkId.LightStep, 150), new PerkPrice(PerkId.Scavenger, 175),
+            new PerkPrice(PerkId.LightFingers, 125), new PerkPrice(PerkId.FleetFoot, 150), new PerkPrice(PerkId.EscapeArtist, 200),
+            new PerkPrice(PerkId.ArcaneSight, 125), new PerkPrice(PerkId.ElementalAttunement, 200), new PerkPrice(PerkId.SpellEcho, 250),
+        };
+
+        /// <summary>What <paramref name="skill"/> costs to unlock.</summary>
+        public int PriceOf(SkillId skill)
+        {
+            if (SkillPrices != null)
+                foreach (SkillPrice p in SkillPrices)
+                    if (p.Skill == skill) return p.Price;
+            return SkillUnlockPrice;
+        }
+
+        /// <summary>What <paramref name="perk"/> costs to unlock.</summary>
+        public int PriceOf(PerkId perk)
+        {
+            if (PerkPrices != null)
+                foreach (PerkPrice p in PerkPrices)
+                    if (p.Perk == perk) return p.Price;
+            return PerkUnlockPrice;
+        }
 
         /// <summary>The offer for an item, if the shop sells it.</summary>
         public bool TryGetItem(string itemId, out ItemOffer offer)

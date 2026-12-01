@@ -74,7 +74,7 @@ namespace Gravelight.DebugTools
             yield return new WaitForSeconds(0.5f);
 
             // The lock screen.
-            LockedChest chest = FindObjectsByType<LockedChest>(FindObjectsSortMode.None).First();
+            LockedChest chest = FindObjectsByType<LockedChest>(FindObjectsSortMode.None).First(c => c.gameObject.activeInHierarchy);
             var minigame = FindFirstObjectByType<LockpickMinigame>();
             var picks = new ScriptedLockpickInput { Speed = 400f };
             minigame.SetInput(picks);

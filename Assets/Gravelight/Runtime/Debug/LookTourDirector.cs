@@ -32,6 +32,7 @@ namespace Gravelight.DebugTools
             ("step6-08-servants-wing", new Vector3(-14f, 0f, -24f), -80f, -4f),
             ("step6-09-hound-model", new Vector3(1.0f, 0f, -36.2f), 17f, 18f),
             ("step6-10-safe-model", new Vector3(-28.8f, 0f, -16.5f), -90f, 22f),
+            ("step7-07-postern-door", new Vector3(16.5f, 0f, -6.5f), -20f, 4f),
         };
 
         private readonly StringBuilder _log = new StringBuilder();

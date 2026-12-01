@@ -132,6 +132,23 @@ namespace Gravelight.Config
         public Vector3 PortcullisDoor = new Vector3(20f, 0f, -2f);
         [Min(0.5f)] public float PortcullisWidth = 2.5f;
 
+        [Header("Locked postern doors (anyone with a lockpick)")]
+        [Tooltip("Doorways closed by a locked door that any class can pick. The postern is the way into the treasury "
+                 + "(and its warded vault) for everyone who cannot work the fighter's winch.")]
+        public ManorOpening[] PosternDoors = { new ManorOpening("Library - Treasury postern", new Vector2(14.5f, -2f), 1.6f) };
+        [Tooltip("The lock on every postern door.")]
+        public Gravelight.Core.LockTier PosternTier = Gravelight.Core.LockTier.Master;
+
+        /// <summary>Every doorway between rooms: the open doors, then the postern doors.</summary>
+        public ManorOpening[] AllDoors()
+        {
+            int posterns = PosternDoors != null ? PosternDoors.Length : 0;
+            var all = new ManorOpening[Doors.Length + posterns];
+            Doors.CopyTo(all, 0);
+            if (posterns > 0) PosternDoors.CopyTo(all, Doors.Length);
+            return all;
+        }
+
         [Tooltip("The type of each entry in Bandits (same order). Missing entries are bandits; None leaves a spawn empty.")]
         public EnemyKind[] BanditKinds =
         {
