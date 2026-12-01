@@ -37,33 +37,1911 @@
 #   its fields sit two columns past the dash. Quote a value that holds ": ". A
 #   line in any other shape is reported as unsupported layout, with its number.
 
-version: 1
-last_updated: ""
+version: 2
+last_updated: "2026-12-01"
 
-requirements: []
-
-# --- EXAMPLE ENTRIES (remove when first real entries are added) ---
-#
-# - id: TR-combat-001
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Player takes damage from enemies based on attack power minus defence"
-#   created: 2026-03-10
-#   revised: ""
-#   status: active
-#
-# - id: TR-combat-002
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Combo window timing is 0.4 seconds between hits"
-#   created: 2026-03-10
-#   revised: "2026-04-01"
-#   status: active
-#
-# - id: TR-combat-003
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Old damage formula using raw stats"
-#   created: 2026-03-10
-#   revised: ""
-#   status: "superseded-by: TR-combat-001"
+requirements:
+- id: TR-data-001
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Four record classes: definitions, `tuning.<system>`, `limits.*`, `layout.*` (R1–R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-002
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Tuning record schema; set constraints; floats are 64-bit everywhere (R3, R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-003
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Immutable catalog; rules view (no engine types) vs display view (R7, R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-004
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Instance catalog; `BeforeSceneLoad` bootstrap scene; statics reset at `SubsystemRegistration` (R8, R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-005
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Registration hub; nothing reads tuning in Awake/OnEnable/Start (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-006
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Catalog lifecycle; guard blocks `StartSolo` and `LoadAndWait` until Ready"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-007
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "10 ordered validation checks, structured failures, CI EditMode test, editor OnValidate (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-008
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Catalog and error screen load with no Addressables; CI data-asset list (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-009
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Release reads shipped content only; no rules in remote content (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-010
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Constructor injection; test factories; no asset loading in tests (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-011
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Out-of-Simulation readers pick up a new revision next frame (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-012
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Live tuning: dev-gated assembly, change queue, revision n+1, solo only (R12)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-013
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Fingerprint: SHA-256 of canonical bytes, IL2CPP-safe, golden test (R13)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-014
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Save carries no tuning; retired/released id lists with CI checks (R12.6, R14)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-data-015
+  system: data
+  gdd: design/gdd/game-data-and-tuning.md
+  requirement: "Seconds→ms as double; catalog load ≤0.5 s median on reference machine (AC33)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-001
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Solo = NGO host on single-player transport; no offline path (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-002
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Simulation-owned `playerId`, never NGO client id (R2, R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-003
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Request envelope with u32 seq; reliable ordered; duplicate/unknown/malformed (R3, R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-004
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Handlers enqueue; one drain per frame before ticks; check order; one result per request (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-005
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Closed session state machine and intent×state matrix; frozen and on-a-run flags (R3, R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-006
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Model vs catalog revision; full resync on gap; chunking TBD (R4, R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-007
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Fixed tick on real unscaled time, 30 Hz, cap; not FixedUpdate/NGO tick (R6, F1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-008
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Tick order: in-run T0–T11 and home H2–H5 per ADR-0005 (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-009
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "`SimulationMode.Script`; SyncTransforms → queries → rules → Simulate; no Rigidbody dynamics (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-010
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "NavMesh path/sample queries; agent never moves; root motion off (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-011
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Pause is an explicit flag, never timeScale; runInBackground; focus auto-pause (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-012
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Play-time clock int ms; `AdvanceTo` after each home tick; note every interval (R7, F2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-013
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Sole `ISaveQueue` caller; ≤1 snapshot/frame; waited writes, retry F3, unsaved-changes block (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-014
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Builds Simulation from catalog; `IHomeSimulation`; implements `IWorldQuery` (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-015
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Run start/end sequences; plain-C# testable; scene change under host deferred (R12)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-session-016
+  system: session
+  gdd: design/gdd/session-and-authority.md
+  requirement: "Quit: `wantsToQuit`, drain, `NetworkManager.Shutdown`, re-entry guard (R13)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-001
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Named actions only; Input System; per-frame snapshot is the only read path (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-002
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "UI actions via UI module only in Panel/Run Pack/Menu; custom UI map (R1, R2, R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-003
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Context stack recomputed per frame; Locomotion group stays live (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-004
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Release held buttons on context change/focus loss; busy cue throttle (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-005
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Processed in Update before listeners; press delivered once (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-006
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Positional bindings with layout-localised names (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-007
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Rebinding with conflict check; overrides as player settings (prefs), never the save (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-008
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Settings applied pre-delivery; `ClearToggle`, `Disarm` (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-009
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Holds timed in real time with grace; arm-then-confirm (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-010
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "KB+M only in MVP; gamepad ignored without error (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-011
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Cursor lock in On Foot/Build; first delta discarded (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-input-012
+  system: input
+  gdd: design/gdd/input.md
+  requirement: "Reads `tuning.input` every frame; raw mouse counts; scroll step cap (F4, F5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-001
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Holdable fields `stack_max`, `worth`, `family`, `tier`; slot = id + count (R1, R3, R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-002
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Container model: ids, owner, slots, stack scale, accepts, overflow (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-003
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Closed op set with (count, reason) results and reason precedence (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-004
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Ops only inside an accepted request; one step = one snapshot (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-005
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Session conservation ledger, never saved (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-006
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Named faucet/sink table incl. death, storm, left-in-world, removed-at-load (R8, R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-007
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Request touches only own carried + shared containers (R4, OQ10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-008
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Save slot shape by stable id; load order; salvage for overflow (R4, R6, R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-009
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "64-bit integer worth maths; at-risk worth computed at catalog load (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-010
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Blocking EditMode catalog test + advisory ore pacing report (R13)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-011
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Zero allocation over 10,000 ops on a 200-slot container; <10 ms advisory (AC34–35)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-012
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Rules are plain C#, unit-testable without Unity"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-economy-013
+  system: economy
+  gdd: design/gdd/ore-and-item-economy.md
+  requirement: "Container replication: absolute slot values, snapshot on join, no prediction (OQ11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-001
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "Baked `layout.valley` record; host never reads the scene (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-002
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "Authoring-time validator naming rule and id (R7, AC1–3, AC39)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-003
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "`CheckFootprint` from baked data: oriented box vs clearance cylinder (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-004
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "`PlacementFor(position, reason)` with fallback to nearest clear arrival point (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-005
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "Gather-spot model and `TakeFromSpot` (R4, R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-006
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "`RegrowTo(clock)` at tick start, on load and on return; no Storms dependency (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-007
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "Deterministic regrow jitter: FNV-1a + murmur3 fmix32 (F5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-008
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "Lifecycle Not loaded / At home / Dormant; state kept in session during a run"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-009
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "Save only non-Full spots in format v1 (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-010
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "Bounds box, kill height, rim-wall collider, steep slopes (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-011
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "Live menu view camera at 60° FOV, framing at 16:9 and 4:3 (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-012
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "`RegrowTo` (48 spots) and `CheckFootprint` (8 boxes) <0.05 ms median, min spec"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-valley-013
+  system: valley
+  gdd: design/gdd/home-valley.md
+  requirement: "No day/night; storm look on one horizon; terrain vs meshes open (R1, OQ8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-001
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Owner-client CharacterController in Update after Input, before ray consumers (R1, R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-002
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Fixed 12-step per-frame pipeline (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-003
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Capsule/step/slope/skin values; custom SphereCast + Raycast ground check (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-004
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "dt clamp 0.1 s; maximum timestep ≥0.2 s (F6, OQ27)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-005
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Tuning held as double, narrowed at the engine boundary; live reload next frame (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-006
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Publishes view ray, sprinting/moving (later sneaking) flags every frame (R4, R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-007
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Reports feet, yaw, pitch, flags each tick; owner-authoritative (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-008
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Reads only frozen flag, on-a-run, pack load, canister flag, dead (R4, R5, R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-009
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Placement and unstuck rules; penetration query; fade (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-010
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Controller states incl. Inactive across scene change (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-011
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "First-person camera, FOV setting, separate hands layer, reduce motion (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-012
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Input contexts; raw look; pitch ±77° (R1, R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-player-013
+  system: player
+  gdd: design/gdd/player-controller.md
+  requirement: "Movement maths ≤0.05 ms avg, ≤0.2 ms worst over 600 frames (AC46)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-001
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "One JSON document; host's writer only; separate play-time note (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-002
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Culture-invariant numbers; lossless int64 literals; int64 ms clocks (R1, OQ11, OQ17, AC44)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-003
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "v1 top-level parts incl. profileSeed, previousStormAtMs, salvage, nextStructureId (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-004
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Each system maps its part to `SaveDocument`; Save & Load frames and versions (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-005
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Temp, flush, replace, 3 backups, lock; recovery outcomes 1–4 (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-006
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Writer thread calls no engine API; path/version/fingerprint captured at open (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-007
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Lock held Loading→Closed; Play Mode exit release; static reset (R3, AC51)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-008
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Store state machine; ≤1 snapshot + 1 note pending; retry with whole model"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-009
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Per-write retry budget; constraint vs waited-write timeout, CI-checked (R9, F4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-010
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "`LoadAndWait` results and notice order (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-011
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Retired/unknown ids per field; recovered copy; nothing destroyed (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-012
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Pure N→N+1 migrations with sample saves; a throwing migration refuses (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-013
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "Note fields incl. `onRun`, `launchClockMs`; later clock wins (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-014
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "`LoadAndWait` <1 s and file <1,024 KB at 2,000 pieces (AC25, F3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-save-015
+  system: save
+  gdd: design/gdd/save-and-load.md
+  requirement: "New game archives by one directory move of `current/` and draws a new profileSeed (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-001
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Pack is container `carried.<playerId>.pack`, 16 slots; saved at home only (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-002
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Every change is an Economy op in an accepted request (R2–R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-003
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "`PickUp/Drop/Discard` with refusal order (R4, R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-004
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Loose world units with ids; left-in-world sink at scene end (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-005
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Pick-up targeting nearest to crosshair ray, regrab grace (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-006
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Deterministic drop target shown before the press (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-007
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Injected pack-load interface; speed factor on a run only (R6, F1, F2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-008
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Glow fraction, presentation only (F3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-009
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Pack published and replicated; client keeps a copy (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-010
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Pack states and panel modality by session state (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-011
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "Overflow slots kept; lowered caps through salvage (Tuning)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-pack-012
+  system: pack
+  gdd: design/gdd/pack.md
+  requirement: "CI tests for escape-check constraints (Tuning)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-001
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Tool definition fields; per-kind CI test; drill-ladder warning (R2, F2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-002
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Tool container 3 slots; `gear` reserved (R3, R12)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-003
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Host owns equip/use state; client predicts hotbar only (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-004
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Equip timing in integer ticks (R6, R7, F3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-005
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Fixed per-tick host order: flags, stow, pendingBegin, verb owner (R8.6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-006
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Begin/end intents carry no tool data; end idempotent; one \"use ended\" (R8.2, R8.5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-007
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Stow reasons host vs client; `ClearToggle(UseTool)` (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-008
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Presentation never rolls back: generic raise, then follow-through (R8.1, R8.7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-009
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Equip/use state not saved (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-010
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Hammer rack one-slot container by piece id, cleared like a stash (R13)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-011
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Re-make hints from the cheapest recipe, never hardcoded (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-tools-012
+  system: tools
+  gdd: design/gdd/tools-and-gear.md
+  requirement: "Zero GC per frame over 10,000 select/cycle ticks; `ProfilerRecorder` unverified (AC40)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-001
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Client targeting: analytic spot test + one `InteractBlock` raycast behind an interface (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-002
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Client-side Interact arbiter ranking offers; owner unassigned (R2, OQ7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-003
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Host checks spot, range with slack; no line-of-sight re-check (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-004
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "`Gather(spotId)` / `TryGather` plain C#, check order (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-005
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "`TakeFromSpot` and `Add` both apply or both roll back (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-006
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Accepted reply carries a Gather result (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-007
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Busy lock in integer ticks, per player, not saved (R6, F4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-008
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Client lock on simulation time; in-flight ends on any reply (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-009
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Reach horizontal + height from feet; host slack 0.6 m (F3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-010
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Client reads replicated pack copy for \"Pack full\" (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-011
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Repeat-while-held latch; per-frame order lock→retarget→send (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-012
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Whole-line localised templates with plurals (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-013
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "Ray-reach check in catalog validation (F5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-gathering-014
+  system: gathering
+  gdd: design/gdd/gathering.md
+  requirement: "`Gathering.Apply` p95 <0.1 ms; targeting p95 <0.05 ms, min spec (AC21)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-001
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Per-structure integer cell grid, 3 m cells, levels 0–2, sockets (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-002
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Anchors on a world 3 m lattice as ints with facing 0–3; one structure per column (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-003
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Canonical edge key; monotonic `nextPieceId`/`nextStructureId` (R2, OQ16)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-004
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "`TryPlace` 11 ordered checks (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-005
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Placement from model + baked layout, never colliders; ghost reruns checks (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-006
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Local support and shelter cascade; order-independent (R5, R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-007
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "`SimulateStorm` pure on overlay; `ApplyStorm` = simulate + commit (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-008
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "2,000 pieces: place/remove p95 <1 ms, shelter sweep <5 ms, storm sim <10 ms; BLOCKING benchmark (AC45)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-009
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Each change one step, one snapshot, change list; fault injection both-or-neither (R4, R13)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-010
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Pieces as data, never NetworkObjects; guests need replicated model (R13, OQ2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-011
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Per-session paid-cost record for refunds (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-012
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Load-time repair pass before first frame (AC43)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-013
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Deterministic partial repair order; cost sources pack then stashes ≤12 m (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-014
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "Piece appears on accepting tick ≤34 ms; rubble no collider; one ramp collider per flight"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-building-015
+  system: building
+  gdd: design/gdd/building.md
+  requirement: "`CoveredCells` for interior light/sound volumes (VS tier)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-001
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "Container keyed by piece id, created/removed with it; `AdvanceTo` exception (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-002
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "24 slots, stack scale 10, shared (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-003
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "Each move one Economy `Move`; re-check exists and reach (R3, R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-004
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "`Unpack` one request, one change list, one snapshot (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-005
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "Unpacking sequence presentation-only; never skipped (R5, F2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-006
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "Contents shown in world on the change tick (R8, AC49)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-007
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "Up to 4,800 instanced models at p95 ≤16.6 ms, 1080p, min spec (F3, AC50)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-008
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "Panel drawn ≤0.15 s after Interact (AC51)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-009
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "`ClearStash` called only by Storms; shelter from `shelteredAtStart` (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-010
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "`salvage` crate: non-piece container, take-only, saved, never cleared (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-011
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "`ExposedStashes` count plus rack flag for Run Flow (R12)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-stash-012
+  system: stash
+  gdd: design/gdd/stash.md
+  requirement: "Open panel redraws live; closes if piece removed"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-001
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "Recipe definitions; CI catalog test rules (R1, R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-002
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "`Craft(recipeId, benchId, count)` host request; instant (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-003
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "Batch up to 10; one atomic save point (R4, AC24)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-004
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "Output target order chosen before each exchange (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-005
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "Cost sources; range equals Building's (constraint)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-006
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "Recipes learned via ledger hook; saved in `recipes` (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-007
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "\"New\" marker session-only (OQ4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-008
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "Panel stays open, live states, closes on bench fall"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-009
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "Item shown 0.8 s, never blocks next craft (AC26)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-crafting-010
+  system: crafting
+  gdd: design/gdd/crafting.md
+  requirement: "Second station type later; recipe station matched to bench type"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-001
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "`playTimeMs` int64, tick-driven only; no wall clock/timeScale/floats (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-002
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Named versioned PRNG with saved state, seeded from profileSeed (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-003
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Integer schedule maths; identical in Mono and IL2CPP (R2, F1, F2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-004
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "`AdvanceTo` fixed internal order; ≤1 storm per call (R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-005
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Call sites owned by Authority; never during a run (R5, R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-006
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Crash replay gives identical report; `stormsWeathered` once (AC29)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-007
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "`Preview()` pure; recomputed after every home change (R5, AC27, AC32)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-008
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Preview p95 <5 ms at 2,000 pieces / 40 chests, min spec (AC23)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-009
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Two preview forms, severity-sorted (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-010
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Saved `clock` part incl. `previousStormAtMs` (R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-011
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Forecast and presentation state machines; cue once per storm"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-012
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "60 s storm show; 1% low ≤16.7 ms incl. reduced weather (R7, AC21, AC24)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-storms-013
+  system: storms
+  gdd: design/gdd/storms.md
+  requirement: "Catalog validation of storm definitions; `storm.*` never live-tunable (R3, F3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-001
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "All screen UI in UI Toolkit; world dim is one UI element"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-002
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Pure view of published state; resync on revision gap (R2, R15.3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-003
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Zero per-frame GC from home UI, binding (R15.2, AC28)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-004
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "≤0.5 ms/frame with panel open, ≤2 ms first frame (advisory)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-005
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "One HUD clock on unscaled real time; countdown on play time (R15.1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-006
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Shared panel frame; custom focus graph; one Navigate handler (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-007
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "UI scale via PanelSettings; safe area; 16 px floor (R1, F1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-008
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Localisation tables, plurals, +30% room, pseudo-loc CI (AC27, AC29)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-009
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Notice and statement queues (R7, R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-010
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Unpacking overlay records held controls; consumes presses (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-011
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Live redraw on storm-resolve change list; close on piece removal (R12)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-012
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Component set shared with Run HUD and launch prompt"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-homehud-013
+  system: homehud
+  gdd: design/gdd/home-hud-and-panels.md
+  requirement: "Busy cue and save status from S&A; failed-save dialog in Menu; reduce motion (R13)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-asteroid-001
+  system: asteroid
+  gdd: design/gdd/asteroid-world.md
+  requirement: "Baked layout record with zones, seams, dens, ship, recovery points, route graph (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-asteroid-002
+  system: asteroid
+  gdd: design/gdd/asteroid-world.md
+  requirement: "Route graph with baked walk distance to exit (R6, R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-asteroid-003
+  system: asteroid
+  gdd: design/gdd/asteroid-world.md
+  requirement: "NavMesh baked per creature body; safe ground non-walkable (R2, R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-asteroid-004
+  system: asteroid
+  gdd: design/gdd/asteroid-world.md
+  requirement: "Two-part validator: scene checks at bake, record checks in plain C# (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-asteroid-005
+  system: asteroid
+  gdd: design/gdd/asteroid-world.md
+  requirement: "`IsSafe` and zone lookup <0.05 ms per player per frame (AC17)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-asteroid-006
+  system: asteroid
+  gdd: design/gdd/asteroid-world.md
+  requirement: "Recovery-point choice from walk distance and chasing set (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-asteroid-007
+  system: asteroid
+  gdd: design/gdd/asteroid-world.md
+  requirement: "Fresh load each run; nothing saved; no own randomness (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-asteroid-008
+  system: asteroid
+  gdd: design/gdd/asteroid-world.md
+  requirement: "Deep at 60 fps on dev PC, all creatures awake; rendering ≤4 ms (AC17)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-health-001
+  system: health
+  gdd: design/gdd/health-and-damage.md
+  requirement: "Integer `hp` per player, host state, run-only, never saved (R1, R2)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-health-002
+  system: health
+  gdd: design/gdd/health-and-damage.md
+  requirement: "Single death path `Damage(...)` with synchronous outcomes (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-health-003
+  system: health
+  gdd: design/gdd/health-and-damage.md
+  requirement: "Applied in arrival order within the tick; one `Died`; a same-tick bite names the cause of death (R4, R5, Edge Cases)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-health-004
+  system: health
+  gdd: design/gdd/health-and-damage.md
+  requirement: "`SetDamageRate` integer-thousandths accumulator (R4a, F3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-health-005
+  system: health
+  gdd: design/gdd/health-and-damage.md
+  requirement: "CI checks of max single hit and low threshold (R6, R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-health-006
+  system: health
+  gdd: design/gdd/health-and-damage.md
+  requirement: "Published signals and death strings table (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-health-007
+  system: health
+  gdd: design/gdd/health-and-damage.md
+  requirement: "<0.01 ms per tick with 4 attackers, min spec (AC17)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-health-008
+  system: health
+  gdd: design/gdd/health-and-damage.md
+  requirement: "Dev-only warning for damage on safe ground (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-001
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "`Emit` queued and consumed in the same tick; late emits next tick (R1, R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-002
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "Hearing by distance from den anchor through rock; no physics (R2, F1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-003
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "Sight: one static-geometry ray via `IWorldQuery` every 3 ticks (R3, R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-004
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "Per-sleeper alert/seen/stir; `stir_step` replicated (R6, R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-005
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "`CanSee` ray-only, cached per pair (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-006
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "Deterministic, host only (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-007
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "Safe-ground silence (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-008
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "`Perception.Tick` p95 <0.1 ms, 26 sleepers, IL2CPP, min spec (AC21)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-perception-009
+  system: perception
+  gdd: design/gdd/perception.md
+  requirement: "Owns `senses` block via listener view (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-oxygen-001
+  system: oxygen
+  gdd: design/gdd/oxygen.md
+  requirement: "Per-player `o` as int64 thousandths of a tick (`o_mt`), host state, run-only, never saved (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-oxygen-002
+  system: oxygen
+  gdd: design/gdd/oxygen.md
+  requirement: "Intra-tick order drain → refill → cap → judge on integer `o_mt` (F1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-oxygen-003
+  system: oxygen
+  gdd: design/gdd/oxygen.md
+  requirement: "At o=0 set damage rate; death only via H&D (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-oxygen-004
+  system: oxygen
+  gdd: design/gdd/oxygen.md
+  requirement: "Canister request with refusals; refill over integer ticks (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-oxygen-005
+  system: oxygen
+  gdd: design/gdd/oxygen.md
+  requirement: "Low event every entry; published share and state (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-oxygen-006
+  system: oxygen
+  gdd: design/gdd/oxygen.md
+  requirement: "No drain/refill while paused or Frozen (AC19)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-oxygen-007
+  system: oxygen
+  gdd: design/gdd/oxygen.md
+  requirement: "<0.01 ms per tick; CI pacing checks (F2, F4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-001
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "Data-driven creature definitions with load checks (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-002
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "Per-kind state machines; globs independent (States)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-003
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "Kinematic path stepping inside the tick; no NavMeshAgent movement; repath rules (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-004
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "`HasPathTo` with safe ground excluded (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-005
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "Spitter line of fire via `IWorldQuery` ray (R6, R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-006
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "One RNG stream per den from run seed + den id; id order (R2, R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-007
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "Runs after Mining and Perception; acts on same-tick `Woke` (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-008
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "Replicate positions, yaw, state, stir cue (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-009
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "26 creatures; logic p95 <0.5 ms per tick on min spec (AC15)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-creature-010
+  system: creature
+  gdd: design/gdd/creature-ai.md
+  requirement: "Calls `Damage`; receives contact time; handles hunter raises"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-mining-001
+  system: mining
+  gdd: design/gdd/mining.md
+  requirement: "Client prompt ray per frame; host ray per tick from reported eye, +0.5 m grace (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-mining-002
+  system: mining
+  gdd: design/gdd/mining.md
+  requirement: "Target classes; sleeping creature counts as rock (R3.3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-mining-003
+  system: mining
+  gdd: design/gdd/mining.md
+  requirement: "Progress `drill_power×tick_dt` with tolerance; one break per tick (F1, R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-mining-004
+  system: mining
+  gdd: design/gdd/mining.md
+  requirement: "Break same tick: pieces−1, `Emit(break)`, `Add` or drop via down-ray (R4, R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-mining-005
+  system: mining
+  gdd: design/gdd/mining.md
+  requirement: "Seam state host-owned, run-only, replicated (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-mining-006
+  system: mining
+  gdd: design/gdd/mining.md
+  requirement: "Per-tick `Emit(drill)` and contact time to Creature AI (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-mining-007
+  system: mining
+  gdd: design/gdd/mining.md
+  requirement: "Sends \"use ended\"; refusal once per press (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-mining-008
+  system: mining
+  gdd: design/gdd/mining.md
+  requirement: "One ray per drilling player per tick, <0.02 ms"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-001
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "Run state machine nested in session states"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-002
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "`BeginRun` marker + runsStarted in one waited snapshot (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-003
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "Ordered start step in one Simulation step before first In Run tick (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-004
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "`run_seed = hash64(profile_seed, runsStarted−1)`; profileSeed saved (F1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-005
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "Run clock in ticks; stops while paused (R5)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-006
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "One outcome per run; first processed wins (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-007
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "Raises run end only; S&A Ending Run order; no result before write (R9)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-008
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "Death screen 3–12 s in ticks; fresh press; quit raises outcome (R7)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-009
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "Abandoned run resolved at next start (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runflow-010
+  system: runflow
+  gdd: design/gdd/run-flow.md
+  requirement: "Recovery refusal: awake creature ≤20 m with `HasPathTo` (R11)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-hunter-001
+  system: hunter
+  gdd: design/gdd/hunter-escalation.md
+  requirement: "Schedule on the run clock: 90 s, then 45 s, retry 6 s (R1)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-hunter-002
+  system: hunter
+  gdd: design/gdd/hunter-escalation.md
+  requirement: "Threat level; speed and bite share the H&D cap function (R2, R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-hunter-003
+  system: hunter
+  gdd: design/gdd/hunter-escalation.md
+  requirement: "Seeded rise point; on nav, outside safe ground; ≤14 candidates per tick (R3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-hunter-004
+  system: hunter
+  gdd: design/gdd/hunter-escalation.md
+  requirement: "Pool cap 8; no rise while safe or dead (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-hunter-005
+  system: hunter
+  gdd: design/gdd/hunter-escalation.md
+  requirement: "Raises via Creature AI; receives Gone (R5, R6)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-hunter-006
+  system: hunter
+  gdd: design/gdd/hunter-escalation.md
+  requirement: "Deterministic for same seed and path (R8)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-hunter-007
+  system: hunter
+  gdd: design/gdd/hunter-escalation.md
+  requirement: "Each rise dims the fill light one step; notice event"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runhud-001
+  system: runhud
+  gdd: design/gdd/run-hud.md
+  requirement: "Views only; redraw on change (R10)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runhud-002
+  system: runhud
+  gdd: design/gdd/run-hud.md
+  requirement: "Reuses Home HUD components"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runhud-003
+  system: runhud
+  gdd: design/gdd/run-hud.md
+  requirement: "One ranked notice line; same-tick events keep publish order (R4, F4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runhud-004
+  system: runhud
+  gdd: design/gdd/run-hud.md
+  requirement: "Timers on HUD clock; stop in Menu (R4)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runhud-005
+  system: runhud
+  gdd: design/gdd/run-hud.md
+  requirement: "Hit chevron from Damaged direction; low-health post weight; death drain sync (R6, R8, F3)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runhud-006
+  system: runhud
+  gdd: design/gdd/run-hud.md
+  requirement: "Safe area; UI scale 2.0 at 1280×720; reduce motion (AC12–13)"
+  created: 2026-12-01
+  revised: ""
+  status: active
+- id: TR-runhud-007
+  system: runhud
+  gdd: design/gdd/run-hud.md
+  requirement: "All run UI ≤0.5 ms/frame on dev PC, Deep, pack open (AC14)"
+  created: 2026-12-01
+  revised: ""
+  status: active
