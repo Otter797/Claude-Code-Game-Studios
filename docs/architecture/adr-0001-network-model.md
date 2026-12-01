@@ -3,6 +3,8 @@
 ## Status
 Accepted
 
+> **Amended by ADR-0014** (`adr-0014-network-model-amendment-tick-scenes-replication-world-query.md`, Accepted 2026-11-30): the tick entry, scene flow under the host, replication of data models on NGO 2.14.0, and the single owner of `IWorldQuery`. Its clauses are listed there and are in effect.
+
 ## Date
 2026-11-26
 

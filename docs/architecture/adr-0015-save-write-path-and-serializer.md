@@ -3,7 +3,7 @@
 ## Status
 Accepted
 
-> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0015`), after the technical director's review (APPROVE WITH CHANGES). W1–W9 must still pass before the first save story; the final `companyName` is still to be chosen.
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0015`), after the technical director's review (APPROVE WITH CHANGES). W1–W9 must still pass before the first save story; the designer set `companyName` to `TameOtter` the same day.
 
 > Written 2026-11-30 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken on the designer's behalf". **Acceptance is the designer's** (`/architecture-decision accept ADR-0015`); nothing here is accepted automatically.
 
@@ -85,7 +85,7 @@ ADR-0002 fixed the write as "temporary file, flush, then in a single operation m
   | `current/save.recovered-<n>.json` | Save & Load R5, outside rotation, never deleted by the game |
   | `archive/<yyyy-MM-dd_HH-mm-ss>[-k]/` | A whole former `current/` (D7) |
 
-- **The path depends on `companyName` and `productName`.** `companyName` is still `DefaultCompany`. Both are **frozen at the first save story**. **Design item, awaiting the designer:** the final `companyName` must be chosen before the first save story starts (it is not a standing-approval choice: it names the player-visible save folder) and an EditMode test fails if either differs from a committed constant; changing either later is a migration story that moves the folder. This meets ADR-0002 Verification 2's "stable if the company or product name changes" by forbidding the change rather than surviving it.
+- **The path depends on `companyName` and `productName`.** `companyName` is **`TameOtter`** (chosen by the designer 2026-11-30) and `productName` is `StarHaul`, so saves live under `LocalLow\TameOtter\StarHaul\Saves`. Both are **frozen at the first save story**, and an EditMode test fails if either differs from a committed constant; changing either later is a migration story that moves the folder. This meets ADR-0002 Verification 2's "stable if the company or product name changes" by forbidding the change rather than surviving it.
 - **"Open save folder"** opens `Saves/` (Save & Load R4, R8).
 
 ### D2. The write (main document)

@@ -3,6 +3,8 @@
 ## Status
 Accepted
 
+> **Amended by ADR-0015** (`adr-0015-save-write-path-and-serializer.md`, Accepted 2026-11-30): the Windows write path, crash repair, backups, the background writer and the save serializer. Its clauses are listed there and are in effect.
+
 > **Amended by ADR-0003** (`adr-0003-home-and-storm-persistence.md`, Accepted on
 > 2026-11-27). It brings the player-built home, carried items and a storm clock
 > into the save, allows a play-time note during a run, and moves the write off
