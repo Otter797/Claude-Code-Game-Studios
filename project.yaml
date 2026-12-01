@@ -42,7 +42,7 @@ engine:
   physics: "PhysX"
   path: "C:/Unity/Editor/6000.3.29f1/Editor/Unity.exe"
   code_root: "StarHaul/Assets"
-  # test_root: "StarHaul/Assets/Tests"   # add when the folder exists (/test-setup); a missing folder makes the value invalid
+  test_root: "StarHaul/Assets/Tests"   # created by /test-setup 2026-12-01: EditMode/ and PlayMode/
 
 performance:
   # ADR-0007 (Accepted 2026-11-30): measured on the single reference machine,
