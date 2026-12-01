@@ -375,3 +375,38 @@ IEnumerator FadeIn(VisualElement element, float duration) {
 - https://docs.unity3d.com/6000.0/Documentation/Manual/UIElements.html
 - https://docs.unity3d.com/Packages/com.unity.ui@2.0/manual/index.html
 - https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/index.html
+
+---
+
+## Verified on 6000.3.29f1 + Input System 1.20.1 + uGUI 2.0.0 (spike 2026-12-01, ADR-0009 U1–U3)
+
+Evidence: `docs/architecture/spikes/2026-12-01-ui-nav-spikes.md`. One `UIDocument`
+(ConstantPixelSize, scale 1), an `EventSystem` + `InputSystemUIInputModule` built inactive and given
+only `point`/`leftClick`/`rightClick` (move, submit, cancel, scroll, middle left null), Mono and
+IL2CPP dev players, windowed 1280×720. Input from virtual Input System devices and from
+`WM_KEYDOWN`/`WM_KEYUP` posted to the player's own window.
+
+- **Pointer events arrive** (move, down, up, click, right button 1) through the module.
+- **The Input System path sends no keyboard or gamepad UI events**: Tab, Shift+Tab, arrows (held 60
+  frames), Enter, Escape, Space on a virtual keyboard and D-pad, South, East, Start, stick on a
+  virtual gamepad produced 0 events at the panel; no second stream came from InputForUI (project-wide
+  actions present). Add the module **inactive**, assign the references, then activate: an
+  `InputSystemUIInputModule` enabled with no actions calls `AssignDefaultActions()`.
+- **OS keys do reach the panel**, through `PanelEventHandler` popping IMGUI events, whenever the
+  panel is the `EventSystem`'s selected object (which `Focus()` itself causes): every key gives
+  `KeyDownEvent`/`KeyUpEvent` (+ a character `KeyDown` for Tab and Enter) at the focused element,
+  and **Tab gives `NavigationMoveEvent(Next)` that moves focus to the next `tabIndex >= 0`
+  element**. Arrows, Enter and Escape give no `Navigation*Event`. **`EventSystem.sendNavigationEvents
+  = false` removes the Tab `NavigationMoveEvent`** (KeyDown/KeyUp still arrive). With the panel not
+  selected nothing arrives.
+- **Focus from code works with `tabIndex = -1`**: `Focus()` takes focus with nothing selected, selects
+  the panel's handler object in the `EventSystem` by itself, and applies `:focus` USS. A click on
+  empty (non-picking) space deselects the panel and blurs focus; the next `Focus()` restores both.
+- A layout change under a resting cursor sends `PointerLeave`/`PointerEnter`, **no
+  `PointerMoveEvent`**; a real 3 px move gives `deltaPosition (3, 0)`. The first `PointerMoveEvent`
+  of a pointer onto the panel can carry `deltaPosition (0, 0)` although it moved.
+- **Allocation** (`ProfilerRecorder` "GC Allocated In Frame", 299 frames, 24-row panel, 144 digit
+  labels): idle 0 B; re-assigning the same strings 0 B; realistic HUD (countdown each second, digits
+  every 10 frames, prompt every 30, opacity/translate every frame) 0 B in Mono, **1 frame of 384 B
+  in IL2CPP**; all 146 labels changing every frame: 9 (Mono) / 24 (IL2CPP) frames non-zero, max
+  21,024 B. The allocation is inside the engine on text changes, not in the writing code.

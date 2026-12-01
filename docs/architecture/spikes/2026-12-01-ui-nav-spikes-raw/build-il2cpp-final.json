@@ -1,0 +1,8 @@
+{
+  "build.previousBackend": "Mono2x",
+  "build.uinav-il2cpp-dev.result": "Succeeded",
+  "build.uinav-il2cpp-dev.errors": "0",
+  "build.uinav-il2cpp-dev.stripping": "Minimal",
+  "build.uinav-il2cpp-dev.seconds": "56.232223399999995",
+  "build.restoredBackend": "Mono2x"
+}

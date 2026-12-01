@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: ""
+last_updated: "2026-11-29"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -94,7 +94,230 @@ entities: []
 # Attribute fields: value_gold, weight, stackable, category, and any stat
 #   modifiers that another system (e.g., economy, crafting) might reference.
 
-items: []
+items:
+  - name: ore.ochre
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/tools-and-gear.md
+      - design/gdd/building.md
+      - design/gdd/crafting.md
+    category: ore
+    family: amber
+    tier: 1
+    worth: 10
+    stack_max: 1
+    toughness: 2.0
+    drill_tier: 1
+    added: 2026-11-28
+    revised: ""
+  - name: ore.gild
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/tools-and-gear.md
+      - design/gdd/building.md
+      - design/gdd/crafting.md
+    category: ore
+    family: amber
+    tier: 2
+    worth: 35
+    stack_max: 1
+    toughness: 3.5
+    drill_tier: 1
+    added: 2026-11-28
+    revised: ""
+  - name: ore.sunstone
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/tools-and-gear.md
+      - design/gdd/crafting.md
+    category: ore
+    family: amber
+    tier: 3
+    worth: 120
+    stack_max: 1
+    toughness: 6.0
+    drill_tier: 2
+    added: 2026-11-28
+    revised: ""
+  - name: ore.seaglass
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/tools-and-gear.md
+      - design/gdd/crafting.md
+    category: ore
+    family: teal
+    tier: 1
+    worth: 10
+    stack_max: 1
+    toughness: 2.0
+    drill_tier: 1
+    added: 2026-11-28
+    revised: ""
+  - name: ore.verdite
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/tools-and-gear.md
+      - design/gdd/crafting.md
+    category: ore
+    family: teal
+    tier: 2
+    worth: 35
+    stack_max: 1
+    toughness: 3.5
+    drill_tier: 1
+    added: 2026-11-28
+    revised: ""
+  - name: ore.tidestone
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/tools-and-gear.md
+      - design/gdd/crafting.md
+    category: ore
+    family: teal
+    tier: 3
+    worth: 120
+    stack_max: 1
+    toughness: 6.0
+    drill_tier: 2
+    added: 2026-11-28
+    revised: ""
+  - name: material.rock
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/home-valley.md
+      - design/gdd/gathering.md
+      - design/gdd/building.md
+    category: material
+    family: none
+    tier: 0
+    worth: 0
+    stack_max: 20
+    added: 2026-11-28
+    revised: ""
+  - name: material.stick
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/home-valley.md
+      - design/gdd/gathering.md
+      - design/gdd/building.md
+    category: material
+    family: none
+    tier: 0
+    worth: 0
+    stack_max: 20
+    added: 2026-11-28
+    revised: ""
+  - name: item.canister.oxygen
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/crafting.md
+    category: consumable
+    family: none
+    tier: 0
+    worth: 0
+    stack_max: 2
+    added: 2026-11-28
+    revised: ""
+  - name: gatherable.rock
+    status: active
+    source: design/gdd/home-valley.md
+    referenced_by:
+      - design/gdd/home-valley.md
+      - design/gdd/gathering.md
+    category: gatherable
+    gives: material.rock
+    yield: 3
+    regrow_s: 600
+    spots_in_layout: 24
+    added: 2026-11-28
+    revised: ""
+  - name: gatherable.stick
+    status: active
+    source: design/gdd/home-valley.md
+    referenced_by:
+      - design/gdd/home-valley.md
+      - design/gdd/gathering.md
+    category: gatherable
+    gives: material.stick
+    yield: 5  # was 3; raised by design/gdd/home-valley.md (2026-11-29 review, F6 reserve check)
+    regrow_s: 600
+    spots_in_layout: 24
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: tool.hammer
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/home-valley.md
+      - design/gdd/building.md
+      - design/gdd/crafting.md
+    category: tool
+    family: none
+    tier: 0
+    worth: 0
+    stack_max: 1
+    verb: repair
+    drill_tier: 0
+    drill_power: 0
+    added: 2026-11-28
+    revised: ""
+  - name: tool.drill.basic
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/home-valley.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/crafting.md
+    category: tool
+    family: none
+    tier: 0
+    worth: 0
+    stack_max: 1
+    verb: drill
+    drill_tier: 1
+    drill_power: 1.0
+    added: 2026-11-28
+    revised: ""
+  - name: tool.drill.better
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/crafting.md
+    category: tool
+    family: none
+    tier: 0
+    worth: 0
+    stack_max: 1
+    verb: drill
+    drill_tier: 2
+    drill_power: 2.0
+    added: 2026-11-28
+    revised: ""
 
 # Example:
 #
@@ -123,7 +346,2001 @@ items: []
 #   output_range[min, max], added
 # Optional: expression (the actual formula), notes
 
-formulas: []
+formulas:
+  - name: container_worth
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/stash.md
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/market-and-trading.md
+    variables:
+      - count
+      - worth
+    output_range: [0, 1998000000000]
+    expression: "sum over filled slots of count * worth(id); 64-bit"
+    notes: "F5. Feeds the pack worth readout (not the glow, which counts ore slots: Pack F3), crew haul worth (sum of extraction minus sum of launch over the crew, floored at 0) and best-haul statistics."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: price_in_runs
+    status: active
+    source: design/gdd/ore-and-item-economy.md
+    referenced_by:
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/farming.md
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/market-and-trading.md
+    variables:
+      - count
+      - worth
+      - pacing_haul_worth
+      - pacing_success_rate
+      - expected_yield
+      - refine_rate
+    output_range: [0, 999999]
+    expression: "price = max(worth_price, yield_price); worth_price = sum(count * worth) / (H * success_rate); yield_price = max over families and tiers t of N_f,t / S_f,t, need and supply counted in tier-t units through refine-down (S_f,t = sum over s >= t of m(s,t) * expected_yield)"
+    notes: "F4. Validation-time report only. H 622 (Asteroid World H_ref), success_rate 0.7, H_attempt 435.4. Bands (tuning): canister <= 0.15 runs, lost drill 0.5 to 1.0, repair <= 0.25, one-off structure (a named set of pieces Building publishes) or workbench 0.5 to 3, priced per structure, not per piece; ceiling 15 to 30 runs over the first-build set (Building's reference home plus one first craft of each non-ore recipe). Two yield sets: basic (tier-3 yield folded into tier 2, tier 3 at 0) prices the first-build set and per_death costs; better (Asteroid World's F3 values) prices the rest."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: rebuild_stock_ok
+    status: active
+    source: design/gdd/home-valley.md
+    referenced_by:
+      - design/gdd/home-valley.md
+      - design/gdd/building.md
+      - design/gdd/crafting.md
+    variables:
+      - stock
+      - need
+      - rebuild_margin_pct
+    output_range: [false, true]
+    expression: "stock(m) >= ceil(need(m) * rebuild_margin_pct / 100), in integers; stock(m) = sum of yield over spots giving m"
+    notes: "F3. Validation refuses the catalog when false. need = a flattened home rebuilt from catalog costs: reference shelter, stick workbench, stick stash, hammer, basic drill (Building F6, Crafting F2), listed in Home Valley's set.rebuild record (Game Data & Tuning kind set, decided 2026-11-29): 28 rock, 55 stick (the stash joined on 2026-11-29, Home Valley OQ15). MVP 35 <= 72 rock, 69 <= 120 stick at stock 72 rock, 120 stick; rebuild_margin 1.25 (a multiplier in data, apply restart), checked as the integer rebuild_margin_pct = round(rebuild_margin * 100) = 125; the provisional 40/40 need is retired."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: rebuild_gather_time
+    status: active
+    source: design/gdd/home-valley.md
+    referenced_by:
+      - design/gdd/home-valley.md
+      - design/gdd/player-controller.md
+      - design/gdd/gathering.md
+      - design/gdd/first-run-guidance.md
+    variables:
+      - need
+      - yield
+      - t_pick
+      - d_hop
+      - d_home
+      - walk_speed
+    output_range: [0, 3850]
+    expression: "sum over m of ceil(need(m)/yield(m)) * (t_pick + d_hop/walk_speed) + 2*d_home/walk_speed"
+    notes: "F4. Validation warning above valley_gather_time_max_s (300 s, half the concept's 10-minute rebuild). t_pick 0.1 to 3.5 s (Gathering F2), walk_speed 2 to 8 m/s (Player Controller), d_home 5 to 150 m to the primary arrival point's spawn. About 143.4 s with MVP values (need 28 rock, 55 stick; 21 pickups; d_hop 15 m, d_home 75 m, walk_speed 3.8). An optimistic lower bound."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: valley_reserve_ok
+    status: active
+    source: design/gdd/home-valley.md
+    referenced_by:
+      - design/gdd/home-valley.md
+      - design/gdd/building.md
+      - design/gdd/crafting.md
+    variables:
+      - stock
+      - need
+      - onboard
+      - onboarding_share_max_pct
+    output_range: [false, true]
+    expression: "stock(m) >= need(m) + onboard(m) and onboard(m) * 100 <= onboarding_share_max_pct * stock(m)"
+    notes: "F6. Validation refuses the catalog when false for rock or stick. onboard = reference shelter, workbench, hammer, basic drill and piece.stash.stick (set.onboarding): 28 rock, 55 stick, equal to need since the stash joined the rebuild set (2026-11-29). MVP: 56 <= 72 and 110 <= 120; share 39% and 46% under onboarding_share_max 0.6 (a share in data, apply restart; checked as the integer onboarding_share_max_pct = 60)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: move_target_speed
+    status: active
+    source: design/gdd/player-controller.md
+    referenced_by:
+      - design/gdd/player-controller.md
+    variables:
+      - walk_speed
+      - sprint_speed
+      - full_pack_slow
+      - full_pack_walk_slow
+      - fill
+      - move
+    output_range: [0, 12]
+    expression: "(sprinting ? sprint_speed * (1 - full_pack_slow * fill) : walk_speed * (1 - full_pack_walk_slow * fill)) * g * |move|"
+    notes: "F1. full_pack_slow (the sprint slow when sprinting), full_pack_walk_slow (the walk slow when walking) and fill are Pack's; fill is 0 at home (slow on a run only); g is the later-tier gait share (1 in the MVP). MVP: empty walk 3.8, empty sprint 6.2, full walk 2.66, full sprint 3.1 m/s. Escape targets (R5) need full_pack_slow >= 0.492 with burrower_speed 4.4 (full pack caught from 10 m in 7.7 s)."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: loaded_clock
+    status: active
+    source: design/gdd/save-and-load.md
+    referenced_by:
+      - design/gdd/save-and-load.md
+    variables:
+      - save.clock
+      - note.clock
+    output_range: [0, null]
+    expression: "note readable and known version and same profile and note.clock > save.clock ? note.clock : save.clock"
+    notes: "F1. The play-time clock a session starts with; never earlier than the main save's. Storms resolves due storms from it."
+    added: 2026-11-28
+    revised: ""
+  - name: escape_crossover_fill
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+    variables:
+      - burrower_speed
+      - sprint_speed
+      - full_pack_slow
+    output_range: [null, null]
+    expression: "(1 - burrower_speed / sprint_speed) / full_pack_slow"
+    notes: "F4a. Can be negative (burrower at least as fast as a sprint) or above 1 (a full pack escapes), so the range is open. Pack's CI test warns only below 0.5 (its rule 3; no upper warning); 0.581 with MVP values (9.3 of 16 slots). Ties Pack, Player Controller and Creature AI. The catch fill (escape_catch_fill) is the threshold players meet. Pack F5 adds escape times (7.7 s caught, 5.6 s gain)."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: escape_catch_fill
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+      - design/gdd/player-controller.md
+      - design/gdd/creature-ai.md
+    variables:
+      - burrower_speed
+      - sprint_speed
+      - full_pack_slow
+      - chase_time
+      - d
+    output_range: [null, null]
+    expression: "f_catch(d) = (1 - (burrower_speed - d / chase_time) / sprint_speed) / full_pack_slow"
+    notes: "F4b. Fill above which a burrower starting d m behind catches a sprinting player before its chase times out. MVP: f_catch(10) 0.782 (12.5 slots), f_catch(6) 0.702 (11.2 slots). Warns when f_catch(aggro_m) > 0.75. Can be negative or above 1."
+    added: 2026-11-29
+    revised: ""
+  - name: drill_gate
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - verb
+      - drill_tier_tool
+      - drill_tier_ore
+    output_range: [0, 1]
+    expression: "verb == drill AND drill_tier_tool >= drill_tier_ore"
+    notes: "F1. Boolean (0 false, 1 true). Applied by Mining at every begin intent; refusal message 'Needs a better drill'."
+    added: 2026-11-28
+    revised: ""
+  - name: drill_ladder_check
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+    variables:
+      - drill_power
+      - toughness
+      - min_ladder_ratio
+      - max_piece_s
+    output_range: [0.05, 67]
+    expression: "ladder_ratio = min_power(tier n+1) / max_power(tier n); slowest_piece_s = max over ores (toughness / weakest able drill power)"
+    notes: "F2. Catalog-load warning, never a refusal. MVP: ratio 2.0, slowest piece 3.5 s. Assumes Mining's time = toughness / drill_power."
+    added: 2026-11-28
+    revised: ""
+  - name: equip_ready
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+    variables:
+      - change_tick
+      - equip_time_s
+      - tick_rate_hz
+    output_range: [0, 30]
+    expression: "equip_ticks = ceil(equip_time_s * tick_rate_hz - 0.0001); ready_tick = change_tick + equip_ticks (a contents change: max(ready_tick, change_tick + equip_ticks); an automatic equip: arrival_tick)"
+    notes: "F3. Output range is the delay in ticks: 0 for an automatic equip on arrival or load, otherwise 2 (0.1 s at 20 Hz) to 30 (0.5 s at 60 Hz); 9 ticks with MVP values (0.3 s at 30 Hz)."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: swap_check
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+      - design/gdd/creature-ai.md
+    variables:
+      - equip_ticks
+      - tick_rate_hz
+      - windup_s
+    output_range: [false, true]
+    expression: "swap_s = equip_ticks / tick_rate_hz; swap_ok = swap_s < min over attacks with a windup_s of windup_s"
+    notes: "F4. Design check (a warning, not a refusal): a swap alone is shorter than every wind-up. MVP 0.3 s < 0.8 s (burrower bite): true. A swap plus a stun (0.3 + 0.4 = 0.7 s) fits the wind-up with only 0.1 s spare, under Creature AI's stun_margin_s 0.25, so it is not promised."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: gather_request_count
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/home-valley.md
+    variables:
+      - yield
+      - room
+    output_range: [0, 20]
+    expression: "n = min(yield, room)"
+    notes: "F1. n = 0 is refused No room before TakeFromSpot; Home Valley returns p = min(n, remaining)."
+    added: 2026-11-28
+    revised: ""
+  - name: gather_pick_rate
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/home-valley.md
+    variables:
+      - gather_lock_s
+      - aim_s
+      - yield
+      - d_hop
+      - v_walk
+    output_range: [0.05, 57]
+    expression: "t_pick = gather_lock_s + aim_s; rate = yield / (t_pick + d_hop / v_walk)"
+    notes: "F2. MVP t_pick 1.0 s (read by Home Valley F4); with d_hop 15 m, rock 0.61 units/s, stick 1.01 units/s. Warns when Home Valley F4 exceeds valley_gather_time_max_s."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: gather_busy_ticks
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/session-and-authority.md
+    variables:
+      - gather_lock_s
+      - busy_tolerance_s
+      - tick_rate_hz
+    output_range: [1, 90]
+    expression: "busy_ticks = max(1, floor((lock_ms - tol_ms) * tick_rate_hz / 1000)); lock_ms = round(gather_lock_s * 1000), tol_ms = round(busy_tolerance_s * 1000); integer arithmetic"
+    notes: "F4. Fewest ticks between two accepted gathers of one player on the host, in whole milliseconds; tick_rate_hz 20 to 60; 12 with MVP values (floor(400 * 30 / 1000))."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: gather_in_range
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/pack.md
+    variables:
+      - gather_range_m
+      - gather_height_m
+      - host_range_slack_m
+    output_range: [false, true]
+    expression: "in_range = h <= gather_range_m + slack AND |dy| <= gather_height_m + slack; h = horizontal distance from the feet to the spot centre; slack 0 on the client, host_range_slack_m on the host"
+    notes: "F3. Horizontal reach plus a height limit, not 3D distance. MVP: client 2.5 m, host 3.1 m (slack 0.6)."
+    added: 2026-11-29
+    revised: ""
+  - name: gather_ray_reach_ok
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/game-data-and-tuning.md
+    variables:
+      - target_ray_m
+      - gather_range_m
+      - eye_height
+      - gather_height_m
+      - spot_target_radius_m
+    output_range: [false, true]
+    expression: "target_ray_m >= sqrt(gather_range_m^2 + (eye_height + gather_height_m)^2) - spot_target_radius_m"
+    notes: "F5. Validation refuses the catalog when false. MVP: 3.38 m needed, ray 4.0 m. spot_target_radius_m range 0.4 to 1.0 (0.6)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: storm_damage
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/storms.md
+    variables:
+      - strength
+      - max_damage_per_storm
+      - storm_resist
+      - storm_hp
+      - condition
+    output_range: [0, 5]
+    expression: "damage = min(max_damage_per_storm, max(0, strength - storm_resist)) if exposed; falls when condition + damage >= storm_hp"
+    notes: "F1. Damage capped at 1 per storm. Stick 0/2 falls after 2 storms of either strength; amber 1/3 untouched by normal (1), 1 damage from strong (2)."
+    added: 2026-11-28
+    revised: "2026-11-28"
+  - name: storms_to_fall
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/storms.md
+    variables:
+      - storm_hp
+      - condition
+      - damage
+      - max_storm_strength
+    output_range: [1, 10]
+    expression: "n = ceil((storm_hp - condition) / damage); CI check n(0, max_storm_strength) >= 2"
+    notes: "F2. Building CI test fails the build if a ready piece can fall to one storm (concept: a ready home survives a run)."
+    added: 2026-11-28
+    revised: ""
+  - name: repair_cost
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    variables:
+      - basis
+      - repair_share
+      - condition
+      - storm_hp
+    output_range: [0, 999999]
+    expression: "repair(m, S) = ceil(sum over pieces p in S of basis(p, m) * repair_share * condition(p) / storm_hp(p)); basis is the piece's repair_basis field"
+    notes: "F3. repair_basis: a stick piece's cost; an amber piece's stick twin's cost (valley materials only, so repair is worth 0). Reference shelter after one storm: 2 rock, 8 stick; amber shelter after a strong storm: 2 rock, 5 stick. recurrence per_storm."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: removal_refund
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    variables:
+      - cost
+      - storm_hp
+      - condition
+    output_range: [0, 999]
+    expression: "refund(m) = floor(cost(p,m) * (storm_hp - condition) / storm_hp)"
+    notes: "F4. Never more than paid."
+    added: 2026-11-28
+    revised: ""
+  - name: foundation_ground_fit
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/home-valley.md
+      - design/gdd/player-controller.md
+    variables:
+      - H_ref
+      - ground
+      - foundation_nominal_m
+      - foundation_min_drop_m
+      - foundation_max_drop_m
+    output_range: [0, 1]
+    expression: "top = H_ref + foundation_nominal_m; fits if min_drop <= top - ground(k) <= max_drop for every k among the footprint's corners, edge midpoints and interior height samples"
+    notes: "F5. Boolean. H_ref is Home Valley's building-ground reference height; its ground is level to +-0.10 m, so with MVP values (0.25, 0.05, 0.40) every foundation on the building ground fits."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: rebuild_building_need
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/home-valley.md
+    variables:
+      - cost
+      - reference_shelter
+    output_range: [0, 1000]
+    expression: "need(m) = sum over the reference shelter's pieces of cost(q, m) + cost(piece.workbench.stick, m) + cost(piece.stash.stick, m)"
+    notes: "F6. MVP rock 22, stick 47 (shelter 14/33, workbench 4/6, stash 4/8; the stash joined the rebuild set on 2026-11-29, Home Valley OQ15); no repair term (was workbench + one repair, rock 6, stick 14, before the 2026-11-29 review). The pieces are read from Home Valley's set.rebuild record. Home Valley F3 adds Crafting's hammer and basic drill: need 28 rock, 55 stick."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: stash_runs_to_fill
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+    variables:
+      - slots
+      - reserved_slots
+      - stack_scale
+      - pack_slots
+      - expected_yield
+      - success_rate
+    output_range: [0.03, 25000]
+    expression: "ore_per_run = min(pack_slots, sum(expected_yield) / success_rate); runs_to_fill = max(0, slots - reserved_slots) * stack_scale / ore_per_run; attempts = runs_to_fill / success_rate"
+    notes: "F1. MVP 12.5 successful runs (17.9 attempts) per stash (4 of 24 slots reserved); warns outside 5 to 40."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: unpack_time
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - ore_moved
+      - unpack_step_s
+      - unpack_max_s
+    output_range: [0, 8]
+    expression: "t_unpack = min(ore_moved * unpack_step_s, unpack_max_s)"
+    notes: "F2. Full pack of 16 ore: 1.92 s; cap 4 s."
+    added: 2026-11-28
+    revised: ""
+  - name: stash_shown_models
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+    variables:
+      - count
+      - cap
+      - display_models_max
+    output_range: [0, 10]
+    expression: "shown = 0 if empty else max(1, ceil(display_models_max * count / cap))"
+    notes: "F3. Visible wealth (Economy R10)."
+    added: 2026-11-28
+    revised: ""
+  - name: craft_count
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+    variables:
+      - have
+      - c
+      - room_out
+      - out_n
+      - count
+    output_range: [0, 50]
+    expression: "n_max = min(min over cost of floor(have/c), room_out/out_n); made = min(count, n_max)"
+    notes: "F1. Batch stops at the first refusal; craft_batch_max 10."
+    added: 2026-11-28
+    revised: ""
+  - name: rebuild_crafting_need
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+      - design/gdd/home-valley.md
+    variables:
+      - cost_hammer
+      - cost_basic_drill
+    output_range: [0, 1000]
+    expression: "need(m) = cost(recipe.hammer, m) + cost(recipe.drill.basic, m)"
+    notes: "F2. MVP rock 6, stick 8 (hammer 2/4, basic drill 4/4). Home Valley F3 sums it with Building F6: need 28 rock, 55 stick (stash included since 2026-11-29); its F4 gives about 143 s of gathering (the old 12/22 sum and 53 s, and 24/47 and 128 s, are retired). The tools are read from Home Valley's set.rebuild record."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: recipe_amber_share
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - W_amber
+      - W_teal
+      - min_amber_share
+    output_range: [0, 1]
+    expression: "share = W_amber / (W_amber + W_teal); pass if W_teal > W_amber and share >= min_amber_share"
+    notes: "F3. Crafting CI test for per_run and per_death recipes with ore. Better drill 0.326 (70 of 215), canister 0.333."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: storm_interval
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - docs/architecture/adr-0003-home-and-storm-persistence.md
+    variables:
+      - r
+      - interval_min_s
+      - interval_max_s
+      - warning_lead_s
+      - previousStormAtMs
+      - resolveAtMs
+    output_range: [600000, 10800000]
+    expression: "span_ms = 1000 * (interval_max_s - interval_min_s); interval_ms = 1000 * interval_min_s + floor(r * (span_ms + 1) / 2^32); nextStormAtMs = max(previousStormAtMs + interval_ms, resolveAtMs + 1000 * warning_lead_s); 64-bit unsigned integers"
+    notes: "F1. 50 to 70 min of play inclusive, mean 60; counts from when the last storm was due, unless that leaves less than warning_lead_s of warning after a late resolve."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: storm_strength_draw
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+    variables:
+      - r
+      - weight
+    output_range: [0, 1]
+    expression: "k = floor(r * W / 2^32), W = sum of weights; the storm is the first storm.* in ascending id order whose running weight total exceeds k; the first storm of a new game is storm.normal (its draw discarded)"
+    notes: "F2. Normal 0.75, strong 0.25."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: storms_in_window
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+    variables:
+      - L
+      - interval_min_s
+      - max_run_s
+    output_range: [1, 100]
+    expression: "n_max = floor(L / interval_min_s) + 1; a run meets at most one storm (F1 max rule); pacing warning when max_run_s >= interval_min_s"
+    notes: "F3. Pacing warning only, no longer the ready-home guarantee (F1 schedules the next storm only when the last resolves). max_run_s is Run Flow's (900 s)."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: storm_rate
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - pacing_cycle_s
+      - interval_min_s
+      - interval_max_s
+    output_range: [0.03, 6]
+    expression: "storm_rate = pacing_cycle_s / ((interval_min_s + interval_max_s) / 2)"
+    notes: "F5. 0.33 storms per attempted run; Economy F4 storm_rate. Report only."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: hud_text_size
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - design_px
+      - ui_scale
+      - screen_h
+    output_range: [11, 192]
+    expression: "text_px = round(design_px * ui_scale * screen_h / 1080)"
+    notes: "F1. Labels 16, values 22, worth 32 at 1080p scale 1; CI refuses design_px below text_floor_px."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_message_time
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - words
+      - msg_base_s
+      - msg_per_word_s
+      - msg_min_s
+      - msg_max_s
+    output_range: [1.5, 5]
+    expression: "t_msg = clamp(msg_base_s + words * msg_per_word_s, msg_min_s, msg_max_s)"
+    notes: "F2. Feedback line and notice cards (cards at least notice_min_s 3)."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_pack_idle_fade
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - t_idle
+      - pack_idle_s
+      - fade_s
+    output_range: [0, 1]
+    expression: "alpha = 1 if t_idle <= pack_idle_s else max(0, 1 - (t_idle - pack_idle_s) / fade_s)"
+    notes: "F3. Pack box at home; held at 1 in Build."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_hint_fade
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - t_ctx
+      - hint_fade_s
+      - fade_s
+    output_range: [0, 1]
+    expression: "alpha = 1 if t_ctx <= hint_fade_s or mode != Walking else max(0, 1 - (t_ctx - hint_fade_s) / fade_s)"
+    notes: "F4. Control-hint strip fades on foot only."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_countdown
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/storms.md
+    variables:
+      - nextStormAtMs
+      - playTimeMs
+    output_range: [1, 4200]
+    expression: "s = ceil((nextStormAtMs - playTimeMs) / 1000); shown m:ss"
+    notes: "F5. Never shows 0:00 while pending; up to 70:00."
+    added: 2026-11-28
+    revised: ""
+  - name: hud_statement_time
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - lines
+      - statement_base_s
+      - statement_per_line_s
+      - statement_min_s
+      - statement_max_s
+    output_range: [10, 30]
+    expression: "t_stmt = clamp(statement_base_s + lines * statement_per_line_s, statement_min_s, statement_max_s)"
+    notes: "F6. Dismissable after statement_min_read_s 2."
+    added: 2026-11-28
+    revised: ""
+  - name: asteroid_walk_back
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/pack.md
+      - design/gdd/player-controller.md
+      - design/gdd/ship-and-destination-map.md
+    variables:
+      - d_route_max
+      - walk_speed
+      - full_pack_walk_slow
+      - oxygen_tank_s
+      - return_share_max
+    output_range: [0, 400]
+    expression: "t_back = d_route_max / (walk_speed * (1 - full_pack_walk_slow)); requires t_back <= return_share_max * oxygen_tank_s"
+    notes: "F1. Layout check: d_route_max is the longest walk to the exit from any route node (R9's route graph: seams, dens, dead ends and far corners all count); walking uses Pack's walk slow full_pack_walk_slow (full walk 2.66 m/s); with MVP values d_route_max <= 372 m; target 250 m."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: asteroid_zone_value
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - pieces_s
+      - worth
+      - stock_min_packs
+      - pack_slots
+    output_range: [10, 120]
+    expression: "avg_worth(z) = sum(pieces_s * worth) / sum(pieces_s); non-decreasing with depth; sum pieces >= stock_min_packs * pack_slots"
+    notes: "F2. Averages 10/10/20.7/27.2/27.3/35/70.2; 111 pieces worth 3830."
+    added: 2026-11-28
+    revised: ""
+  - name: asteroid_expected_yield
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/ship-and-destination-map.md
+    variables:
+      - success_rate
+      - pack_slots
+      - visit_share_z
+      - pieces_z_id
+      - pieces_z
+    output_range: [0, 16]
+    expression: "expected_yield(id) = success_rate * pack_slots * sum_z(visit_share_z * pieces(z,id) / pieces(z)); share_f by worth; H_ref = pack_slots * sum_z(visit_share_z * avg_worth(z))"
+    notes: "F3. Feeds Economy pacing report; share amber 0.499; H_ref 622, equal to Economy's pacing_haul_worth H 622."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: asteroid_recovery_point
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/player-controller.md
+    variables:
+      - x
+      - n
+      - P
+      - P_far
+      - creature_positions
+      - recovery_clear_m
+    output_range: [0, 1]
+    expression: "n = route node nearest x (last grounded position); P_far = points with walk(p, ship) >= walk(n, ship). Not chased: argmin walk(p, n) over points >= recovery_clear_m from every awake creature, else argmax over P_far of distance to the nearest creature. Chased: argmin walk(p, n) over P_far points clear of awake non-chasers, else P_far, else the point with the largest walk(p, ship). Ties to the lower point id"
+    notes: "F4 (rewritten 2026-11-29; was nearest clear point, else the point furthest from its nearest creature). walk(p, n) runs from the player's node n to p, the player's walking direction, so one-way drops count only downward (ADR-0011 choice E, designer 2026-12-01). Output is a point id; every route node within 15 m of a point (R7); chasing states are Creature AI's."
+    added: 2026-11-28
+    revised: "2026-12-01"
+  - name: asteroid_den_cover
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+    variables:
+      - hear_radius
+      - den_cover_min
+    output_range: [0, 1]
+    expression: "cover = seams at depth >= 1 within hear_radius of a den / seams at depth >= 1; requires cover >= den_cover_min"
+    notes: "F5. Prototype positions give 0.96."
+    added: 2026-11-28
+    revised: ""
+  - name: apply_damage
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    variables:
+      - hp
+      - amount
+      - max_health
+    output_range: [0, 299]
+    expression: "hp' = max(0, hp - amount); Dead when hp' = 0"
+    notes: "F1. Integer hp; amount >= 1; calls on a dead player ignored."
+    added: 2026-11-28
+    revised: ""
+  - name: hits_to_die
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    variables:
+      - amount
+      - one_hit_max_share
+      - max_health
+    output_range: [2, 300]
+    expression: "n = ceil(max_health / amount); CI requires amount <= one_hit_max_hp = round(one_hit_max_share * max_health), integers"
+    notes: "F2. Burrower 22 -> 5 hits; spitter 18 -> 6; hunters 25/29/32 -> 4 hits each; prototype hunter scaling fails at tier 5 (55)."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: damage_rate
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    variables:
+      - rate
+      - tick_dt_s
+      - owed
+      - suffocate_grace_min_s
+    output_range: [0, 100]
+    expression: "step = round(rate * 1000 * tick_dt_s) (integer thousandths of hp per tick); owed += step; apply floor(owed / 1000); for every rate above 0: step >= 1 and t_full = ceil(1000 * max_health / step) * tick_dt_s >= suffocate_grace_min_s; rate 0 not checked"
+    notes: "F3. Suffocation 12 hp/s: step 400 at 30 Hz; death from full in 8.33 s (250 ticks)."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: health_share
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    variables:
+      - hp
+      - max_health
+      - low_health_share
+    output_range: [0, 1]
+    expression: "share = hp / max_health (drawing only); low_hp = round(low_health_share * max_health); low = hp <= low_hp (integers); CI requires low_hp >= the largest single MVP hit"
+    notes: "F4. Low at 45 hp (was 30); largest MVP hit 32 (level-3 hunter); Run HUD draws share as the inner arc of the oxygen ring."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: noise_heard
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+    variables:
+      - amount
+      - d
+      - radius
+      - noise_falloff
+    output_range: [0, 10]
+    expression: "heard = amount * (1 - noise_falloff * d / radius) if d < radius else 0"
+    notes: "F1. d is measured from the creature's den anchor (Perception R12), not where it roams. Full at source, 40% at the edge, 0 beyond; rock does not block noise."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: creature_alert
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+    variables:
+      - alert
+      - heard
+      - seen
+      - sight_alert
+      - noise_decay
+      - wake_noise
+      - tick_dt_s
+      - stir_step_2
+      - skip_cap
+    output_range: [0, 20]
+    expression: "alert' = max(0, alert + sum heard + seen * sight_alert * dt - noise_decay * dt); if alert < stir_step_2 * wake_noise: alert' = min(alert', skip_cap * wake_noise); wake at wake_noise or aggro"
+    notes: "F2. Seen and silent: 2.3 s to wake. skip_cap 0.95 (5.7): stir cue 2 is never skipped."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: creature_seen
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+    variables:
+      - d
+      - see_m
+      - dot
+      - sight_cone_cos
+      - near_share
+      - ray_clear
+    output_range: [0, 1]
+    expression: "seen = d < see_m and (dot >= sight_cone_cos or d < near_share * see_m) and ray_clear"
+    notes: "F3. Rock blocks sight; checked every sight_check_s."
+    added: 2026-11-28
+    revised: ""
+  - name: creature_stir
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+    variables:
+      - alert
+      - wake_noise
+      - stir_step_1
+      - stir_step_2
+      - stir_hysteresis
+    output_range: [0, 1]
+    expression: "stir = alert / wake_noise; steps at 0.5 and 0.8; a step clears only below step - stir_hysteresis (0.05)"
+    notes: "F4. World and sound cues at each step; cue 1 at alert 3, cue 2 at 4.8, clearing below 2.7 and 4.5."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: pieces_to_wake
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - drill_noise
+      - t_piece
+      - break_noise
+      - d
+      - hear_radius
+      - noise_decay
+      - wake_noise
+    output_range: [0, 100]
+    expression: "per_piece = (drill_noise * t_piece + break_noise) * f(d) - noise_decay * t_piece; pieces = wake_noise / per_piece"
+    notes: "F5. Tier 2 basic drill at 15 m: 3.1 pieces; CI requires >= pieces_min at half hear_radius."
+    added: 2026-11-28
+    revised: ""
+  - name: oxygen_drain
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+    variables:
+      - o
+      - oxygen_tank_s
+      - sprint_oxygen_mult
+      - tick_dt_s
+    output_range: [0, 1200]
+    expression: "o' = max(0, o - tick_dt_s * m), m = sprint_oxygen_mult while sprinting else 1"
+    notes: "F1. 420 s walking, 175 s sprinting; drains on safe ground too."
+    added: 2026-11-28
+    revised: ""
+  - name: longest_run
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/storms.md
+    variables:
+      - oxygen_tank_s
+      - canister_carry
+      - canister_refill
+      - max_health
+      - suffocate_hp_per_s
+      - max_run_s
+    # was: output_range [121.25, 7500] (max_health now 85 to 300, Oxygen F2)
+    output_range: [125.31, 7500]
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) + max_health / suffocate_hp_per_s; CI requires t_max <= max_run_s"
+    notes: "F2. 806 s (13.4 min) <= max_run_s 900; range from the knob extremes (125.31 to 7,500 s; max_health 85 to 300), bounded in practice by the check."
+    added: 2026-11-28
+    revised: "2026-11-30"
+  - name: canister_refill_tick
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+    variables:
+      - canister_refill
+      - oxygen_tank_s
+      - canister_use_s
+      - tick_dt_s
+    output_range: [0, 1200]
+    # was: "o' = min(tank, o + canister_refill * tank * dt / canister_use_s) during use"
+    expression: "n = max(1, round(canister_use_s / tick_dt_s)) ticks; each tick of use, after F1's drain, o' = min(oxygen_tank_s, o + q), q = canister_refill * oxygen_tank_s / n on the first n - 1 ticks and the remainder canister_refill * oxygen_tank_s - (n - 1) * q on the last"
+    notes: "F3. One canister: +189 s over 0.8 s (24 ticks at 30 Hz); the total given is exact."
+    added: 2026-11-28
+    revised: "2026-11-30"
+  - name: oxygen_low_line
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/asteroid-world.md
+    variables:
+      - o
+      - oxygen_tank_s
+      - oxygen_low
+      - return_share_max
+      - low_margin_s
+    output_range: [0, 1]
+    expression: "low = o <= oxygen_low * oxygen_tank_s; CI requires oxygen_low * oxygen_tank_s >= return_share_max * oxygen_tank_s + low_margin_s"
+    notes: "F4. Warning at 168 s left (0.40); walk home from the furthest seam at most 139.86 s; passes at 0.40, fails at 0.39."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: creature_time_to_kill
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - windup_s
+      - cooldown_s
+      - damage_hp
+      - max_health
+      - time_to_kill_min_s
+    output_range: [0, 100]
+    expression: "t_kill = windup_s + (ceil(max_health / damage_hp) - 1) * (windup_s + cooldown_s); CI requires >= time_to_kill_min_s"
+    notes: "F1. Burrower 0.8 + 4 x 2.3 = 10.0 s (5 bites, windup 0.8); spitter 1.7 + 5 x 2.8 = 15.7 s from the first throw; hunters 7.7 s at every level."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: creature_speed_bracket
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/player-controller.md
+    variables:
+      - move_speed_mps
+      - walk_speed
+      - sprint_speed
+      - speed_step
+      - k
+      - scale_cap_level
+      - escape_margin_mps
+    output_range: [0, 1]
+    # was: "hunters: move_speed * (1 + speed_step * tier) < sprint_speed" (Creature AI F2 now uses k and escape_margin_mps)
+    expression: "walk_speed < move_speed_mps < sprint_speed; hunters: move_speed_mps * (1 + speed_step * k) < sprint_speed - escape_margin_mps for every k = 1 to scale_cap_level"
+    notes: "F2. 3.8 < 4.4 < 6.2; hunters 4.84, 5.28, 5.72 < 6.2 - 0.3 = 5.9 (scale_cap_level 3); a scale_cap_level of 4 (6.16) fails."
+    added: 2026-11-28
+    revised: "2026-11-30"
+  - name: creature_stun_window
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+    variables:
+      - windup_s
+      - stun_drill_s
+      - stun_margin_s
+      - mine_range_m
+      - eye_height
+      - body_height_m
+      - body_radius_m
+      - reach_m
+    output_range: [0, 1]
+    # was: output_range [0, 5], "t_window = (mine_range_m - reach_m) / move_speed_mps + windup_s; CI requires >= stun_drill_s + stun_margin_s" (0.85 s vs 0.70 s)
+    expression: "windup_s >= stun_drill_s + stun_margin_s; and drill_reach_m = sqrt(mine_range_m^2 - (eye_height - body_height_m / 2)^2) + body_radius_m >= reach_m; both for creatures that chase and for hunters"
+    notes: "F3. 0.8 >= 0.4 + 0.25 = 0.65; drill reach 4.03 m >= 2.3 (burrower). Fails if mine_range_m < eye_height - body_height_m / 2."
+    added: 2026-11-28
+    revised: "2026-11-30"
+  - name: glob_dodge
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/pack.md
+    variables:
+      - splash_m
+      - flight_s
+      - walk_speed
+      - full_pack_walk_slow
+      - dodge_reaction_s
+    output_range: [0, 1]
+    # was: "splash_m / flight_s <= walk_speed * (1 - full_pack_walk_slow)" (1.76 needed)
+    expression: "splash_m / (flight_s - dodge_reaction_s) <= walk_speed * (1 - full_pack_walk_slow); a flight_s at or below dodge_reaction_s fails"
+    notes: "F4. Walking uses Pack's walk slow full_pack_walk_slow. 3.0 / (1.7 - 0.25) = 2.07 needed vs 2.66 available; fails at full_pack_walk_slow 0.6 (1.52)."
+    added: 2026-11-28
+    revised: "2026-11-30"
+  - name: creature_bite_lunge
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+    variables:
+      - lunge_m
+      - bite_grace_m
+      - walk_speed
+      - windup_s
+    output_range: [0, 1]
+    expression: "lunge_m + bite_grace_m >= walk_speed * windup_s + 0.2 for every creature that bites, hunters included"
+    notes: "F5. 2.8 + 0.5 = 3.3 >= 3.8 x 0.8 + 0.2 = 3.24; a lunge_m of 2.4 fails (2.9 < 3.24)."
+    added: 2026-11-30
+    revised: ""
+  - name: piece_time
+    status: active
+    source: design/gdd/mining.md
+    referenced_by:
+      - design/gdd/mining.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/tools-and-gear.md
+      - design/gdd/perception.md
+    variables:
+      - toughness
+      - drill_power
+      - tick_dt_s
+    output_range: [0.08, 67]
+    expression: "t_piece = toughness / drill_power; progress += drill_power * dt; excess carries"
+    notes: "F1. Upper bound about 67 s: toughness 20 at the drill power floor 0.3 (66.7 s). Basic: 2.0/3.5 s; better: 1.0/1.75/3.0 s; tier 3 refused with basic."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: drill_rate
+    status: active
+    source: design/gdd/mining.md
+    referenced_by:
+      - design/gdd/mining.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - worth
+      - drill_power
+      - toughness
+    output_range: [0.015, 1200000]
+    expression: "rate = worth * drill_power / toughness; CI requires rising with tier"
+    notes: "F2. Basic 5/10 per s; better 10/20/40 per s. Range from the F1/F2 extremes: worth 1 to 100,000, drill_power 0.3 to 6, toughness 0.5 to 20."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: pack_fill_time
+    status: active
+    source: design/gdd/mining.md
+    referenced_by:
+      - design/gdd/mining.md
+      - design/gdd/asteroid-world.md
+    variables:
+      - pack_slots
+      - visit_share_z
+      - pieces_s
+      - t_piece
+    output_range: [0, 400]
+    expression: "t_fill = pack_slots * sum_z(visit_share_z * sum_s(pieces_s * t_piece) / pieces_z)"
+    notes: "F3. Observation: 27 s better drill (6.5% of tank)."
+    added: 2026-11-28
+    revised: ""
+  - name: run_seed
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/save-and-load.md
+    variables:
+      - profile_seed
+      - runs_started
+    output_range: [null, null]
+    expression: "run_seed = hash64(profile_seed, runs_started)"
+    notes: "F1. Any 64-bit value (open range); deterministic per profile and run number; fixed documented hash; runs_started is stats.runsStarted - 1, since BeginRun already counted this run."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: run_window
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/oxygen.md
+      - design/gdd/storms.md
+    variables:
+      - t_max_oxygen
+      - max_run_s
+      - interval_min_s
+    output_range: [0, 1]
+    expression: "t_max_oxygen <= max_run_s < interval_min_s"
+    notes: "F2. 806 <= 900 < 3000."
+    added: 2026-11-28
+    revised: ""
+  - name: run_stats
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/save-and-load.md
+    variables:
+      - haul_worth
+      - best_haul
+      - total_haul
+      - extractions
+      - deaths
+      - abandoned_runs
+    output_range: [0, null]
+    expression: "haul_worth = max(0, sum extract_worth - sum launch_worth); extracted: extractions+1, total+=haul, best=max; died: deaths+1; abandoned: abandoned_runs+1"
+    notes: "F3. 64-bit counters and worths, 0 and up, only rising (open upper bound); runs_started = extractions + deaths + abandoned_runs."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: hunter_rise_time
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/run-flow.md
+    variables:
+      - hunter_first_s
+      - hunter_interval_s
+      - T
+    output_range: [0, 3000]
+    expression: "t_n = hunter_first_s + (n - 1) * hunter_interval_s without waits; n(T) = floor((T - first) / interval) + 1"
+    notes: "F1. 90, 135, 180 s...; 16 risen by 806 s, at most 8 out."
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_scaling
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - threat_level
+      - scale_cap_level
+      - burrower_speed
+      - burrower_bite
+      - speed_step
+      - bite_step
+      - sprint_speed
+      - escape_margin_mps
+    output_range: [0, 50]
+    expression: "k = min(level, cap); speed = 4.4 * (1 + 0.1k); bite = round(22 * (1 + 0.15k)); CI: speed < sprint - margin, bite <= 50"
+    notes: "F2. Level 1/2/3+: 4.84/25, 5.28/29, 5.72/32 (bite_step 0.15, was 0.3: 29/35/42); 4 bites, 7.7 s at every level (Creature AI F1)."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: hunter_flee_stuns
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/creature-ai.md
+    variables:
+      - stuns_to_flee
+      - k
+    output_range: [2, 16]
+    expression: "stuns = stuns_to_flee + k"
+    notes: "F3. 3, 4, 5 stuns."
+    added: 2026-11-28
+    revised: ""
+  - name: canister_preview
+    status: active
+    source: design/gdd/run-hud.md
+    referenced_by:
+      - design/gdd/run-hud.md
+      - design/gdd/oxygen.md
+    variables:
+      - share
+      - canister_refill
+    output_range: [0.1, 1]
+    expression: "mark = min(1, share + canister_refill)"
+    notes: "F1. Display only; waste above full visible."
+    added: 2026-11-28
+    revised: ""
+  - name: hit_chevron
+    status: active
+    source: design/gdd/run-hud.md
+    referenced_by:
+      - design/gdd/run-hud.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - source
+      - player
+      - yaw
+      - chevron_inset
+    output_range: [-3.1416, 3.1416]
+    expression: "theta = wrap(atan2(dx, dz) - yaw); on an ellipse at chevron_inset"
+    notes: "F2. No chevron for suffocation."
+    added: 2026-11-28
+    revised: ""
+  - name: low_health_edge
+    status: active
+    source: design/gdd/run-hud.md
+    referenced_by:
+      - design/gdd/run-hud.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - hp
+      - low_hp
+      - edge_floor
+      - edge_max
+    output_range: [0, 1]
+    expression: "edge = 0 while not Low; while Low (hp <= low_hp): edge = max(edge_floor, clamp((low_hp - hp) / low_hp, 0, 1) * edge_max); constraint edge_floor <= edge_max"
+    notes: "F3. In hp (low_hp 45 from Health & Damage). Health 12: 0.51 (was 0.42 at share 0.3); health 45: floor 0.25."
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: notice_priority
+    status: active
+    source: design/gdd/run-hud.md
+    referenced_by:
+      - design/gdd/run-hud.md
+      - design/gdd/home-hud-and-panels.md
+    variables:
+      - r_new
+      - r_show
+      - notice_queue_max
+      - notice_stale_s
+    output_range: [1, 3]
+    expression: "a higher rank (r_new < r_show) replaces at once; otherwise one queue of notice_queue_max, ordered by rank then arrival; when full, the oldest waiting lowest-priority notice is dropped, or the arriving one if it is lowest; ranks 2-3 drop after notice_stale_s; rank 1 never goes stale"
+    notes: "F4. Rank 1 danger, 2 state, 3 place."
+    added: 2026-11-28
+    revised: 2026-11-30  # was expression: higher rank replaces at once; equal queues; lower waits or drops after notice_stale_s
+  - name: hunter_dim
+    status: active
+    source: design/gdd/visual-feedback-and-lighting.md
+    referenced_by:
+      - design/gdd/visual-feedback-and-lighting.md
+      - design/gdd/hunter-escalation.md
+    variables:
+      - threat_level
+      - dim_cap_level
+      - dim_step
+      - temp_step
+    output_range: [0.4, 1]
+    expression: "k = min(level, cap); fill = fill_state * (1 - dim_step * k); temp += temp_step * k"
+    notes: "F2. Cap 3: fill 64%, 900 K cooler."
+    added: 2026-11-28
+    revised: ""
+  - name: pack_glow_light
+    status: active
+    source: design/gdd/visual-feedback-and-lighting.md
+    referenced_by:
+      - design/gdd/visual-feedback-and-lighting.md
+      - design/gdd/pack.md
+    variables:
+      - glow
+      - glow_min
+      - glow_max
+    output_range: [0, 2]
+    expression: "intensity = 0 if glow = 0 else glow_min + glow * (glow_max - glow_min)"
+    notes: "F4. 0, 0.2 first ore, 1.0 full."
+    added: 2026-11-28
+    revised: ""
+  - name: death_drain
+    status: active
+    source: design/gdd/visual-feedback-and-lighting.md
+    referenced_by:
+      - design/gdd/visual-feedback-and-lighting.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - t
+      - death_drain_s
+      - pack_delay_s
+    output_range: [0, 1]
+    expression: "sat_world = max(0, 1 - t / drain); sat_pack = max(0, 1 - max(0, t - delay) / drain)"
+    notes: "F5. World grey at 1.0 s, pack at 1.4 s."
+    added: 2026-11-28
+    revised: ""
+  - name: storm_approach
+    status: active
+    source: design/gdd/visual-feedback-and-lighting.md
+    referenced_by:
+      - design/gdd/visual-feedback-and-lighting.md
+      - design/gdd/storms.md
+    variables:
+      - remaining_s
+      - warning_lead_s
+      - wall_max_deg
+      - sun_dim_max
+    output_range: [0, 1]
+    expression: "p = clamp(1 - remaining / warning_lead_s, 0, 1); wall = p * wall_max_deg; sun = 1 - p * sun_dim_max"
+    notes: "F6. Sky and HUD read the same countdown."
+    added: 2026-11-28
+    revised: ""
+  - name: audio_distance_gain
+    status: active
+    source: design/gdd/audio.md
+    referenced_by:
+      - design/gdd/audio.md
+      - design/gdd/perception.md
+    variables:
+      - d
+      - min_d
+      - max_d
+      - hear_radius
+      - audible_floor_db
+    output_range: [-80, 0]
+    expression: "gain_db = -20 * log10(d / min_d) between min_d and max_d; CI: stir and notice cues >= audible_floor_db at hear_radius"
+    notes: "F1. Stir cue -22.3 dB at 26 m."
+    added: 2026-11-28
+    revised: ""
+  - name: warning_duck
+    status: active
+    source: design/gdd/audio.md
+    referenced_by:
+      - design/gdd/audio.md
+    variables:
+      - duck_db
+      - duck_player_db
+      - warning_floor_db
+      - sfx_slider_db
+      - ambience_db
+    output_range: [-80, 0]
+    expression: "non-warning buses duck by duck_db; warnings at max(sfx_slider, ambience + warning_floor_db)"
+    notes: "F2. Warnings always 6 dB over the bed."
+    added: 2026-11-28
+    revised: ""
+  - name: drone_pitch
+    status: active
+    source: design/gdd/audio.md
+    referenced_by:
+      - design/gdd/audio.md
+      - design/gdd/hunter-escalation.md
+    variables:
+      - threat_level
+      - drone_step_semitones
+      - drone_cap_level
+    output_range: [-40, 0]
+    expression: "semitones = -drone_step * min(level, cap)"
+    notes: "F3. 0, -2, -4, -6 then held."
+    added: 2026-11-28
+    revised: ""
+  - name: setting_value
+    status: active
+    source: design/gdd/menus-and-settings.md
+    referenced_by:
+      - design/gdd/menus-and-settings.md
+      - design/gdd/input.md
+    variables:
+      - v
+      - min
+      - max
+      - step
+    output_range: [0, 0]
+    expression: "v' = clamp(min + round((v - min) / step) * step, min, max); wrong type -> default"
+    notes: "F1. Hand-edited values settle on the grid."
+    added: 2026-11-28
+    revised: ""
+  - name: fov_display
+    status: active
+    source: design/gdd/menus-and-settings.md
+    referenced_by:
+      - design/gdd/menus-and-settings.md
+      - design/gdd/player-controller.md
+    variables:
+      - v
+      - aspect
+    output_range: [60, 140]
+    expression: "h = 2 * atan(tan(v / 2) * aspect)"
+    notes: "F2. 70 deg vertical = 102.4 deg horizontal at 16:9."
+    added: 2026-11-28
+    revised: ""
+  - name: volume_db
+    status: active
+    source: design/gdd/menus-and-settings.md
+    referenced_by:
+      - design/gdd/menus-and-settings.md
+      - design/gdd/audio.md
+    variables:
+      - s
+    output_range: [-80, 0]
+    expression: "dB = 20 * log10(s); s = 0 mute (-80 dB)"
+    notes: "F3. 50% = -6 dB."
+    added: 2026-11-28
+    revised: ""
+  - name: guidance_step
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+    variables:
+      - done(g)
+      - extractions
+    output_range: [G1, G7]
+    expression: "step = first g in G1..G7 with done(g) false; none when extractions >= 1 or guidance off"
+    notes: "F1. Steps worked out from published state, never stored."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_nudge
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+    variables:
+      - t_np
+      - nudge_s
+    output_range: [0, 1]
+    expression: "nudge = t_np >= nudge_s and not nudged(step)"
+    notes: "F2. At most one nudge per step showing."
+    added: 2026-11-29
+    revised: ""
+  - name: tip_time
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+    variables:
+      - w
+      - tip_base_s
+      - tip_per_word_s
+      - tip_min_s
+      - tip_max_s
+    output_range: [5, 12]
+    expression: "tip_s = clamp(tip_base_s + w * tip_per_word_s, tip_min_s, tip_max_s)"
+    notes: "F3. 18 words = 7.4 s."
+    added: 2026-11-29
+    revised: ""
+  - name: tip_gate
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+      - design/gdd/run-hud.md
+    variables:
+      - trig
+      - seen
+      - danger
+      - ctx
+      - tip_gap_s
+      - tip_wait_max_s
+    output_range: [0, 1]
+    expression: "show = trig and not seen and enabled and not danger and ctx not Menu/Frozen/Panel and gap >= tip_gap_s; dropped after tip_wait_max_s"
+    notes: "F4. One card at a time, 20 s apart."
+    added: 2026-11-29
+    revised: ""
+  - name: first_storm_room
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+      - design/gdd/storms.md
+      - design/gdd/run-flow.md
+    variables:
+      - interval_min_s
+      - t_launch_target_s
+      - max_run_s
+    output_range: [-2400, 3000]
+    expression: "room = interval_min_s - (t_launch_target_s + max_run_s); CI requires room >= 0"
+    notes: "F5. 3000 - (1200 + 900) = 900 s."
+    added: 2026-11-29
+    revised: ""
+  - name: first_day_time
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+      - design/gdd/home-valley.md
+      - design/gdd/building.md
+      - design/gdd/crafting.md
+    variables:
+      - need
+      - T_gather
+      - n_place
+      - t_place
+      - n_craft
+      - t_craft
+      - t_ship
+      - k_new
+    output_range: [0, 20000]
+    expression: "T_day = k_new * (T_gather(need) + n_place * t_place + n_craft * t_craft + t_ship); CI requires T_day <= t_launch_target_s"
+    notes: "F6. 4 * 195.7 = 782.8 s."
+    added: 2026-11-29
+    revised: ""
+  - name: hold_time
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/input.md
+    variables:
+      - hold_duration_s
+      - hold_mult
+      - hold_min_s
+      - hold_max_s
+    output_range: [0.2, 3.0]
+    expression: "hold_eff_s = clamp(hold_duration_s * hold_mult, hold_min_s, hold_max_s)"
+    notes: "F1. Remove 0.6 s x2 = 1.2 s."
+    added: 2026-11-29
+    revised: ""
+  - name: caption_direction
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/audio.md
+    variables:
+      - theta
+      - phi
+      - gain_db
+      - caption_floor_db
+      - audible_floor_db
+    output_range: [ahead, behind]
+    expression: "ahead |theta|<=45, right 45<theta<=135, left -135<=theta<-45, else behind; captioned if gain_db(d) >= caption_floor_db and d <= max_d; CI requires caption_floor_db <= audible_floor_db"
+    notes: "F2. Den at 15 m, -100 deg: left."
+    added: 2026-11-29
+    revised: ""
+  - name: range_compress
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/audio.md
+    variables:
+      - in_db
+      - T
+      - ratio
+    output_range: [-80, 0]
+    expression: "out_db = in_db if in_db <= T else T + (in_db - T) / ratio; Warnings bus not compressed"
+    notes: "F3. Bed -12 dB -> -20 dB; warning floor kept."
+    added: 2026-11-29
+    revised: ""
+  - name: threat_outline
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/visual-feedback-and-lighting.md
+    variables:
+      - threat_outline_px
+      - screen_h
+      - pulse_amp
+      - pulse_hz
+    output_range: [1.0, 20]
+    expression: "w_px = threat_outline_px * (screen_h / 1080) * (1 + pulse_amp * sin(2 pi pulse_hz t)); pulse_amp 0 with Reduce motion"
+    notes: "F4. 3 to 5 px at 1080 lines."
+    added: 2026-11-29
+    revised: ""
+  - name: caption_time
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+    variables:
+      - w
+      - caption_base_s
+      - caption_per_word_s
+      - caption_min_s
+      - caption_max_s
+    output_range: [2, 6]
+    expression: "caption_s = clamp(caption_base_s + w * caption_per_word_s, caption_min_s, caption_max_s)"
+    notes: "F5. 3 words = 2.4 s."
+    added: 2026-11-29
+    revised: ""
+  - name: flash_safety
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/oxygen.md
+      - design/gdd/run-hud.md
+    variables:
+      - f
+      - delta_L
+      - flash_max_hz
+    output_range: [0, 3]
+    expression: "max f(e) over elements with delta_L > 10% <= flash_max_hz"
+    notes: "F6. WCAG 2.3.1; today 2 Hz max."
+    added: 2026-11-29
+    revised: ""
+  - name: ship_reachable
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/run-flow.md
+    variables:
+      - range_tier_d
+      - ship_tier
+    output_range: [0, 1]
+    expression: "reachable(d) = range_tier_d <= ship_tier"
+    notes: "F1. Tier 2 reaches rings 1 and 2."
+    added: 2026-11-29
+    revised: ""
+  - name: ship_upgrade_price
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - pacing_haul_worth_d
+      - pacing_success_rate_d
+      - count
+      - worth
+      - ship_price_min_runs
+      - ship_price_max_runs
+    output_range: [0, 100]
+    expression: "price(n) = sum(count * worth) / max over range_tier <= n-1 of (pacing_haul_worth_d * pacing_success_rate_d); band 2.0 to 4.0"
+    notes: "F2. Tanks 1290/420 = 3.07; drive 1790/540 = 3.31."
+    added: 2026-11-29
+    revised: ""
+  - name: destination_reward_step
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/asteroid-world.md
+    variables:
+      - H_ref_d
+      - D_d
+      - min_reward_step
+    output_range: [0, 1]
+    expression: "for ring r >= 2: min H_ref(r) >= min_reward_step * max H_ref(r-1) and min D(r) > max D(r-1)"
+    notes: "F3. 900 >= 808.6, 1350 >= 1170; dens 18/22,24/28."
+    added: 2026-11-29
+    revised: ""
+  - name: destination_rating_pips
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+    variables:
+      - H_ref_d
+      - H_ref_max
+      - D_d
+      - D_max
+      - share_amber_d
+    output_range: [1, 5]
+    expression: "rich = clamp(round(5 * H_ref_d / H_ref_max), 1, 5); danger = clamp(round(5 * D_d / D_max), 1, 5)"
+    notes: "F4. Near Rock 2 rich, 3 danger."
+    added: 2026-11-29
+    revised: ""
+  - name: flight_sequence_time
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+    variables:
+      - t_load
+      - flight_min_s
+    output_range: [0.5, 60]
+    expression: "t_seq = max(flight_min_s, t_load); a press after t_load ends it"
+    notes: "F5. 0.8 s load -> 2.0 s."
+    added: 2026-11-29
+    revised: ""
+  - name: crop_ripe
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/storms.md
+    variables:
+      - grow_s
+      - speed
+      - playTimeMs
+      - plantedAtMs
+    output_range: [0, 1]
+    expression: "ripe = (playTimeMs - plantedAtMs) >= 1000 * grow_s / speed; stages at share 1/3 and 1"
+    notes: "F1. Glowcap on bed 1600 s."
+    added: 2026-11-29
+    revised: ""
+  - name: harvest_yield
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+    variables:
+      - base_yield
+      - yield_mult
+      - seed_return
+    output_range: [1, 30]
+    expression: "yield = floor(base_yield * yield_mult) plus seed_return seeds"
+    notes: "F2. Rootbulb on bed 4 + 1 seed."
+    added: 2026-11-29
+    revised: ""
+  - name: fed_start_hp
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - max_health
+      - fed_hp
+      - fed_max_share
+    output_range: [100, 150]
+    expression: "hp_start = max_health + fed_hp; cap and low-health threshold stay against max_health"
+    notes: "F3. Broth 100 + 35 = 135."
+    added: 2026-11-29
+    revised: ""
+  - name: meal_bite_margin
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/creature-ai.md
+    variables:
+      - max_health
+      - fed_hp
+      - bite_ref
+    output_range: [0, 10]
+    expression: "extra_bites = ceil((max_health + fed_hp) / bite_ref) - ceil(max_health / bite_ref); requires >= 1"
+    notes: "F4. Stew 1, broth 2 at bite 22."
+    added: 2026-11-29
+    revised: ""
+  - name: farm_plots_needed
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - need
+      - farm_cycle_s
+      - yield
+      - grow_eff_s
+      - farm_plots_target
+    output_range: [1, 50]
+    expression: "plots = ceil(need * farm_cycle_s / (yield * grow_eff_s)) summed over the meal crops"
+    notes: "F5. Stew 2 plots, broth 2 plots."
+    added: 2026-11-29
+    revised: ""
+  - name: guard_sight_range
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/perception.md
+    variables:
+      - see_m
+      - light_mult
+      - level_sight_step
+      - L
+      - near_share
+    output_range: [0, 18.2]
+    expression: "see_eff = see_m * light_mult * (1 + level_sight_step * L); near_eff = near_share * see_eff"
+    notes: "F1. Dark L0 4.2 m; lit L3 18.2 m."
+    added: 2026-11-29
+    revised: ""
+  - name: guard_suspicion
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/perception.md
+    variables:
+      - heard
+      - seen
+      - sight_alert
+      - suspicion_decay
+      - search_threshold
+      - suspicious_share
+    output_range: [0, 100]
+    expression: "s = max(0, s + heard + seen * sight_alert * dt - decay_eff * dt); decay halved while Searching; Suspicious at 0.4 * threshold, Searching at threshold"
+    notes: "F2. Seen: 0.96 s suspicious, 2.4 s searching."
+    added: 2026-11-29
+    revised: ""
+  - name: guard_warning_time
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/creature-ai.md
+    variables:
+      - search_threshold
+      - sight_alert
+      - suspicion_decay
+      - confirm_s
+      - shout_s
+      - windup_s
+      - warning_min_s
+    output_range: [0, 60]
+    expression: "t_first_bolt = threshold / (sight_alert - decay) + confirm_s + shout_s + windup_s >= warning_min_s; bolt t_kill >= time_to_kill_min_s"
+    notes: "F3. 4.8 s >= 3; t_kill 14.0 s >= 6."
+    added: 2026-11-29
+    revised: ""
+  - name: security_level
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/run-flow.md
+    variables:
+      - alarms
+      - t_run
+      - shift_interval_s
+      - level_max
+    output_range: [0, 3]
+    expression: "L = min(level_max, alarms + floor(t_run / shift_interval_s))"
+    notes: "F4. 780 s, 1 alarm -> 2."
+    added: 2026-11-29
+    revised: ""
+  - name: heist_longest_run
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/oxygen.md
+      - design/gdd/run-flow.md
+    variables:
+      - oxygen_tank_s
+      - canister_carry
+      - canister_refill
+      - indoor_drain_mult
+      - max_run_s
+      - interval_min_s
+    output_range: [0, 3000]
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) / indoor_drain_mult + max_health / suffocate_hp_per_s <= max_run_s < interval_min_s"
+    notes: "F5. 1596 + 8.33 = 1604 s; needs max_run_s 1800."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: crate_approach
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+    variables:
+      - P
+      - t0
+      - sneak_speed
+      - approach_window_min_s
+    output_range: [0, 1]
+    expression: "exists path and start time with no level-0 warden seeing a sneaking player, window >= approach_window_min_s"
+    notes: "F6. Layout validation per crate."
+    added: 2026-11-29
+    revised: ""
+  - name: melee_damage
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - damage_hp
+      - heavy_mult
+      - block_share
+      - parry_window_s
+    output_range: [0, 400]
+    expression: "out = damage_hp * (heavy_mult if heavy); taken = 0 if parried, ceil(dmg * (1 - block_share)) if blocked, else dmg"
+    notes: "F1. Heavy blade 50; blocked brute swing 8."
+    added: 2026-11-29
+    revised: ""
+  - name: kill_hits
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/creature-ai.md
+    variables:
+      - health
+      - damage_hp
+      - kill_hits_min
+      - kill_hits_max
+      - club_hits_max_ratio
+    output_range: [1, 50]
+    expression: "hits = ceil(health / damage_hp); best weapon in band; club <= ratio * best"
+    notes: "F2. Brute blade 4, club 8."
+    added: 2026-11-29
+    revised: ""
+  - name: attack_telegraph
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    variables:
+      - windup_s
+      - phase3_speed_mult
+      - telegraph_min_s
+      - damage_hp
+      - one_hit_max_share
+      - max_health
+      - time_to_kill_min_s
+    output_range: [0, 1]
+    expression: "windup (x phase3 mult) >= telegraph_min_s; damage <= one_hit_max_share * max_health; t_kill >= time_to_kill_min_s"
+    notes: "F3. Slam p3 0.96 s, 45 hp; brute t_kill 8.2 s."
+    added: 2026-11-29
+    revised: ""
+  - name: planet_longest_run
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/oxygen.md
+      - design/gdd/run-flow.md
+    variables:
+      - oxygen_tank_s
+      - canister_carry
+      - canister_refill
+      - air_drain_mult
+      - max_run_s
+      - interval_min_s
+    output_range: [0, 3000]
+    expression: "t_max = oxygen_tank_s * (1 + canister_carry * canister_refill) / air_drain_mult + max_health / suffocate_hp_per_s <= max_run_s(planet) < interval_min_s"
+    notes: "F4. 2660 + 8.33 = 2668 s; per-trade max_run_s requested."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: boss_fight
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+    variables:
+      - health
+      - damage_hp
+      - windup_s
+      - recovery_s
+      - uptime_ref
+      - boss_fight_min_s
+      - boss_fight_max_s
+    output_range: [0, 600]
+    expression: "phase = 1 + [hp <= 0.66 H] + [hp <= 0.33 H]; t_boss = ceil(H / dmg) * (windup + recovery) / uptime_ref in band"
+    notes: "F5. Blade 67.2 s, club 160 s."
+    added: 2026-11-29
+    revised: ""
+  - name: market_sell_price
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - worth
+      - sell_share
+      - demand_per_h
+      - sat_full_h
+      - s
+    output_range: [0, 50000]
+    expression: "base = ceil(worth * sell_share); s_full = sat_full_h * demand_per_h; p_k = floor(base * max(0, 1 - (s + k) / s_full))"
+    notes: "F1. 6 stews from 0 -> 63 chits."
+    added: 2026-11-29
+    revised: ""
+  - name: market_demand_recovery
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+      - design/gdd/storms.md
+    variables:
+      - s_saved
+      - demand_per_h
+      - playTimeMs
+      - updatedAtMs
+    output_range: [0, 10000]
+    expression: "s = max(0, s_saved - demand_per_h * elapsed_h); t_half = max(0, s - s_full/2) / demand_per_h"
+    notes: "F2. Stew 6 -> 0 in 30 min; broth half price after 1 h."
+    added: 2026-11-29
+    revised: ""
+  - name: market_buy_price
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+    variables:
+      - worth
+      - buy_markup
+      - buy_price
+    output_range: [1, 200000]
+    expression: "buy = ceil(worth * buy_markup) for tier 1-2 ore; fixed buy_price for seeds and decor"
+    notes: "F3. Gild 70, seaglass 20."
+    added: 2026-11-29
+    revised: ""
+  - name: home_income_cap
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+      - design/gdd/farming.md
+      - design/gdd/ore-and-item-economy.md
+    variables:
+      - steady_share
+      - demand_per_h
+      - base_sell
+      - H_attempt
+      - farm_cycle_s
+      - buy_markup
+      - home_income_share
+    output_range: [0, 1]
+    expression: "income_h = steady_share * sum(demand * base_sell) over home-made ids; requires income_h / buy_markup <= home_income_share * H_attempt * 3600 / farm_cycle_s"
+    notes: "F4. 177.75 <= 315 worth/h (14%)."
+    added: 2026-11-29
+    revised: ""
+  - name: market_no_arbitrage
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+      - design/gdd/crafting.md
+    variables:
+      - base_sell
+      - buy
+      - sell_share
+      - buy_markup
+      - round_trip_loss_min
+    output_range: [0, 1]
+    expression: "sell < buy per id; all-buyable recipes sell below cost; 1 - sell_share / buy_markup >= round_trip_loss_min"
+    notes: "F5. Round trip loss 0.75."
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -156,7 +2373,1000 @@ formulas: []
 #
 # Required fields: name, status, source, referenced_by, value, unit, added
 
-constants: []
+constants:
+  - name: pack_slots
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/stash.md
+      - design/gdd/asteroid-world.md
+    value: 16
+    unit: count
+    notes: "tuning.pack; range 8 to 40; stack_scale 1, so one ore piece per slot (prototype, retested)"
+    added: 2026-11-28
+    revised: ""
+  - name: full_pack_slow
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+      - design/gdd/player-controller.md
+      - design/gdd/asteroid-world.md
+    value: 0.5  # was 0.35 (prototype); raised by design/gdd/pack.md F5 to meet Player Controller's escape targets
+    unit: share
+    notes: "tuning.pack; range 0 to 0.6; the sprint slow (walking uses full_pack_walk_slow); applied on a run only by Player Controller, with fill = filled slots / pack_slots (Pack F1, F2)"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: full_pack_walk_slow
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+      - design/gdd/player-controller.md
+      - design/gdd/creature-ai.md
+      - design/gdd/asteroid-world.md
+    value: 0.3
+    unit: share
+    notes: "tuning.pack; range 0 to 0.6; walk slow at full fill on a run (full walk 2.66 m/s); full_pack_slow is the sprint slow. Pack F6 needs a full walk slower than a full sprint."
+    added: 2026-11-29
+    revised: ""
+  - name: drop_regrab_s
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+    value: 3.0
+    unit: s
+    notes: "tuning.pack; range 0 to 10; after a drop the unit just dropped keeps the prompt this long, so one E press takes it back (only while it lies within drop_regrab_cone_deg of the crosshair ray). The cant_drop_here refusal is retired (it could never fire)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: drop_regrab_cone_deg
+    status: active
+    source: design/gdd/pack.md
+    referenced_by:
+      - design/gdd/pack.md
+      - design/gdd/game-data-and-tuning.md
+    value: 5
+    unit: deg
+    notes: "tuning.pack; range 0 to 15; live; the just-dropped unit keeps the prompt during drop_regrab_s only while within this angle of the crosshair ray"
+    added: 2026-11-29
+    revised: ""
+  - name: arm_min_gap_s
+    status: active
+    source: design/gdd/input.md
+    referenced_by:
+      - design/gdd/input.md
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/game-data-and-tuning.md
+    value: 0.25
+    unit: s
+    notes: "tuning.input; range 0.1 to 1.0; live; with arm then confirm, a confirm needs the arming press released and a second press at least this long after it; never below hold_release_grace_s (0.1)"
+    added: 2026-11-29
+    revised: ""
+  - name: note_interval_s
+    status: active
+    source: design/gdd/save-and-load.md
+    referenced_by:
+      - design/gdd/save-and-load.md
+      - design/gdd/session-and-authority.md
+    value: 30
+    unit: s
+    notes: "tuning.save_and_load; range 5 to 120; play time between play-time notes (ADR-0003 Decision 8); bounds storm-clock time a crash can lose (F2)"
+    added: 2026-11-28
+    revised: ""
+  - name: walk_speed
+    status: active
+    source: design/gdd/player-controller.md
+    referenced_by:
+      - design/gdd/player-controller.md
+      - design/gdd/home-valley.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/stealth-and-guard-ai.md
+    value: 3.8
+    unit: m_per_s
+    notes: "tuning.player_controller; range 2 to 8; must stay at or below sprint_speed and below Creature AI's burrower_speed (4.4) by design intent; unslowed at home (the pack slow applies on a run only)"
+    added: 2026-11-28
+    revised: 2026-11-28
+  - name: sprint_speed
+    status: active
+    source: design/gdd/player-controller.md
+    referenced_by:
+      - design/gdd/player-controller.md
+    value: 6.2
+    unit: m_per_s
+    notes: "tuning.player_controller; range 3 to 12; forward part at least sprint_min_forward 0.7; escape targets (R5): empty pack gains 10 m on a burrower in <= 6 s, full pack caught from 10 m in <= 8 s (needs Pack's full_pack_slow >= 0.492)"
+    added: 2026-11-28
+    revised: 2026-11-28
+  - name: step_offset
+    status: active
+    source: design/gdd/player-controller.md
+    referenced_by:
+      - design/gdd/player-controller.md
+      - design/gdd/building.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/creature-ai.md
+    value: 0.45
+    unit: m
+    notes: "tuning.player_controller; Building must keep walkable piece edges at or below it or provide stairs; restart-only (Building F5 depends on it); creature navigation kinds use the same step (Creature AI R8, ADR-0011 choice B, designer 2026-12-01)"
+    added: 2026-11-28
+    revised: "2026-12-01"
+  - name: slope_limit_deg  # was slope_limit_rad 0.785; renamed by design/gdd/player-controller.md (Game Data & Tuning R5: degrees)
+    status: active
+    source: design/gdd/player-controller.md
+    referenced_by:
+      - design/gdd/player-controller.md
+      - design/gdd/home-valley.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/creature-ai.md
+    value: 45
+    unit: deg
+    notes: "tuning.player_controller; range 20 to 60; Home Valley's rim and Asteroid World's walls must be steeper; creature navigation kinds use the same slope (Creature AI R8, ADR-0011 choice B, designer 2026-12-01)"
+    added: 2026-11-28
+    revised: "2026-12-01"
+  - name: tool_slots
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/input.md
+    value: 3
+    unit: count
+    notes: "tuning.tools_and_gear; range 1 to 3 (capped: Input has only Select Tool 1 to 3); container carried.<playerId>.tools, stack_scale 1, accepts tool; keys 1 to 3"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: equip_time_s
+    status: active
+    source: design/gdd/tools-and-gear.md
+    referenced_by:
+      - design/gdd/tools-and-gear.md
+    value: 0.3
+    unit: s
+    notes: "tuning.tools_and_gear; range 0.1 to 0.5; kept below the burrower's 0.8 s bite wind-up (swap_check, F4)"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: gather_range_m
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+    value: 2.5
+    unit: m
+    notes: "tuning.gathering; range 1.0 to 5.0; kept equal to Pack's pickup_range_m"
+    added: 2026-11-28
+    revised: ""
+  - name: gather_lock_s
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+    value: 0.5
+    unit: s
+    notes: "tuning.gathering; range 0.1 to 1.5; with aim_s 0.5 gives t_pick 1.0 s (Gathering F2, Home Valley F4)"
+    added: 2026-11-28
+    revised: ""
+  - name: gather_height_m
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+      - design/gdd/pack.md
+    value: 1.5
+    unit: m
+    notes: "tuning.gathering; range 0.5 to 2.5; largest height difference between spot and feet that still counts (F3); Pack's pick-up reach uses the same limit"
+    added: 2026-11-29
+    revised: ""
+  - name: host_range_slack_m
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+    value: 0.6  # was 0.25; changed by design/gdd/gathering.md re-review (three ticks at sprint speed)
+    unit: m
+    notes: "tuning.gathering; range 0 to 1.0; host-only allowance on gather_range_m and on gather_height_m (applies to height too) for a slightly stale position (F3)"
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: busy_tolerance_s
+    status: active
+    source: design/gdd/gathering.md
+    referenced_by:
+      - design/gdd/gathering.md
+    value: 0.1
+    unit: s
+    notes: "tuning.gathering; range 0 to 0.2 and at most half of gather_lock_s; how much shorter the host's gather window is than the client's lock (F4)"
+    added: 2026-11-29
+    revised: ""
+  - name: cell_size_m
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    value: 3.0
+    unit: m
+    notes: "tuning.building; range 2.5 to 4.0; restart; freeze before save format 1"
+    added: 2026-11-28
+    revised: ""
+  - name: level_height_m
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    value: 3.0
+    unit: m
+    notes: "tuning.building; range 2.8 to 4.0 (minimum raised from 2.6 at the re-review); restart; doorway 2.2 m tall, 1.2 m wide"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: max_home_pieces
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - docs/architecture/adr-0003-home-and-storm-persistence.md
+    value: 2000
+    unit: count
+    notes: "tuning.building; ADR-0003 design target"
+    added: 2026-11-28
+    revised: ""
+  - name: repair_share
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+    value: 0.5
+    unit: share
+    notes: "tuning.building; range 0 to 1; F3"
+    added: 2026-11-28
+    revised: ""
+  - name: foundation_max_drop_m
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/player-controller.md
+    value: 0.40  # was 0.45; lowered by design/gdd/building.md (2026-11-29 review)
+    unit: m
+    notes: "tuning.building; at most Player Controller step_offset (0.45) minus skin_width_m, so a foundation edge is steppable"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: stash_slots
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+      - design/gdd/ore-and-item-economy.md
+    value: 24
+    unit: count
+    notes: "stash piece container.slots; range 1 to 200"
+    added: 2026-11-28
+    revised: ""
+  - name: stash_stack_scale
+    status: active
+    source: design/gdd/stash.md
+    referenced_by:
+      - design/gdd/stash.md
+      - design/gdd/ore-and-item-economy.md
+    value: 10
+    unit: count
+    notes: "stash piece container.stack_scale; ten ore of a kind per slot, 200 rock or stick"
+    added: 2026-11-28
+    revised: ""
+  - name: craft_stash_range_m
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+      - design/gdd/building.md
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/farming.md
+      - design/gdd/market-and-trading.md
+    value: 12
+    unit: m
+    notes: "tuning.crafting; equal to Building cost_stash_range_m"
+    added: 2026-11-28
+    revised: ""
+  - name: min_amber_share
+    status: active
+    source: design/gdd/crafting.md
+    referenced_by:
+      - design/gdd/crafting.md
+      - design/gdd/ore-and-item-economy.md
+    value: 0.2
+    unit: share
+    notes: "tuning.crafting; Economy R10 a fifth"
+    added: 2026-11-28
+    revised: ""
+  - name: interval_min_s
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/first-run-guidance.md
+    value: 3000
+    unit: s
+    notes: "tuning.storms; concept 50 min"
+    added: 2026-11-28
+    revised: ""
+  - name: interval_max_s
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/home-hud-and-panels.md
+    value: 4200
+    unit: s
+    notes: "tuning.storms; concept 70 min"
+    added: 2026-11-28
+    revised: ""
+  - name: warning_lead_s
+    status: active
+    source: design/gdd/storms.md
+    referenced_by:
+      - design/gdd/storms.md
+      - design/gdd/home-hud-and-panels.md
+    value: 600
+    unit: s
+    notes: "tuning.storms; forecast turns On the way; must be < interval_min_s"
+    added: 2026-11-28
+    revised: ""
+  - name: max_damage_per_storm
+    status: active
+    source: design/gdd/building.md
+    referenced_by:
+      - design/gdd/building.md
+      - design/gdd/storms.md
+    value: 1
+    unit: count
+    notes: "tuning.building; keeps the one-storm guarantee (Building F2) for both storm strengths"
+    added: 2026-11-28
+    revised: ""
+  - name: text_floor_px
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+    value: 16
+    unit: px
+    notes: "Art bible Section 7: never smaller than 16 px at 1080p; CI constant"
+    added: 2026-11-28
+    revised: ""
+  - name: msg_min_s
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/input.md
+    value: 1.5
+    unit: s
+    notes: "tuning.home_hud; Input R5 busy cue floor"
+    added: 2026-11-28
+    revised: ""
+  - name: statement_min_s
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/storms.md
+    value: 10
+    unit: s
+    notes: "tuning.home_hud; Storms aftermath dismissed or 10 s"
+    added: 2026-11-28
+    revised: ""
+  - name: unpack_fast_mult
+    status: active
+    source: design/gdd/home-hud-and-panels.md
+    referenced_by:
+      - design/gdd/home-hud-and-panels.md
+      - design/gdd/stash.md
+    value: 4
+    unit: multiplier
+    notes: "tuning.home_hud; count-up runs this many times faster while a key is held, never skipped (art bible S7)"
+    added: 2026-11-28
+    revised: ""
+  - name: return_share_max
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+    value: 0.333
+    unit: share
+    notes: "tuning.asteroid_world; a third of a tank walks a full pack home from the furthest seam; Oxygen low warning should be at or above it"
+    added: 2026-11-28
+    revised: ""
+  - name: den_cover_min
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+    value: 0.8
+    unit: share
+    notes: "tuning.asteroid_world; every seam a small bet"
+    added: 2026-11-28
+    revised: ""
+  - name: recovery_clear_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/player-controller.md
+    value: 12
+    unit: m
+    notes: "tuning.asteroid_world; F4"
+    added: 2026-11-28
+    revised: ""
+  - name: stock_min_packs
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/ore-and-item-economy.md
+    value: 4
+    unit: count
+    notes: "tuning.asteroid_world; range 2 to 6 (above 6 the 111-piece layout fails F2); full packs the asteroid must hold at least"
+    added: 2026-11-29
+    revised: ""
+  - name: den_aggro_margin_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/perception.md
+    value: 2
+    unit: m
+    notes: "tuning.asteroid_world; range 0 to 10; seams, recovery points and the den-clear route stay beyond a den's aggro_m plus this, measured from the den anchor (R4, R7; Perception OQ3)"
+    added: 2026-11-29
+    revised: ""
+  - name: kill_margin_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/player-controller.md
+    value: 5
+    unit: m
+    notes: "tuning.asteroid_world; range 1 to 20; kill height margin (R6)"
+    added: 2026-11-29
+    revised: ""
+  - name: drop_max_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+    value: 3
+    unit: m
+    notes: "tuning.asteroid_world; range 0.5 to 6; highest interior one-way drop (R6)"
+    added: 2026-11-29
+    revised: ""
+  - name: route_node_spacing_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+    value: 2
+    unit: m
+    notes: "tuning.asteroid_world; range 0.5 to 5; route graph node spacing (R9; F1 and F4 distances)"
+    added: 2026-11-29
+    revised: ""
+  - name: target_snap_m
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/creature-ai.md
+      - design/gdd/run-flow.md
+    value: 1.0
+    unit: m
+    notes: "tuning.navigation (ADR-0011 D9, choice D confirmed by the designer 2026-12-01); restart; how far a player may stand from creature-walkable ground and still have a creature path (Creature AI R8, Run Flow R11); range not yet set"
+    added: 2026-12-01
+    revised: ""
+  - name: asteroid_stock_pieces
+    status: active
+    source: design/gdd/asteroid-world.md
+    referenced_by:
+      - design/gdd/asteroid-world.md
+      - design/gdd/ore-and-item-economy.md
+    value: 111
+    unit: count
+    notes: "Layout total: 29 seams, 111 pieces, worth 3830; about 7 packs"
+    added: 2026-11-28
+    revised: ""
+  - name: max_health
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/farming.md
+      - design/gdd/melee-combat-and-bosses.md
+    value: 100
+    unit: hp
+    notes: "tuning.health_and_damage; prototype value; range 85 to 300"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: one_hit_max_share
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+      - design/gdd/farming.md
+      - design/gdd/melee-combat-and-bosses.md
+    value: 0.5
+    unit: share
+    notes: "tuning.health_and_damage; CI cap on any single hit (creatures, hunters)"
+    added: 2026-11-28
+    revised: ""
+  - name: low_health_share
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+      - design/gdd/farming.md
+    value: 0.45  # was 0.3; raised by design/gdd/health-and-damage.md (2026-11-29 review)
+    unit: share
+    notes: "tuning.health_and_damage; range 0.45 to 0.6; low-health cues start at low_hp = round(0.45 * 100) = 45 hp, compared as integers; CI requires low_hp >= the largest single MVP hit (32)"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: suffocate_grace_min_s
+    status: active
+    source: design/gdd/health-and-damage.md
+    referenced_by:
+      - design/gdd/health-and-damage.md
+    value: 6
+    unit: s
+    notes: "tuning.health_and_damage; floor on time from full health to death by a damage rate"
+    added: 2026-11-28
+    revised: ""
+  - name: hear_radius
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/stealth-and-guard-ai.md
+    value: 26
+    unit: m
+    notes: "tuning.perception; prototype; earshot of drilling and breaks"
+    added: 2026-11-28
+    revised: ""
+  - name: wake_noise
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/game-data-and-tuning.md
+    value: 6
+    unit: level
+    notes: "tuning.perception; alert threshold for every creature in the MVP"
+    added: 2026-11-28
+    revised: ""
+  - name: noise_decay
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/game-data-and-tuning.md
+    value: 0.4
+    unit: per_s
+    notes: "tuning.perception; alert lost per second"
+    added: 2026-11-28
+    revised: ""
+  - name: drill_noise
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/game-data-and-tuning.md
+    value: 1.0
+    unit: per_s
+    notes: "tuning.perception; raised by Mining while drilling"
+    added: 2026-11-28
+    revised: ""
+  - name: break_noise
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/game-data-and-tuning.md
+    value: 1.6
+    unit: level
+    notes: "tuning.perception; raised by Mining per piece"
+    added: 2026-11-28
+    revised: ""
+  - name: sprint_noise
+    status: active
+    source: design/gdd/perception.md
+    referenced_by:
+      - design/gdd/perception.md
+      - design/gdd/player-controller.md
+      - design/gdd/game-data-and-tuning.md
+    value: 1.2
+    unit: per_s
+    notes: "tuning.perception; within sprint_noise_radius_m 12"
+    added: 2026-11-28
+    revised: ""
+  - name: oxygen_tank_s
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/melee-combat-and-bosses.md
+    value: 420
+    unit: s
+    notes: "tuning.oxygen; retest round 2 (was 540)"
+    added: 2026-11-28
+    revised: ""
+  - name: sprint_oxygen_mult
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/player-controller.md
+      - design/gdd/game-data-and-tuning.md
+    value: 2.4
+    unit: multiplier
+    notes: "tuning.oxygen; prototype"
+    added: 2026-11-28
+    revised: ""
+  - name: oxygen_low
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/asteroid-world.md
+    value: 0.40  # was 0.35; raised by design/gdd/oxygen.md (2026-11-29 review)
+    unit: share
+    notes: "tuning.oxygen; raised from prototype 0.3 to sit low_margin_s (25 s) above return_share_max (Oxygen F4)"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: suffocate_hp_per_s
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/health-and-damage.md
+      - design/gdd/game-data-and-tuning.md
+    value: 12
+    unit: hp_per_s
+    notes: "tuning.oxygen; 8.33 s from full health"
+    added: 2026-11-28
+    revised: ""
+  - name: canister_refill
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/crafting.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/stealth-and-guard-ai.md
+    value: 0.45
+    unit: share
+    notes: "tuning.oxygen; share of a tank per canister"
+    added: 2026-11-28
+    revised: ""
+  - name: canister_carry
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/ore-and-item-economy.md
+      - design/gdd/crafting.md
+      - design/gdd/pack.md
+      - design/gdd/stealth-and-guard-ai.md
+    value: 2
+    unit: count
+    notes: "tuning.oxygen; enforced by Run Flow at launch"
+    added: 2026-11-28
+    revised: ""
+  - name: burrower_speed
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/player-controller.md
+      - design/gdd/pack.md
+    value: 4.4
+    unit: m_per_s
+    notes: "creature.burrower move_speed_mps; prototype; between walk and sprint"
+    added: 2026-11-28
+    revised: ""
+  - name: burrower_bite
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    value: 22
+    unit: hp
+    notes: "creature.burrower attack damage_hp; 5 hits from full"
+    added: 2026-11-28
+    revised: ""
+  - name: spitter_damage
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    value: 18
+    unit: hp
+    notes: "creature.spitter glob damage_hp; 6 hits from full"
+    added: 2026-11-28
+    revised: ""
+  - name: time_to_kill_min_s
+    status: active
+    source: design/gdd/creature-ai.md
+    referenced_by:
+      - design/gdd/creature-ai.md
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/melee-combat-and-bosses.md
+    value: 6
+    unit: s
+    notes: "tuning.creature_ai; F1 floor"
+    added: 2026-11-28
+    revised: ""
+  - name: mine_range_m
+    status: active
+    source: design/gdd/mining.md
+    referenced_by:
+      - design/gdd/mining.md
+      - design/gdd/creature-ai.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/pack.md
+    value: 3.6
+    unit: m
+    notes: "tuning.mining; prototype; restart key (Asteroid World checks seam reach against it at bake); Creature AI F3's drill-reach check needs it above about 2.02 m (2.0 m gives 2.27 m < bite reach 2.3)"
+    added: 2026-11-28
+    revised: "2026-11-29"
+  - name: safe_radius
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/game-data-and-tuning.md
+      - design/gdd/perception.md
+      - design/gdd/creature-ai.md
+    value: 34
+    unit: m
+    notes: "tuning.run_flow; prototype; passed to Asteroid World for IsSafe"
+    added: 2026-11-28
+    revised: ""
+  - name: max_run_s
+    status: active
+    source: design/gdd/run-flow.md
+    referenced_by:
+      - design/gdd/run-flow.md
+      - design/gdd/storms.md
+      - design/gdd/oxygen.md
+      - design/gdd/first-run-guidance.md
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/melee-combat-and-bosses.md
+    value: 900
+    unit: s
+    notes: "tuning.run_flow; at least Oxygen t_max 806, below Storms interval_min_s 3000"
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_first_s
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+    value: 90
+    unit: s
+    notes: "tuning.hunter_escalation; retest round 2 (was 150)"
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_interval_s
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+    value: 45
+    unit: s
+    notes: "tuning.hunter_escalation; retest round 2 (was 70)"
+    added: 2026-11-28
+    revised: ""
+  - name: scale_cap_level
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/creature-ai.md
+      - design/gdd/health-and-damage.md
+    value: 3
+    unit: count
+    notes: "tuning.hunter_escalation; level 4 fails the escape margin"
+    added: 2026-11-28
+    revised: ""
+  - name: hunter_pool
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - design/gdd/creature-ai.md
+    value: 8
+    unit: count
+    notes: "tuning.hunter_escalation; hunters out at once"
+    added: 2026-11-28
+    revised: ""
+  - name: t_launch_target_s
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+    value: 1200
+    unit: s
+    notes: "Play time by which a new player following the chain should first launch (F5, F6)."
+    added: 2026-11-29
+    revised: ""
+  - name: nudge_s
+    status: active
+    source: design/gdd/first-run-guidance.md
+    referenced_by:
+      - design/gdd/first-run-guidance.md
+      - design/gdd/home-hud-and-panels.md
+    value: 120
+    unit: s
+    notes: "Time without progress before the Next line pulses once (F2)."
+    added: 2026-11-29
+    revised: ""
+  - name: flash_max_hz
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+    value: 3
+    unit: Hz
+    notes: "WCAG 2.3.1 three-flashes limit (F6)."
+    added: 2026-11-29
+    revised: ""
+  - name: caption_floor_db
+    status: active
+    source: design/gdd/accessibility-and-options.md
+    referenced_by:
+      - design/gdd/accessibility-and-options.md
+      - design/gdd/audio.md
+    value: -30
+    unit: dB
+    notes: "Quietest cue still captioned; must be <= audible_floor_db (F2)."
+    added: 2026-11-29
+    revised: ""
+  - name: ship_tier_max
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+    value: 3
+    unit: count
+    notes: "Alpha ship range tiers (R1)."
+    added: 2026-11-29
+    revised: ""
+  - name: min_reward_step
+    status: active
+    source: design/gdd/ship-and-destination-map.md
+    referenced_by:
+      - design/gdd/ship-and-destination-map.md
+      - design/gdd/asteroid-world.md
+    value: 1.3
+    unit: share
+    notes: "Smallest H_ref step between rings (F3)."
+    added: 2026-11-29
+    revised: ""
+  - name: fed_max_share
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/health-and-damage.md
+    value: 0.5
+    unit: share
+    notes: "Largest meal bonus as a share of max_health (F3)."
+    added: 2026-11-29
+    revised: ""
+  - name: farm_cycle_s
+    status: active
+    source: design/gdd/farming.md
+    referenced_by:
+      - design/gdd/farming.md
+      - design/gdd/market-and-trading.md
+    value: 1200
+    unit: s
+    notes: "One home visit plus one run in play time (F5)."
+    added: 2026-11-29
+    revised: ""
+  - name: shift_interval_s
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+    value: 600
+    unit: s
+    notes: "Security level rises every shift (F4)."
+    added: 2026-11-29
+    revised: ""
+  - name: indoor_drain_mult
+    status: active
+    source: design/gdd/stealth-and-guard-ai.md
+    referenced_by:
+      - design/gdd/stealth-and-guard-ai.md
+      - design/gdd/oxygen.md
+    value: 0.5
+    unit: share
+    notes: "Oxygen drain inside outpost interiors (F5)."
+    added: 2026-11-29
+    revised: ""
+  - name: telegraph_min_s
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+    value: 0.6
+    unit: s
+    notes: "Shortest wind-up of any planet creature or boss attack (F3)."
+    added: 2026-11-29
+    revised: ""
+  - name: dodge_oxygen_s
+    status: active
+    source: design/gdd/melee-combat-and-bosses.md
+    referenced_by:
+      - design/gdd/melee-combat-and-bosses.md
+      - design/gdd/oxygen.md
+    value: 4
+    unit: s
+    notes: "Tank cost of one dodge (R5)."
+    added: 2026-11-29
+    revised: ""
+  - name: home_income_share
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+    value: 0.25
+    unit: share
+    notes: "Most a stay-home hour may earn vs a run hour (F4)."
+    added: 2026-11-29
+    revised: ""
+  - name: buy_markup
+    status: active
+    source: design/gdd/market-and-trading.md
+    referenced_by:
+      - design/gdd/market-and-trading.md
+    value: 2.0
+    unit: share
+    notes: "Market buy price over worth (F3)."
+    added: 2026-11-29
+    revised: ""
+  - name: low_margin_s
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/asteroid-world.md
+      - design/gdd/game-data-and-tuning.md
+    value: 25
+    unit: s
+    notes: "Slack the low line must leave over the longest walk home (Oxygen F4)."
+    added: 2026-11-30
+    revised: ""
+  - name: canister_use_s
+    status: active
+    source: design/gdd/oxygen.md
+    referenced_by:
+      - design/gdd/oxygen.md
+      - design/gdd/game-data-and-tuning.md
+    value: 0.8
+    unit: s
+    notes: "Time one oxygen canister takes (Oxygen F3)."
+    added: 2026-11-30
+    revised: ""
 
 # Example:
 #

@@ -1,0 +1,12 @@
+{
+  "build.backend": "Mono2x",
+  "build.dev.errors": "0",
+  "build.dev.path": "Builds/Spikes\\mono-dev\\SpikePlayer.exe",
+  "build.dev.result": "Succeeded",
+  "build.dev.seconds": "110.8",
+  "build.release.errors": "0",
+  "build.release.path": "Builds/Spikes\\mono-release\\SpikePlayer.exe",
+  "build.release.result": "Succeeded",
+  "build.release.seconds": "46.2",
+  "build.strippingLevel": "Disabled"
+}

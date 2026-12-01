@@ -328,3 +328,36 @@ void OnDrawGizmos() {
 ## Sources
 - https://docs.unity3d.com/6000.0/Documentation/Manual/Navigation.html
 - https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/index.html
+
+---
+
+## Verified on 6000.3.29f1 + AI Navigation 2.0.16 (spike 2026-12-01, ADR-0011 N1/N2/N6/N9)
+
+Evidence: `docs/architecture/spikes/2026-12-01-ui-nav-spikes.md`. Proxy asteroid: 160 m square,
+two long walls (longest path 259.9 m, 10 corners), a deck with a ramp (stacked ground), a 4 m pit
+(island), a 34 m safe circle. Editor, Mono dev player and IL2CPP dev player (i9-10850K).
+
+- **N1 — static queries allocate 0 B in a player.** `NavMesh.SamplePosition`, `NavMesh.CalculatePath`
+  with a reused `NavMeshPath`, `NavMeshPath.GetCornersNonAlloc` into a preallocated `Vector3[]`,
+  `NavMesh.Raycast`, with a cached `NavMeshQueryFilter`: `ProfilerRecorder` "GC Allocated In Frame"
+  = 0 on every one of 299 frames (50 queries/frame) and per API, in IL2CPP and Mono dev players
+  (positive control `new byte[1024]`/frame reads 1,056 B). **In the editor they do allocate**
+  (`GetMonoUsedSizeLong`: `CalculatePath` ≈ 1.1 KB/call, `SamplePosition` ≈ 77 B/call): measure
+  allocation in a player, never in the editor.
+- **N2 — cost (IL2CPP dev, p95):** `CalculatePath` 55 m chase 0.0024 ms, longest 0.034 ms;
+  `SamplePosition` 0.0005 ms; 14 samples 0.0048 ms; `TryPath` 0.003 ms; 6 `TryPath`/tick 0.016 ms
+  (chase) / 0.196 ms (all longest); 4 `HasPathTo` worst tick 0.009 ms (≤ 20 m) / 0.134 ms (longest).
+- Status: connected target `PathComplete`; pit floor (island) `PathPartial`.
+- **N6 — a Not Walkable *mesh* source does not remove ground.** A closed prism `Mesh` source
+  (`NavMeshBuildSource.area = 1`, `BuildNavMeshData`) and the collider fallback (prism `MeshCollider`
+  + `NavMeshModifier` Not Walkable + `BuildNavMesh()`) both leave the ground inside walkable as an
+  enclosed island (889 of 889 probe points sample onto it). What works: `ModifierBox` sources
+  (volume, all heights; 1 m stripes approximating the circle) or a flat polygon `Mesh` source
+  coplanar with the ground (+0.02 m; covers one level only): 0 points inside, edge eroded by the
+  agent radius (34.6 m for r 0.6). `BuildNavMeshData` assigned to `NavMeshSurface.navMeshData` and
+  saved with `AssetDatabase.CreateAsset` survives scene save/reopen and loads in both players.
+- **N9 — rebakes are reproducible on one backend.** Two `BuildNavMeshData` runs give identical
+  `CalculateTriangulation` hashes (editor, Mono, IL2CPP all equal); the D5 route graph (12,979
+  nodes) is bit-identical twice on each backend and editor = Mono player, **but the IL2CPP player's
+  route graph differs** (52,769 vs 52,770 edges; hash differs even at 3 decimals) from the same
+  NavMesh — the C# grid/raycast float math differs between backends. Bake and CI-check on one backend.

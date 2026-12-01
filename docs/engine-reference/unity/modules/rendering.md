@@ -236,3 +236,51 @@ var colorTarget = cameraData.renderer.cameraColorTargetHandle;
 ## Sources
 - https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/index.html
 - https://docs.unity3d.com/6000.0/Documentation/Manual/render-pipelines.html
+
+---
+
+## Verified by spike 2026-12-01 (6000.3.29f1, URP 17.3.0, DX12, IL2CPP player)
+
+Source: `docs/architecture/spikes/2026-12-01-render-spikes.md`.
+
+### GPU Resident Drawer (2026-12-01)
+- **It requires BatchRendererGroup Variants = Keep All.** The setting is `GraphicsSettings.m_BrgStripping`, with enum
+  `UnityEditor.Rendering.BatchRendererGroupStrippingMode`: KeepIfEntitiesGraphics = 0 (the default), StripAll = 1,
+  KeepAll = 2. `EditorGraphicsSettings.batchRendererGroupShaderStrippingMode` is read-only, so set it in
+  Project Settings > Graphics or through `SerializedObject("m_BrgStripping")`.
+- **With 0, a player silently draws nothing.** GRD still starts in the player, but every GRD renderer is invisible and
+  the log reports "Missing DOTS_INSTANCING_ON variant?". URP's check exists only in the Editor.
+- **What GRD takes and drops** (runtime-instantiated and pooled GameObjects with `LODGroup`s):
+  - It takes them, in IL2CPP.
+  - `MeshFilter.sharedMesh` swaps and renderer enable/disable keep them in GRD.
+  - A renderer with a `MaterialPropertyBlock`, or a non-SRP-Batcher-compatible shader, is **not** taken.
+- **Runtime toggles.** `UniversalRenderPipelineAsset.gpuResidentDrawerMode` and
+  `gpuResidentDrawerEnableOcclusionCullingInCameras` can be changed at runtime; the drawer is recreated.
+- **Changing the ambient probe costs CPU.** GRD re-uploads every instance's probe whenever `RenderSettings.ambientProbe`
+  changes, about +0.2 ms main thread per changed frame at 7.6 k instances. Write the probe only on change.
+
+### `Graphics.RenderMeshInstanced` (2026-12-01)
+- It works beside GRD under Forward+.
+- Instances receive the main light and Forward+ additional lights.
+- With a cached `NativeArray<Matrix4x4>` and a cached `RenderParams` it allocates 0 B per frame.
+- 5 calls covering 4,800 instances cost 0.05 ms p95 on the main thread.
+- One call with 2,000 instances (above 1,023) draws all of them without error.
+
+### Ambient and reflections without baked lighting (2026-12-01)
+- **A never-baked scene gets built-in lighting data** (`unity_builtin_extra`): an ambient SH from the default sky and
+  `Default-Skybox-Cubemap` (128²) as the default reflection.
+- **This holds even when `RenderSettings.skybox = null`,** so a dark scene still reflects a daylight sky.
+- **Fixing the reflection at runtime.** `defaultReflectionMode = Custom` with `customReflectionTexture` set at runtime
+  takes effect within a few frames. `DynamicGI.UpdateEnvironment()` does not replace it. A runtime `ReflectionProbe`
+  with `RenderProbe()` did not affect URP Lit gloss in the simple test.
+- **Ambient writes take effect in the same frame,** for GRD and non-GRD URP Lit alike, with no `DynamicGI` call:
+  - `RenderSettings.ambientProbe` assigned directly (Custom mode).
+  - Trilight colours (`ambientMode = Trilight`): assigning them recomputes `ambientProbe` immediately.
+
+### Render Objects and SSAO under Render Graph (2026-12-01)
+- **Render Objects camera override.** The feature's FOV override draws a layer with a fixed FOV regardless of the
+  camera's FOV (60–90°), and depth test `Always` draws over nearer walls. `Always` also exposes the mesh's own hidden
+  faces.
+- **SSAO toggle.** `ScriptableRendererFeature.SetActive(bool)` toggles SSAO in the player from the next frame.
+- **SSAO intensity.** URP 17.3 has **no public or Volume path to SSAO intensity**: the settings are internal, and there
+  is no AO `VolumeComponent`.

@@ -1,0 +1,20 @@
+{
+  "build.brgModeBefore": "KeepAll=2",
+  "build.m_BrgStripping.propertyType": "Enum displayName='Brg Stripping'",
+  "build.brgModeUsed": "KeepIfEntitiesGraphics=0",
+  "build.file.m_BrgStripping": "m_BrgStripping: 0",
+  "build.file.m_GPUResidentDrawerMode": "m_GPUResidentDrawerMode: 1",
+  "build.rendererFeatures": "ScreenSpaceAmbientOcclusion(ScreenSpaceAmbientOcclusion),HandsRenderObjects(RenderObjects)",
+  "build.grdSupportedBySRP": "True ",
+  "build.result": "Succeeded",
+  "build.errors": "0",
+  "build.seconds": "6.7",
+  "build.backend": "Mono2x",
+  "build.path": "C:\\Dev\\Claude-Code-Game-Studios-trusting\\StarHaul\\Builds\\Spikes\\render-mono-dev-brg0",
+  "variants.total": "1557",
+  "variants.dotsInstancingOn": "0",
+  "variants.Universal Render Pipeline/Lit": "76 (DOTS_INSTANCING_ON 0)",
+  "variants.Universal Render Pipeline/Unlit": "16 (DOTS_INSTANCING_ON 0)",
+  "variants.Universal Render Pipeline/Terrain/Lit": "46 (DOTS_INSTANCING_ON 0)",
+  "build.restoredBackend": "Mono2x"
+}

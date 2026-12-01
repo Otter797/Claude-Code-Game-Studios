@@ -1,0 +1,16 @@
+{
+  "env.unityVersion": "6000.3.29f1",
+  "setup.tris.lod0": "768",
+  "setup.tris.lod1": "108",
+  "setup.tris.lod2": "12",
+  "setup.tris.ore": "80",
+  "setup.notSrpShaderFound": "True",
+  "setup.builtinSphere": "True",
+  "setup.terrainMaterial": "TerrainLit / Universal Render Pipeline/Terrain/Lit",
+  "setup.home.lightingDataAsset": "Resources/unity_builtin_extra",
+  "setup.run.lightingDataAsset": "Resources/unity_builtin_extra",
+  "editor.brgEnum": "UnityEditor.Rendering.BatchRendererGroupStrippingMode: KeepIfEntitiesGraphics=0, StripAll=1, KeepAll=2",
+  "editor.brgModeBefore": "KeepIfEntitiesGraphics=0",
+  "editor.urpVolumeComponents": "Bloom,ChannelMixer,ChromaticAberration,ColorAdjustments,ColorCurves,ColorLookup,DepthOfField,FilmGrain,LensDistortion,LiftGammaGain,MotionBlur,PaniniProjection,ScreenSpaceLensFlare,ShadowsMidtonesHighlights,SplitToning,Tonemapping,Vignette,WhiteBalance",
+  "editor.ssaoPublicDeclared": "Method:Create;Method:AddRenderPasses;Constructor:.ctor"
+}

@@ -1,0 +1,12 @@
+{
+  "build.backend": "IL2CPP",
+  "build.previousBackend": "IL2CPP",
+  "build.restoredBackend": "IL2CPP",
+  "build.s1bis-il2cpp-dev.errors": "0",
+  "build.s1bis-il2cpp-dev.result": "Succeeded",
+  "build.s1bis-il2cpp-dev.seconds": "199.6",
+  "build.s1bis-il2cpp-release.errors": "0",
+  "build.s1bis-il2cpp-release.result": "Succeeded",
+  "build.s1bis-il2cpp-release.seconds": "213.3",
+  "build.strippingLevel": "Minimal"
+}

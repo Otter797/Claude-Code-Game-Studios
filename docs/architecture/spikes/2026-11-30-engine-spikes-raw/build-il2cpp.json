@@ -1,0 +1,12 @@
+{
+  "build.backend": "IL2CPP",
+  "build.dev.errors": "0",
+  "build.dev.result": "Succeeded",
+  "build.dev.seconds": "300.7",
+  "build.previousBackend": "Mono2x",
+  "build.release.errors": "0",
+  "build.release.result": "Succeeded",
+  "build.release.seconds": "242.2",
+  "build.restoredBackend": "Mono2x",
+  "build.strippingLevel": "Minimal"
+}

@@ -1,0 +1,6 @@
+{
+  "v6.gate.bootstrapAtIndex0": "False",
+  "v6.gate.buildPlayerReached": "False",
+  "v6.gate.releaseCandidate": "True",
+  "v6.gate.sceneList": "Assets/Scenes/SampleScene.unity"
+}
