@@ -7,6 +7,8 @@ Accepted
 
 > **Amended 2026-12-01 (designer approved, architecture review).** Budgets added from their GDDs (no number changed): TR-economy-011 (Ore & Item Economy AC 34–35), TR-tools-012 (Tools & Gear AC 40), TR-mining-008 (Mining Game Feel) and TR-oxygen-007 (Oxygen Game Feel). The tick heading no longer calls `tick_rate_hz` provisional (ADR-0005 D5 fixed 30 Hz). The storm show 1% low read 16.7 ms against the 16.6 ms frame budget everywhere else; it is aligned to **16.6 ms** here and in Storms AC 24. The ADR stays Accepted.
 
+> **Note 2026-12-01 (technical director's review of ADR-0011).** One row added to the tick table: the Run Flow recovery refusal's **worst tick ≤ 0.35 ms** (ADR-0011 D7 caps it at 4 `HasPathTo` calls per tick, round-robin, reusing Creature AI's fresh paths), beside its p95 < 0.05 ms. ADR-0011 is still Proposed; the row is marked so and its other navigation rows are added when it is accepted. No existing budget changed. The ADR stays Accepted.
+
 ## Date
 2026-11-30
 
@@ -96,6 +98,7 @@ This machine is well above a typical player's PC. Passing a budget here does not
 | Health and damage < 0.01 ms every tick (maximum), four attackers | Health & Damage AC 17 (TR-health-007) |
 | Mining: one drill ray per drilling player per tick, < 0.02 ms per tick | Mining, Game Feel "Budget" (TR-mining-008) |
 | Oxygen < 0.01 ms per tick on the host | Oxygen, Game Feel "Budget" (TR-oxygen-007; its CI pacing checks, F2 and F4, are build checks, not timings) |
+| Run Flow recovery refusal, worst tick ≤ 0.35 ms on the host (≤ 4 `HasPathTo` calls, cold cache, 26 candidate creatures, nothing reusable from Creature AI); p95 < 0.05 ms per tick | ADR-0011 D7 (Proposed), Run Flow R11 (TR-runflow-010) |
 
 **Per action at home:**
 
