@@ -16,6 +16,8 @@ namespace Gravelight.Player
         public bool DodgePressed;
         public bool BlockHeld;
         public bool AttackPressed;
+        /// <summary>LMB held (drawing a bow).</summary>
+        public bool AttackHeld;
         public bool RestartPressed;
         public bool SpawnBanditPressed;
         public bool ScreenshotPressed;
@@ -79,6 +81,7 @@ namespace Gravelight.Player
                 frame.LookDegrees = mouse.delta.ReadValue() * _config.MouseSensitivity;
                 frame.BlockHeld = mouse.rightButton.isPressed;
                 frame.AttackPressed = mouse.leftButton.wasPressedThisFrame;
+                frame.AttackHeld = mouse.leftButton.isPressed;
             }
 
             if (pad != null)
@@ -91,6 +94,7 @@ namespace Gravelight.Player
                 frame.DodgePressed |= pad.buttonEast.wasPressedThisFrame;
                 frame.BlockHeld |= pad.leftTrigger.isPressed;
                 frame.AttackPressed |= pad.rightTrigger.wasPressedThisFrame;
+                frame.AttackHeld |= pad.rightTrigger.isPressed;
                 frame.InteractPressed |= pad.buttonWest.wasPressedThisFrame;
                 frame.InteractHeld |= pad.buttonWest.isPressed;
                 frame.SkillQPressed |= pad.leftShoulder.wasPressedThisFrame;
@@ -114,6 +118,8 @@ namespace Gravelight.Player
         public bool CrouchHeld;
         public bool BlockHeld;
         public bool InteractHeld;
+        /// <summary>Holds the attack button (draws a bow).</summary>
+        public bool AttackHeld;
         private bool _dodge;
         private bool _attack;
         private bool _interact;
@@ -150,6 +156,7 @@ namespace Gravelight.Player
                 AttackPressed = _attack,
                 InteractPressed = _interact,
                 InteractHeld = InteractHeld || _interact,
+                AttackHeld = AttackHeld || _attack,
                 SkillQPressed = _skillQ,
                 SkillEPressed = _skillE,
             };

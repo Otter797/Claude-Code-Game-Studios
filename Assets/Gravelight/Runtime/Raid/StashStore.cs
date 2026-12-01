@@ -14,17 +14,23 @@ namespace Gravelight.Raid
     /// </summary>
     public static class StashStore
     {
-        /// <summary>Version 2 added class weapons (daggers, staff) and the chosen class.</summary>
-        public const int CurrentVersion = 2;
+        /// <summary>Version 2 added class weapons (daggers, staff) and the chosen class; version 3 the ranger (longbow, arrows).</summary>
+        public const int CurrentVersion = 5;
+
+        /// <summary>Loot tools (disarm kits, reagents, ...) given to new stashes and once to older ones (version 4).</summary>
+        public static LootConfig Loot { get; set; }
 
         [Serializable]
         private sealed class StashData
         {
             public int Version;
             public string LastClass;
+            /// <summary>"Class|Skill,Skill|Perk,Perk" per class.</summary>
+            public List<string> Loadouts = new List<string>();
             public int Gold;
             public List<string> ItemIds = new List<string>();
             public List<int> ItemCounts = new List<int>();
+            public List<string> Unlocks = new List<string>();
         }
 
         /// <summary>Full path of the stash file for <paramref name="config"/>.</summary>
@@ -39,7 +45,16 @@ namespace Gravelight.Raid
             foreach (ItemCount item in config.StarterItems)
                 if (!string.IsNullOrEmpty(item.ItemId) && item.Count > 0) stash.Items.Add(item.ItemId, item.Count);
             AddClassWeapons(stash, roster, onlyMissing: true);
+            AddLootTools(stash);
             return stash;
+        }
+
+        private static void AddLootTools(StashModel stash)
+        {
+            if (Loot == null || Loot.StarterItems == null) return;
+            foreach (ItemCount item in Loot.StarterItems)
+                if (!string.IsNullOrEmpty(item.ItemId) && item.Count > 0 && stash.Items.Count(item.ItemId) == 0)
+                    stash.Items.Add(item.ItemId, item.Count);
         }
 
         private static void AddClassWeapons(StashModel stash, ClassRoster roster, bool onlyMissing)
@@ -50,17 +65,26 @@ namespace Gravelight.Raid
                 if (c == null || !c.Playable || string.IsNullOrEmpty(c.WeaponItemId) || c.StarterWeapons <= 0) continue;
                 if (onlyMissing && stash.Items.Count(c.WeaponItemId) > 0) continue;
                 stash.Items.Add(c.WeaponItemId, c.StarterWeapons);
+                if (c.StarterExtras == null) continue;
+                foreach (ItemCount extra in c.StarterExtras)
+                    if (!string.IsNullOrEmpty(extra.ItemId) && extra.Count > 0 && stash.Items.Count(extra.ItemId) == 0)
+                        stash.Items.Add(extra.ItemId, extra.Count);
             }
         }
 
         /// <summary>Loads the saved stash, or the starter stash when there is no readable save.</summary>
         public static StashModel LoadOrCreate(RaidConfig config, ClassRoster roster = null) =>
-            LoadOrCreate(config, roster, out _);
+            LoadOrCreate(config, roster, out _, out _);
+
+        /// <summary>As <see cref="LoadOrCreate(RaidConfig, ClassRoster, out string, out List{string})"/> without the loadouts.</summary>
+        public static StashModel LoadOrCreate(RaidConfig config, ClassRoster roster, out string lastClass) =>
+            LoadOrCreate(config, roster, out lastClass, out _);
 
         /// <summary>As <see cref="LoadOrCreate(RaidConfig, ClassRoster)"/>, also returning the class last chosen (or null).</summary>
-        public static StashModel LoadOrCreate(RaidConfig config, ClassRoster roster, out string lastClass)
+        public static StashModel LoadOrCreate(RaidConfig config, ClassRoster roster, out string lastClass, out List<string> loadouts)
         {
             lastClass = null;
+            loadouts = new List<string>();
             string path = PathFor(config);
             try
             {
@@ -71,8 +95,10 @@ namespace Gravelight.Raid
                     {
                         StashModel stash = FromData(data);
                         lastClass = data.LastClass;
+                        if (data.Loadouts != null) loadouts.AddRange(data.Loadouts);
                         // A stash saved before class weapons existed gets the new starter weapons once.
                         if (data.Version < CurrentVersion) AddClassWeapons(stash, roster, onlyMissing: true);
+                        if (data.Version < 4) AddLootTools(stash);
                         return stash;
                     }
                 }
@@ -85,14 +111,16 @@ namespace Gravelight.Raid
         }
 
         /// <summary>Writes the stash (and the chosen class) to disk.</summary>
-        public static void Save(StashModel stash, RaidConfig config, string lastClass = null)
+        public static void Save(StashModel stash, RaidConfig config, string lastClass = null, IEnumerable<string> loadouts = null)
         {
             var data = new StashData { Version = CurrentVersion, LastClass = lastClass, Gold = stash.Gold };
+            if (loadouts != null) data.Loadouts.AddRange(loadouts);
             foreach (KeyValuePair<string, int> pair in stash.Items.Counts)
             {
                 data.ItemIds.Add(pair.Key);
                 data.ItemCounts.Add(pair.Value);
             }
+            data.Unlocks.AddRange(stash.Unlocks.All);
 
             string path = PathFor(config);
             try
@@ -114,6 +142,8 @@ namespace Gravelight.Raid
             for (int i = 0; i < n; i++)
                 if (!string.IsNullOrEmpty(data.ItemIds[i]) && data.ItemCounts[i] > 0)
                     stash.Items.Add(data.ItemIds[i], data.ItemCounts[i]);
+            if (data.Unlocks != null)
+                foreach (string id in data.Unlocks) stash.Unlocks.Add(id);
             return stash;
         }
     }

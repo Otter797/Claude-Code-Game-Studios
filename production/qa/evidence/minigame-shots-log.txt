@@ -1,0 +1,10 @@
+Chest LockedChest8: Novice lock, sweet spot 141 degrees.
+Off the sweet spot: turn 0.66, straining True, pick health 0.99.
+Screenshot lockpick-01-straining.png
+On the sweet spot: turn 0.60.
+Screenshot lockpick-02-turning.png
+Chest open: True.
+Skulls note: The note reads: "Of the 4 skulls, only one lies."
+Riddle answer: skull 3.
+Screenshot skulls-01-riddle.png
+Skulls done: True.

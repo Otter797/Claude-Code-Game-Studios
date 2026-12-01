@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7fb0cdaef6560c4787b33327d9489f1, type: 3}
+  m_Name: EnemyRoster
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.EnemyRoster
+  Configs:
+  - {fileID: 11400000, guid: a0c143a5b865a3046aa91169633e692e, type: 2}
+  - {fileID: 11400000, guid: 127e694353c8ee1408e46674ca1f097a, type: 2}
+  - {fileID: 11400000, guid: 31760f45f19757a4091f7ef0a49fce83, type: 2}
+  - {fileID: 11400000, guid: 4b40f2d6b0facfe4594263ec3691080b, type: 2}
+  - {fileID: 11400000, guid: 615f5a8ddea5c5c4d91919fcc8f61bdc, type: 2}
+  - {fileID: 11400000, guid: e07c943024693724aa8b2d384657bc3a, type: 2}

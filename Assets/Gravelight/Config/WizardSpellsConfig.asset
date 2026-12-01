@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 441bdc566710e134a9852e1600a85164, type: 3}
+  m_Name: WizardSpellsConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.WizardSpellsConfig
+  FireballSpeed: 22
+  FireballRange: 30
+  FireballRadius: 0.25
+  FireballBlastRadius: 3
+  FireballDamage: 34
+  FireballMana: 30
+  FireballCooldown: 6
+  FireColor: {r: 1, g: 0.5, b: 0.12, a: 1}
+  FrostRadius: 3.5
+  FrostDamage: 10
+  FrostFreeze: 3
+  FrostMana: 35
+  FrostCooldown: 16
+  FrostColor: {r: 0.55, g: 0.85, b: 1, a: 1}
+  LightningRange: 14
+  LightningAimAngle: 25
+  LightningTargets: 3
+  LightningJumpRadius: 6
+  LightningDamage: 26
+  LightningFalloff: 0.8
+  LightningMana: 30
+  LightningCooldown: 9
+  LightningColor: {r: 0.75, g: 0.8, b: 1, a: 1}
+  WardAmount: 50
+  WardDuration: 10
+  WardMana: 40
+  WardCooldown: 20
+  EchoDelay: 0.35

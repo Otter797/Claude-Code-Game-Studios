@@ -61,7 +61,11 @@ namespace Gravelight.Skills
         /// <inheritdoc />
         protected override void Update() => _model?.Tick(Time.deltaTime);
 
-        private void HandleSwing(int step) => Reveal(RevealReason.Attacked);
+        private void HandleSwing(int step)
+        {
+            // Ambusher: the swing that breaks Vanish (and any hit within a moment) hits harder.
+            if (Reveal(RevealReason.Attacked)) Fighter.ArmAmbush(1.2f);
+        }
 
         private void HandleLooted() => Reveal(RevealReason.Looted);
 

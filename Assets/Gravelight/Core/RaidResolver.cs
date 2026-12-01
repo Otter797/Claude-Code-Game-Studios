@@ -10,6 +10,8 @@ namespace Gravelight.Core
         public int Gold { get; private set; }
         /// <summary>Banked gear and treasure.</summary>
         public ItemLedger Items { get; } = new ItemLedger();
+        /// <summary>Skills and perks bought at the shop (build step 7).</summary>
+        public UnlockSet Unlocks { get; } = new UnlockSet();
 
         /// <summary>Adds gold. Negative amounts are ignored.</summary>
         public void AddGold(int amount)

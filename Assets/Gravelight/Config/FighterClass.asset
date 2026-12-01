@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ClassConfig
   Class: 0
   DisplayName: Fighter
-  Summary: Longsword and stamina. Skills come in the next batch.
+  Summary: Longsword and stamina. Shield Bash, Whirlwind Cleave, Charge, Iron Stance,
+    Battle Cry.
   Playable: 1
   Weapon: {fileID: 11400000, guid: e2a7c2c139bb7f14d9405a85beb8a792, type: 2}
   WeaponItemId: longsword
@@ -26,8 +27,12 @@ MonoBehaviour:
     GripLength: 0.2
     Crossguard: 1
     Tint: {r: 0.75, g: 0.76, b: 0.8, a: 1}
+  Bow: {fileID: 0}
+  ExtraLoadout: []
+  StarterExtras: []
   UsesMana: 0
   MaxMana: 100
   ManaRegenPerSecond: 8
   ManaRegenDelay: 1.2
   DefaultSkills: 0100000004000000
+  DefaultPerks: 0300000004000000

@@ -1,0 +1,12 @@
+Shop tour started 2026-11-30 18:03:10, Unity 6000.3.29f1
+Stash: 620 gold. Charge unlocked: False; slotting it: False.
+Screenshot step7-01-stash-locked-skills.png
+Screenshot step7-02-shop.png
+Sold treasure for 350; unlock Charge: Ok; lockpicks: Ok; gold now 740.
+Screenshot step7-03-shop-after-buying.png
+Slot Charge now: True; skills IronStance, Charge.
+Screenshot step7-04-stash-charge-slotted.png
+Raid began True, seed 20261130: 11 of 14 enemies, 6 chests. By room (X here, . absent): Chapel X., Crypt X., Gatehouse X, Great Hall XX, Library X, Portrait Gallery X., Servants' Wing XXX, Treasury X
+Screenshot step7-05-raid-bell-countdown.png
+Bells: 2 hunters, active and aware: True.
+Screenshot step7-06-bells-hunters-loose.png

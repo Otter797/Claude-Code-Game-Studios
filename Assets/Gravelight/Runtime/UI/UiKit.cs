@@ -15,7 +15,7 @@ namespace Gravelight.UI
         /// <summary>Creates a scaled screen-space overlay canvas and returns its root.</summary>
         public static RectTransform MakeCanvas(Transform parent, string name, int sortingOrder)
         {
-            var go = new GameObject(name, typeof(Canvas), typeof(CanvasScaler));
+            var go = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(parent, false);
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -89,6 +89,38 @@ namespace Gravelight.UI
             rt.offsetMin = new Vector2(2f, 2f);
             rt.offsetMax = new Vector2(-2f, -2f);
             return f;
+        }
+
+        /// <summary>
+        /// A clickable button with a label (rich text allowed). Gamepad and keyboard navigation work
+        /// through the EventSystem.
+        /// </summary>
+        public static Button MakeButton(RectTransform parent, string name, Vector2 anchor, Vector2 position, Vector2 size,
+            int fontSize, out Text label)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var image = go.GetComponent<Image>();
+            image.color = Color.white;
+            image.raycastTarget = true;
+            Anchor((RectTransform)go.transform, anchor, position, size, new Vector2(0.5f, 0.5f));
+            var button = go.GetComponent<Button>();
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            colors.selectedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
+            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 1f);
+            colors.colorMultiplier = 1.2f;
+            button.colors = colors;
+            label = MakeText((RectTransform)go.transform, "Label", fontSize, TextAnchor.MiddleCenter, Color.white);
+            var rt = label.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(8f, 4f);
+            rt.offsetMax = new Vector2(-8f, -4f);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            return button;
         }
 
         /// <summary>Sets a bar fill from 0 to 1.</summary>

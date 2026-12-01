@@ -22,7 +22,7 @@ namespace Gravelight.Raid
         LockpickInputFrame Read(float deltaTime, LockpickConfig config);
     }
 
-    /// <summary>Mouse moves the pick, hold LMB to turn, RMB / Esc / F to stop. Gamepad: left stick, RT, B.</summary>
+    /// <summary>Mouse moves the pick; hold D, A or LMB to turn the lock; RMB / Esc / F to stop. Gamepad: left stick, RT, B.</summary>
     public sealed class MouseLockpickInput : ILockpickInput
     {
         /// <inheritdoc />
@@ -39,7 +39,12 @@ namespace Gravelight.Raid
                 frame.TensionHeld = mouse.leftButton.isPressed;
                 frame.CancelPressed = mouse.rightButton.wasPressedThisFrame;
             }
-            if (kb != null) frame.CancelPressed |= kb.escapeKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame;
+            if (kb != null)
+            {
+                frame.CancelPressed |= kb.escapeKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame;
+                // Skyrim: hold D (or A) to turn the lock.
+                frame.TensionHeld |= kb.dKey.isPressed || kb.aKey.isPressed;
+            }
             if (pad != null)
             {
                 frame.PickDelta += pad.leftStick.ReadValue().x * config.StickDegreesPerSecond * deltaTime;

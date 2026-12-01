@@ -8,13 +8,20 @@ using UnityEngine.UI;
 namespace Gravelight.Raid
 {
     /// <summary>
-    /// Lockpicking screen: drives a <see cref="LockpickModel"/> from <see cref="ILockpickInput"/>
-    /// and draws it. It does not change the raid itself: the owner passes in callbacks that
-    /// use up a lockpick and open the chest. The world keeps running (enemies still attack),
+    /// Skyrim-style lockpicking screen: a close-up lock with a bobby pin sweeping across the top
+    /// half and a tension wrench below. Move the mouse to set the pick; hold D (or A, or LMB) to
+    /// turn the lock. Near the sweet spot the keyhole turns further; forcing it makes the pick
+    /// strain, shake and eventually snap. Drives a <see cref="LockpickModel"/> from
+    /// <see cref="ILockpickInput"/>. It does not change the raid itself: the owner passes callbacks
+    /// that use up a lockpick and open the chest. The world keeps running (enemies still attack),
     /// and a hit on the player knocks them out of the lock.
     /// </summary>
     public sealed class LockpickMinigame : MonoBehaviour
     {
+        /// <summary>How far the keyhole turns when the lock opens, degrees (clockwise).</summary>
+        private const float FullTurnDegrees = 90f;
+        private const float StrainSoundInterval = 0.35f;
+
         private LockpickConfig _config;
         private ILockpickInput _input;
         private LockpickModel _model;
@@ -22,14 +29,17 @@ namespace Gravelight.Raid
         private Func<int> _picksLeft;
         private Action _onOpened;
         private int _startFrame;
+        private bool _wasTurning;
+        private bool _wasStraining;
+        private float _strainSoundTimer;
 
         private RectTransform _panel;
-        private Vector2 _panelHome;
-        private RectTransform _pickMarker;
-        private float _trackWidth;
-        private Image _turnFill;
-        private Image _pickHealthFill;
+        private RectTransform _lock;
+        private RectTransform _cylinder;
+        private RectTransform _pick;
+        private Image _pickImage;
         private Text _title;
+        private Text _picksText;
         private Text _message;
         private float _messageTimer;
 
@@ -39,6 +49,12 @@ namespace Gravelight.Raid
         public LockpickModel Model => IsActive ? _model : null;
         /// <summary>Raised when the minigame closes, with the reason shown to the player.</summary>
         public event Action<string> OnClosed;
+        /// <summary>The cylinder started to turn (tension applied): a click.</summary>
+        public event Action TensionStarted;
+        /// <summary>The pick is straining against a stuck cylinder (raised on start and every so often while it lasts).</summary>
+        public event Action Straining;
+        /// <summary>A pick snapped.</summary>
+        public event Action PickSnapped;
 
         /// <summary>Builds the (hidden) lock screen under <paramref name="canvasRoot"/>.</summary>
         public void Configure(LockpickConfig config, RectTransform canvasRoot)
@@ -51,12 +67,17 @@ namespace Gravelight.Raid
         /// <summary>Replaces the input source (scripted demo).</summary>
         public void SetInput(ILockpickInput input) => _input = input;
 
+        /// <summary>Opens the lock screen for a Novice lock (kept for callers without tiers).</summary>
+        public void Begin(LockpickModel lockModel, Func<bool> tryReplacePick, Func<int> picksLeft, Action onOpened) =>
+            Begin(lockModel, LockTier.Novice, tryReplacePick, picksLeft, onOpened);
+
         /// <summary>Opens the lock screen for <paramref name="lockModel"/>.</summary>
         /// <param name="lockModel">The chest's lock; kept by the owner so the sweet spot stays put between attempts.</param>
+        /// <param name="tier">Shown in the title.</param>
         /// <param name="tryReplacePick">Uses up a lockpick after one snaps; false when none are left.</param>
         /// <param name="picksLeft">Lockpicks still carried, for the display.</param>
         /// <param name="onOpened">Called once when the lock opens.</param>
-        public void Begin(LockpickModel lockModel, Func<bool> tryReplacePick, Func<int> picksLeft, Action onOpened)
+        public void Begin(LockpickModel lockModel, LockTier tier, Func<bool> tryReplacePick, Func<int> picksLeft, Action onOpened)
         {
             _model = lockModel ?? throw new ArgumentNullException(nameof(lockModel));
             _tryReplacePick = tryReplacePick;
@@ -64,6 +85,9 @@ namespace Gravelight.Raid
             _onOpened = onOpened;
             _startFrame = Time.frameCount;
             _messageTimer = 0f;
+            _wasTurning = false;
+            _wasStraining = false;
+            _title.text = $"{LockTiers.Name(tier).ToUpperInvariant()} LOCK";
             IsActive = true;
             _panel.gameObject.SetActive(true);
             Refresh();
@@ -101,6 +125,7 @@ namespace Gravelight.Raid
                     Close("The lock gives with a click.");
                     return;
                 case LockpickEvent.PickBroke:
+                    PickSnapped?.Invoke();
                     if (_tryReplacePick != null && _tryReplacePick())
                     {
                         _model.ReplacePick();
@@ -113,6 +138,20 @@ namespace Gravelight.Raid
                     }
                     break;
             }
+
+            bool turning = _model.Turn > 0.02f;
+            if (turning && !_wasTurning) TensionStarted?.Invoke();
+            _wasTurning = turning;
+            if (_model.IsStraining)
+            {
+                _strainSoundTimer -= dt;
+                if (!_wasStraining || _strainSoundTimer <= 0f)
+                {
+                    Straining?.Invoke();
+                    _strainSoundTimer = StrainSoundInterval;
+                }
+            }
+            _wasStraining = _model.IsStraining;
 
             Refresh();
             _messageTimer -= dt;
@@ -127,56 +166,72 @@ namespace Gravelight.Raid
 
         private void Refresh()
         {
-            float x = _model.PickAngle / _config.MaxAngle * _trackWidth - _trackWidth * 0.5f;
-            _pickMarker.anchoredPosition = new Vector2(x, 0f);
-            UiKit.SetFill(_turnFill, _model.Turn);
-            _turnFill.color = _model.IsStraining ? new Color(0.9f, 0.25f, 0.15f) : new Color(0.95f, 0.75f, 0.3f);
-            UiKit.SetFill(_pickHealthFill, _model.PickHealth);
-            int picks = _picksLeft != null ? _picksLeft() : 0;
-            _title.text = $"LOCKPICKING    <size=22>Picks: {picks}</size>";
+            // The pick sweeps across the top half: angle 0 points left, MaxAngle points right.
+            float sweep = _config.MaxAngle > 0f ? _model.PickAngle / _config.MaxAngle * 180f : 90f;
+            float jitter = _model.IsStraining ? UnityEngine.Random.Range(-2.5f, 2.5f) : 0f;
+            _pick.localRotation = Quaternion.Euler(0f, 0f, 90f - sweep + jitter);
+            _pickImage.enabled = !_model.IsPickBroken;
+            _cylinder.localRotation = Quaternion.Euler(0f, 0f, -_model.Turn * FullTurnDegrees);
 
-            Vector2 shake = _model.IsStraining
-                ? UnityEngine.Random.insideUnitCircle * _config.StrainShakePixels
-                : Vector2.zero;
-            _panel.anchoredPosition = _panelHome + shake;
+            int picks = _picksLeft != null ? _picksLeft() : 0;
+            _picksText.text = $"Lockpicks: {picks}";
+
+            Vector2 shake = _model.IsStraining ? UnityEngine.Random.insideUnitCircle * _config.StrainShakePixels : Vector2.zero;
+            _lock.anchoredPosition = new Vector2(0f, 10f) + shake;
         }
 
         private void BuildUi(RectTransform root)
         {
-            Image panel = UiKit.MakeImage(root, "LockpickPanel", new Color(0.05f, 0.05f, 0.07f, 0.82f));
-            _panel = panel.rectTransform;
-            _panelHome = new Vector2(0f, -170f);
-            UiKit.Anchor(_panel, new Vector2(0.5f, 0.5f), _panelHome, new Vector2(760f, 300f), new Vector2(0.5f, 0.5f));
+            Image dim = UiKit.MakeImage(root, "LockpickPanel", new Color(0f, 0f, 0f, 0.72f));
+            _panel = dim.rectTransform;
+            UiKit.Stretch(_panel);
+            dim.raycastTarget = true;
+            Vector2 c = new Vector2(0.5f, 0.5f);
 
-            _title = UiKit.MakeText(_panel, "Title", 30, TextAnchor.MiddleCenter, Color.white);
-            UiKit.Anchor(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(700f, 40f), new Vector2(0.5f, 0.5f));
+            _title = UiKit.MakeText(_panel, "Title", 40, TextAnchor.MiddleCenter, new Color(0.92f, 0.86f, 0.7f));
+            UiKit.Anchor(_title.rectTransform, c, new Vector2(0f, 380f), new Vector2(900f, 56f), c);
 
-            _trackWidth = 640f;
-            Text pickLabel = UiKit.MakeText(_panel, "PickLabel", 18, TextAnchor.MiddleLeft, new Color(0.8f, 0.8f, 0.85f));
-            pickLabel.text = "Pick";
-            UiKit.Anchor(pickLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(-_trackWidth * 0.5f, -78f), new Vector2(200f, 24f), new Vector2(0f, 0.5f));
-            Image track = UiKit.MakeImage(_panel, "Track", new Color(0.2f, 0.2f, 0.22f, 1f));
-            UiKit.Anchor(track.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -106f), new Vector2(_trackWidth, 10f), new Vector2(0.5f, 0.5f));
-            Image marker = UiKit.MakeImage(track.rectTransform, "PickMarker", new Color(0.85f, 0.87f, 0.92f));
-            _pickMarker = marker.rectTransform;
-            UiKit.Anchor(_pickMarker, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8f, 44f), new Vector2(0.5f, 0.5f));
+            // The lock: iron ring, brass plate, a turning cylinder with the keyhole and the wrench.
+            var lockGo = new GameObject("Lock", typeof(RectTransform));
+            lockGo.transform.SetParent(_panel, false);
+            _lock = (RectTransform)lockGo.transform;
+            _lock.anchorMin = _lock.anchorMax = c;
+            _lock.sizeDelta = new Vector2(560f, 560f);
 
-            Text turnLabel = UiKit.MakeText(_panel, "TurnLabel", 18, TextAnchor.MiddleLeft, new Color(0.8f, 0.8f, 0.85f));
-            turnLabel.text = "Cylinder";
-            UiKit.Anchor(turnLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(-_trackWidth * 0.5f, -146f), new Vector2(200f, 24f), new Vector2(0f, 0.5f));
-            _turnFill = UiKit.MakeBar(_panel, "Turn", new Vector2(0.5f, 1f), new Vector2(0f, -174f), new Vector2(_trackWidth, 22f), Color.yellow);
+            UiShapes.Disc(_lock, "Shadow", 560f, new Color(0f, 0f, 0f, 0.6f), new Vector2(8f, -10f));
+            UiShapes.Disc(_lock, "Ring", 540f, new Color(0.13f, 0.12f, 0.11f));
+            UiShapes.Disc(_lock, "Plate", 490f, new Color(0.47f, 0.35f, 0.15f));
+            UiShapes.Disc(_lock, "PlateShine", 470f, new Color(0.56f, 0.43f, 0.2f), new Vector2(-6f, 8f));
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                UiShapes.Disc(_lock, "Rivet" + i, 20f, new Color(0.25f, 0.2f, 0.12f), new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 218f);
+            }
 
-            Text healthLabel = UiKit.MakeText(_panel, "PickHealthLabel", 18, TextAnchor.MiddleLeft, new Color(0.8f, 0.8f, 0.85f));
-            healthLabel.text = "Pick wear";
-            UiKit.Anchor(healthLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(-_trackWidth * 0.5f, -208f), new Vector2(200f, 24f), new Vector2(0f, 0.5f));
-            _pickHealthFill = UiKit.MakeBar(_panel, "PickHealth", new Vector2(0.5f, 1f), new Vector2(60f, -208f), new Vector2(520f, 12f), new Color(0.6f, 0.7f, 0.8f));
+            Image cylinder = UiShapes.Disc(_lock, "Cylinder", 230f, new Color(0.36f, 0.27f, 0.11f));
+            _cylinder = cylinder.rectTransform;
+            UiShapes.Disc(_cylinder, "CylinderFace", 210f, new Color(0.43f, 0.32f, 0.13f));
+            UiShapes.Disc(_cylinder, "KeyholeTop", 46f, new Color(0.02f, 0.02f, 0.02f), new Vector2(0f, 26f));
+            UiShapes.Bar(_cylinder, "KeyholeSlot", new Vector2(22f, 78f), new Vector2(0.5f, 0.5f), new Color(0.02f, 0.02f, 0.02f), new Vector2(0f, -10f));
+            // The tension wrench sits in the bottom of the keyhole and turns with the cylinder.
+            Image wrench = UiShapes.Bar(_cylinder, "Wrench", new Vector2(16f, 230f), new Vector2(0.5f, 1f), new Color(0.62f, 0.64f, 0.68f), new Vector2(0f, -40f), 28f);
+            UiShapes.Bar(wrench.rectTransform, "WrenchGrip", new Vector2(30f, 80f), new Vector2(0.5f, 1f), new Color(0.2f, 0.12f, 0.08f), new Vector2(0f, -170f));
 
-            Text help = UiKit.MakeText(_panel, "Help", 19, TextAnchor.MiddleCenter, new Color(0.75f, 0.75f, 0.78f));
-            help.text = "Mouse: move the pick     Hold LMB: turn the cylinder     RMB / F: leave";
-            UiKit.Anchor(help.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(740f, 28f), new Vector2(0.5f, 0.5f));
+            // The bobby pin: pivots in the keyhole and sweeps across the top half.
+            _pickImage = UiShapes.Bar(_lock, "Pick", new Vector2(9f, 300f), new Vector2(0.5f, 0f), new Color(0.78f, 0.8f, 0.84f), new Vector2(0f, 26f));
+            _pick = _pickImage.rectTransform;
+            UiShapes.Bar(_pick, "PickTip", new Vector2(9f, 26f), new Vector2(0.5f, 0f), new Color(0.78f, 0.8f, 0.84f), new Vector2(4f, -2f), -60f);
+            UiShapes.Disc(_pick, "PickLoop", 26f, new Color(0.7f, 0.72f, 0.76f), new Vector2(0f, 150f));
 
-            _message = UiKit.MakeText(_panel, "Message", 24, TextAnchor.MiddleCenter, new Color(1f, 0.6f, 0.4f));
-            UiKit.Anchor(_message.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 24f), new Vector2(740f, 30f), new Vector2(0.5f, 0f));
+            _picksText = UiKit.MakeText(_panel, "Picks", 28, TextAnchor.MiddleCenter, Color.white);
+            UiKit.Anchor(_picksText.rectTransform, c, new Vector2(0f, -330f), new Vector2(600f, 40f), c);
+
+            Text help = UiKit.MakeText(_panel, "Help", 22, TextAnchor.MiddleCenter, new Color(0.75f, 0.75f, 0.78f));
+            help.text = "Mouse: move the pick     Hold D (or A / LMB): turn the lock     Esc / F: leave";
+            UiKit.Anchor(help.rectTransform, c, new Vector2(0f, -380f), new Vector2(1100f, 32f), c);
+
+            _message = UiKit.MakeText(_panel, "Message", 30, TextAnchor.MiddleCenter, new Color(1f, 0.6f, 0.4f));
+            UiKit.Anchor(_message.rectTransform, c, new Vector2(0f, 320f), new Vector2(900f, 40f), c);
             _message.enabled = false;
 
             _panel.gameObject.SetActive(false);

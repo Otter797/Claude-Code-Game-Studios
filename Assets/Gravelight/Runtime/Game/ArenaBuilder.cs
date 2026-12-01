@@ -29,6 +29,21 @@ namespace Gravelight.Game
         public ClassRoster Roster;
         public VanishConfig Vanish;
         public BlinkConfig Blink;
+        public FighterSkillsConfig FighterSkills;
+        public PerkConfig Perks;
+        public RogueSkillsConfig RogueSkills;
+        public WizardSpellsConfig WizardSpells;
+        public RangerSkillsConfig RangerSkills;
+        /// <summary>Loot interactions (manor only).</summary>
+        public LootConfig Loot;
+        /// <summary>Enemy types by kind (manor only). Null = every spawn is a bandit.</summary>
+        public EnemyRoster Enemies;
+        /// <summary>Night lighting, fog and torches (manor only). Null = the plain greybox moonlight.</summary>
+        public AtmosphereConfig Atmosphere;
+        /// <summary>Sound effects and ambience. Null = silent.</summary>
+        public AudioConfig Audio;
+        /// <summary>The shop and unlock prices (step 7). Null = no shop, everything unlocked.</summary>
+        public ShopConfig Shop;
     }
 
     /// <summary>Greybox materials. Any may be null (the primitive's default material is kept).</summary>
@@ -44,6 +59,12 @@ namespace Gravelight.Game
         public Material Exit;
         /// <summary>Barred (closed) exits, manor only.</summary>
         public Material ClosedExit;
+        /// <summary>Roof beams and torch handles (manor only, step 6).</summary>
+        public Material Roof;
+        /// <summary>Torch brackets (manor only, step 6).</summary>
+        public Material Iron;
+        /// <summary>Emissive torch flames (manor only, step 6).</summary>
+        public Material Flame;
     }
 
     /// <summary>What <see cref="ArenaBuilder.Build"/> created.</summary>
@@ -110,6 +131,7 @@ namespace Gravelight.Game
             hudGo.transform.SetParent(root, false);
             refs.Hud = hudGo.AddComponent<CombatHud>();
             refs.Hud.Configure(refs.Player, c.Hud);
+            if (c.Audio != null) hudGo.AddComponent<GameAudio>().Configure(c.Audio, refs.Player);
 
             var sessionGo = new GameObject("Step1Session");
             sessionGo.transform.SetParent(root, false);
@@ -126,6 +148,7 @@ namespace Gravelight.Game
             sessionGo.transform.SetParent(root, false);
             var raid = sessionGo.AddComponent<RaidSession>();
             raid.Configure(c.Raid, c.Lockpick, refs.Player, refs.Hud, refs.Session, chests, exits);
+            raid.SetShop(c.Shop);
             raid.SetNavigator(navigator);
             return raid;
         }
@@ -195,9 +218,10 @@ namespace Gravelight.Game
             Vector3 position, Transform parent, Material bodyMaterial, Material steelMaterial, bool alert,
             ManorNavigator navigator = null)
         {
-            var go = new GameObject("Bandit");
+            var go = new GameObject(config.Kind == EnemyKind.Bandit ? "Bandit" : config.Kind.ToString());
             go.transform.SetParent(parent, false);
             go.transform.position = position;
+            go.transform.localScale = Vector3.one * config.BodyScale;
             if (target != null)
             {
                 Vector3 look = target.transform.position - position;
@@ -209,19 +233,49 @@ namespace Gravelight.Game
             cc.radius = 0.35f;
             // At high frame rates a frame's step is under the 1 mm default and would be dropped.
             cc.minMoveDistance = 0f;
-            cc.height = 1.8f;
-            cc.center = new Vector3(0f, 0.9f, 0f);
+            float h = config.BodyHeight;
+            cc.height = h;
+            cc.center = new Vector3(0f, h * 0.5f, 0f);
+            RebuildCapsule(cc);
 
-            var body = Primitive(PrimitiveType.Capsule, "Body", go.transform, new Vector3(0f, 0.9f, 0f), new Vector3(0.7f, 0.9f, 0.7f), bodyMaterial);
-            Primitive(PrimitiveType.Cube, "Visor", go.transform, new Vector3(0f, 1.55f, 0.3f), new Vector3(0.32f, 0.08f, 0.1f), steelMaterial);
-
-            var arm = new GameObject("WeaponArm").transform;
-            arm.SetParent(go.transform, false);
-            arm.localPosition = new Vector3(0.42f, 1.3f, 0.1f);
-            Primitive(PrimitiveType.Cube, "Blade", arm, new Vector3(0f, 0f, 0.5f), new Vector3(0.05f, 0.05f, 0.9f), steelMaterial);
+            GameObject body;
+            GameObject head = null;
+            Transform arm;
+            if (config.Quadruped)
+            {
+                // The dire hound: a low body lying along its length, a head, jaws.
+                body = Primitive(PrimitiveType.Capsule, "Body", go.transform, new Vector3(0f, h * 0.55f, 0f), new Vector3(0.5f, 0.6f, 0.5f), bodyMaterial);
+                body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                head = Primitive(PrimitiveType.Cube, "Head", go.transform, new Vector3(0f, h * 0.75f, 0.6f), new Vector3(0.3f, 0.3f, 0.4f), bodyMaterial);
+                arm = new GameObject("WeaponArm").transform;
+                arm.SetParent(go.transform, false);
+                arm.localPosition = new Vector3(0f, h * 0.6f, 0.75f);
+                Primitive(PrimitiveType.Cube, "Jaws", arm, new Vector3(0f, 0f, 0.1f), new Vector3(0.18f, 0.06f, 0.2f), steelMaterial);
+            }
+            else
+            {
+                body = Primitive(PrimitiveType.Capsule, "Body", go.transform, new Vector3(0f, 0.9f, 0f), new Vector3(0.7f, 0.9f, 0.7f), bodyMaterial);
+                if (config.Kind == EnemyKind.Ghoul) body.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);   // hunched
+                Primitive(PrimitiveType.Cube, "Visor", go.transform, new Vector3(0f, 1.55f, 0.3f), new Vector3(0.32f, 0.08f, 0.1f), steelMaterial);
+                arm = new GameObject("WeaponArm").transform;
+                arm.SetParent(go.transform, false);
+                arm.localPosition = new Vector3(0.42f, 1.3f, 0.1f);
+                if (config.Staff)
+                    Primitive(PrimitiveType.Cube, "Staff", arm, new Vector3(0f, 0.2f, 0.2f), new Vector3(0.06f, 0.06f, 1.5f), steelMaterial);
+                else if (config.Kind != EnemyKind.Ghoul)
+                    Primitive(PrimitiveType.Cube, "Blade", arm, new Vector3(0f, 0f, 0.5f), new Vector3(0.05f, 0.05f, 0.9f), steelMaterial);
+                if (config.Shield)
+                    Primitive(PrimitiveType.Cube, "Shield", go.transform, new Vector3(-0.45f, 1.1f, 0.25f), new Vector3(0.08f, 0.7f, 0.55f), steelMaterial);
+            }
 
             var ai = go.AddComponent<BanditAI>();
-            ai.Configure(config, target, new[] { body.GetComponent<Renderer>() }, arm, arena.BanditColor, arena.BanditTelegraphColor);
+            Color bodyColor = config.BodyColor.a > 0f ? config.BodyColor : arena.BanditColor;
+            Renderer[] tinted = head != null
+                ? new[] { body.GetComponent<Renderer>(), head.GetComponent<Renderer>() }
+                : new[] { body.GetComponent<Renderer>() };
+            ai.Configure(config, target, tinted, arm, bodyColor, arena.BanditTelegraphColor);
+            if (config.Model != null)
+                EnemyModel.Attach(ai, config, go.GetComponentsInChildren<Renderer>());
             ai.SetNavigator(navigator);
             if (alert) ai.Alert();
             return ai;
@@ -283,6 +337,7 @@ namespace Gravelight.Game
             cc.height = f.StandingHeight;
             cc.center = new Vector3(0f, f.StandingHeight * 0.5f, 0f);
             cc.stepOffset = 0.3f;
+            RebuildCapsule(cc);
 
             var registry = go.AddComponent<EngagementRegistry>();
 
@@ -311,8 +366,10 @@ namespace Gravelight.Game
             var fighter = go.AddComponent<FighterController>();
             fighter.Configure(f, c.Overwhelmed, eyes, sword, registry);
             sword.Configure(c.Longsword, fighter, viewModel);
+            var ranged = go.AddComponent<RangedAttack>();
+            ranged.enabled = false;   // a bow class turns it on
             var caster = go.AddComponent<SkillCaster>();
-            caster.Configure(fighter, viewModel, c.Roster, c.Vanish, c.Blink);
+            caster.Configure(fighter, viewModel, c.Roster, c.Vanish, c.Blink, c.FighterSkills, c.Perks, c.RogueSkills, c.WizardSpells, c.RangerSkills);
             return fighter;
         }
 
@@ -320,6 +377,17 @@ namespace Gravelight.Game
         {
             var part = Primitive(PrimitiveType.Cube, name, parent, pos, scale, mat);
             part.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        /// <summary>
+        /// Switches a CharacterController off and on so physics rebuilds its capsule from the size just set.
+        /// Without it the capsule sometimes kept its default centre (sunk into the floor), so shots at
+        /// head height passed over enemies.
+        /// </summary>
+        internal static void RebuildCapsule(CharacterController cc)
+        {
+            cc.enabled = false;
+            cc.enabled = true;
         }
 
         internal static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 localPos,

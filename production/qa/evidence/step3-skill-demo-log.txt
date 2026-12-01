@@ -1,6 +1,8 @@
-Class skills demo started 2026-11-30 09:10:23, Unity 6000.3.29f1
+Class skills demo started 2026-11-30 11:50:30, Unity 6000.3.29f1
+Stash, fighter: skills ShieldBash, IronStance; perks ThickHide, Relentless
+Screenshot step3-00-stash-fighter.png
 Screenshot step3-01-stash-rogue.png
-Raid as Rogue: weapon DaggersConfig, slot Q Vanish, slot E empty
+Raid as Rogue: weapon DaggersConfig, slot Q Vanish, slot E Smoke Bomb
 Engaged before Vanish: 3
 Screenshot step3-02-rogue-engaged.png
 After Vanish 1.5 s: hidden True, engaged 0, bandits Approach(blind) Approach(blind) Approach(blind) 
@@ -8,8 +10,26 @@ Screenshot step3-03-vanished.png
 After Vanish 5.5 s: hidden True, engaged 0, health 100, bandits Approach(blind) Approach(blind) Approach(blind) 
 After attacking: hidden False, Vanish cooldown 19.6 s of 20 s
 Screenshot step3-04-revealed.png
-Wizard: weapon StaffConfig, mana 100/100, slot Q Blink
+Shadowstep: (0.00, 0.08, -3.79) -> (-0.04, 0.08, -0.22), target Bandit
+Screenshot step3-09-rogue-shadowstep.png
+Smoke Bomb: engaged 0, bandits Approach(blind) Recover(blind) Approach(blind) 
+Screenshot step3-10-rogue-smoke.png
+Whirlwind Cleave (Heavy Hitter): bandit health 46 70 58 -> 10 34 22
+Screenshot step3-07-fighter-whirlwind.png
+Iron Stance active True, 2.6 s left; health 68
+Screenshot step3-08-fighter-iron-stance.png
+Frost Nova: froze 2; bandit health 0 22 10
+Screenshot step3-11-wizard-frost-nova.png
+Chain Lightning: hit 2; bandit health 0 0 0
+Screenshot step3-12-wizard-chain-lightning.png
+Wizard: weapon StaffConfig, mana 130/130, slot Q Blink
 Screenshot step3-05-wizard-before-blink.png
-Blink 1 (clear path): -9.00 -> -1.00 (8.00 m), mana 75
+Blink 1 (clear path): -9.00 -> -1.00 (8.00 m), mana 105
 Screenshot step3-06-wizard-after-blink.png
 Blink 2 (toward the wall at z 12): 7.00 -> 11.47; body edge at 11.82
+Screenshot step3-13-ranger-draw.png
+Ranger longbow: bandit health 70 70 -> 70 30
+Wolf Companion: bites 2, bandit health 54 30
+Screenshot step3-14-ranger-wolf.png
+Volley: bandit health 47 0
+Screenshot step3-15-ranger-volley.png

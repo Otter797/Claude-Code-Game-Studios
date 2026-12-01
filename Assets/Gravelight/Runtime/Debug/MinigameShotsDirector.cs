@@ -1,0 +1,163 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Gravelight.Config;
+using Gravelight.Core;
+using Gravelight.Loot;
+using Gravelight.Player;
+using Gravelight.Raid;
+using UnityEngine;
+
+namespace Gravelight.DebugTools
+{
+    /// <summary>
+    /// Evidence for the Skyrim-style lock screen and the ritual skulls riddle: opens a chest's lock,
+    /// screenshots it turning near the sweet spot and straining away from it, then hears the skulls.
+    /// Starts only when asked: <c>--minigame-shots &lt;dir&gt;</c>, or "Gravelight > Play Minigame Shots (Capture Evidence)".
+    /// </summary>
+    public sealed class MinigameShotsDirector : MonoBehaviour
+    {
+        /// <summary>EditorPrefs key holding the evidence directory for a requested run.</summary>
+        public const string EditorRequestKey = "Gravelight.MinigameShots.EvidenceDir";
+        /// <summary>EditorPrefs key: quit the editor when done.</summary>
+        public const string EditorExitKey = "Gravelight.MinigameShots.ExitEditor";
+
+        private readonly StringBuilder _log = new StringBuilder();
+        private string _dir;
+        private bool _exitEditor;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Boot()
+        {
+            string dir = Arg("--minigame-shots");
+            bool exitEditor = false;
+#if UNITY_EDITOR
+            if (string.IsNullOrEmpty(dir) && UnityEditor.EditorPrefs.HasKey(EditorRequestKey))
+            {
+                dir = UnityEditor.EditorPrefs.GetString(EditorRequestKey);
+                exitEditor = UnityEditor.EditorPrefs.GetBool(EditorExitKey, false);
+                UnityEditor.EditorPrefs.DeleteKey(EditorRequestKey);
+                UnityEditor.EditorPrefs.DeleteKey(EditorExitKey);
+            }
+#endif
+            if (string.IsNullOrEmpty(dir)) return;
+            var director = new GameObject(nameof(MinigameShotsDirector)).AddComponent<MinigameShotsDirector>();
+            director._dir = dir;
+            director._exitEditor = exitEditor;
+        }
+
+        private static string Arg(string name)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == name) return args[i + 1];
+            return null;
+        }
+
+        private IEnumerator Start()
+        {
+            var raid = FindFirstObjectByType<RaidSession>();
+            var fighter = FindFirstObjectByType<FighterController>();
+            if (raid == null || fighter == null)
+            {
+                Debug.LogError("[Gravelight] Minigame shots: open AshfordManorGreybox first.");
+                Finish();
+                yield break;
+            }
+            Directory.CreateDirectory(_dir);
+            fighter.SetInput(new ScriptedFighterInput());
+            raid.BeginEphemeralRaid(PlayerClass.Wizard);
+            fighter.SetInput(new ScriptedFighterInput());
+            foreach (Enemies.BanditAI b in Enemies.BanditAI.Living.ToList()) b.enabled = false;   // a quiet manor for the shots
+            yield return new WaitForSeconds(0.5f);
+
+            // The lock screen.
+            LockedChest chest = FindObjectsByType<LockedChest>(FindObjectsSortMode.None).First();
+            var minigame = FindFirstObjectByType<LockpickMinigame>();
+            var picks = new ScriptedLockpickInput { Speed = 400f };
+            minigame.SetInput(picks);
+            Assert(raid.TryStartLockpicking(chest), "lock opened");
+            yield return null;
+            LockpickModel model = minigame.Model;
+            Log($"Chest {chest.name}: {LockTiers.Name(chest.Tier)} lock, sweet spot {model.SweetSpotAngle:0} degrees.");
+
+            picks.TargetAngle = Mathf.Clamp(model.SweetSpotAngle + 30f, 0f, 180f);
+            yield return new WaitForSeconds(0.4f);
+            picks.TensionHeld = true;
+            float t0 = Time.time;
+            while (!model.IsStraining && Time.time - t0 < 3f) yield return null;
+            Log($"Off the sweet spot: turn {model.Turn:0.00}, straining {model.IsStraining}, pick health {model.PickHealth:0.00}.");
+            yield return Shot("lockpick-01-straining");
+            picks.TensionHeld = false;
+            yield return new WaitForSeconds(0.5f);
+
+            picks.TargetAngle = model.SweetSpotAngle;
+            yield return new WaitForSeconds(0.4f);
+            picks.TensionHeld = true;
+            t0 = Time.time;
+            while (model.Turn < 0.6f && Time.time - t0 < 3f) yield return null;
+            Log($"On the sweet spot: turn {model.Turn:0.00}.");
+            yield return Shot("lockpick-02-turning");
+            t0 = Time.time;
+            while (minigame.IsActive && Time.time - t0 < 4f) yield return null;
+            if (minigame.IsActive) minigame.Close("");
+            Log($"Chest open: {chest.IsOpen}.");
+            picks.TensionHeld = false;
+
+            // The ritual skulls.
+            LootInteractable skulls = raid.LootSpots.First(l => l.Kind == LootKind.RitualSkulls);
+            Log($"Skulls note: {skulls.Clue.Read()}");
+            var input = new ScriptedMinigameInput();
+            raid.LootHost.SetInput(input);
+            if (!raid.TryStartLoot(skulls))
+            {
+                Log("FAILED: skulls did not open");
+                Finish();
+                yield break;
+            }
+            yield return new WaitForSeconds(0.3f);
+            var game = (SkullRiddleGame)raid.LootHost.Game;
+            Log($"Riddle answer: skull {game.Riddle.Target + 1}.");
+            yield return Shot("skulls-01-riddle");
+            input.PressNumber(game.Riddle.Target + 1);
+            yield return new WaitForSeconds(0.5f);
+            Log($"Skulls done: {skulls.Done}.");
+
+            File.WriteAllText(Path.Combine(_dir, "minigame-shots-log.txt"), _log.ToString());
+            yield return new WaitForSecondsRealtime(0.5f);
+            Finish();
+        }
+
+        private void Assert(bool ok, string what)
+        {
+            if (!ok) Log("FAILED: " + what);
+        }
+
+        private IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
+            Log($"Screenshot {name}.png");
+            yield return new WaitForSecondsRealtime(0.2f);
+        }
+
+        private void Log(string line)
+        {
+            _log.AppendLine(line);
+            Debug.Log("[Gravelight minigame shots] " + line);
+        }
+
+        private void Finish()
+        {
+            Time.timeScale = 1f;
+#if UNITY_EDITOR
+            if (_exitEditor) UnityEditor.EditorApplication.Exit(0);
+            else UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+    }
+}

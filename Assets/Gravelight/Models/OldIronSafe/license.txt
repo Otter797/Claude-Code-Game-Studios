@@ -1,0 +1,11 @@
+Model Information:
+* title:	Old iron safe
+* source:	https://sketchfab.com/3d-models/old-iron-safe-8f5ed6f1b2f0400f8630349e7b484a99
+* author:	Kirilllucas (https://sketchfab.com/Kirill_Rostovtsev)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Old iron safe" (https://sketchfab.com/3d-models/old-iron-safe-8f5ed6f1b2f0400f8630349e7b484a99) by Kirilllucas (https://sketchfab.com/Kirill_Rostovtsev) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

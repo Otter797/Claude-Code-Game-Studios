@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2541e42db7fb233478bb9d7b83321df6, type: 3}
+  m_Name: LootConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LootConfig
+  SafeModel: {fileID: -6689036041284674117, guid: c351b8ca8c375d844a3ecc6b3dadac9b, type: 3}
+  SafeModelYaw: 180
+  DisarmKitId: disarm_kit
+  PryBarId: pry_bar
+  ReagentsId: reagents
+  CandlesId: ritual_candles
+  LegendaryId: legendary_relic
+  HolyWaterId: holy_water
+  StarterItems:
+  - ItemId: disarm_kit
+    Count: 3
+  - ItemId: pry_bar
+    Count: 2
+  - ItemId: reagents
+    Count: 9
+  - ItemId: ritual_candles
+    Count: 9
+  - ItemId: holy_water
+    Count: 3
+  - ItemId: legendary_relic
+    Count: 1
+  CommonTools:
+  - ItemId: holy_water
+    Count: 1
+  TakeIfOwned:
+  - ItemId: legendary_relic
+    Count: 1
+  RangerTools:
+  - ItemId: disarm_kit
+    Count: 1
+  - ItemId: pry_bar
+    Count: 1
+  WizardTools:
+  - ItemId: reagents
+    Count: 3
+  - ItemId: ritual_candles
+    Count: 3
+  SafeGold: {x: 80, y: 160}
+  PickpocketGold: {x: 15, y: 40}
+  TrappedChestGold: {x: 60, y: 110}
+  HiddenGold: {x: 50, y: 100}
+  SealGold: {x: 70, y: 130}
+  SkullsGold: {x: 70, y: 130}
+  PuzzleBoxGold: {x: 60, y: 120}
+  VaultGold: {x: 250, y: 400}
+  RelicGold: {x: 120, y: 200}
+  TreasureChance: 0.5
+  Treasures:
+  - silver_chalice
+  - jeweled_ring
+  - gold_candlestick
+  - ruby_brooch
+  - ancient_coin
+  SafeDialSize: 40
+  SafeNumbers: 3
+  SafeDialPerPixel: 0.08
+  PickpocketWindow: 0.14
+  PickpocketSweeps: 1.1
+  PickpocketBehindAngle: 100
+  TrapWires: 4
+  TrapFuse: 14
+  TrapProbeTime: 1.2
+  TrapDamage: 30
+  LatchProbeTime: 0.6
+  SealFailDamage: 12
+  SkullsFailDamage: 10
+  WinchCranks: 6
+  WinchSlip: 0.15
+  WinchWindow: 0.22
+  WinchSweeps: 1.3
+  WinchStaminaPerCrank: 12
+  WinchNoiseRadius: 16
+  VaultRounds: 040000000500000006000000
+  VaultRuneShowTime: 0.6
+  VaultFailDamage: 15
+  RelicSeconds: 5
+  RelicCircle: 0.25
+  RelicDrift: 0.55
+  RelicDrainPerSecond: 6
+  HolyWaterDrain: 0.4
+  RelicPerPixel: 0.004
+  GlintColor: {r: 1, g: 0.85, b: 0.4, a: 1}

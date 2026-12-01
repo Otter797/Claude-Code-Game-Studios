@@ -179,7 +179,16 @@ namespace Gravelight.Player
                 if (to.sqrMagnitude > 0.0001f && Vector3.Angle(_owner.transform.forward, to) > s.ArcDegrees * 0.5f) continue;
 
                 _hitThisSwing.Add(target);
-                DamageResult result = target.ReceiveHit(new Hit(s.Damage, _owner.transform.position, _owner.gameObject));
+                float damage = s.Damage * _owner.Modifiers.DamageDealt;
+                if (target is Component body)
+                {
+                    // Backstab: how far the attacker is round from where the target faces.
+                    Vector3 fromTarget = _owner.transform.position - body.transform.position;
+                    fromTarget.y = 0f;
+                    if (fromTarget.sqrMagnitude > 0.0001f) damage *= _owner.Modifiers.BackstabFor(Vector3.Angle(body.transform.forward, fromTarget));
+                }
+                if (_owner.Modifiers.AmbushDamage > 1f && _owner.ConsumeAmbush()) damage *= _owner.Modifiers.AmbushDamage;
+                DamageResult result = target.ReceiveHit(new Hit(damage, _owner.transform.position, _owner.gameObject));
                 OnHitLanded?.Invoke(target, result);
             }
         }

@@ -1,0 +1,310 @@
+using System.IO;
+using Gravelight.Config;
+using Gravelight.Game;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace Gravelight.EditorTools
+{
+    /// <summary>
+    /// Build step 6 surfaces: generates tileable PBR textures (albedo, normal, mask) for flagstone
+    /// floors, ashlar walls and dark wood, once, into Assets/Gravelight/Textures, and puts them on the
+    /// greybox materials with world-space triplanar mapping so they tile at true scale on any box.
+    /// Stand-ins until the Megascans surfaces from design/model-list.md are imported.
+    /// </summary>
+    internal static class ManorArt
+    {
+        private const string Dir = "Assets/Gravelight/Textures";
+        private const int Size = 1024;
+        /// <summary>Metres covered by one texture tile.</summary>
+        private const float TileMetres = 4f;
+
+        private enum Surface { Flagstone, Ashlar, Wood }
+
+        /// <summary>Applies the generated surfaces to the floor, wall, pillar, roof and chest materials.</summary>
+        public static void ApplySurfaces(ArenaMaterials m)
+        {
+            Step1GreyboxMenu.EnsureFolder(Dir);
+            Apply(m.Floor, Surface.Flagstone, 1f, 1.2f);
+            Apply(m.Wall, Surface.Ashlar, 1f, 1.1f);
+            Apply(m.Pillar, Surface.Ashlar, 1f, 1.1f);
+            Apply(m.Roof, Surface.Wood, 1f, 1f);
+            Apply(m.Chest, Surface.Wood, 4f, 0.8f);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Loads (or creates) the audio config and fills any empty clip slot from
+        /// Assets/Gravelight/Audio (made by tools/audio/gen_sfx.py).
+        /// </summary>
+        public static AudioConfig AudioAsset()
+        {
+            AudioConfig a = Step1GreyboxMenu.LoadOrCreate<AudioConfig>("AudioConfig");
+            AudioClip Clip(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Gravelight/Audio/{name}.wav");
+            a.Swing = a.Swing != null ? a.Swing : Clip("sword_swing");
+            a.Dodge = a.Dodge != null ? a.Dodge : Clip("dodge");
+            if (a.Footsteps == null || a.Footsteps.Length == 0)
+                a.Footsteps = new[] { Clip("footstep_stone_1"), Clip("footstep_stone_2"), Clip("footstep_stone_3") };
+            a.HitFlesh = a.HitFlesh != null ? a.HitFlesh : Clip("hit_flesh");
+            a.BlockClang = a.BlockClang != null ? a.BlockClang : Clip("block_clang");
+            a.HoundGrowl = a.HoundGrowl != null ? a.HoundGrowl : Clip("hound_growl");
+            a.GhoulScreech = a.GhoulScreech != null ? a.GhoulScreech : Clip("ghoul_screech");
+            a.BoltCast = a.BoltCast != null ? a.BoltCast : Clip("bolt_cast");
+            a.Coins = a.Coins != null ? a.Coins : Clip("coins");
+            a.LockOpen = a.LockOpen != null ? a.LockOpen : Clip("lock_open");
+            a.Wind = a.Wind != null ? a.Wind : Clip("ambience_wind");
+            a.TorchCrackle = a.TorchCrackle != null ? a.TorchCrackle : Clip("torch_crackle");
+            a.Drip = a.Drip != null ? a.Drip : Clip("drip");
+            a.Bell = a.Bell != null ? a.Bell : Clip("bell_toll");
+            a.LockClick = a.LockClick != null ? a.LockClick : Clip("lock_click");
+            a.PickStrain = a.PickStrain != null ? a.PickStrain : Clip("pick_strain");
+            a.PickSnap = a.PickSnap != null ? a.PickSnap : Clip("pick_snap");
+            EditorUtility.SetDirty(a);
+            return a;
+        }
+
+        /// <summary>The torch flame: dark, strongly emissive amber.</summary>
+        public static Material FlameMaterial(AtmosphereConfig a)
+        {
+            Material mat = Step1GreyboxMenu.MaterialAsset("Manor_Flame", new Color(0.05f, 0.03f, 0.01f), 0f, 0.1f);
+            Color c = new Color(1f, 0.55f, 0.18f).linear * a.FlameNits;
+            mat.SetColor("_EmissiveColor", c);
+            if (mat.HasProperty("_EmissiveColorLDR")) mat.SetColor("_EmissiveColorLDR", new Color(1f, 0.55f, 0.18f));
+            if (mat.HasProperty("_EmissiveIntensity")) mat.SetFloat("_EmissiveIntensity", a.FlameNits);
+            HDMaterial.ValidateMaterial(mat);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void Apply(Material mat, Surface surface, float densityScale, float normalScale)
+        {
+            if (mat == null) return;
+            string name = surface.ToString();
+            Texture2D albedo = LoadOrGenerate(surface, $"{Dir}/{name}_Albedo.png", Kind.Albedo);
+            Texture2D normal = LoadOrGenerate(surface, $"{Dir}/{name}_Normal.png", Kind.Normal);
+            Texture2D mask = LoadOrGenerate(surface, $"{Dir}/{name}_Mask.png", Kind.Mask);
+
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetTexture("_BaseColorMap", albedo);
+            mat.SetTexture("_NormalMap", normal);
+            mat.SetFloat("_NormalScale", normalScale);
+            mat.SetTexture("_MaskMap", mask);
+            mat.SetFloat("_UVBase", 5f);   // triplanar, world space
+            mat.SetFloat("_TexWorldScale", densityScale / TileMetres);
+            HDMaterial.ValidateMaterial(mat);
+            EditorUtility.SetDirty(mat);
+        }
+
+        private enum Kind { Albedo, Normal, Mask }
+
+        private static Texture2D LoadOrGenerate(Surface surface, string path, Kind kind)
+        {
+            if (!File.Exists(path))
+            {
+                Maps maps = Generate(surface);
+                Color[] pixels = kind == Kind.Albedo ? maps.Albedo : kind == Kind.Normal ? maps.Normal : maps.Mask;
+                var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false, kind != Kind.Albedo);
+                tex.SetPixels(pixels);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = kind == Kind.Normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                importer.sRGBTexture = kind == Kind.Albedo;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.anisoLevel = 8;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private struct Maps
+        {
+            public Color[] Albedo, Normal, Mask;
+        }
+
+        private static Surface _cachedSurface = (Surface)(-1);
+        private static Maps _cached;
+
+        private static Maps Generate(Surface surface)
+        {
+            if (_cachedSurface == surface && _cached.Albedo != null) return _cached;
+            var height = new float[Size * Size];
+            var albedo = new Color[Size * Size];
+            var mask = new Color[Size * Size];
+            for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                float u = x * TileMetres / Size, v = y * TileMetres / Size;
+                Sample s = surface switch
+                {
+                    Surface.Flagstone => Flagstone(u, v),
+                    Surface.Ashlar => Ashlar(u, v),
+                    _ => Wood(u, v),
+                };
+                int i = y * Size + x;
+                height[i] = s.Height;
+                albedo[i] = s.Albedo;
+                // Mask: R metallic, G occlusion, B detail mask, A smoothness.
+                mask[i] = new Color(0f, s.Occlusion, 1f, s.Smoothness);
+            }
+
+            var normal = new Color[Size * Size];
+            float strength = surface == Surface.Wood ? 6f : 10f;
+            for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                float dx = height[y * Size + (x + 1) % Size] - height[y * Size + (x - 1 + Size) % Size];
+                float dy = height[((y + 1) % Size) * Size + x] - height[((y - 1 + Size) % Size) * Size + x];
+                Vector3 n = new Vector3(-dx * strength, -dy * strength, 1f).normalized;
+                normal[y * Size + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
+            }
+            _cachedSurface = surface;
+            _cached = new Maps { Albedo = albedo, Normal = normal, Mask = mask };
+            return _cached;
+        }
+
+        private struct Sample
+        {
+            public float Height, Occlusion, Smoothness;
+            public Color Albedo;
+        }
+
+        // Irregular flagstones: rows of 1 m with random offsets, stones 1.33 m long,
+        // bevelled edges, dark mortar, and damp patches that shine.
+        private static Sample Flagstone(float u, float v)
+        {
+            int row = Mathf.FloorToInt(v);
+            float offset = Hash(row, 7) * 1.33f;
+            float x = Mod(u + offset, TileMetres);
+            const float w = TileMetres / 3f;
+            int col = Mathf.FloorToInt(x / w);
+            float lx = x - col * w, ly = v - row;
+            float edge = Mathf.Min(Mathf.Min(lx, w - lx), Mathf.Min(ly, 1f - ly));
+            float id = Hash(col + 31, row + 3);
+            float grain = Fbm(u, v, 4, 5);
+            float damp = Mathf.SmoothStep(0.55f, 0.7f, Fbm(u + 11f, v + 5f, 1, 3));
+            var s = new Sample();
+            if (edge < 0.035f)
+            {
+                s.Height = 0.1f * grain;
+                s.Albedo = new Color(0.12f, 0.115f, 0.11f) * (0.8f + 0.4f * grain);
+                s.Occlusion = 0.55f;
+                s.Smoothness = 0.15f + 0.4f * damp;
+                return s;
+            }
+            float bevel = Mathf.SmoothStep(0.035f, 0.1f, edge);
+            float tone = 0.82f + 0.32f * id;
+            s.Height = bevel * (0.75f + 0.25f * grain) + 0.05f * Fbm(u, v, 16, 3);
+            Color baseColor = Color.Lerp(new Color(0.3f, 0.3f, 0.3f), new Color(0.34f, 0.31f, 0.27f), Hash(col, row + 91));
+            s.Albedo = baseColor * tone * (0.82f + 0.3f * grain) * Mathf.Lerp(1f, 0.7f, damp);
+            s.Albedo.a = 1f;
+            s.Occlusion = Mathf.Lerp(0.7f, 1f, bevel);
+            s.Smoothness = Mathf.Lerp(0.22f, 0.78f, damp) * (0.85f + 0.15f * grain);
+            return s;
+        }
+
+        // Ashlar: 1 m x 0.5 m blocks in a running bond, pitted faces, thin mortar.
+        private static Sample Ashlar(float u, float v)
+        {
+            int row = Mathf.FloorToInt(v / 0.5f);
+            float x = Mod(u + (row % 2) * 0.5f, TileMetres);
+            int col = Mathf.FloorToInt(x);
+            float lx = x - col, ly = v - row * 0.5f;
+            float edge = Mathf.Min(Mathf.Min(lx, 1f - lx), Mathf.Min(ly, 0.5f - ly));
+            float grain = Fbm(u, v, 4, 5);
+            float pits = Mathf.SmoothStep(0.62f, 0.75f, Fbm(u + 3f, v + 9f, 16, 3));
+            var s = new Sample();
+            if (edge < 0.022f)
+            {
+                s.Height = 0.05f;
+                s.Albedo = new Color(0.2f, 0.195f, 0.18f) * (0.8f + 0.3f * grain);
+                s.Occlusion = 0.6f;
+                s.Smoothness = 0.12f;
+                return s;
+            }
+            float bevel = Mathf.SmoothStep(0.022f, 0.07f, edge);
+            float tone = 0.8f + 0.35f * Hash(col + 5, row + 17);
+            s.Height = bevel * (0.8f + 0.2f * grain) - 0.15f * pits;
+            s.Albedo = new Color(0.4f, 0.39f, 0.36f) * tone * (0.8f + 0.3f * grain) * (1f - 0.35f * pits);
+            s.Albedo.a = 1f;
+            s.Occlusion = Mathf.Lerp(0.72f, 1f, bevel) * (1f - 0.3f * pits);
+            s.Smoothness = 0.2f + 0.08f * grain;
+            return s;
+        }
+
+        // Dark old wood: 0.25 m planks running along v, wavy grain, worn gaps.
+        private static Sample Wood(float u, float v)
+        {
+            const float w = 0.25f;
+            int plank = Mathf.FloorToInt(u / w);
+            float lx = u - plank * w;
+            float edge = Mathf.Min(lx, w - lx);
+            float id = Hash(plank, 13);
+            float warp = Fbm(u * 0.5f, v * 0.08f, 2, 3);
+            float rings = Mathf.Sin((u * 60f + warp * 18f + id * 10f)) * 0.5f + 0.5f;
+            float knots = Mathf.SmoothStep(0.72f, 0.8f, Fbm(u + 2f, v + 7f, 8, 2));
+            var s = new Sample();
+            if (edge < 0.008f)
+            {
+                s.Height = 0f;
+                s.Albedo = new Color(0.04f, 0.03f, 0.02f);
+                s.Occlusion = 0.5f;
+                s.Smoothness = 0.1f;
+                return s;
+            }
+            float tone = 0.75f + 0.4f * id;
+            s.Height = 0.6f + 0.15f * rings - 0.3f * knots + 0.1f * Fbm(u, v, 16, 2);
+            s.Albedo = Color.Lerp(new Color(0.2f, 0.12f, 0.07f), new Color(0.3f, 0.19f, 0.1f), rings) * tone * (1f - 0.4f * knots);
+            s.Albedo.a = 1f;
+            s.Occlusion = 0.85f + 0.15f * rings;
+            s.Smoothness = 0.28f + 0.12f * rings;
+            return s;
+        }
+
+        private static float Mod(float a, float m) => a - m * Mathf.Floor(a / m);
+
+        private static float Hash(int x, int y)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263);
+                h = (h ^ (h >> 13)) * 1274126177;
+                h ^= h >> 16;
+                return (h & 0xFFFFFF) / (float)0xFFFFFF;
+            }
+        }
+
+        // Value noise that repeats every TileMetres (lattice wraps at period cells).
+        private static float Noise(float u, float v, int cellsPerTile)
+        {
+            float x = u / TileMetres * cellsPerTile, y = v / TileMetres * cellsPerTile;
+            int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
+            float fx = x - x0, fy = y - y0;
+            fx = fx * fx * (3f - 2f * fx);
+            fy = fy * fy * (3f - 2f * fy);
+            int p = cellsPerTile;
+            int ax = ((x0 % p) + p) % p, bx = (ax + 1) % p, ay = ((y0 % p) + p) % p, by = (ay + 1) % p;
+            float a = Hash(ax, ay + 1000 * p), b = Hash(bx, ay + 1000 * p);
+            float c = Hash(ax, by + 1000 * p), d = Hash(bx, by + 1000 * p);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        private static float Fbm(float u, float v, int baseCells, int octaves)
+        {
+            float sum = 0f, amp = 0.5f, norm = 0f;
+            int cells = baseCells;
+            for (int o = 0; o < octaves; o++)
+            {
+                sum += Noise(u, v, cells) * amp;
+                norm += amp;
+                amp *= 0.5f;
+                cells *= 2;
+            }
+            return sum / norm;
+        }
+    }
+}

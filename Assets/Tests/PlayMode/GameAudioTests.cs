@@ -1,0 +1,137 @@
+using System.Collections;
+using Gravelight.Combat;
+using Gravelight.Config;
+using Gravelight.Core;
+using Gravelight.Enemies;
+using Gravelight.Game;
+using Gravelight.Player;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Gravelight.Tests.PlayMode
+{
+    /// <summary>Build step 6 sound: the right clip plays for swings, footsteps, hits, dodges and cultist bolts.</summary>
+    public class GameAudioTests
+    {
+        private ArenaRefs _arena;
+        private ArenaConfigs _configs;
+        private ScriptedFighterInput _input;
+        private GameAudio _audio;
+
+        private static AudioClip Clip(string name) => AudioClip.Create(name, 4410, 1, 44100, false);
+
+        [SetUp]
+        public void SetUp()
+        {
+            _configs = new ArenaConfigs
+            {
+                Fighter = ScriptableObject.CreateInstance<FighterConfig>(),
+                Longsword = ScriptableObject.CreateInstance<LongswordConfig>(),
+                Bandit = ScriptableObject.CreateInstance<BanditConfig>(),
+                Overwhelmed = ScriptableObject.CreateInstance<OverwhelmedConfig>(),
+                Arena = ScriptableObject.CreateInstance<ArenaConfig>(),
+                Hud = ScriptableObject.CreateInstance<HudConfig>(),
+                Audio = ScriptableObject.CreateInstance<AudioConfig>(),
+            };
+            _configs.Fighter.MaxHealth = 1000f;
+            _configs.Bandit.AttackCooldown = new Vector2(100f, 100f);
+            _configs.Bandit.MaxHealth = 1000f;
+            _configs.Arena.Pillars = new Vector2[0];
+            _configs.Arena.PlayerSpawn = Vector3.zero;
+            AudioConfig a = _configs.Audio;
+            a.Swing = Clip("swing");
+            a.Dodge = Clip("dodge");
+            a.Footsteps = new[] { Clip("step") };
+            a.HitFlesh = Clip("hit");
+            a.BlockClang = Clip("clang");
+            a.BoltCast = Clip("bolt");
+            a.DripInterval = new Vector2(1000f, 1000f);   // no drips during tests
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_arena?.Root != null) Object.Destroy(_arena.Root);
+            foreach (Object o in new Object[]
+                     { _configs.Fighter, _configs.Longsword, _configs.Bandit, _configs.Overwhelmed, _configs.Arena, _configs.Hud, _configs.Audio })
+                Object.Destroy(o);
+        }
+
+        private IEnumerator Build(Vector3 enemy)
+        {
+            _configs.Arena.BanditSpawns = new[] { enemy };
+            _arena = ArenaBuilder.Build(_configs, default);
+            _input = new ScriptedFighterInput();
+            _arena.Player.SetInput(_input);
+            _arena.Player.SetViewAngles(0f, 0f);
+            _audio = _arena.Root.GetComponentInChildren<GameAudio>();
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Swing_PlaysTheSwingClip()
+        {
+            yield return Build(new Vector3(0f, 0f, 12f));
+            Assert.IsNotNull(_audio, "the arena builder adds GameAudio when an AudioConfig is given");
+            _input.PressAttack();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(_configs.Audio.Swing, _audio.LastClip);
+        }
+
+        [UnityTest]
+        public IEnumerator Walking_PlaysFootstepsAboutOncePerStride()
+        {
+            yield return Build(new Vector3(0f, 0f, 20f));
+            int before = _audio.Played;
+            Vector3 start = _arena.Player.transform.position;
+            _input.Move = new Vector2(1f, 0f);
+            yield return new WaitForSeconds(2f);
+            _input.Move = Vector2.zero;
+            float walked = Vector3.Distance(start, _arena.Player.transform.position);
+            int steps = _audio.Played - before;
+            Assert.Greater(walked, 3f, "the player walked");
+            int expected = Mathf.FloorToInt((walked - _configs.Audio.StrideMetres * 0.5f) / _configs.Audio.StrideMetres) + 1;
+            Assert.That(steps, Is.InRange(expected - 1, expected + 1), $"{walked:0.0} m walked");
+            Assert.AreEqual(_configs.Audio.Footsteps[0], _audio.LastClip);
+        }
+
+        [UnityTest]
+        public IEnumerator Dodge_PlaysTheDodgeClip()
+        {
+            yield return Build(new Vector3(0f, 0f, 20f));
+            _input.Move = new Vector2(-1f, 0f);
+            _input.PressDodge();
+            float start = Time.time;
+            while (_audio.LastClip != _configs.Audio.Dodge && Time.time - start < 0.5f) yield return null;
+            Assert.AreEqual(_configs.Audio.Dodge, _audio.LastClip);
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerHit_PlaysFleshAndBlockedHit_PlaysTheClang()
+        {
+            yield return Build(new Vector3(0f, 0f, 20f));
+            _arena.Player.ReceiveHit(new Hit(5f, new Vector3(0f, 0f, 3f), null));
+            Assert.AreEqual(_configs.Audio.HitFlesh, _audio.LastClip);
+
+            // The first hit staggers; hold block until the guard is actually up.
+            _input.BlockHeld = true;
+            float start = Time.time;
+            while (!_arena.Player.IsBlocking && Time.time - start < 2f) yield return null;
+            Assert.IsTrue(_arena.Player.IsBlocking, "guard raised");
+            _arena.Player.ReceiveHit(new Hit(5f, new Vector3(0f, 0f, 3f), null));
+            Assert.AreEqual(_configs.Audio.BlockClang, _audio.LastClip);
+        }
+
+        [UnityTest]
+        public IEnumerator CultistBolt_PlaysTheBoltClip()
+        {
+            yield return Build(new Vector3(0f, 0f, 20f));
+            EnemyBolt bolt = EnemyBolt.Launch(null, _arena.Player, new Vector3(0f, 1.5f, 15f), new Vector3(0f, 1.5f, 30f), 5f, 1f, Color.magenta);
+            Assert.AreEqual(_configs.Audio.BoltCast, _audio.LastClip);
+            Object.Destroy(bolt.gameObject);
+        }
+    }
+}

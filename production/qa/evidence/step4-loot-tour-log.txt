@@ -1,0 +1,35 @@
+Loot tour started 2026-11-30 13:23:15, Unity 6000.3.29f1
+Strongbox as Rogue: target Strongbox
+Screenshot step4-01-strongbox-prompt.png
+Screenshot step4-02-safe-dial.png
+Strongbox: done, carrying 87 gold
+Puzzle box as Rogue: target Puzzle box
+Screenshot step4-02b-wrong-class.png
+Rogue tries the puzzle box: opened False
+Pickpocket: victim asleep True, offered True
+Screenshot step4-12-pickpocket-prompt.png
+Pickpocket: done, carrying 114 gold; victim still asleep True
+Trapped coffer as Ranger: target Trapped coffer
+Screenshot step4-03-trapped-coffer.png
+Trapped coffer: done, carrying 218 gold
+Portrait as Ranger: target Portrait
+Screenshot step4-04-portrait-latch.png
+Portrait: done, carrying 304 gold
+Alchemist's clue: The note reads: "Mix Mercury, then Salt, then Bone ash."
+Alchemist's seal as Wizard: target Alchemist's seal
+Screenshot step4-05-alchemist-seal.png
+Alchemist's seal: done, carrying 432 gold
+Puzzle box as Fighter: target Puzzle box
+Screenshot step4-06-puzzle-box-prompt.png
+Screenshot step4-07-puzzle-box.png
+Winch as Fighter: target Winch
+Screenshot step4-08-winch.png
+Winch: portcullis open True
+Screenshot step4-09-portcullis-open.png
+Warded vault as Rogue: target Warded vault
+Screenshot step4-10-rune-vault.png
+Rune vault: done, carrying 748 gold; legendary relics left 0
+Cursed relic as Rogue: target Cursed relic
+Screenshot step4-11-cursed-relic.png
+Cursed relic: done, carrying 935 gold; health 100 -> 88
+Carrying 935 gold, 3 treasures.

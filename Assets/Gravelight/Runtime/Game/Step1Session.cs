@@ -26,6 +26,9 @@ namespace Gravelight.Game
 
         private int _extraSpawnIndex;
 
+        /// <summary>Lock the cursor on start and on a left click. Off while a menu (stash, summary) needs the mouse.</summary>
+        public bool AutoLockCursor { get; set; } = true;
+
         /// <summary>R restarts the scene. Off when the raid layer owns the flow (a restart would dodge the death penalty).</summary>
         public bool AllowRestart { get; set; } = true;
 
@@ -74,7 +77,7 @@ namespace Gravelight.Game
 
         private void Start()
         {
-            if (!Application.isBatchMode) LockCursor(true);
+            if (!Application.isBatchMode && AutoLockCursor) LockCursor(true);
         }
 
         private void Update()
@@ -89,10 +92,11 @@ namespace Gravelight.Game
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) LockCursor(false);
-            else if (mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
+            else if (AutoLockCursor && mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
         }
 
-        private static void LockCursor(bool locked)
+        /// <summary>Locks (gameplay) or frees (menus) the mouse cursor.</summary>
+        public static void LockCursor(bool locked)
         {
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !locked;

@@ -1,0 +1,11 @@
+Model Information:
+* title:	Animated Wolf
+* source:	https://sketchfab.com/3d-models/animated-wolf-0d82257ee1454f87a05458980e43f1b2
+* author:	emptypen2477 (https://sketchfab.com/emptypen2477)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Animated Wolf" (https://sketchfab.com/3d-models/animated-wolf-0d82257ee1454f87a05458980e43f1b2) by emptypen2477 (https://sketchfab.com/emptypen2477) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

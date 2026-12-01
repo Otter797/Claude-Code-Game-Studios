@@ -54,6 +54,7 @@ namespace Gravelight.EditorTools
             };
             AssetDatabase.SaveAssets();
             ClassAssets.Fill(ref configs);
+            configs.Audio = ManorArt.AudioAsset();
 
             ArenaConfig a = configs.Arena;
             var materials = new ArenaMaterials

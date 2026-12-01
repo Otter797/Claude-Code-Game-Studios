@@ -32,6 +32,18 @@ namespace Gravelight.Config
         [Tooltip("Seconds a pick survives being forced against a stuck cylinder.")]
         [Min(0.05f)] public float PickDurability = 0.9f;
 
+        [Header("Lock tiers (Novice to Master)")]
+        [Tooltip("Per tier, in order Novice, Apprentice, Adept, Expert, Master: sweet spot half-width (degrees), "
+                 + "pick durability (seconds of straining), chest gold multiplier, and how often chests roll it.")]
+        public LockTierTuning[] Tiers =
+        {
+            new LockTierTuning { SweetSpotHalfWidth = 16f, PickDurability = 1.4f, GoldMultiplier = 1.0f, Weight = 25f },
+            new LockTierTuning { SweetSpotHalfWidth = 11f, PickDurability = 1.1f, GoldMultiplier = 1.25f, Weight = 30f },
+            new LockTierTuning { SweetSpotHalfWidth = 7f, PickDurability = 0.9f, GoldMultiplier = 1.6f, Weight = 25f },
+            new LockTierTuning { SweetSpotHalfWidth = 4.5f, PickDurability = 0.7f, GoldMultiplier = 2.1f, Weight = 15f },
+            new LockTierTuning { SweetSpotHalfWidth = 2.5f, PickDurability = 0.5f, GoldMultiplier = 3.0f, Weight = 5f },
+        };
+
         [Header("Controls and feedback")]
         [Tooltip("Pick degrees per pixel of mouse movement.")]
         [Min(0.001f)] public float MouseDegreesPerPixel = 0.25f;
@@ -51,6 +63,14 @@ namespace Gravelight.Config
             ReturnSpeed = ReturnSpeed,
             PickDurability = PickDurability,
         };
+
+        /// <summary>The tuning for <paramref name="tier"/> (falls back to the base values when missing).</summary>
+        public LockTierTuning Tuning(LockTier tier) =>
+            Tiers != null && (int)tier < Tiers.Length ? Tiers[(int)tier]
+                : new LockTierTuning { SweetSpotHalfWidth = SweetSpotHalfWidth, PickDurability = PickDurability, GoldMultiplier = 1f, Weight = 1f };
+
+        /// <summary>The settings for a lock of <paramref name="tier"/>.</summary>
+        public LockpickSettings ToSettings(LockTier tier) => LockTiers.Apply(ToSettings(), Tuning(tier));
 
         /// <summary>A random sweet-spot angle inside the edge margin.</summary>
         public float RandomSweetSpot()

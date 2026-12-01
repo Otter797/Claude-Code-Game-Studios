@@ -14,20 +14,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ClassConfig
   Class: 1
   DisplayName: Ranger
-  Summary: Longbow and crossbow (ranged combat not built yet).
-  Playable: 0
+  Summary: 'Longbow: hold LMB to draw, release to loose, RMB to aim. Volley, Hunter''s
+    Mark, Snare Trap, Wolf, Disengage.'
+  Playable: 1
   Weapon: {fileID: 11400000, guid: e2a7c2c139bb7f14d9405a85beb8a792, type: 2}
   WeaponItemId: longbow
   StarterWeapons: 3
   Visual:
-    BladeLength: 1.05
-    BladeWidth: 0.055
-    BladeThickness: 0.012
-    GripLength: 0.2
-    Crossguard: 1
-    Tint: {r: 0.75, g: 0.76, b: 0.8, a: 1}
+    BladeLength: 1.3
+    BladeWidth: 0.035
+    BladeThickness: 0.035
+    GripLength: 0.12
+    Crossguard: 0
+    Tint: {r: 0.4, g: 0.28, b: 0.16, a: 1}
+  Bow: {fileID: 11400000, guid: 30d031bf33560af4d901670763990993, type: 2}
+  ExtraLoadout:
+  - ItemId: arrows
+    Count: 20
+  StarterExtras:
+  - ItemId: arrows
+    Count: 60
   UsesMana: 0
   MaxMana: 100
   ManaRegenPerSecond: 8
   ManaRegenDelay: 1.2
   DefaultSkills: 060000000a000000
+  DefaultPerks: 0a00000006000000

@@ -67,7 +67,7 @@ namespace Gravelight.Skills
 
             float distance = PlanDistance(forward);
             if (distance < 0.3f) return false;
-            if (Caster.Mana != null && !Caster.Mana.TrySpendFull(ManaCost)) return false;
+            if (!Caster.TrySpendMana(ManaCost)) return false;
 
             Vector3 from = Fighter.transform.position;
             Vector3 to = from + forward * distance;

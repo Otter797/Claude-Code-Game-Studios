@@ -73,6 +73,18 @@ namespace Gravelight.Config
         public float ExitYaw = 180f;
         [Tooltip("How many exits are open each raid, picked at random (the brief: two of four).")]
         [Min(1)] public int OpenExitCount = 2;
+
+        [Header("Randomized raids (build step 7)")]
+        [Tooltip("How many chest spots hold a chest each raid. 0 = all of them.")]
+        [Min(0)] public int ActiveChests = 6;
+        [Tooltip("Chance each enemy turns up (sleepers and the Grave Knight always do).")]
+        [Range(0f, 1f)] public float EnemyChance = 0.75f;
+        [Tooltip("Every room keeps at least this many of its enemies.")]
+        [Min(0)] public int MinEnemiesPerRoom = 1;
+        [Tooltip("Enemies stand up to this far from their usual spot, metres.")]
+        [Min(0f)] public float EnemyJitter = 1.5f;
+        [Tooltip("Seconds into a raid when the bells toll and the hunters are let loose. 0 = never.")]
+        [Min(0f)] public float BellTime = 900f;
         [Tooltip("Seconds F must be held at the exit to extract. Taking a hit resets it.")]
         [Min(0f)] public float ExtractHoldTime = 3f;
 

@@ -2,10 +2,93 @@ using UnityEngine;
 
 namespace Gravelight.Config
 {
-    /// <summary>Tuning for the bandit cutthroat: simple melee AI.</summary>
-    [CreateAssetMenu(menuName = "Gravelight/Bandit Config", fileName = "BanditConfig")]
+    /// <summary>The enemy types of the first build (brief Reference C).</summary>
+    public enum EnemyKind
+    {
+        Bandit,
+        Cultist,
+        Skeleton,
+        Ghoul,
+        Hound,
+        GraveKnight,
+        /// <summary>No enemy (an unused spawn point).</summary>
+        None,
+    }
+
+    /// <summary>
+    /// Tuning for one enemy type. Every enemy runs the same AI (BanditAI); this config picks its
+    /// body, attacks, senses and defences: the bandit cutthroat, cultist, skeleton warrior, ghoul,
+    /// dire hound and the Grave Knight.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Gravelight/Enemy Config", fileName = "BanditConfig")]
     public sealed class BanditConfig : ScriptableObject
     {
+        [Header("Type")]
+        public EnemyKind Kind = EnemyKind.Bandit;
+        public string DisplayName = "Bandit cutthroat";
+        [Tooltip("Body colour (alpha 0 = the arena's bandit colour).")]
+        public Color BodyColor = new Color(0f, 0f, 0f, 0f);
+        [Tooltip("Uniform size of the whole body.")]
+        [Min(0.3f)] public float BodyScale = 1f;
+        [Tooltip("Body height before scaling, metres (the hound is low).")]
+        [Min(0.3f)] public float BodyHeight = 1.8f;
+        [Tooltip("Four-legged (the dire hound).")]
+        public bool Quadruped;
+        [Tooltip("Carries a shield (the skeleton warrior).")]
+        public bool Shield;
+        [Tooltip("Carries a staff instead of a blade (the cultist).")]
+        public bool Staff;
+
+        [Header("Model (build step 6). Null = greybox shapes")]
+        [Tooltip("A model to show instead of the greybox body; scaled to ModelLength along its longest side.")]
+        public GameObject Model;
+        [Min(0.1f)] public float ModelLength = 1.8f;
+        [Tooltip("Turns the model so its front faces the AI's forward, degrees.")]
+        public float ModelYaw;
+        [Tooltip("Legacy animation clip names (matched by suffix). Empty = no clip for that state.")]
+        public string IdleClip = "";
+        public string WalkClip = "";
+        public string RunClip = "";
+        public string AttackClip = "";
+        public string HitClip = "";
+        public string DeathClip = "";
+
+        [Header("Defences")]
+        [Tooltip("Chance to block a weapon hit from the front (skeleton's shield).")]
+        [Range(0f, 1f)] public float BlockChance;
+        [Range(10f, 180f)] public float BlockArcHalfAngle = 70f;
+        [Tooltip("Damage taken multiplier (Grave Knight's armour).")]
+        [Min(0f)] public float ArmorDamageTaken = 1f;
+        [Tooltip("Fire damage taken multiplier (ghoul: weak to fire).")]
+        [Min(0f)] public float FireDamageTaken = 1f;
+        [Tooltip("Hits dealing less than this (after armour) do not stagger. 0 = every hit staggers.")]
+        [Min(0f)] public float MinDamageToStagger;
+
+        [Header("Senses")]
+        [Tooltip("Sees an invisible (Vanished) player within this distance: cultists sense, hounds smell. 0 = never.")]
+        [Min(0f)] public float SenseInvisibleRadius;
+        [Tooltip("When the player vanishes in front of it, it searches this far (min, max metres) from where they stood.")]
+        public Vector2 VanishGuessDistance = new Vector2(2.5f, 4.5f);
+        [Tooltip("Seconds it searches for a vanished player before giving up (never longer than LoseInterestTime).")]
+        [Min(0f)] public float VanishSearchSeconds = 4f;
+
+        [Header("Ranged attack (cultist)")]
+        public bool Ranged;
+        [Min(1f)] public float RangedRange = 15f;
+        [Tooltip("Distance a ranged enemy keeps from the player.")]
+        [Min(1f)] public float RangedPreferredDistance = 8f;
+        [Min(1f)] public float BoltSpeed = 13f;
+        [Min(0f)] public float BoltDamage = 14f;
+        public Color BoltColor = new Color(0.7f, 0.3f, 0.9f);
+
+        [Header("Lunge and grab (ghoul)")]
+        public bool Lunges;
+        [Min(1f)] public float LungeRange = 5.5f;
+        [Min(1f)] public float LungeSpeed = 11f;
+        [Min(0.1f)] public float GrabSeconds = 2.5f;
+        [Min(0f)] public float GrabDamagePerSecond = 12f;
+        [Tooltip("Dodge presses that break a grab.")]
+        [Min(1)] public int GrabPressesToBreak = 5;
         [Header("Health")]
         [Min(1f)] public float MaxHealth = 70f;
 

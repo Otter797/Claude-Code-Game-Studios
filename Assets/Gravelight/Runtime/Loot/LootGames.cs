@@ -1,0 +1,475 @@
+using System;
+using System.Text;
+using Gravelight.Config;
+using Gravelight.Core;
+using Gravelight.Enemies;
+using Gravelight.Player;
+using UnityEngine;
+
+namespace Gravelight.Loot
+{
+    /// <summary>What a loot minigame may do to the world (display-free game rules call these).</summary>
+    public sealed class LootContext
+    {
+        public FighterController Player;
+        public RaidCarry Carry;
+        public LootConfig Config;
+        /// <summary>Shows a short message.</summary>
+        public Action<string> Toast;
+        /// <summary>Makes noise at a point heard within a radius.</summary>
+        public Action<Vector3, float> MakeNoise;
+
+        /// <summary>True when the raid carry holds <paramref name="itemId"/>.</summary>
+        public bool Has(string itemId) => Carry != null && Carry.Gear.Count(itemId) > 0;
+
+        /// <summary>Uses up one <paramref name="itemId"/>; false when there is none.</summary>
+        public bool Consume(string itemId) => Carry != null && Carry.Gear.TryRemove(itemId);
+
+        /// <summary>Hurts the player without a stagger (curses, traps, poison puffs).</summary>
+        public void Hurt(float damage)
+        {
+            if (Player != null && Player.Health != null && damage > 0f) Player.Health.TakeDamage(damage * Player.Modifiers.DamageTaken);
+        }
+    }
+
+    /// <summary>A loot minigame: rules plus how it draws itself on the shared panel.</summary>
+    public interface ILootGame
+    {
+        string Title { get; }
+        string Help { get; }
+        /// <summary>Working, Solved, or Failed (a consequence that ends the attempt).</summary>
+        PuzzleState State { get; }
+        /// <summary>Advances the game with this frame's input and draws it.</summary>
+        void Tick(float deltaTime, MinigameInputFrame input, LootContext ctx, MinigameView view);
+    }
+
+    /// <summary>Safe cracking (rogue).</summary>
+    public sealed class SafeGame : ILootGame
+    {
+        private readonly SafeDialModel _model;
+        private readonly float _perPixel;
+        private readonly StringBuilder _sb = new StringBuilder();
+
+        public SafeGame(SafeDialModel model, float numbersPerPixel)
+        {
+            _model = model;
+            _perPixel = numbersPerPixel;
+        }
+
+        public SafeDialModel Model => _model;
+        public string Title => "SAFE";
+        public string Help => "Mouse: turn the dial   LMB: set the number on a click   RMB: leave";
+        public PuzzleState State => _model.State;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            if (Mathf.Abs(input.Pointer.x) > 0f && _model.Turn(input.Pointer.x * _perPixel)) view.Flash("*click*", 0.5f);
+            if (input.Primary)
+            {
+                if (_model.Confirm()) view.Flash(_model.State == PuzzleState.Solved ? "The door swings open." : "The tumbler drops into place.");
+                else view.Flash("Wrong number. The tumblers reset.");
+            }
+            _sb.Clear();
+            _sb.Append("<size=64>").Append(_model.Current.ToString("00")).Append("</size>\n");
+            for (int i = 0; i < _model.Length; i++) _sb.Append(i < _model.Step ? "<color=#FFD15A>[X]</color> " : "[  ] ");
+            _sb.Append("\n<size=18>Feel for the click, then set the number.</size>");
+            view.Body(_sb.ToString());
+            view.Track(_model.Current / (float)_model.DialSize, 0f, 0f, Color.clear);
+        }
+    }
+
+    /// <summary>Pickpocketing (rogue): one timed lift; a miss wakes the victim.</summary>
+    public sealed class PickpocketGame : ILootGame
+    {
+        private readonly TimingBarModel _bar;
+        private PuzzleState _state;
+
+        public PickpocketGame(TimingBarModel bar) => _bar = bar;
+
+        public TimingBarModel Bar => _bar;
+        public string Title => "PICKPOCKET";
+        public string Help => "LMB: lift when the marker is in the green   RMB: back off";
+        public PuzzleState State => _state;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            if (_state == PuzzleState.Working)
+            {
+                _bar.Tick(dt);
+                if (input.Primary) _state = _bar.InWindow ? PuzzleState.Solved : PuzzleState.Failed;
+            }
+            view.Body("Ease the purse loose while they are not looking.\n<size=18>One try: a clumsy lift wakes them.</size>");
+            view.Track(_bar.Marker, _bar.WindowCentre, _bar.WindowWidth, new Color(0.3f, 0.75f, 0.4f, 0.9f));
+        }
+    }
+
+    /// <summary>Trap disarming (ranger, disarm kit).</summary>
+    public sealed class WireTrapGame : ILootGame
+    {
+        private static readonly string[] Colors = { "Red", "Blue", "Green", "Yellow", "White", "Black" };
+        private readonly WireTrapModel _model;
+        private readonly StringBuilder _sb = new StringBuilder();
+        private int _selected;
+
+        public WireTrapGame(WireTrapModel model) => _model = model;
+
+        public WireTrapModel Model => _model;
+        public string Title => "TRAPPED CHEST";
+        public string Help => "1-" + _model.Wires + ": choose a wire   LMB: probe it   Space: cut it   RMB: leave";
+        public PuzzleState State => _model.State;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            if (input.Number >= 1 && input.Number <= _model.Wires) _selected = input.Number - 1;
+            if (input.Primary) _model.Probe(_selected);
+            if (input.Alternate) _model.Cut(_selected);
+            _model.Tick(dt);
+
+            _sb.Clear();
+            _sb.Append("Fuse: <color=#FF8866>").Append(Mathf.CeilToInt(_model.FuseLeft)).Append(" s</color>\n");
+            for (int i = 0; i < _model.Wires; i++)
+            {
+                _sb.Append(i == _selected ? "<color=#FFD15A>> " : "   ");
+                _sb.Append(i + 1).Append("  ").Append(Colors[i % Colors.Length]).Append(" wire  ");
+                if (_model.IsProbed(i)) _sb.Append(_model.IsSlack(i) ? "<color=#7CE08F>slack</color>" : "<color=#FF8866>taut</color>");
+                else if (_model.Probing == i) _sb.Append("probing...");
+                else _sb.Append("?");
+                if (i == _selected) _sb.Append("</color>");
+                _sb.Append('\n');
+            }
+            _sb.Append("<size=18>Cut the slack wire. A taut one fires the trap.</size>");
+            view.Body(_sb.ToString());
+            if (_model.Probing >= 0) view.Progress(_model.ProbeProgress, new Color(0.6f, 0.8f, 1f));
+        }
+    }
+
+    /// <summary>Hidden mechanisms (ranger): search the frame for the latch.</summary>
+    public sealed class LatchGame : ILootGame
+    {
+        private readonly LatchSearchModel _model;
+        private readonly string _what;
+        private readonly StringBuilder _sb = new StringBuilder();
+
+        public LatchGame(LatchSearchModel model, string what)
+        {
+            _model = model;
+            _what = what;
+        }
+
+        public LatchSearchModel Model => _model;
+        public string Title => "HIDDEN MECHANISM";
+        public string Help => "1-9: probe a spot on the " + _what + " (laid out like a number pad from the top left)   RMB: leave";
+        public PuzzleState State => _model.State;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            if (input.Number >= 1 && input.Number <= _model.Columns * _model.Rows) _model.Probe(input.Number - 1);
+            _model.Tick(dt);
+
+            _sb.Clear();
+            _sb.Append("<size=26>");
+            for (int y = 0; y < _model.Rows; y++)
+            {
+                for (int x = 0; x < _model.Columns; x++)
+                {
+                    int i = y * _model.Columns + x;
+                    float w = _model.WarmthAt(i);
+                    if (_model.Probing == i) _sb.Append("<color=#CCCCFF>[ ... ]</color>  ");
+                    else if (w < 0f) _sb.Append("[ ").Append(i + 1).Append(" ]  ");
+                    else
+                    {
+                        Color c = Color.Lerp(new Color(0.4f, 0.55f, 1f), new Color(1f, 0.45f, 0.25f), w);
+                        _sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(c)).Append(">[ ")
+                            .Append(w >= 0.999f ? "LATCH" : w >= 0.66f ? "warm" : w >= 0.33f ? "cool" : "cold").Append(" ]</color>  ");
+                    }
+                }
+                _sb.Append('\n');
+            }
+            _sb.Append("</size><size=18>Run your fingers over the ").Append(_what).Append(": warmer means closer.</size>");
+            view.Body(_sb.ToString());
+            if (_model.Probing >= 0) view.Progress(_model.ProbeProgress, new Color(0.6f, 0.8f, 1f));
+        }
+    }
+
+    /// <summary>Alchemist's seal or ritual skulls (wizard): pick in the right order; each attempt uses up an item.</summary>
+    public sealed class SequenceGame : ILootGame
+    {
+        private readonly SequencePuzzleModel _model;
+        private readonly string _title;
+        private readonly string[] _options;
+        private readonly string _itemId;
+        private readonly string _itemName;
+        private readonly float _failDamage;
+        private readonly string _failText;
+        private readonly Func<bool> _clueKnown;
+        private readonly StringBuilder _sb = new StringBuilder();
+        private bool _paidThisAttempt;
+        private PuzzleState _state;
+
+        public SequenceGame(SequencePuzzleModel model, string title, string[] options, string itemId, string itemName,
+            float failDamage, string failText, Func<bool> clueKnown)
+        {
+            _model = model;
+            _title = title;
+            _options = options;
+            _itemId = itemId;
+            _itemName = itemName;
+            _failDamage = failDamage;
+            _failText = failText;
+            _clueKnown = clueKnown;
+        }
+
+        public SequencePuzzleModel Model => _model;
+        public string Title => _title;
+        public string Help => "1-" + _options.Length + ": choose in order   RMB: leave";
+        public PuzzleState State => _state;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            if (_state == PuzzleState.Working && input.Number >= 1 && input.Number <= _options.Length)
+            {
+                if (!_paidThisAttempt)
+                {
+                    if (!ctx.Consume(_itemId))
+                    {
+                        view.Flash("You have no " + _itemName + " left.");
+                        _state = PuzzleState.Failed;
+                        return;
+                    }
+                    _paidThisAttempt = true;
+                }
+                PuzzleState s = _model.Choose(input.Number - 1);
+                if (s == PuzzleState.Solved) _state = PuzzleState.Solved;
+                else if (s == PuzzleState.Failed)
+                {
+                    _paidThisAttempt = false;
+                    ctx.Hurt(_failDamage);
+                    view.Flash(_failText);
+                    view.Shake(8f);
+                }
+            }
+
+            _sb.Clear();
+            for (int i = 0; i < _options.Length; i++) _sb.Append(i + 1).Append(". ").Append(_options[i]).Append("    ");
+            _sb.Append("\n\nChosen: ");
+            if (_model.Entered.Count == 0) _sb.Append("-");
+            foreach (int e in _model.Entered) _sb.Append(_options[e]).Append("  ");
+            _sb.Append("  (").Append(_model.Entered.Count).Append('/').Append(_model.Length).Append(")\n");
+            if (_clueKnown != null && _clueKnown())
+            {
+                _sb.Append("<color=#D9C9A0>Your note: ");
+                for (int i = 0; i < _model.Answer.Count; i++) _sb.Append(i > 0 ? ", then " : "").Append(_options[_model.Answer[i]]);
+                _sb.Append("</color>");
+            }
+            else _sb.Append("<size=18><color=#999999>You don't know the order. A note may lie somewhere in this room.</color></size>");
+            _sb.Append("\n<size=18>").Append(ctx.Carry != null ? ctx.Carry.Gear.Count(_itemId) : 0).Append(' ').Append(_itemName)
+                .Append(" left; each attempt uses one.</size>");
+            view.Body(_sb.ToString());
+        }
+    }
+
+    /// <summary>
+    /// Ritual skulls (wizard): a truth-teller riddle. Each skull whispers where the true flame
+    /// is; the room's note says how many speak true. Placing the offering uses a ritual candle;
+    /// the wrong skull curses the wizard and the skulls whisper a new riddle.
+    /// </summary>
+    public sealed class SkullRiddleGame : ILootGame
+    {
+        private readonly Func<SkullRiddleModel> _newRiddle;
+        private readonly string[] _names;
+        private readonly string _itemId;
+        private readonly float _failDamage;
+        private readonly Func<bool> _clueKnown;
+        private readonly StringBuilder _sb = new StringBuilder();
+        private PuzzleState _state;
+
+        public SkullRiddleGame(Func<SkullRiddleModel> newRiddle, string[] names, string itemId, float failDamage, Func<bool> clueKnown)
+        {
+            _newRiddle = newRiddle;
+            _names = names;
+            _itemId = itemId;
+            _failDamage = failDamage;
+            _clueKnown = clueKnown;
+            Riddle = newRiddle();
+        }
+
+        /// <summary>The riddle on the altar now.</summary>
+        public SkullRiddleModel Riddle { get; private set; }
+        public string Title => "RITUAL SKULLS";
+        public string Help => "1-" + _names.Length + ": place the offering in that skull   RMB: leave";
+        public PuzzleState State => _state;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            if (_state == PuzzleState.Working && input.Number >= 1 && input.Number <= _names.Length)
+            {
+                if (!ctx.Consume(_itemId))
+                {
+                    view.Flash("You have no ritual candles left.");
+                    _state = PuzzleState.Failed;
+                    return;
+                }
+                if (Riddle.Choose(input.Number - 1) == PuzzleState.Solved) _state = PuzzleState.Solved;
+                else
+                {
+                    ctx.Hurt(_failDamage);
+                    view.Flash($"The {_names[input.Number - 1]} lied. Its cold curse bites, and the skulls whisper anew.");
+                    view.Shake(8f);
+                    Riddle = _newRiddle();
+                }
+            }
+
+            _sb.Clear();
+            _sb.Append("<size=20><color=#9FC79A>The candles gutter. The skulls whisper:</color></size>\n\n");
+            for (int i = 0; i < _names.Length && i < Riddle.Claims.Count; i++)
+                _sb.Append(i + 1).Append(". <b>").Append(_names[i]).Append("</b>  ").Append(Riddle.Claims[i].Describe(_names)).Append('\n');
+            _sb.Append('\n');
+            if (_clueKnown != null && _clueKnown())
+                _sb.Append("<color=#D9C9A0>Your note: ").Append(TruthLine(Riddle.Truthful, _names.Length)).Append("</color>");
+            else
+                _sb.Append("<size=18><color=#999999>How many of them lie? A note may lie somewhere in this room.</color></size>");
+            _sb.Append("\n<size=18>").Append(ctx.Carry != null ? ctx.Carry.Gear.Count(_itemId) : 0)
+                .Append(" ritual candles left; each offering uses one.</size>");
+            view.Body(_sb.ToString());
+        }
+
+        /// <summary>What the clue note says.</summary>
+        public static string TruthLine(int truthful, int skulls) =>
+            truthful == 1 ? $"Of the {skulls} skulls, only one speaks true."
+            : truthful == skulls - 1 ? $"Of the {skulls} skulls, only one lies."
+            : $"Of the {skulls} skulls, {truthful} speak true.";
+    }
+
+    /// <summary>Puzzle box (fighter): linked rings.</summary>
+    public sealed class PuzzleBoxGame : ILootGame
+    {
+        private static readonly string[] Glyphs = { "SUN", "MOON", "STAR", "EYE", "KEY", "CROWN" };
+        private readonly RingPuzzleModel _model;
+        private readonly StringBuilder _sb = new StringBuilder();
+
+        public PuzzleBoxGame(RingPuzzleModel model) => _model = model;
+
+        public RingPuzzleModel Model => _model;
+        public string Title => "PUZZLE BOX";
+        public string Help => "1-" + _model.Count + ": turn a ring   Shift+1-" + _model.Count + ": turn it back   RMB: leave";
+        public PuzzleState State => _model.State;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            if (input.Number >= 1 && input.Number <= _model.Count) _model.Turn(input.Number - 1, input.Shift ? -1 : 1);
+            _sb.Clear();
+            _sb.Append("<size=34>");
+            for (int i = 0; i < _model.Count; i++)
+            {
+                int v = _model.RingAt(i);
+                _sb.Append(v == 0 ? "<color=#FFD15A>" : "<color=#BBBBBB>").Append(Glyphs[v % Glyphs.Length]).Append("</color>   ");
+            }
+            _sb.Append("</size>\n<size=18>Turn every ring to the sun. Some rings drag their neighbour with them.\nTurns: ")
+                .Append(_model.Turns).Append("</size>");
+            view.Body(_sb.ToString());
+        }
+    }
+
+    /// <summary>Winch and portcullis (fighter): crank in time; each crank costs stamina and makes noise.</summary>
+    public sealed class WinchGame : ILootGame
+    {
+        private readonly WinchModel _model;
+        private readonly Vector3 _noiseAt;
+
+        public WinchGame(WinchModel model, Vector3 noiseAt)
+        {
+            _model = model;
+            _noiseAt = noiseAt;
+        }
+
+        public WinchModel Model => _model;
+        public string Title => "WINCH";
+        public string Help => "LMB: crank when the marker is in the green   RMB: let go";
+        public PuzzleState State => _model.State;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            _model.Tick(dt);
+            if (input.Primary)
+            {
+                if (!ctx.Player.Stamina.TrySpend(ctx.Config.WinchStaminaPerCrank)) view.Flash("Too tired to crank.");
+                else
+                {
+                    bool good = _model.Crank();
+                    ctx.MakeNoise?.Invoke(_noiseAt, ctx.Config.WinchNoiseRadius);
+                    view.Flash(good ? "The chain clanks up." : "The handle slips!");
+                    if (!good) view.Shake(6f);
+                }
+            }
+            view.Body("Raise the portcullis.\n<size=18>Every crank rings through the halls. Something may come to look.</size>");
+            view.Track(_model.Bar.Marker, _model.Bar.WindowCentre, _model.Bar.WindowWidth, new Color(0.3f, 0.75f, 0.4f, 0.9f));
+            view.Progress(_model.Progress, new Color(0.8f, 0.8f, 0.85f));
+        }
+    }
+
+    /// <summary>Warded rune vault (anyone, legendary object): repeat the runes from memory.</summary>
+    public sealed class RuneVaultGame : ILootGame
+    {
+        private static readonly string[] Runes = { "Ω", "Δ", "Σ", "Φ", "Ψ", "Λ" };
+        private readonly RuneMemoryModel _model;
+        private readonly StringBuilder _sb = new StringBuilder();
+
+        public RuneVaultGame(RuneMemoryModel model) => _model = model;
+
+        public RuneMemoryModel Model => _model;
+        public string Title => "WARDED RUNE VAULT";
+        public string Help => "Watch the runes, then press 1-" + _model.Runes + " in the same order   RMB: leave";
+        public PuzzleState State => _model.State;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            _model.Tick(dt);
+            if (input.Number >= 1 && input.Number <= _model.Runes)
+            {
+                PuzzleState s = _model.Press(input.Number - 1);
+                if (s == PuzzleState.Failed) view.Flash("The ward flares!");
+            }
+            _sb.Clear();
+            _sb.Append("<size=44>");
+            for (int i = 0; i < _model.Runes; i++)
+                _sb.Append(i == _model.LitRune ? "<color=#9FD8FF>" : "<color=#555566>").Append(Runes[i]).Append("</color>  ");
+            _sb.Append("</size>\n<size=18>");
+            for (int i = 0; i < _model.Runes; i++) _sb.Append(i + 1).Append("     ");
+            _sb.Append("\nRound ").Append(_model.Round + 1).Append(" of ").Append(_model.Rounds).Append(":  ")
+                .Append(_model.Showing ? "watch..." : "repeat (" + _model.Entered + "/" + _model.Sequence.Count + ")").Append("</size>");
+            view.Body(_sb.ToString());
+        }
+    }
+
+    /// <summary>Cursed relic (anyone): hold the mark steady while the curse drains you.</summary>
+    public sealed class RelicGame : ILootGame
+    {
+        private readonly CursedRelicModel _model;
+        private readonly float _perPixel;
+        private readonly bool _holyWater;
+
+        public RelicGame(CursedRelicModel model, float perPixel, bool holyWater)
+        {
+            _model = model;
+            _perPixel = perPixel;
+            _holyWater = holyWater;
+        }
+
+        public CursedRelicModel Model => _model;
+        public string Title => "CURSED RELIC";
+        public string Help => "Mouse: keep the mark inside the circle   RMB: let go";
+        public PuzzleState State => _model.State;
+
+        public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
+        {
+            float drained = _model.Tick(dt, input.Pointer.x * _perPixel);
+            ctx.Hurt(drained);
+            if (!_model.Inside) view.Shake(3f);
+            view.Body(_holyWater
+                ? "The holy water hisses on the relic. The curse bites less.\n<size=18>Hold steady.</size>"
+                : "The curse gnaws at you while you hold it.\n<size=18>Hold steady. Holy water would make this safer.</size>");
+            view.Track((_model.Mark + 1f) * 0.5f, 0.5f, _model.CircleRadius, new Color(0.55f, 0.3f, 0.75f, 0.9f));
+            view.Progress(_model.Progress, new Color(0.75f, 0.55f, 1f));
+        }
+    }
+}

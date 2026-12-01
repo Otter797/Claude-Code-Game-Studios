@@ -1,0 +1,128 @@
+using Gravelight.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Gravelight.Loot
+{
+    /// <summary>
+    /// The shared loot minigame panel (display only): a title, a help line, a rich-text body, an
+    /// optional track with a marker and a window, an optional progress bar and a flash message.
+    /// Each minigame fills it every frame.
+    /// </summary>
+    public sealed class MinigameView
+    {
+        private readonly RectTransform _panel;
+        private readonly Vector2 _home;
+        private readonly Text _title;
+        private readonly Text _help;
+        private readonly Text _body;
+        private readonly RectTransform _track;
+        private readonly RectTransform _window;
+        private readonly RectTransform _marker;
+        private readonly Image _progressFill;
+        private readonly GameObject _progressRoot;
+        private readonly Text _message;
+        private float _messageTimer;
+        private const float TrackWidth = 640f;
+
+        /// <summary>Builds the (hidden) panel under <paramref name="root"/>.</summary>
+        public MinigameView(RectTransform root)
+        {
+            Image panel = UiKit.MakeImage(root, "LootPanel", new Color(0.05f, 0.05f, 0.07f, 0.86f));
+            _panel = panel.rectTransform;
+            _home = new Vector2(0f, -150f);
+            UiKit.Anchor(_panel, new Vector2(0.5f, 0.5f), _home, new Vector2(780f, 380f), new Vector2(0.5f, 0.5f));
+
+            _title = UiKit.MakeText(_panel, "Title", 30, TextAnchor.MiddleCenter, Color.white);
+            UiKit.Anchor(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(740f, 40f), new Vector2(0.5f, 0.5f));
+
+            _body = UiKit.MakeText(_panel, "Body", 22, TextAnchor.UpperCenter, Color.white);
+            UiKit.Anchor(_body.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -62f), new Vector2(740f, 190f), new Vector2(0.5f, 1f));
+
+            Image track = UiKit.MakeImage(_panel, "Track", new Color(0.2f, 0.2f, 0.22f, 1f));
+            _track = track.rectTransform;
+            UiKit.Anchor(_track, new Vector2(0.5f, 0f), new Vector2(0f, 96f), new Vector2(TrackWidth, 14f), new Vector2(0.5f, 0.5f));
+            Image window = UiKit.MakeImage(_track, "Window", new Color(0.3f, 0.75f, 0.4f, 0.9f));
+            _window = window.rectTransform;
+            UiKit.Anchor(_window, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60f, 14f), new Vector2(0.5f, 0.5f));
+            Image marker = UiKit.MakeImage(_track, "Marker", new Color(0.95f, 0.95f, 1f));
+            _marker = marker.rectTransform;
+            UiKit.Anchor(_marker, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(8f, 40f), new Vector2(0.5f, 0.5f));
+
+            Image fill = UiKit.MakeBar(_panel, "Progress", new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(TrackWidth, 14f), new Color(0.95f, 0.75f, 0.3f));
+            _progressFill = fill;
+            _progressRoot = fill.transform.parent.gameObject;
+
+            _help = UiKit.MakeText(_panel, "Help", 18, TextAnchor.MiddleCenter, new Color(0.72f, 0.72f, 0.76f));
+            UiKit.Anchor(_help.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(760f, 28f), new Vector2(0.5f, 0.5f));
+
+            _message = UiKit.MakeText(_panel, "Message", 24, TextAnchor.MiddleCenter, new Color(1f, 0.65f, 0.4f));
+            UiKit.Anchor(_message.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 26f), new Vector2(760f, 30f), new Vector2(0.5f, 0f));
+            _message.enabled = false;
+            _panel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Shows or hides the panel.</summary>
+        public void SetVisible(bool visible)
+        {
+            _panel.gameObject.SetActive(visible);
+            if (!visible) _messageTimer = 0f;
+        }
+
+        /// <summary>Clears the optional parts before a minigame draws.</summary>
+        public void Begin(string title, string help)
+        {
+            _title.text = title;
+            _help.text = help;
+            _body.text = "";
+            _track.gameObject.SetActive(false);
+            _progressRoot.SetActive(false);
+            _panel.anchoredPosition = _home;
+        }
+
+        /// <summary>Hides the track and progress bar until the minigame draws them this frame.</summary>
+        public void ClearFrame()
+        {
+            _track.gameObject.SetActive(false);
+            _progressRoot.SetActive(false);
+        }
+
+        /// <summary>The body text (rich text).</summary>
+        public void Body(string text) => _body.text = text;
+
+        /// <summary>Shows the track with the marker at <paramref name="marker"/> (0-1) and a window.</summary>
+        public void Track(float marker, float windowCentre, float windowWidth, Color windowColor)
+        {
+            _track.gameObject.SetActive(true);
+            _marker.anchoredPosition = new Vector2((Mathf.Clamp01(marker) - 0.5f) * TrackWidth, 0f);
+            _window.anchoredPosition = new Vector2((Mathf.Clamp01(windowCentre) - 0.5f) * TrackWidth, 0f);
+            _window.sizeDelta = new Vector2(Mathf.Max(4f, windowWidth * TrackWidth), 14f);
+            _window.GetComponent<Image>().color = windowColor;
+        }
+
+        /// <summary>Shows the progress bar at <paramref name="value"/> (0-1).</summary>
+        public void Progress(float value, Color color)
+        {
+            _progressRoot.SetActive(true);
+            _progressFill.color = color;
+            UiKit.SetFill(_progressFill, value);
+        }
+
+        /// <summary>Flashes a message above the panel.</summary>
+        public void Flash(string text, float seconds = 1.4f)
+        {
+            _message.text = text;
+            _messageTimer = seconds;
+        }
+
+        /// <summary>Shakes the panel (strain, a trap firing).</summary>
+        public void Shake(float pixels) => _panel.anchoredPosition = _home + Random.insideUnitCircle * pixels;
+
+        /// <summary>Advances the flash timer.</summary>
+        public void Tick(float deltaTime)
+        {
+            _messageTimer -= deltaTime;
+            _message.enabled = _messageTimer > 0f;
+        }
+    }
+}

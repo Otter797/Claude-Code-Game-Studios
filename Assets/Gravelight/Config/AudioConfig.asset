@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f033aef4bf251b4399016cde25faadc, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.AudioConfig
+  Swing: {fileID: 8300000, guid: 11c2919fd9d428c4db12872b0bd29529, type: 3}
+  Dodge: {fileID: 8300000, guid: 9c3260c0a310dc940b7e381596129d15, type: 3}
+  Footsteps:
+  - {fileID: 8300000, guid: 88d8479478b3f56458182248616d05d6, type: 3}
+  - {fileID: 8300000, guid: 09262f507c6fcb44fa5027cba68bfc63, type: 3}
+  - {fileID: 8300000, guid: f6866bffe3b102e4c950e06dd06e8e4d, type: 3}
+  StrideMetres: 1.9
+  FootstepVolume: 0.35
+  HitFlesh: {fileID: 8300000, guid: edcb4434e7996974999ad5e6ffb4a3f6, type: 3}
+  BlockClang: {fileID: 8300000, guid: a13eeb70510cd0e43be5503a0008d882, type: 3}
+  CombatVolume: 0.8
+  HoundGrowl: {fileID: 8300000, guid: aadf6b97ec7beca4caa4d3bcc27011f7, type: 3}
+  GhoulScreech: {fileID: 8300000, guid: 0fa8d1a0755601946bc94da3279de5e7, type: 3}
+  BoltCast: {fileID: 8300000, guid: f0067041c5d1cad48bd054569de5057a, type: 3}
+  EnemyVolume: 0.8
+  Coins: {fileID: 8300000, guid: 09e1cc69f4ee0d14e99cc656061c3193, type: 3}
+  LockOpen: {fileID: 8300000, guid: f3b9a97a5dac01f4b935f38bac043177, type: 3}
+  LootVolume: 0.7
+  LockClick: {fileID: 8300000, guid: b331d53174eb336409068f4f7a46de4b, type: 3}
+  PickStrain: {fileID: 8300000, guid: ae685d37cfb914048b16ba21a891dbb0, type: 3}
+  PickSnap: {fileID: 8300000, guid: cf42e477a00bcf94fb1e2c148d21e6ba, type: 3}
+  LockpickVolume: 0.6
+  Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
+  BellVolume: 0.8
+  Wind: {fileID: 8300000, guid: 4eec6cd6a30fbf742a92d01888d2dbf5, type: 3}
+  WindVolume: 0.18
+  TorchCrackle: {fileID: 8300000, guid: 87037a3bb92a5cb45bbfd2cde9486cd2, type: 3}
+  TorchVolume: 0.35
+  TorchHearingRange: 7
+  Drip: {fileID: 8300000, guid: 8bb24c19def001746ac38eefbbc0f136, type: 3}
+  DripVolume: 0.25
+  DripInterval: {x: 4, y: 10}

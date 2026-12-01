@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9bd4abab6b091954f9c2233e607dac9e, type: 3}
+  m_Name: RangerSkillsConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.RangerSkillsConfig
+  VolleyRange: 25
+  VolleyRadius: 3.5
+  VolleyDelay: 0.5
+  VolleyWaves: 5
+  VolleyWaveInterval: 0.5
+  VolleyDamagePerWave: 7
+  VolleyStamina: 25
+  VolleyCooldown: 18
+  MarkRange: 30
+  MarkAimAngle: 15
+  MarkDuration: 12
+  MarkDamageTaken: 1.3
+  MarkStamina: 10
+  MarkCooldown: 15
+  SnareRadius: 0.9
+  SnareRoot: 3
+  SnareLifetime: 60
+  SnareStamina: 10
+  SnareCooldown: 14
+  WolfDuration: 30
+  WolfSpeed: 6.5
+  WolfHuntRadius: 15
+  WolfBiteDamage: 8
+  WolfBiteInterval: 1.1
+  WolfBiteRange: 1.4
+  WolfStamina: 20
+  WolfCooldown: 45
+  WolfColor: {r: 0.42, g: 0.4, b: 0.38, a: 1}
+  DisengageDistance: 6
+  DisengageSpeed: 18
+  DisengageShotDraw: 1
+  DisengageStamina: 20
+  DisengageCooldown: 10

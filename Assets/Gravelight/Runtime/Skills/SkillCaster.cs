@@ -24,6 +24,11 @@ namespace Gravelight.Skills
         [SerializeField] private ClassRoster _roster;
         [SerializeField] private VanishConfig _vanish;
         [SerializeField] private BlinkConfig _blink;
+        [SerializeField] private FighterSkillsConfig _fighterSkills;
+        [SerializeField] private PerkConfig _perks;
+        [SerializeField] private RogueSkillsConfig _rogueSkills;
+        [SerializeField] private WizardSpellsConfig _wizardSpells;
+        [SerializeField] private RangerSkillsConfig _rangerSkills;
 
         private readonly PlayerSkill[] _slots = new PlayerSkill[LoadoutRules.MaxSkills];
         private MaterialPropertyBlock _block;
@@ -34,6 +39,10 @@ namespace Gravelight.Skills
         public StaminaModel Mana { get; private set; }
         /// <summary>Skill slots (Q, E); entries may be null.</summary>
         public IReadOnlyList<PlayerSkill> Slots => _slots;
+        /// <summary>Perks equipped for this raid.</summary>
+        public IReadOnlyList<PerkId> Perks => _equippedPerks;
+        private readonly List<PerkId> _equippedPerks = new List<PerkId>();
+
         /// <summary>The roster of classes.</summary>
         public ClassRoster Roster => _roster;
         /// <summary>Raised after a class is applied.</summary>
@@ -42,8 +51,15 @@ namespace Gravelight.Skills
         public event Action<PlayerSkill> OnSkillCast;
 
         /// <summary>Wires dependencies (used by ArenaBuilder).</summary>
-        public void Configure(FighterController fighter, Transform viewModel, ClassRoster roster, VanishConfig vanish, BlinkConfig blink)
+        public void Configure(FighterController fighter, Transform viewModel, ClassRoster roster, VanishConfig vanish, BlinkConfig blink,
+            FighterSkillsConfig fighterSkills = null, PerkConfig perks = null, RogueSkillsConfig rogueSkills = null,
+            WizardSpellsConfig wizardSpells = null, RangerSkillsConfig rangerSkills = null)
         {
+            _rangerSkills = rangerSkills;
+            _wizardSpells = wizardSpells;
+            _rogueSkills = rogueSkills;
+            _fighterSkills = fighterSkills;
+            _perks = perks;
             _fighter = fighter;
             _viewModel = viewModel;
             _roster = roster;
@@ -52,7 +68,90 @@ namespace Gravelight.Skills
         }
 
         /// <summary>True for skills that are built and can be equipped.</summary>
-        public static bool IsBuilt(SkillId skill) => skill == SkillId.Vanish || skill == SkillId.Blink;
+        public static bool IsBuilt(SkillId skill)
+        {
+            switch (skill)
+            {
+                case SkillId.Vanish:
+                case SkillId.Blink:
+                case SkillId.ShieldBash:
+                case SkillId.WhirlwindCleave:
+                case SkillId.Charge:
+                case SkillId.IronStance:
+                case SkillId.BattleCry:
+                case SkillId.Shadowstep:
+                case SkillId.SmokeBomb:
+                case SkillId.PoisonedBlades:
+                case SkillId.Caltrops:
+                case SkillId.Fireball:
+                case SkillId.FrostNova:
+                case SkillId.ChainLightning:
+                case SkillId.ArcaneWard:
+                case SkillId.Volley:
+                case SkillId.HuntersMark:
+                case SkillId.SnareTrap:
+                case SkillId.WolfCompanion:
+                case SkillId.Disengage:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>True for perks that are built and can be equipped.</summary>
+        public static bool IsBuilt(PerkId perk)
+        {
+            switch (perk)
+            {
+                case PerkId.SecondWind:
+                case PerkId.HeavyHitter:
+                case PerkId.ThickHide:
+                case PerkId.Relentless:
+                case PerkId.Bulwark:
+                case PerkId.Backstab:
+                case PerkId.Ambusher:
+                case PerkId.LightFingers:
+                case PerkId.FleetFoot:
+                case PerkId.EscapeArtist:
+                case PerkId.ManaFont:
+                case PerkId.BloodMagic:
+                case PerkId.ElementalAttunement:
+                case PerkId.SpellEcho:
+                case PerkId.ArcaneSight:
+                case PerkId.EagleEye:
+                case PerkId.Scavenger:
+                case PerkId.Tracker:
+                case PerkId.LightStep:
+                case PerkId.SteadyAim:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>The perks actually equipped from <paramref name="wanted"/>: the class's own, built, at most two.</summary>
+        public static List<PerkId> EquipPerks(PlayerClass playerClass, IEnumerable<PerkId> wanted)
+        {
+            var picker = new LoadoutPicker<PerkId>(LoadoutRules.MaxPerks);
+            picker.Set(wanted, p => p != PerkId.None && ClassKits.Owns(playerClass, p) && IsBuilt(p));
+            return new List<PerkId>(picker.Chosen);
+        }
+
+        /// <summary>
+        /// Spends mana for a spell. With Blood Magic, a spell short of mana takes the rest from health
+        /// (never the last point of it).
+        /// </summary>
+        public bool TrySpendMana(float cost)
+        {
+            if (Mana == null || cost <= 0f) return true;
+            if (Mana.TrySpendFull(cost)) return true;
+            if (!_fighter.Modifiers.BloodMagic) return false;
+            float deficit = cost - Mana.Current;
+            if (_fighter.Health.Current <= deficit + 1f) return false;
+            Mana.Drain(Mana.Current);
+            _fighter.Health.TakeDamage(deficit);
+            return true;
+        }
 
         /// <summary>Finds a slot holding a skill of type <typeparamref name="T"/>.</summary>
         public T Find<T>() where T : PlayerSkill
@@ -61,15 +160,37 @@ namespace Gravelight.Skills
             return null;
         }
 
-        /// <summary>Becomes <paramref name="config"/>: weapon, model, mana and skills (the class's defaults when null).</summary>
-        public void ApplyClass(ClassConfig config, IEnumerable<SkillId> skills = null)
+        /// <summary>
+        /// Becomes <paramref name="config"/>: weapon, model, perks, mana and skills (the class's defaults
+        /// where <paramref name="skills"/> or <paramref name="perks"/> is null).
+        /// </summary>
+        public void ApplyClass(ClassConfig config, IEnumerable<SkillId> skills = null, IEnumerable<PerkId> perks = null)
         {
             if (config == null || _fighter == null) return;
             CurrentClass = config;
 
             if (config.Weapon != null && _fighter.Sword != null) _fighter.Sword.SetWeapon(config.Weapon);
+            // A bow class shoots instead of swinging, and aims instead of blocking.
+            var ranged = _fighter.GetComponent<RangedAttack>();
+            bool bow = config.Bow != null && ranged != null;
+            if (ranged != null)
+            {
+                if (bow) ranged.Configure(config.Bow, _fighter, _fighter.GetComponentInChildren<Camera>(), _viewModel);
+                ranged.enabled = bow;
+            }
+            if (_fighter.Sword != null) _fighter.Sword.enabled = !bow;
+            _fighter.BlockAllowed = !bow;
             ApplyVisual(config.Visual);
-            Mana = config.UsesMana ? new StaminaModel(config.MaxMana, config.ManaRegenPerSecond, config.ManaRegenDelay) : null;
+
+            _equippedPerks.Clear();
+            _equippedPerks.AddRange(EquipPerks(config.Class, perks ?? config.DefaultPerks));
+            PerkTuningValues values = _perks != null ? _perks.ToValues() : PerkTuningValues.Defaults;
+            PerkModifiers mods = PerkModifiers.From(_equippedPerks, values);
+            _fighter.Modifiers = mods;
+
+            Mana = config.UsesMana
+                ? new StaminaModel(config.MaxMana * mods.ManaMax, config.ManaRegenPerSecond * mods.ManaRegen, config.ManaRegenDelay)
+                : null;
 
             for (int i = 0; i < _slots.Length; i++)
             {
@@ -97,8 +218,54 @@ namespace Gravelight.Skills
                     blink.SetConfig(_blink);
                     skill = blink;
                     break;
+                case SkillId.ShieldBash: skill = AddFighterSkill<ShieldBashSkill>(); break;
+                case SkillId.WhirlwindCleave: skill = AddFighterSkill<WhirlwindSkill>(); break;
+                case SkillId.Charge: skill = AddFighterSkill<ChargeSkill>(); break;
+                case SkillId.IronStance: skill = AddFighterSkill<IronStanceSkill>(); break;
+                case SkillId.BattleCry: skill = AddFighterSkill<BattleCrySkill>(); break;
+                case SkillId.Shadowstep: skill = AddRogueSkill<ShadowstepSkill>(); break;
+                case SkillId.SmokeBomb: skill = AddRogueSkill<SmokeBombSkill>(); break;
+                case SkillId.PoisonedBlades: skill = AddRogueSkill<PoisonedBladesSkill>(); break;
+                case SkillId.Caltrops: skill = AddRogueSkill<CaltropsSkill>(); break;
+                case SkillId.Fireball: skill = AddSpell<FireballSpell>(); break;
+                case SkillId.FrostNova: skill = AddSpell<FrostNovaSpell>(); break;
+                case SkillId.ChainLightning: skill = AddSpell<ChainLightningSpell>(); break;
+                case SkillId.ArcaneWard: skill = AddSpell<ArcaneWardSpell>(); break;
+                case SkillId.Volley: skill = AddRangerSkill<VolleySkill>(); break;
+                case SkillId.HuntersMark: skill = AddRangerSkill<HuntersMarkSkill>(); break;
+                case SkillId.SnareTrap: skill = AddRangerSkill<SnareTrapSkill>(); break;
+                case SkillId.WolfCompanion: skill = AddRangerSkill<WolfCompanionSkill>(); break;
+                case SkillId.Disengage: skill = AddRangerSkill<DisengageSkill>(); break;
             }
             if (skill != null) skill.Bind(_fighter, this);
+            return skill;
+        }
+
+        private T AddFighterSkill<T>() where T : FighterSkill
+        {
+            var skill = gameObject.AddComponent<T>();
+            skill.SetConfig(_fighterSkills);
+            return skill;
+        }
+
+        private T AddRangerSkill<T>() where T : RangerSkill
+        {
+            var skill = gameObject.AddComponent<T>();
+            skill.SetConfig(_rangerSkills);
+            return skill;
+        }
+
+        private T AddSpell<T>() where T : WizardSpell
+        {
+            var spell = gameObject.AddComponent<T>();
+            spell.SetConfig(_wizardSpells);
+            return spell;
+        }
+
+        private T AddRogueSkill<T>() where T : RogueSkill
+        {
+            var skill = gameObject.AddComponent<T>();
+            skill.SetConfig(_rogueSkills);
             return skill;
         }
 

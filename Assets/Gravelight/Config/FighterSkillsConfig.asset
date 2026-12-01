@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c96a7187ebac2bc4fa745a789dce12b7, type: 3}
+  m_Name: FighterSkillsConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.FighterSkillsConfig
+  BashRange: 2.2
+  BashArcHalfAngle: 70
+  BashDamage: 8
+  BashStagger: 1.4
+  BashKnockback: 1.2
+  BashStamina: 20
+  BashCooldown: 8
+  WhirlwindRadius: 2.8
+  WhirlwindDamage: 30
+  WhirlwindStamina: 35
+  WhirlwindCooldown: 12
+  WhirlwindSelfLock: 0.45
+  ChargeDistance: 7
+  ChargeSpeed: 14
+  ChargeDamage: 20
+  ChargeKnockdown: 2
+  ChargeKnockback: 2.5
+  ChargeHitRadius: 0.9
+  ChargeStamina: 25
+  ChargeCooldown: 14
+  IronStanceDuration: 3
+  IronStanceReflect: 0.3
+  IronStanceMoveMultiplier: 0.5
+  IronStanceCooldown: 18
+  BattleCryRadius: 10
+  BattleCryWeakHealth: 0.5
+  BattleCryFleeTime: 4
+  BattleCryStamina: 15
+  BattleCryCooldown: 25

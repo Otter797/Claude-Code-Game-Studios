@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af2fd5261c1937e4894a7e187677b2ca, type: 3}
+  m_Name: LongbowConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.BowConfig
+  DrawTime: 0.85
+  MinDraw: 0.25
+  HoldStaminaPerSecond: 8
+  Recovery: 0.25
+  MinSpeed: 22
+  MaxSpeed: 55
+  MinDamage: 12
+  MaxDamage: 40
+  Gravity: 6
+  Lifetime: 4
+  StuckLifetime: 8
+  ArrowColor: {r: 0.45, g: 0.35, b: 0.22, a: 1}
+  AimFieldOfView: 52
+  DrawMoveMultiplier: 0.6
+  ArrowItemId: arrows

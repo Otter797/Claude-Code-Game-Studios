@@ -5,13 +5,20 @@ namespace Gravelight.Combat
     /// <summary>A melee hit delivered to an <see cref="IDamageable"/>.</summary>
     public readonly struct Hit
     {
-        /// <summary>Creates a hit.</summary>
-        public Hit(float damage, Vector3 sourcePosition, GameObject source)
+        /// <summary>Creates a physical hit.</summary>
+        public Hit(float damage, Vector3 sourcePosition, GameObject source) : this(damage, sourcePosition, source, Core.DamageKind.Physical) { }
+
+        /// <summary>Creates a hit of a given kind (fire matters to ghouls).</summary>
+        public Hit(float damage, Vector3 sourcePosition, GameObject source, Core.DamageKind kind)
         {
             Damage = damage;
             SourcePosition = sourcePosition;
             Source = source;
+            Kind = kind;
         }
+
+        /// <summary>Physical, fire, frost, lightning, poison.</summary>
+        public Core.DamageKind Kind { get; }
 
         /// <summary>Raw damage before blocking.</summary>
         public float Damage { get; }

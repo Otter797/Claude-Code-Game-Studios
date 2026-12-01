@@ -110,6 +110,46 @@ namespace Gravelight.Config
             new Vector3(17f, 0f, 8f), new Vector3(21f, 0f, 10f), new Vector3(25f, 0f, 6f),
         };
 
+        [Header("Loot interactions (build step 4)")]
+        public LootSpot[] LootSpots =
+        {
+            new LootSpot(LootKind.Safe, "Strongbox", new Vector3(-31.3f, 0f, -16.5f), 90f),
+            new LootSpot(LootKind.Pickpocket, "Sleeping servant", Vector3.zero, 0f),
+            new LootSpot(LootKind.TrappedChest, "Trapped coffer", new Vector3(14f, 0f, -17.3f), 0f),
+            new LootSpot(LootKind.HiddenMechanism, "Portrait", new Vector3(17f, 0f, -25.6f), 0f),
+            new LootSpot(LootKind.HiddenMechanism, "Nailed portrait", new Vector3(23f, 0f, -25.6f), 0f, true),
+            new LootSpot(LootKind.HiddenMechanism, "Bookshelf", new Vector3(31.6f, 0f, -10f), -90f),
+            new LootSpot(LootKind.AlchemistSeal, "Alchemist's seal", new Vector3(-28f, 0f, 1.6f), 180f, false, new Vector3(-15f, 0f, -12f)),
+            new LootSpot(LootKind.RitualSkulls, "Ritual skulls", new Vector3(-24f, 0f, -13.4f), 0f, false, new Vector3(-30f, 0f, -2f)),
+            new LootSpot(LootKind.PuzzleBox, "Puzzle box", new Vector3(-9f, 0f, -8f), 0f),
+            new LootSpot(LootKind.Winch, "Winch", new Vector3(23.5f, 0f, -3.2f), 180f),
+            new LootSpot(LootKind.RuneVault, "Warded vault", new Vector3(20f, 0f, 13.4f), 180f),
+            new LootSpot(LootKind.CursedRelic, "Cursed relic", new Vector3(-4f, 0f, 8.6f), 180f),
+        };
+        [Tooltip("Indices into Bandits that start asleep (pickpocketing victims, in LootSpots order).")]
+        public int[] SleepingBandits = { 6 };
+        [Tooltip("The doorway the winch's portcullis closes (on a wall running along x).")]
+        public Vector3 PortcullisDoor = new Vector3(20f, 0f, -2f);
+        [Min(0.5f)] public float PortcullisWidth = 2.5f;
+
+        [Tooltip("The type of each entry in Bandits (same order). Missing entries are bandits; None leaves a spawn empty.")]
+        public EnemyKind[] BanditKinds =
+        {
+            EnemyKind.Hound,                                         // gatehouse
+            EnemyKind.Bandit, EnemyKind.Bandit,                      // great hall
+            EnemyKind.Cultist, EnemyKind.Bandit,                     // portrait gallery
+            EnemyKind.Cultist,                                       // library
+            EnemyKind.Bandit, EnemyKind.Bandit, EnemyKind.Bandit,    // servants' wing (the first sleeps)
+            EnemyKind.Ghoul, EnemyKind.Skeleton,                     // crypt
+            EnemyKind.Cultist, EnemyKind.Skeleton,                   // chapel
+            EnemyKind.GraveKnight, EnemyKind.None, EnemyKind.None,   // treasury: a one-on-one duel
+        };
+
+        [Tooltip("Where the hunters wait, unseen, until the bells toll (build step 7).")]
+        public Vector3[] HunterSpawns = { new Vector3(-3f, 0f, -38f), new Vector3(3f, 0f, -38f) };
+        [Tooltip("The type of every hunter.")]
+        public EnemyKind HunterKind = EnemyKind.Hound;
+
         [Header("Player")]
         public Vector3 PlayerSpawn = new Vector3(0f, 0f, -40f);
         public float PlayerYaw = 0f;

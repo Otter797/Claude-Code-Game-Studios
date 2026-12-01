@@ -39,6 +39,13 @@ namespace Gravelight.UI
         private float _blinkTimer;
         private bool _wasHidden;
         private float _revealTimer;
+        private Text _wardLabel;
+        private RectTransform _drawBar;
+        private RectTransform _drawFill;
+        private RangedAttack _bow;
+        private readonly System.Collections.Generic.List<Image> _sightMarkers = new System.Collections.Generic.List<Image>();
+        private RectTransform _hudRoot;
+        private Camera _camera;
 
         private struct SkillSlotView
         {
@@ -122,12 +129,23 @@ namespace Gravelight.UI
         private void BuildSkillUi(RectTransform root, Font font)
         {
             _caster = _fighter.GetComponent<SkillCaster>();
+            _hudRoot = root;
+            Vector2 m = _config.ScreenMargin;
+            _wardLabel = MakeText(root, "Ward", font, _config.SmallFontSize, TextAnchor.LowerLeft, new Color(0.6f, 0.8f, 1f));
+            Anchor(_wardLabel.rectTransform, Vector2.zero, new Vector2(m.x + _config.BarSize.x + 12f, m.y + _config.BarSize.y + _config.BarSpacing), new Vector2(260f, 30f), Vector2.zero);
+            _wardLabel.enabled = false;
+
+            _bow = _fighter.GetComponent<RangedAttack>();
+            _drawFill = MakeBar(root, "Draw", Vector2.zero, new Vector2(160f, 8f), new Color(0.95f, 0.85f, 0.55f), out _);
+            _drawBar = (RectTransform)_drawFill.parent;
+            Anchor(_drawBar, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(160f, 8f), new Vector2(0.5f, 0.5f));
+            _drawBar.gameObject.SetActive(false);
 
             _vanishTint = MakeImage(root, "VanishTint", new Color(0f, 0f, 0f, 0f));
             Stretch(_vanishTint.rectTransform);
             _vanishTint.transform.SetSiblingIndex(0);
             _vanishLabel = MakeText(root, "Vanished", font, _config.SmallFontSize + 6, TextAnchor.MiddleCenter, new Color(0.7f, 0.8f, 1f));
-            Anchor(_vanishLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(600f, 40f), new Vector2(0.5f, 1f));
+            Anchor(_vanishLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -215f), new Vector2(700f, 40f), new Vector2(0.5f, 1f));
             _vanishLabel.enabled = false;
 
             _blinkFlash = MakeImage(root, "BlinkFlash", new Color(0f, 0f, 0f, 0f));
@@ -183,9 +201,62 @@ namespace Gravelight.UI
             _revealTimer -= Time.deltaTime;
             _vanishLabel.enabled = hidden || _revealTimer > 0f;
             _vanishLabel.text = hidden ? "VANISHED - unseen until you strike or loot" : "REVEALED";
+            if (_fighter.IsGrabbed)
+            {
+                _vanishLabel.enabled = true;
+                _vanishLabel.text = $"GRABBED - mash SPACE to break free ({_fighter.Grab.Presses}/{_fighter.Grab.PressesToBreak})";
+            }
+
+            _wardLabel.enabled = _fighter.Ward.IsActive && !_fighter.IsDead;
+            if (_wardLabel.enabled) _wardLabel.text = $"WARD {Mathf.CeilToInt(_fighter.Ward.Amount)}";
+            UpdateArcaneSight();
+
+            bool drawing = _bow != null && _bow.enabled && _bow.IsDrawing && !_fighter.IsDead;
+            _drawBar.gameObject.SetActive(drawing);
+            if (drawing) SetFill(_drawFill, _bow.Draw);
 
             _blinkTimer = Mathf.Max(0f, _blinkTimer - Time.deltaTime * 5f);
             _blinkFlash.color = new Color(0.6f, 0.7f, 1f, 0.5f * _blinkTimer);
+        }
+
+        // Arcane Sight: a marker over every living enemy within range, through walls.
+        private void UpdateArcaneSight()
+        {
+            // Arcane Sight and Tracker show enemies in range; Hunter's Mark shows its target at any range.
+            float range = _fighter.IsDead ? 0f : _fighter.Modifiers.ArcaneSightRange;
+            int used = 0;
+            if (_camera == null) _camera = _fighter.GetComponentInChildren<Camera>();
+            if (_camera != null && !_fighter.IsDead)
+            {
+                float sqr = range * range;
+                foreach (Enemies.BanditAI b in Enemies.BanditAI.Living)
+                {
+                    bool marked = b.IsMarked;
+                    Vector3 top = b.transform.position + Vector3.up * 2.1f;
+                    if (!marked && (range <= 0f || (top - _fighter.transform.position).sqrMagnitude > sqr)) continue;
+                    Vector3 screen = _camera.WorldToScreenPoint(top);
+                    if (screen.z <= 0f) continue;
+                    Image marker = Marker(used++);
+                    marker.enabled = true;
+                    marker.color = marked ? new Color(1f, 0.25f, 0.2f, 0.95f) : new Color(0.75f, 0.55f, 1f, 0.85f);
+                    marker.rectTransform.position = new Vector3(screen.x, screen.y, 0f);
+                }
+            }
+            for (int i = used; i < _sightMarkers.Count; i++) _sightMarkers[i].enabled = false;
+        }
+
+        private Image Marker(int index)
+        {
+            while (_sightMarkers.Count <= index)
+            {
+                Image img = MakeImage(_hudRoot, "SightMarker", new Color(0.75f, 0.55f, 1f, 0.85f));
+                img.rectTransform.sizeDelta = new Vector2(14f, 14f);
+                img.rectTransform.anchorMin = img.rectTransform.anchorMax = Vector2.zero;
+                img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                img.enabled = false;
+                _sightMarkers.Add(img);
+            }
+            return _sightMarkers[index];
         }
 
         private void OnDestroy()

@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ClassConfig
   Class: 2
   DisplayName: Rogue
-  Summary: 'Quick daggers. Vanish: unseen with no time limit until you strike or
-    loot.'
+  Summary: Quick daggers. Vanish, Shadowstep, Smoke Bomb, Poisoned Blades, Caltrops.
   Playable: 1
   Weapon: {fileID: 11400000, guid: 32c6a737d9d214645b8c854dea608488, type: 2}
   WeaponItemId: daggers
@@ -27,8 +26,12 @@ MonoBehaviour:
     GripLength: 0.12
     Crossguard: 1
     Tint: {r: 0.55, g: 0.57, b: 0.62, a: 1}
+  Bow: {fileID: 0}
+  ExtraLoadout: []
+  StarterExtras: []
   UsesMana: 0
   MaxMana: 100
   ManaRegenPerSecond: 8
   ManaRegenDelay: 1.2
   DefaultSkills: 0b0000000d000000
+  DefaultPerks: 0b0000000c000000

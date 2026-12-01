@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ClassConfig
   Class: 3
   DisplayName: Wizard
-  Summary: 'Staff and mana. Blink: a short teleport where you look.'
+  Summary: Staff and mana. Blink, Fireball, Frost Nova, Chain Lightning, Arcane Ward.
   Playable: 1
   Weapon: {fileID: 11400000, guid: 82d9b79c0b6d9dd4e99276561474fe05, type: 2}
   WeaponItemId: staff
@@ -26,8 +26,12 @@ MonoBehaviour:
     GripLength: 0.35
     Crossguard: 0
     Tint: {r: 0.36, g: 0.26, b: 0.17, a: 1}
+  Bow: {fileID: 0}
+  ExtraLoadout: []
+  StarterExtras: []
   UsesMana: 1
   MaxMana: 100
   ManaRegenPerSecond: 8
   ManaRegenDelay: 1.2
   DefaultSkills: 1000000011000000
+  DefaultPerks: 1000000014000000

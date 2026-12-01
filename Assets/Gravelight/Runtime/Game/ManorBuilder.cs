@@ -43,14 +43,22 @@ namespace Gravelight.Game
             refs.Navigator.Configure(layout);
 
             BuildStructure(root, layout, m);
-            ArenaBuilder.BuildLight(root, c.Arena);
+            if (c.Atmosphere != null) ManorLighting.Build(root, layout, c.Atmosphere, m);
+            else ArenaBuilder.BuildLight(root, c.Arena);
 
             refs.Player = ArenaBuilder.BuildPlayer(root, c, m, layout.PlayerSpawn, layout.PlayerYaw);
 
             var banditParent = new GameObject("Bandits").transform;
             banditParent.SetParent(root, false);
-            foreach (Vector3 spawn in layout.Bandits)
-                refs.Bandits.Add(ArenaBuilder.SpawnBandit(c.Bandit, c.Arena, refs.Player, spawn, banditParent, m.Bandit, m.Sword, false, refs.Navigator));
+            var bySpawn = new Enemies.BanditAI[layout.Bandits.Length];
+            for (int i = 0; i < layout.Bandits.Length; i++)
+            {
+                EnemyKind kind = layout.BanditKinds != null && i < layout.BanditKinds.Length ? layout.BanditKinds[i] : EnemyKind.Bandit;
+                if (kind == EnemyKind.None) continue;
+                BanditConfig type = (c.Enemies != null ? c.Enemies.For(kind) : null) ?? c.Bandit;
+                bySpawn[i] = ArenaBuilder.SpawnBandit(type, c.Arena, refs.Player, layout.Bandits[i], banditParent, m.Bandit, m.Sword, false, refs.Navigator);
+                refs.Bandits.Add(bySpawn[i]);
+            }
 
             ArenaBuilder.BuildHudAndSession(root, c, m, refs, banditParent, refs.Navigator);
             refs.Session.SetExtraSpawns(layout.ExtraBanditSpawns);
@@ -72,6 +80,38 @@ namespace Gravelight.Game
                         c.Raid.ExitColor, layout.ClosedExitColor);
                 }
                 refs.Raid = ArenaBuilder.BuildRaidSession(root, c, refs, chests, exits, refs.Navigator);
+
+                if (c.Loot != null && layout.LootSpots != null && layout.LootSpots.Length > 0)
+                {
+                    var sleepers = new List<Enemies.BanditAI>();
+                    foreach (int i in layout.SleepingBandits)
+                        if (i >= 0 && i < bySpawn.Length && bySpawn[i] != null)
+                        {
+                            bySpawn[i].Sleep();
+                            sleepers.Add(bySpawn[i]);
+                        }
+                    var lootParent = new GameObject("Loot").transform;
+                    lootParent.SetParent(root, false);
+                    Loot.LootBuilder.Result loot = Loot.LootBuilder.Build(lootParent, layout.LootSpots, c.Loot, sleepers,
+                        layout.PortcullisDoor, layout.PortcullisWidth, true);
+                    refs.Raid.SetLoot(c.Loot, loot.Loot.ToArray(), loot.Clues.ToArray());
+                }
+
+                // Hunters: built now, hidden until the bells toll.
+                if (layout.HunterSpawns != null && layout.HunterSpawns.Length > 0)
+                {
+                    BanditConfig hunterType = (c.Enemies != null ? c.Enemies.For(layout.HunterKind) : null) ?? c.Bandit;
+                    var hunterParent = new GameObject("Hunters").transform;
+                    hunterParent.SetParent(root, false);
+                    var hunters = new Enemies.BanditAI[layout.HunterSpawns.Length];
+                    for (int i = 0; i < hunters.Length; i++)
+                    {
+                        hunters[i] = ArenaBuilder.SpawnBandit(hunterType, c.Arena, refs.Player, layout.HunterSpawns[i], hunterParent,
+                            m.Bandit, m.Sword, false, refs.Navigator);
+                        hunters[i].name = "Hunter" + i;
+                    }
+                    refs.Raid.SetHunters(hunters);
+                }
             }
 
             // Colliders were moved after creation: make physics see them before the first raycast.

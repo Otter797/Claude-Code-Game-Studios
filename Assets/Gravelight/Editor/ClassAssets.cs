@@ -45,6 +45,7 @@ namespace Gravelight.EditorTools
                 c.Summary = "Longsword and stamina. Skills come in the next batch.";
                 c.WeaponItemId = "longsword";
                 c.DefaultSkills = new[] { SkillId.ShieldBash, SkillId.IronStance };
+                c.DefaultPerks = new[] { PerkId.ThickHide, PerkId.Relentless };
             });
             ClassConfig ranger = LoadOrCreate<ClassConfig>("RangerClass", c =>
             {
@@ -59,7 +60,7 @@ namespace Gravelight.EditorTools
             {
                 c.Class = PlayerClass.Rogue;
                 c.DisplayName = "Rogue";
-                c.Summary = "Quick daggers. Vanish: unseen with no time limit until you strike or loot.";
+                c.Summary = "Quick daggers. Vanish, Shadowstep, Smoke Bomb, Poisoned Blades, Caltrops.";
                 c.WeaponItemId = "daggers";
                 c.Visual = new WeaponVisual
                 {
@@ -67,12 +68,13 @@ namespace Gravelight.EditorTools
                     Tint = new Color(0.55f, 0.57f, 0.62f),
                 };
                 c.DefaultSkills = new[] { SkillId.Vanish, SkillId.SmokeBomb };
+                c.DefaultPerks = new[] { PerkId.Backstab, PerkId.Ambusher };
             });
             ClassConfig wizard = LoadOrCreate<ClassConfig>("WizardClass", c =>
             {
                 c.Class = PlayerClass.Wizard;
                 c.DisplayName = "Wizard";
-                c.Summary = "Staff and mana. Blink: a short teleport where you look.";
+                c.Summary = "Staff and mana. Blink, Fireball, Frost Nova, Chain Lightning, Arcane Ward.";
                 c.WeaponItemId = "staff";
                 c.UsesMana = true;
                 c.Visual = new WeaponVisual
@@ -81,6 +83,7 @@ namespace Gravelight.EditorTools
                     Tint = new Color(0.36f, 0.26f, 0.17f),
                 };
                 c.DefaultSkills = new[] { SkillId.Blink, SkillId.Fireball };
+                c.DefaultPerks = new[] { PerkId.ManaFont, PerkId.BloodMagic };
             });
 
             // Weapons are references to other assets: set them every build (keeps working after a rename).
@@ -100,6 +103,38 @@ namespace Gravelight.EditorTools
             configs.Roster = roster;
             configs.Vanish = LoadOrCreate<VanishConfig>("VanishConfig", null);
             configs.Blink = LoadOrCreate<BlinkConfig>("BlinkConfig", null);
+            configs.FighterSkills = LoadOrCreate<FighterSkillsConfig>("FighterSkillsConfig", null);
+            configs.Perks = LoadOrCreate<PerkConfig>("PerkConfig", null);
+            configs.RogueSkills = LoadOrCreate<RogueSkillsConfig>("RogueSkillsConfig", null);
+            configs.WizardSpells = LoadOrCreate<WizardSpellsConfig>("WizardSpellsConfig", null);
+            configs.RangerSkills = LoadOrCreate<RangerSkillsConfig>("RangerSkillsConfig", null);
+            BowConfig longbow = LoadOrCreate<BowConfig>("LongbowConfig", null);
+            // The ranger becomes playable with the longbow (once; tuned values are kept afterwards).
+            if (ranger.Bow == null)
+            {
+                ranger.Playable = true;
+                ranger.Bow = longbow;
+                ranger.Summary = "Longbow: hold LMB to draw, release to loose, RMB to aim. Volley, Hunter's Mark, Snare Trap, Wolf, Disengage.";
+                ranger.ExtraLoadout = new[] { new ItemCount("arrows", 20) };
+                ranger.StarterExtras = new[] { new ItemCount("arrows", 60) };
+                ranger.DefaultPerks = new[] { PerkId.SteadyAim, PerkId.EagleEye };
+                ranger.Visual = new WeaponVisual
+                {
+                    BladeLength = 1.3f, BladeWidth = 0.035f, BladeThickness = 0.035f, GripLength = 0.12f, Crossguard = false,
+                    Tint = new Color(0.4f, 0.28f, 0.16f),
+                };
+                EditorUtility.SetDirty(ranger);
+            }
+            if (wizard.Summary.StartsWith("Staff and mana. Blink: a short")) wizard.Summary = "Staff and mana. Blink, Fireball, Frost Nova, Chain Lightning, Arcane Ward.";
+            if (rogue.Summary.StartsWith("Quick daggers. Vanish: unseen")) rogue.Summary = "Quick daggers. Vanish, Shadowstep, Smoke Bomb, Poisoned Blades, Caltrops.";
+            // Assets made before this batch have no default perks: give them the same ones once.
+            if (fighter.DefaultPerks == null || fighter.DefaultPerks.Length == 0) fighter.DefaultPerks = new[] { PerkId.ThickHide, PerkId.Relentless };
+            if (rogue.DefaultPerks == null || rogue.DefaultPerks.Length == 0) rogue.DefaultPerks = new[] { PerkId.Backstab, PerkId.Ambusher };
+            if (wizard.DefaultPerks == null || wizard.DefaultPerks.Length == 0) wizard.DefaultPerks = new[] { PerkId.ManaFont, PerkId.BloodMagic };
+            if (fighter.Summary.StartsWith("Longsword and stamina. Skills come")) fighter.Summary = "Longsword and stamina. Shield Bash, Whirlwind Cleave, Charge, Iron Stance, Battle Cry.";
+            EditorUtility.SetDirty(fighter);
+            EditorUtility.SetDirty(rogue);
+            EditorUtility.SetDirty(wizard);
             AssetDatabase.SaveAssets();
         }
 

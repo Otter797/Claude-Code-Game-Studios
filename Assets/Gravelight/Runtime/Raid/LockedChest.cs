@@ -20,6 +20,8 @@ namespace Gravelight.Raid
         public bool IsOpen { get; private set; }
         /// <summary>Gold inside.</summary>
         public int Gold => _gold;
+        /// <summary>How hard the lock is (rolled each raid).</summary>
+        public LockTier Tier { get; private set; }
         /// <summary>Treasure item inside, or empty.</summary>
         public string ItemId => _itemId;
         /// <summary>Point the player looks at to interact.</summary>
@@ -34,6 +36,13 @@ namespace Gravelight.Raid
         }
 
         /// <summary>Fills the chest. The raid rolls contents when it starts, so each raid differs.</summary>
+        public void SetContents(int gold, string itemId, LockTier tier)
+        {
+            Tier = tier;
+            SetContents(gold, itemId);
+        }
+
+        /// <summary>Sets what the chest holds (a Novice lock).</summary>
         public void SetContents(int gold, string itemId)
         {
             if (IsOpen) return;

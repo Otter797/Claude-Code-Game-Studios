@@ -1,0 +1,244 @@
+using System.Collections.Generic;
+using Gravelight.Combat;
+using Gravelight.Config;
+using Gravelight.Core;
+using Gravelight.Enemies;
+using Gravelight.Player;
+using Gravelight.Raid;
+using UnityEngine;
+
+namespace Gravelight.Game
+{
+    /// <summary>
+    /// Build step 6 sound: plays the <see cref="AudioConfig"/> clips for what happens in a raid
+    /// (swings, hits, blocks, dodges, footsteps, enemies noticing the player, cultist bolts, ghoul
+    /// grabs, loot, chests) and runs the ambience (wind, torch crackle, distant drips).
+    /// One-shots come from a fixed pool of 3D sources, so nothing is allocated per frame.
+    /// </summary>
+    public sealed class GameAudio : MonoBehaviour
+    {
+        private const int PoolSize = 16;
+
+        [SerializeField] private AudioConfig _config;
+        [SerializeField] private FighterController _player;
+
+        private readonly AudioSource[] _pool = new AudioSource[PoolSize];
+        private readonly Dictionary<BanditAI, bool> _aware = new Dictionary<BanditAI, bool>();
+        private LockedChest[] _chests = new LockedChest[0];
+        private bool[] _chestOpen = new bool[0];
+        private int _next;
+        private FootstepCadence _steps;
+        private Vector3 _lastPosition;
+        private CharacterController _controller;
+        private bool _wasDodging;
+        private bool _wasGrabbed;
+        private float _dripTimer;
+        private LongswordAttack _sword;
+        private RaidSession _raid;
+        private LockpickMinigame _lockpick;
+
+        /// <summary>One-shots played so far (for tests).</summary>
+        public int Played { get; private set; }
+        /// <summary>The last clip played (for tests).</summary>
+        public AudioClip LastClip { get; private set; }
+
+        /// <summary>Sets the clips and the player to listen to; call before Start.</summary>
+        public void Configure(AudioConfig config, FighterController player)
+        {
+            _config = config;
+            _player = player;
+        }
+
+        private void Start()
+        {
+            if (_config == null || _player == null)
+            {
+                enabled = false;
+                return;
+            }
+            for (int i = 0; i < PoolSize; i++)
+            {
+                var go = new GameObject("Sfx" + i);
+                go.transform.SetParent(transform, false);
+                var s = go.AddComponent<AudioSource>();
+                s.playOnAwake = false;
+                s.spatialBlend = 1f;
+                s.rolloffMode = AudioRolloffMode.Linear;
+                s.minDistance = 1.5f;
+                s.maxDistance = 28f;
+                _pool[i] = s;
+            }
+
+            _steps = new FootstepCadence(_config.StrideMetres);
+            _controller = _player.GetComponent<CharacterController>();
+            _lastPosition = _player.transform.position;
+            _sword = _player.Sword;
+            if (_sword != null)
+            {
+                _sword.OnSwingStarted += HandleSwing;
+                _sword.OnHitLanded += HandleHitLanded;
+            }
+            _player.OnHitReceived += HandleHitReceived;
+            _player.OnLooted += HandleLooted;
+            EnemyBolt.Launched += HandleBolt;
+            _raid = FindFirstObjectByType<RaidSession>();
+            if (_raid != null) _raid.BellsTolled += HandleBells;
+            _lockpick = FindFirstObjectByType<LockpickMinigame>();
+            if (_lockpick != null)
+            {
+                _lockpick.TensionStarted += HandleLockClick;
+                _lockpick.Straining += HandlePickStrain;
+                _lockpick.PickSnapped += HandlePickSnap;
+            }
+
+            _chests = FindObjectsByType<LockedChest>(FindObjectsSortMode.None);
+            _chestOpen = new bool[_chests.Length];
+            for (int i = 0; i < _chests.Length; i++) _chestOpen[i] = _chests[i].IsOpen;
+
+            Loop("Wind", _config.Wind, _config.WindVolume, transform, 0f, 1f);
+            foreach (TorchFlicker torch in FindObjectsByType<TorchFlicker>(FindObjectsSortMode.None))
+            {
+                AudioSource crackle = Loop("Crackle", _config.TorchCrackle, _config.TorchVolume, torch.transform, 1f, _config.TorchHearingRange);
+                if (crackle != null) crackle.time = Random.value * crackle.clip.length;   // out of step
+            }
+            _dripTimer = Random.Range(_config.DripInterval.x, _config.DripInterval.y);
+        }
+
+        private void OnDestroy()
+        {
+            EnemyBolt.Launched -= HandleBolt;
+            if (_raid != null) _raid.BellsTolled -= HandleBells;
+            if (_lockpick != null)
+            {
+                _lockpick.TensionStarted -= HandleLockClick;
+                _lockpick.Straining -= HandlePickStrain;
+                _lockpick.PickSnapped -= HandlePickSnap;
+            }
+            if (_sword != null)
+            {
+                _sword.OnSwingStarted -= HandleSwing;
+                _sword.OnHitLanded -= HandleHitLanded;
+            }
+            if (_player != null)
+            {
+                _player.OnHitReceived -= HandleHitReceived;
+                _player.OnLooted -= HandleLooted;
+            }
+        }
+
+        private void Update()
+        {
+            Vector3 p = _player.transform.position;
+            Vector3 moved = p - _lastPosition;
+            moved.y = 0f;
+            _lastPosition = p;
+            bool grounded = _controller == null || _controller.isGrounded;
+            if (!_player.IsDead && _config.Footsteps.Length > 0 && _steps.Advance(moved.magnitude, grounded))
+                Play(_config.Footsteps[Random.Range(0, _config.Footsteps.Length)], p, _config.FootstepVolume, Random.Range(0.9f, 1.1f));
+
+            if (_player.IsDodging && !_wasDodging) Play(_config.Dodge, p, _config.CombatVolume * 0.7f);
+            _wasDodging = _player.IsDodging;
+            if (_player.IsGrabbed && !_wasGrabbed) Play(_config.GhoulScreech, p, _config.EnemyVolume);
+            _wasGrabbed = _player.IsGrabbed;
+
+            // Enemies noticing the player: hounds growl, ghouls shriek.
+            IReadOnlyList<BanditAI> living = BanditAI.Living;
+            for (int i = 0; i < living.Count; i++)
+            {
+                BanditAI b = living[i];
+                if (b == null) continue;
+                _aware.TryGetValue(b, out bool was);
+                if (b.IsAware && !was && b.Config != null)
+                {
+                    if (b.Config.Kind == EnemyKind.Hound) Play(_config.HoundGrowl, b.transform.position, _config.EnemyVolume);
+                    else if (b.Config.Kind == EnemyKind.Ghoul) Play(_config.GhoulScreech, b.transform.position, _config.EnemyVolume, 0.85f);
+                }
+                _aware[b] = b.IsAware;
+            }
+
+            for (int i = 0; i < _chests.Length; i++)
+            {
+                if (_chests[i] == null || _chestOpen[i] || !_chests[i].IsOpen) continue;
+                _chestOpen[i] = true;
+                Play(_config.LockOpen, _chests[i].transform.position, _config.LootVolume);
+            }
+
+            _dripTimer -= Time.deltaTime;
+            if (_dripTimer <= 0f)
+            {
+                _dripTimer = Random.Range(_config.DripInterval.x, _config.DripInterval.y);
+                Vector2 off = Random.insideUnitCircle * 9f;
+                Play(_config.Drip, p + new Vector3(off.x, 3.5f, off.y), _config.DripVolume, Random.Range(0.8f, 1.2f));
+            }
+        }
+
+        private void HandleSwing(int step) => Play(_config.Swing, _player.transform.position + Vector3.up * 1.4f, _config.CombatVolume * 0.6f, Random.Range(0.92f, 1.08f));
+
+        private void HandleHitLanded(IDamageable target, DamageResult result)
+        {
+            Vector3 at = target is Component c ? c.transform.position + Vector3.up * 1.2f : _player.transform.position;
+            Play(result.Outcome == HitOutcome.Blocked ? _config.BlockClang : _config.HitFlesh, at, _config.CombatVolume);
+        }
+
+        private void HandleHitReceived(DamageResult result) =>
+            Play(result.Outcome == HitOutcome.Blocked ? _config.BlockClang : _config.HitFlesh, _player.transform.position + Vector3.up, _config.CombatVolume);
+
+        private void HandleLooted() => Play(_config.Coins, _player.transform.position, _config.LootVolume);
+
+        private void HandleBolt(Vector3 from) => Play(_config.BoltCast, from, _config.EnemyVolume);
+
+        // Lockpicking sounds come from right in front of the player.
+        private Vector3 LockPoint => _player.transform.position + _player.transform.forward * 0.6f + Vector3.up * 1.2f;
+        private void HandleLockClick() => Play(_config.LockClick, LockPoint, _config.LockpickVolume, Random.Range(0.95f, 1.05f));
+        private void HandlePickStrain() => Play(_config.PickStrain, LockPoint, _config.LockpickVolume * 0.8f, Random.Range(0.9f, 1.1f));
+        private void HandlePickSnap() => Play(_config.PickSnap, LockPoint, _config.LockpickVolume);
+
+        // The bells sound everywhere (2D), not from one spot.
+        private void HandleBells()
+        {
+            if (_config.Bell == null) return;
+            AudioSource s = _pool[_next];
+            _next = (_next + 1) % PoolSize;
+            s.spatialBlend = 0f;
+            s.pitch = 1f;
+            s.clip = _config.Bell;
+            s.volume = _config.BellVolume;
+            s.Play();
+            Played++;
+            LastClip = _config.Bell;
+        }
+
+        /// <summary>Plays a one-shot at a point from the pool.</summary>
+        public void Play(AudioClip clip, Vector3 at, float volume, float pitch = 1f)
+        {
+            if (clip == null || !enabled) return;
+            AudioSource s = _pool[_next];
+            _next = (_next + 1) % PoolSize;
+            s.spatialBlend = 1f;
+            s.transform.position = at;
+            s.pitch = pitch;
+            s.clip = clip;
+            s.volume = volume;
+            s.Play();
+            Played++;
+            LastClip = clip;
+        }
+
+        private static AudioSource Loop(string name, AudioClip clip, float volume, Transform parent, float spatial, float range)
+        {
+            if (clip == null) return null;
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var s = go.AddComponent<AudioSource>();
+            s.clip = clip;
+            s.loop = true;
+            s.volume = volume;
+            s.spatialBlend = spatial;
+            s.rolloffMode = AudioRolloffMode.Linear;
+            s.minDistance = 1f;
+            s.maxDistance = range;
+            s.Play();
+            return s;
+        }
+    }
+}

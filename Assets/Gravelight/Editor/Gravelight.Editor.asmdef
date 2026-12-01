@@ -3,7 +3,9 @@
     "rootNamespace": "Gravelight.EditorTools",
     "references": [
         "Gravelight.Core",
-        "Gravelight.Runtime"
+        "Gravelight.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime"
     ],
     "includePlatforms": [
         "Editor"

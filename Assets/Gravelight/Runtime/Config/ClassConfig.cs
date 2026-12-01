@@ -44,6 +44,13 @@ namespace Gravelight.Config
             Tint = new Color(0.75f, 0.76f, 0.8f),
         };
 
+        [Tooltip("A bow class shoots instead of swinging: LMB draws, RMB aims (no block). Null = melee.")]
+        public BowConfig Bow;
+        [Tooltip("Gear this class also takes into a raid (arrows).")]
+        public ItemCount[] ExtraLoadout = new ItemCount[0];
+        [Tooltip("Extra items a new stash holds for this class (arrows).")]
+        public ItemCount[] StarterExtras = new ItemCount[0];
+
         [Header("Mana (wizard)")]
         public bool UsesMana;
         [Min(1f)] public float MaxMana = 100f;
@@ -53,5 +60,7 @@ namespace Gravelight.Config
         [Header("Skills")]
         [Tooltip("Skills equipped by default, in slot order (Q, E). Only built skills are equipped.")]
         public SkillId[] DefaultSkills = new SkillId[0];
+        [Tooltip("Perks equipped by default. Only built perks are equipped.")]
+        public PerkId[] DefaultPerks = new PerkId[0];
     }
 }

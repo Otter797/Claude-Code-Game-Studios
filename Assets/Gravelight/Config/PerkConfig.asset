@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d33d41cca7535284e99521a92cbd28e6, type: 3}
+  m_Name: PerkConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.PerkConfig
+  HeavyHitterDamage: 1.2
+  ThickHideDamageTaken: 0.85
+  RelentlessStaminaRegen: 1.3
+  BulwarkBlockCost: 0.7
+  SecondWindThreshold: 0.25
+  SecondWindHeal: 0.35
+  BackstabDamage: 1.6
+  BackstabMinAngle: 110
+  AmbusherDamage: 2
+  LightFingersPickDurability: 1.6
+  FleetFootSpeed: 1.12
+  EscapeArtistDodgeCost: 0.7
+  EscapeArtistDodgeDistance: 1.2
+  ManaFontMana: 1.3

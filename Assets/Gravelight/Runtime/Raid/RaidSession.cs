@@ -4,11 +4,14 @@ using Gravelight.Combat;
 using Gravelight.Config;
 using Gravelight.Core;
 using Gravelight.Game;
+using Gravelight.Loot;
 using Gravelight.Player;
 using Gravelight.Skills;
 using Gravelight.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -20,7 +23,7 @@ namespace Gravelight.Raid
     /// pick chest locks for loot, hold F at the exit to extract → summary → Enter reloads into the stash.
     /// Dying loses the raid's loot and all carried gear; the stash is saved at each step.
     /// </summary>
-    public sealed class RaidSession : MonoBehaviour
+    public sealed partial class RaidSession : MonoBehaviour
     {
         /// <summary>Where the raid is.</summary>
         public enum Phase { Stash, Raid, Summary }
@@ -45,11 +48,18 @@ namespace Gravelight.Raid
         private string _toast;
         private float _toastTimer;
 
+        [SerializeField] private LootConfig _loot;
+        [SerializeField] private LootInteractable[] _lootSpots = new LootInteractable[0];
+        [SerializeField] private ClueNote[] _clues = new ClueNote[0];
+        private LootMinigameHost _lootHost;
         private SkillCaster _caster;
         private int _classIndex;
+        private StashScreen _stashScreen;
+        private readonly Dictionary<PlayerClass, LoadoutPicker<SkillId>> _skillPicks = new Dictionary<PlayerClass, LoadoutPicker<SkillId>>();
+        private readonly Dictionary<PlayerClass, LoadoutPicker<PerkId>> _perkPicks = new Dictionary<PlayerClass, LoadoutPicker<PerkId>>();
+        private readonly List<string> _savedLoadouts = new List<string>();
         private LockpickMinigame _minigame;
         private RectTransform _stashPanel;
-        private Text _stashText;
         private RectTransform _summaryPanel;
         private Text _summaryText;
         private Text _carryText;
@@ -106,6 +116,21 @@ namespace Gravelight.Raid
             _exits = exits ?? new ExitPoint[0];
         }
 
+        /// <summary>Loot interactions and clue notes (manor only).</summary>
+        public void SetLoot(LootConfig loot, LootInteractable[] spots, ClueNote[] clues)
+        {
+            _loot = loot;
+            _lootSpots = spots ?? new LootInteractable[0];
+            _clues = clues ?? new ClueNote[0];
+        }
+
+        /// <summary>The loot interactions.</summary>
+        public IReadOnlyList<LootInteractable> LootSpots => _lootSpots;
+        /// <summary>The clue notes.</summary>
+        public IReadOnlyList<ClueNote> Clues => _clues;
+        /// <summary>The loot minigame host.</summary>
+        public LootMinigameHost LootHost => _lootHost;
+
         /// <summary>Room-and-door map, for the room name banner (manor only).</summary>
         public void SetNavigator(ManorNavigator navigator) => _navigator = navigator;
 
@@ -120,6 +145,7 @@ namespace Gravelight.Raid
         {
             _persist = false;
             EnsureCaster();
+            StashStore.Loot = _loot;
             Stash = StashStore.CreateStarter(_config, _caster != null ? _caster.Roster : null);
             if (playerClass.HasValue) SelectClass(playerClass.Value);
             return BeginRaid();
@@ -137,7 +163,7 @@ namespace Gravelight.Raid
                 if (classes[i] == null || classes[i].Class != playerClass) continue;
                 if (!classes[i].Playable) return false;
                 _classIndex = i;
-                if (CurrentPhase == Phase.Stash) _caster.ApplyClass(classes[i]);   // preview the weapon
+                if (CurrentPhase == Phase.Stash) _caster.ApplyClass(classes[i], SkillPicks(classes[i]).Chosen, PerkPicks(classes[i]).Chosen);   // preview
                 if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
                 return true;
             }
@@ -158,7 +184,147 @@ namespace Gravelight.Raid
             foreach (KeyValuePair<string, int> pair in loadout)
                 if (!roster.IsClassWeapon(pair.Key)) result[pair.Key] = pair.Value;
             if (!string.IsNullOrEmpty(chosen.WeaponItemId)) result[chosen.WeaponItemId] = 1;
-            return result;
+            if (_loot != null)
+            {
+                AddTools(result, _loot.CommonTools);
+                AddTools(result, _loot.ToolsFor(chosen.Class));
+                if (_loot.TakeIfOwned != null && Stash != null)
+                    foreach (ItemCount item in _loot.TakeIfOwned)
+                        if (!string.IsNullOrEmpty(item.ItemId) && Stash.Items.Count(item.ItemId) >= item.Count) AddTools(result, new[] { item });
+            }
+            if (chosen.ExtraLoadout != null)
+                foreach (ItemCount extra in chosen.ExtraLoadout)
+                    if (!string.IsNullOrEmpty(extra.ItemId) && extra.Count > 0)
+                    {
+                        result.TryGetValue(extra.ItemId, out int have);
+                        result[extra.ItemId] = have + extra.Count;
+                    }
+            return TakeWhatYouHave(result, chosen.WeaponItemId);
+        }
+
+        // Only the weapon is required: tools and ammo come along as far as the stash has them,
+        // so a player who lost everything can still raid with a loaner weapon (build step 7).
+        private Dictionary<string, int> TakeWhatYouHave(Dictionary<string, int> wanted, string weaponId)
+        {
+            if (Stash == null) return wanted;
+            var taken = new Dictionary<string, int>();
+            foreach (KeyValuePair<string, int> pair in wanted)
+            {
+                int count = pair.Key == weaponId ? pair.Value : Mathf.Min(pair.Value, Stash.Items.Count(pair.Key));
+                if (count > 0) taken[pair.Key] = count;
+            }
+            return taken;
+        }
+
+        /// <summary>Skills chosen for the chosen class (slot order).</summary>
+        public IReadOnlyList<SkillId> ChosenSkills => ChosenClass != null ? SkillPicks(ChosenClass).Chosen : (IReadOnlyList<SkillId>)new SkillId[0];
+        /// <summary>Perks chosen for the chosen class.</summary>
+        public IReadOnlyList<PerkId> ChosenPerks => ChosenClass != null ? PerkPicks(ChosenClass).Chosen : (IReadOnlyList<PerkId>)new PerkId[0];
+
+        /// <summary>Chooses or un-chooses a skill of the chosen class (at most two; a third drops the oldest).</summary>
+        public bool ToggleSkill(SkillId skill)
+        {
+            ClassConfig cls = ChosenClass;
+            if (cls == null || CurrentPhase != Phase.Stash) return false;
+            if (ClassKits.Owns(cls.Class, skill) && !IsUnlocked(cls, skill))
+            {
+                Toast($"{ClassKits.DisplayName(skill)} is locked: unlock it at the shop [M].");
+                return false;
+            }
+            bool changed = SkillPicks(cls).Toggle(skill, s => ClassKits.Owns(cls.Class, s) && SkillCaster.IsBuilt(s) && IsUnlocked(cls, s));
+            if (changed) OnLoadoutChanged();
+            return changed;
+        }
+
+        /// <summary>Chooses or un-chooses a perk of the chosen class (at most two; a third drops the oldest).</summary>
+        public bool TogglePerk(PerkId perk)
+        {
+            ClassConfig cls = ChosenClass;
+            if (cls == null || CurrentPhase != Phase.Stash) return false;
+            if (ClassKits.Owns(cls.Class, perk) && !IsUnlocked(cls, perk))
+            {
+                Toast($"{ClassKits.DisplayName(perk)} is locked: unlock it at the shop [M].");
+                return false;
+            }
+            bool changed = PerkPicks(cls).Toggle(perk, p => ClassKits.Owns(cls.Class, p) && SkillCaster.IsBuilt(p) && IsUnlocked(cls, p));
+            if (changed) OnLoadoutChanged();
+            return changed;
+        }
+
+        private void OnLoadoutChanged()
+        {
+            _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
+            Save();
+            if (_built) RefreshStashPanel();
+        }
+
+        private LoadoutPicker<SkillId> SkillPicks(ClassConfig cls)
+        {
+            if (_skillPicks.TryGetValue(cls.Class, out LoadoutPicker<SkillId> picker)) return picker;
+            picker = new LoadoutPicker<SkillId>(LoadoutRules.MaxSkills);
+            IEnumerable<SkillId> start = cls.DefaultSkills;
+            if (TryParseSaved(cls.Class, out List<SkillId> saved, out _)) start = saved;
+            picker.Set(start, s => ClassKits.Owns(cls.Class, s) && SkillCaster.IsBuilt(s) && IsUnlocked(cls, s));
+            _skillPicks[cls.Class] = picker;
+            return picker;
+        }
+
+        private LoadoutPicker<PerkId> PerkPicks(ClassConfig cls)
+        {
+            if (_perkPicks.TryGetValue(cls.Class, out LoadoutPicker<PerkId> picker)) return picker;
+            picker = new LoadoutPicker<PerkId>(LoadoutRules.MaxPerks);
+            IEnumerable<PerkId> start = cls.DefaultPerks;
+            if (TryParseSaved(cls.Class, out _, out List<PerkId> saved)) start = saved;
+            picker.Set(start, p => ClassKits.Owns(cls.Class, p) && SkillCaster.IsBuilt(p) && IsUnlocked(cls, p));
+            _perkPicks[cls.Class] = picker;
+            return picker;
+        }
+
+        // Saved form: "Rogue|Vanish,SmokeBomb|Backstab,Ambusher".
+        private bool TryParseSaved(PlayerClass cls, out List<SkillId> skills, out List<PerkId> perks)
+        {
+            skills = new List<SkillId>();
+            perks = new List<PerkId>();
+            foreach (string line in _savedLoadouts)
+            {
+                string[] parts = line.Split('|');
+                if (parts.Length != 3 || parts[0] != cls.ToString()) continue;
+                foreach (string s in parts[1].Split(','))
+                    if (System.Enum.TryParse(s, out SkillId skill)) skills.Add(skill);
+                foreach (string p in parts[2].Split(','))
+                    if (System.Enum.TryParse(p, out PerkId perk)) perks.Add(perk);
+                return true;
+            }
+            return false;
+        }
+
+        private List<string> LoadoutLines()
+        {
+            var lines = new List<string>();
+            var done = new HashSet<PlayerClass>();
+            foreach (KeyValuePair<PlayerClass, LoadoutPicker<SkillId>> pair in _skillPicks)
+            {
+                PerkPicks(_caster.Roster.Find(pair.Key));
+                lines.Add($"{pair.Key}|{string.Join(",", pair.Value.Chosen)}|{string.Join(",", _perkPicks[pair.Key].Chosen)}");
+                done.Add(pair.Key);
+            }
+            foreach (string line in _savedLoadouts)
+            {
+                string[] parts = line.Split('|');
+                if (parts.Length == 3 && System.Enum.TryParse(parts[0], out PlayerClass c) && !done.Contains(c)) lines.Add(line);
+            }
+            return lines;
+        }
+
+        private static void AddTools(Dictionary<string, int> loadout, ItemCount[] items)
+        {
+            if (items == null) return;
+            foreach (ItemCount item in items)
+            {
+                if (string.IsNullOrEmpty(item.ItemId) || item.Count <= 0) continue;
+                loadout.TryGetValue(item.ItemId, out int have);
+                loadout[item.ItemId] = have + item.Count;
+            }
         }
 
         private void EnsureCaster()
@@ -173,8 +339,11 @@ namespace Gravelight.Raid
             if (CurrentPhase != Phase.Stash) return false;
             if (!RaidResolver.TryStartRaid(Stash, CurrentLoadout(), out RaidCarry carry)) return false;
             Carry = carry;
-            if (ChosenClass != null) _caster.ApplyClass(ChosenClass);
+            if (ChosenClass != null) _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
+            HookUpArrows();
             Save();
+            RandomizeRaid();
+            StartClock();
 
             foreach (LockedChest chest in _chests)
             {
@@ -183,15 +352,24 @@ namespace Gravelight.Raid
                 string item = null;
                 if (_config.TreasureItems.Length > 0 && Random.value < _config.TreasureChance)
                     item = _config.TreasureItems[Random.Range(0, _config.TreasureItems.Length)];
-                chest.SetContents(gold, item);
+                LockTier tier = LockTiers.Roll(_lockpickConfig.Tiers, Random.value);
+                gold = Mathf.RoundToInt(gold * _lockpickConfig.Tuning(tier).GoldMultiplier);
+                chest.SetContents(gold, item, tier);
             }
 
             OpenRandomExits();
+            foreach (LootInteractable l in _lootSpots)
+            {
+                if (l == null) continue;
+                l.Roll();
+                if (ChosenClass != null) l.ShowGlintFor(ChosenClass.Class);
+            }
 
             CurrentPhase = Phase.Raid;
             Time.timeScale = 1f;
+            SetMenuCursor(false);
             RestorePlayerInput();
-            _stashPanel.gameObject.SetActive(false);
+            if (_stashPanel != null) _stashPanel.gameObject.SetActive(false);   // null when started before Start built the UI
             return true;
         }
 
@@ -207,16 +385,67 @@ namespace Gravelight.Raid
 
             if (!_locks.TryGetValue(chest, out LockpickModel lockModel))
             {
-                lockModel = new LockpickModel(_lockpickConfig.ToSettings(), _lockpickConfig.RandomSweetSpot());
+                LockpickSettings settings = _lockpickConfig.ToSettings(chest.Tier);
+                settings.PickDurability *= _player.Modifiers.PickDurability;   // Light Fingers
+                lockModel = new LockpickModel(settings, _lockpickConfig.RandomSweetSpot());
                 _locks[chest] = lockModel;
             }
 
             TakePlayerInput();
-            _minigame.Begin(lockModel,
+            _minigame.Begin(lockModel, chest.Tier,
                 () => Carry.Gear.TryRemove(_config.LockpickId) && Carry.Gear.Count(_config.LockpickId) > 0,
                 () => Carry.Gear.Count(_config.LockpickId),
                 () => OpenChest(chest));
             return true;
+        }
+
+        /// <summary>The context loot minigames act through.</summary>
+        public LootContext LootContext() => new LootContext
+        {
+            Player = _player,
+            Carry = Carry,
+            Config = _loot,
+            Toast = t => Toast(t),
+            MakeNoise = MakeNoise,
+        };
+
+        /// <summary>Tries a loot interaction (also used by the tour and tests): checks the class lock and item, then opens its minigame.</summary>
+        public bool TryStartLoot(LootInteractable loot)
+        {
+            if (CurrentPhase != Phase.Raid || loot == null || _loot == null || loot.Done || _lootHost.IsActive || _minigame.IsActive) return false;
+            LockCheck check = LootLocks.Check(ChosenClass != null ? ChosenClass.Class : PlayerClass.Fighter, loot.RequiredClass,
+                loot.RequiredItem(_loot), id => Carry.Gear.Count(id) > 0);
+            if (check != LockCheck.Ok)
+            {
+                Toast(LootPrompt(loot));
+                return false;
+            }
+            LootContext ctx = LootContext();
+            TakePlayerInput();
+            _lootHost.Begin(loot.CreateGame(ctx), ctx, state =>
+            {
+                RestorePlayerInput();
+                string message = loot.Resolve(state, ctx);
+                if (!string.IsNullOrEmpty(message)) Toast(message, 3f);
+            });
+            return true;
+        }
+
+        private string LootPrompt(LootInteractable loot)
+        {
+            PlayerClass me = ChosenClass != null ? ChosenClass.Class : PlayerClass.Fighter;
+            LockCheck check = LootLocks.Check(me, loot.RequiredClass, loot.RequiredItem(_loot), id => Carry != null && Carry.Gear.Count(id) > 0);
+            if (check == LockCheck.WrongClass)
+                return $"{loot.DisplayName}: only a {loot.RequiredClass.Value.ToString().ToLowerInvariant()} could manage this";
+            if (check == LockCheck.MissingItem)
+                return $"{loot.DisplayName}: needs {loot.RequiredItem(_loot).Replace('_', ' ')}";
+            return $"[F] {loot.Verb}";
+        }
+
+        private static void MakeNoise(Vector3 at, float radius)
+        {
+            var living = Enemies.BanditAI.Living;
+            for (int i = living.Count - 1; i >= 0; i--) living[i].HearNoise(at, radius);
         }
 
         /// <summary>Extracts now (end of the exit channel; also used by tests).</summary>
@@ -224,6 +453,7 @@ namespace Gravelight.Raid
         {
             if (CurrentPhase != Phase.Raid) return;
             if (_minigame.IsActive) _minigame.Close("");
+            if (_lootHost != null && _lootHost.IsActive) _lootHost.Close();
             LastSummary = RaidResolver.Extract(Stash, Carry);
             Save();
             ShowSummary(0f);
@@ -258,15 +488,42 @@ namespace Gravelight.Raid
             Toast(_sb.ToString(), 5f);
         }
 
+        // A bow shoots the raid's carried arrows.
+        private void HookUpArrows()
+        {
+            var bow = _player.GetComponent<RangedAttack>();
+            if (bow == null) return;
+            if (!bow.enabled || bow.Config == null)
+            {
+                bow.AmmoSource = null;
+                bow.AmmoCount = null;
+                return;
+            }
+            string arrows = bow.Config.ArrowItemId;
+            bow.AmmoSource = () => Carry != null && Carry.Gear.TryRemove(arrows);
+            bow.AmmoCount = () => Carry != null ? Carry.Gear.Count(arrows) : 0;
+            bow.OnOutOfArrows -= HandleOutOfArrows;
+            bow.OnOutOfArrows += HandleOutOfArrows;
+        }
+
+        private void HandleOutOfArrows() => Toast("Out of arrows.");
+
         private void Save()
         {
-            if (_persist) StashStore.Save(Stash, _config, ChosenClass != null ? ChosenClass.Class.ToString() : null);
+            if (_persist) StashStore.Save(Stash, _config, ChosenClass != null ? ChosenClass.Class.ToString() : null,
+                _caster != null && _caster.Roster != null ? LoadoutLines() : null);
         }
 
         private void OpenChest(LockedChest chest)
         {
             chest.Open(Carry);
             _player.NotifyLooted();
+            // Scavenger: more gold and some arrows from every chest.
+            PerkModifiers mods = _player.Modifiers;
+            int bonusGold = Mathf.RoundToInt(chest.Gold * (mods.ChestGold - 1f));
+            if (bonusGold > 0) Carry.AddLootGold(bonusGold);
+            var bow = _player.GetComponent<RangedAttack>();
+            if (mods.ChestArrows > 0 && bow != null && bow.Config != null) Carry.Gear.Add(bow.Config.ArrowItemId, mods.ChestArrows);
             _sb.Clear();
             _sb.Append("+").Append(chest.Gold).Append(" gold");
             if (!string.IsNullOrEmpty(chest.ItemId)) _sb.Append(", ").Append(Pretty(chest.ItemId));
@@ -278,9 +535,12 @@ namespace Gravelight.Raid
             if (_config == null || _lockpickConfig == null || _player == null) return;
             EnsureCaster();
             ClassRoster roster = _caster != null ? _caster.Roster : null;
+            StashStore.Loot = _loot;
             if (Stash == null)
             {
-                Stash = StashStore.LoadOrCreate(_config, roster, out string lastClass);
+                Stash = StashStore.LoadOrCreate(_config, roster, out string lastClass, out List<string> loadouts);
+                _savedLoadouts.Clear();
+                _savedLoadouts.AddRange(loadouts);
                 _classIndex = roster != null ? Mathf.Clamp(roster.DefaultIndex, 0, Mathf.Max(0, roster.Classes.Length - 1)) : 0;
                 if (!string.IsNullOrEmpty(lastClass) && System.Enum.TryParse(lastClass, out PlayerClass saved)) SelectClass(saved);
             }
@@ -294,6 +554,8 @@ namespace Gravelight.Raid
             {
                 Time.timeScale = 0f;
                 TakePlayerInput();
+                SetMenuCursor(true);
+                if (ChosenClass != null) _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
                 RefreshStashPanel();
             }
         }
@@ -319,12 +581,14 @@ namespace Gravelight.Raid
             switch (CurrentPhase)
             {
                 case Phase.Stash:
+                    if (HandleShopKeys(kb)) break;
                     if (confirm && !BeginRaid()) Toast("Not enough gear in the stash for the loadout.");
                     if (kb != null && kb.nKey.wasPressedThisFrame) ResetStash();
                     if (kb != null) HandleClassKeys(kb);
                     break;
 
                 case Phase.Raid:
+                    TickClock(Time.deltaTime);
                     UpdateRaid();
                     break;
 
@@ -343,10 +607,11 @@ namespace Gravelight.Raid
 
         private void UpdateRaid()
         {
-            if (_minigame.IsActive || _player.IsDead)
+            if (_minigame.IsActive || _player.IsDead || (_lootHost != null && _lootHost.IsActive))
             {
                 Target = null;
                 _prompt.enabled = false;
+                if (_minigame.IsActive) _roomText.enabled = false;   // the lock screen has its own title
                 _extractFill.transform.parent.gameObject.SetActive(false);
                 return;
             }
@@ -367,17 +632,23 @@ namespace Gravelight.Raid
             }
 
             if (Target is LockedChest chest && input.InteractPressed) TryStartLockpicking(chest);
+            if (Target is LootInteractable loot && input.InteractPressed) TryStartLoot(loot);
+            if (Target is ClueNote note && input.InteractPressed) Toast(note.Read(), 5f);
 
             _extractFill.transform.parent.gameObject.SetActive(atExit && _extractProgress > 0f);
             UiKit.SetFill(_extractFill, ExtractProgress);
 
             _prompt.enabled = Target != null;
             if (Target is LockedChest c)
-                _prompt.text = Carry.Gear.Count(_config.LockpickId) > 0 ? "[F] Pick the lock" : "Locked - no lockpicks left";
+                _prompt.text = Carry.Gear.Count(_config.LockpickId) > 0 ? $"[F] Pick the lock  ({LockTiers.Name(c.Tier)})" : $"{LockTiers.Name(c.Tier)} lock - no lockpicks left";
             else if (atExit)
                 _prompt.text = _extractProgress > 0f ? "Extracting..." : $"[F] Hold to extract ({exitTarget.DisplayName})";
             else if (exitTarget != null)
                 _prompt.text = $"{exitTarget.DisplayName} is barred tonight";
+            else if (Target is LootInteractable lootTarget)
+                _prompt.text = LootPrompt(lootTarget);
+            else if (Target is ClueNote)
+                _prompt.text = "[F] Read the note";
         }
 
         private void UpdateRoomBanner()
@@ -414,6 +685,16 @@ namespace Gravelight.Raid
             }
             for (int i = 0; i < _exits.Length; i++)
                 if (_exits[i] != null) Consider(_exits[i], _exits[i].InteractPoint, eyes, ref best, ref bestAngle);
+            if (_loot != null)
+            {
+                for (int i = 0; i < _lootSpots.Length; i++)
+                {
+                    LootInteractable l = _lootSpots[i];
+                    if (l != null && l.IsOffered(_player, _loot)) Consider(l, l.InteractPoint, eyes, ref best, ref bestAngle);
+                }
+                for (int i = 0; i < _clues.Length; i++)
+                    if (_clues[i] != null) Consider(_clues[i], _clues[i].InteractPoint, eyes, ref best, ref bestAngle);
+            }
             return best;
         }
 
@@ -431,12 +712,14 @@ namespace Gravelight.Raid
         {
             if (result.Outcome == HitOutcome.Dodged) return;
             _extractProgress = 0f;
+            if (_lootHost != null && _lootHost.IsActive) _lootHost.Close();
             if (_minigame != null && _minigame.IsActive) _minigame.Close("A blow knocks you off the lock!");
         }
 
         private void HandlePlayerDied()
         {
             if (CurrentPhase != Phase.Raid) return;
+            if (_lootHost != null && _lootHost.IsActive) _lootHost.Close();
             if (_minigame.IsActive) _minigame.Close("");
             LastSummary = RaidResolver.Die(Stash, Carry);
             Save();
@@ -454,6 +737,7 @@ namespace Gravelight.Raid
                 Time.timeScale = 0f;
                 TakePlayerInput();
             }
+            SetMenuCursor(true);
 
             RaidSummary s = LastSummary;
             _sb.Clear();
@@ -504,6 +788,12 @@ namespace Gravelight.Raid
             }
         }
 
+        private void SetMenuCursor(bool menu)
+        {
+            if (_step1Session != null) _step1Session.AutoLockCursor = !menu;
+            if (!Application.isBatchMode) Step1Session.LockCursor(!menu);
+        }
+
         private void ResetStash()
         {
             Stash = StashStore.CreateStarter(_config, _caster != null ? _caster.Roster : null);
@@ -534,22 +824,86 @@ namespace Gravelight.Raid
         private void Toast(string text, float seconds = 2.2f)
         {
             _toast = text;
-            _toastText.text = _toast;
             _toastTimer = seconds;
+            if (_toastText != null) _toastText.text = _toast;
         }
 
         private void RefreshStashPanel()
         {
+            if (_stashScreen == null) return;
+            EnsureLoanerWeapon();
+            var view = new StashView();
+
             _sb.Clear();
-            _sb.Append("<size=64>STASH</size>\n\n");
-            _sb.Append("Gold: ").Append(Stash.Gold).Append('\n');
+            _sb.Append("<size=30>Your stash</size>\n\n");
+            _sb.Append("Gold: <color=#FFD15A>").Append(Stash.Gold).Append("</color>\n");
             if (Stash.Items.TotalCount == 0) _sb.Append("No items.\n");
             foreach (KeyValuePair<string, int> pair in Stash.Items.Counts)
                 _sb.Append(Pretty(pair.Key)).Append(" x").Append(pair.Value).Append('\n');
+            view.Contents = _sb.ToString();
 
-            AppendClassChoice();
+            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            ClassConfig cls = ChosenClass;
+            if (roster != null)
+            {
+                view.Classes = new ChoiceView[roster.Classes.Length];
+                for (int i = 0; i < roster.Classes.Length; i++)
+                {
+                    ClassConfig c = roster.Classes[i];
+                    view.Classes[i] = new ChoiceView
+                    {
+                        Title = c == null ? "" : c.Playable ? $"[{i + 1}] {c.DisplayName}" : $"{c.DisplayName} (coming)",
+                        Selected = i == _classIndex,
+                        Available = c != null && c.Playable,
+                    };
+                }
+            }
 
-            _sb.Append("\n<size=24>Taking into the raid: ");
+            if (cls != null)
+            {
+                view.ClassSummary = cls.Summary;
+                IReadOnlyList<SkillId> kitSkills = ClassKits.SkillsOf(cls.Class);
+                IReadOnlyList<SkillId> chosenSkills = ChosenSkills;
+                view.Skills = new ChoiceView[kitSkills.Count];
+                for (int i = 0; i < kitSkills.Count; i++)
+                {
+                    SkillId skill = kitSkills[i];
+                    int slot = IndexOf(chosenSkills, skill);
+                    bool built = SkillCaster.IsBuilt(skill);
+                    bool open = IsUnlocked(cls, skill);
+                    view.Skills[i] = new ChoiceView
+                    {
+                        Title = (slot == 0 ? "[Q] " : slot == 1 ? "[E] " : "") + ClassKits.DisplayName(skill),
+                        Detail = !built ? "Coming in a later build"
+                            : open ? KitText.Describe(skill) : $"LOCKED  ·  unlock at the shop ({_shopConfig.SkillUnlockPrice} gold)",
+                        Selected = slot >= 0,
+                        Available = built && open,
+                    };
+                }
+                view.SkillHeader = $"SKILLS  ·  pick {LoadoutRules.MaxSkills} ({chosenSkills.Count} chosen)";
+
+                IReadOnlyList<PerkId> kitPerks = ClassKits.PerksOf(cls.Class);
+                IReadOnlyList<PerkId> chosenPerks = ChosenPerks;
+                view.Perks = new ChoiceView[kitPerks.Count];
+                for (int i = 0; i < kitPerks.Count; i++)
+                {
+                    PerkId perk = kitPerks[i];
+                    bool built = SkillCaster.IsBuilt(perk);
+                    bool open = IsUnlocked(cls, perk);
+                    view.Perks[i] = new ChoiceView
+                    {
+                        Title = ClassKits.DisplayName(perk),
+                        Detail = !built ? "Coming in a later build"
+                            : open ? KitText.Describe(perk) : $"LOCKED  ·  unlock at the shop ({_shopConfig.PerkUnlockPrice} gold)",
+                        Selected = IndexOf(chosenPerks, perk) >= 0,
+                        Available = built && open,
+                    };
+                }
+                view.PerkHeader = $"PERKS  ·  pick {LoadoutRules.MaxPerks} ({chosenPerks.Count} chosen)";
+            }
+
+            _sb.Clear();
+            _sb.Append("Taking into the raid: ");
             Dictionary<string, int> loadout = CurrentLoadout();
             bool first = true, enough = true;
             foreach (KeyValuePair<string, int> pair in loadout)
@@ -559,48 +913,38 @@ namespace Gravelight.Raid
                 _sb.Append(pair.Value).Append(' ').Append(Pretty(pair.Key));
                 if (Stash.Items.Count(pair.Key) < pair.Value) enough = false;
             }
-            _sb.Append("\nEverything you carry is lost if you die.</size>\n\n");
-            _sb.Append(enough
-                ? "<size=30>[Enter] Start the raid</size>"
-                : "<size=30><color=#D23A2A>Not enough gear for the loadout.</color></size>");
-            _sb.Append("\n<size=20>[N] Reset the stash to the starter kit</size>");
-            _stashText.text = _sb.ToString();
+            _sb.Append("\n<size=18>Everything you carry is lost if you die.</size>");
+            view.LoadoutLine = _sb.ToString();
+            view.CanStart = enough;
+
+            _stashScreen.Show(view);
             _stashPanel.gameObject.SetActive(true);
         }
 
-        private void AppendClassChoice()
+        private static int IndexOf<T>(IReadOnlyList<T> list, T item)
         {
-            ClassRoster roster = _caster != null ? _caster.Roster : null;
-            if (roster == null) return;
-            _sb.Append("\n<size=26>CLASS</size>\n<size=24>");
-            for (int i = 0; i < roster.Classes.Length; i++)
-            {
-                ClassConfig c = roster.Classes[i];
-                if (c == null) continue;
-                bool chosen = i == _classIndex;
-                if (i > 0) _sb.Append("    ");
-                if (chosen) _sb.Append("<color=#FFD15A>");
-                else if (!c.Playable) _sb.Append("<color=#777777>");
-                _sb.Append('[').Append(i + 1).Append("] ").Append(c.DisplayName);
-                if (!c.Playable) _sb.Append(" (coming)");
-                if (chosen || !c.Playable) _sb.Append("</color>");
-            }
-            _sb.Append("</size>\n");
+            for (int i = 0; i < list.Count; i++)
+                if (EqualityComparer<T>.Default.Equals(list[i], item)) return i;
+            return -1;
+        }
 
-            ClassConfig cls = ChosenClass;
-            if (cls == null) return;
-            if (!string.IsNullOrEmpty(cls.Summary)) _sb.Append("<size=20>").Append(cls.Summary).Append("</size>\n");
-            List<SkillId> equipped = LoadoutRules.EquipSkills(cls.Class, cls.DefaultSkills, SkillCaster.IsBuilt);
-            _sb.Append("<size=22>Skills: ");
-            if (equipped.Count == 0) _sb.Append("none built yet");
-            for (int i = 0; i < equipped.Count; i++)
-            {
-                if (i > 0) _sb.Append(",  ");
-                _sb.Append(i == 0 ? "[Q] " : "[E] ").Append(ClassKits.DisplayName(equipped[i]));
-            }
-            int others = ClassKits.SkillsOf(cls.Class).Count - equipped.Count;
-            if (others > 0) _sb.Append("  <color=#888888>(").Append(others).Append(" more skills and 5 perks coming)</color>");
-            _sb.Append("</size>\n");
+        private void HandleStashClass(int index)
+        {
+            if (_caster == null || _caster.Roster == null || index >= _caster.Roster.Classes.Length) return;
+            ClassConfig c = _caster.Roster.Classes[index];
+            if (c != null && !SelectClass(c.Class)) Toast($"The {c.DisplayName} is coming in a later build.");
+        }
+
+        private void HandleStashSkill(int index)
+        {
+            if (ChosenClass == null) return;
+            ToggleSkill(ClassKits.SkillsOf(ChosenClass.Class)[index]);
+        }
+
+        private void HandleStashPerk(int index)
+        {
+            if (ChosenClass == null) return;
+            TogglePerk(ClassKits.PerksOf(ChosenClass.Class)[index]);
         }
 
         private void RefreshCarryText()
@@ -616,6 +960,17 @@ namespace Gravelight.Raid
             int treasures = Carry.LootItems.TotalCount;
             if (treasures > 0) _sb.Append("  ·  ").Append(treasures).Append(treasures == 1 ? " treasure" : " treasures");
             _sb.Append("  ·  Lockpicks ").Append(Carry.Gear.Count(_config.LockpickId));
+            var bow = _player.GetComponent<RangedAttack>();
+            if (bow != null && bow.enabled && bow.Config != null) _sb.Append("  ·  Arrows ").Append(Carry.Gear.Count(bow.Config.ArrowItemId));
+            if (_clock != null)
+            {
+                if (_bellsRung) _sb.Append("  ·  <color=#D23A2A>Hunters loose</color>");
+                else
+                {
+                    int left = Mathf.CeilToInt(_clock.UntilBells);
+                    _sb.Append("  ·  Bells in ").Append(left / 60).Append(':').Append((left % 60).ToString("00"));
+                }
+            }
             _carryText.text = _sb.ToString();
         }
 
@@ -651,9 +1006,23 @@ namespace Gravelight.Raid
             Image stash = UiKit.MakeImage(root, "StashPanel", new Color(0.03f, 0.03f, 0.05f, 0.88f));
             _stashPanel = stash.rectTransform;
             UiKit.Stretch(_stashPanel);
-            _stashText = UiKit.MakeText(_stashPanel, "StashText", 30, TextAnchor.MiddleCenter, Color.white);
-            UiKit.Stretch(_stashText.rectTransform);
+            stash.raycastTarget = true;
+            _stashScreen = new StashScreen(_stashPanel);
+            _stashScreen.ClassClicked += HandleStashClass;
+            _stashScreen.SkillClicked += HandleStashSkill;
+            _stashScreen.PerkClicked += HandleStashPerk;
+            _stashScreen.StartClicked += () => { if (!BeginRaid()) Toast("Not enough gear in the stash for the loadout."); };
+            _stashScreen.ResetClicked += ResetStash;
+            _stashScreen.ShopClicked += OpenShop;
+            _stashScreen.SetShopVisible(_shopConfig != null);
+            BuildShopUi(root);
             _stashPanel.gameObject.SetActive(false);
+
+            if (EventSystem.current == null && FindFirstObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                es.transform.SetParent(transform, false);
+            }
 
             Image summary = UiKit.MakeImage(root, "SummaryPanel", new Color(0.03f, 0.03f, 0.05f, 0.8f));
             _summaryPanel = summary.rectTransform;
@@ -661,6 +1030,9 @@ namespace Gravelight.Raid
             _summaryText = UiKit.MakeText(_summaryPanel, "SummaryText", 30, TextAnchor.MiddleCenter, Color.white);
             UiKit.Stretch(_summaryText.rectTransform);
             _summaryPanel.gameObject.SetActive(false);
+
+            _lootHost = gameObject.AddComponent<LootMinigameHost>();
+            _lootHost.Configure(root);
 
             _minigame = gameObject.AddComponent<LockpickMinigame>();
             _minigame.Configure(_lockpickConfig, root);
