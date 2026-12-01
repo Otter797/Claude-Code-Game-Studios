@@ -1,7 +1,9 @@
 # ADR-0004: Game Data Catalog — Format, Bootstrap, Assemblies, Layout Bake
 
 ## Status
-Proposed
+Accepted
+
+> **Accepted 2026-11-30 by the designer** (`/architecture-decision accept ADR-0004`), after the technical director's review (APPROVE WITH CHANGES; changes applied in `cbe4ca7`) and the V1–V10 engine spike (all PASS).
 
 > **Spike run 2026-11-30: V1–V10 all PASS on 6000.3.29f1** (editor, Mono players, IL2CPP development and release players at `Minimal` stripping; evidence `docs/architecture/spikes/2026-11-30-engine-spikes.md`). Findings to carry into stories: static field initializers do not rerun with domain reload off, so every static needs an explicit reset (V1); a refusal from `IPreprocessBuildWithReport` fails the build but exits 0, so `ReleaseBuild.Run` must check the `BuildReport` result itself (V6); `GetActiveBuildProfile()` returns null in this project, and refusing a build from a saved profile asset was not tried (V6, partial). V10 fingerprinted the fixture's raw bytes only; the parser-level golden test runs once the reader exists. Acceptance now waits only on the designer.
 
