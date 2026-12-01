@@ -125,6 +125,17 @@ namespace Gravelight.DebugTools
             yield return new WaitForSeconds(0.5f);
             Log($"Skulls done: {skulls.Done}.");
 
+            // The pause menu.
+            var pause = FindFirstObjectByType<UI.PauseMenu>();
+            if (pause != null)
+            {
+                pause.Open();
+                yield return new WaitForSecondsRealtime(0.3f);
+                Log($"Pause menu open: {pause.IsOpen}, time scale {Time.timeScale}.");
+                yield return Shot("pause-01-settings");
+                pause.Close();
+            }
+
             File.WriteAllText(Path.Combine(_dir, "minigame-shots-log.txt"), _log.ToString());
             yield return new WaitForSecondsRealtime(0.5f);
             Finish();

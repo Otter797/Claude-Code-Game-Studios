@@ -85,6 +85,9 @@ namespace Gravelight.Player
             if (_viewModel != null && _viewHomeSet) _viewModel.localPosition = _viewHome;
         }
 
+        /// <summary>The field of view to return to after aiming (the player's setting).</summary>
+        public void SetBaseFieldOfView(float degrees) => _baseFov = degrees;
+
         private void Update()
         {
             if (_config == null || _owner == null || _owner.Health == null) return;

@@ -124,7 +124,7 @@ namespace Gravelight.Raid
             reset.onClick.AddListener(() => ResetClicked?.Invoke());
 
             Text keys = UiKit.MakeText(panel, "Keys", 18, TextAnchor.MiddleCenter, new Color(0.6f, 0.6f, 0.65f));
-            keys.text = "Click to choose  ·  Keys: 1-4 class, Enter start, M shop, N reset";
+            keys.text = "Click to choose  ·  Keys: 1-4 class, Enter start, M shop, N reset, Esc settings";
             UiKit.Anchor(keys.rectTransform, c, new Vector2(0f, -390f), new Vector2(1000f, 30f), c);
         }
 

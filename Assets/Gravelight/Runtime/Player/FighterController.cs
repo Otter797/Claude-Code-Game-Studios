@@ -171,6 +171,18 @@ namespace Gravelight.Player
         /// <summary>The input source in use (so a minigame can restore it afterwards).</summary>
         public IFighterInput CurrentInput => _input;
 
+        /// <summary>The player's look-speed setting (1 = the tuned default).</summary>
+        public float LookSensitivityScale { get; set; } = 1f;
+
+        /// <summary>Sets the camera's field of view (the bow's aim zoom returns to it).</summary>
+        public void SetFieldOfView(float degrees)
+        {
+            var cam = GetComponentInChildren<Camera>();
+            if (cam != null) cam.fieldOfView = degrees;
+            var bow = GetComponent<RangedAttack>();
+            if (bow != null) bow.SetBaseFieldOfView(degrees);
+        }
+
         /// <summary>False for bow classes: RMB aims instead of blocking.</summary>
         public bool BlockAllowed { get; set; } = true;
 
@@ -281,8 +293,8 @@ namespace Gravelight.Player
             }
             bool canAct = !IsStunned && _lockTimer <= 0f && !IsGrabbed;
 
-            _yaw += input.LookDegrees.x;
-            _pitch = Mathf.Clamp(_pitch - input.LookDegrees.y, -_config.MaxPitch, _config.MaxPitch);
+            _yaw += input.LookDegrees.x * LookSensitivityScale;
+            _pitch = Mathf.Clamp(_pitch - input.LookDegrees.y * LookSensitivityScale, -_config.MaxPitch, _config.MaxPitch);
             ApplyView();
 
             IsCrouching = input.CrouchHeld && !IsDodging;

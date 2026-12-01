@@ -209,6 +209,60 @@ namespace Gravelight.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PauseMenu_StopsTheRaid_AndResumes()
+        {
+            RaidSession raid = Build();
+            yield return null;
+            Assert.IsTrue(raid.BeginRaid());
+            yield return null;
+            var pause = raid.GetComponent<UI.PauseMenu>();
+            Assert.IsNotNull(pause, "the raid has a pause menu");
+            Assert.IsTrue(raid.CanPause);
+            pause.Open();
+            Assert.IsTrue(pause.IsOpen);
+            Assert.AreEqual(0f, Time.timeScale, "the world stops");
+            pause.Close();
+            Assert.IsFalse(pause.IsOpen);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator PauseMenu_CannotOpenOverTheLockScreen()
+        {
+            RaidSession raid = Build();
+            yield return null;
+            Assert.IsTrue(raid.BeginRaid());
+            yield return null;
+            LockedChest chest = Object.FindObjectsByType<LockedChest>(FindObjectsSortMode.None).First();
+            Assert.IsTrue(raid.TryStartLockpicking(chest));
+            Assert.IsFalse(raid.CanPause, "Esc belongs to the lock screen");
+        }
+
+        [UnityTest]
+        public IEnumerator AbandonRaid_CountsAsADeath()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("lockpick", 3)));
+            yield return null;
+            Assert.IsTrue(raid.BeginRaid());
+            yield return null;
+            raid.AbandonRaid();
+            Assert.AreEqual(RaidSession.Phase.Summary, raid.CurrentPhase);
+            Assert.IsFalse(raid.LastSummary.Extracted);
+            Assert.AreEqual(0, raid.Stash.Items.Count("longsword"), "the carried sword is lost");
+        }
+
+        [UnityTest]
+        public IEnumerator Settings_ApplyFieldOfViewAndLookSpeed()
+        {
+            RaidSession raid = Build();
+            yield return null;
+            var settings = new GameSettings { FieldOfView = 90f, Sensitivity = 1.5f };
+            SettingsStore.Apply(settings, _manor.Player);
+            Assert.AreEqual(90f, _manor.Player.GetComponentInChildren<Camera>().fieldOfView, 0.01f);
+            Assert.AreEqual(1.5f, _manor.Player.LookSensitivityScale, 0.0001f);
+        }
+
+        [UnityTest]
         public IEnumerator SameSeed_SameRaid()
         {
             string first = null;

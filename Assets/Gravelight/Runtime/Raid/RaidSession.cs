@@ -752,6 +752,22 @@ namespace Gravelight.Raid
             if (_minigame != null && _minigame.IsActive) _minigame.Close("A blow knocks you off the lock!");
         }
 
+        /// <summary>True when the pause menu may open: in the stash (shop closed) or mid-raid with no lock or minigame up.</summary>
+        public bool CanPause =>
+            (CurrentPhase == Phase.Stash && !IsShopOpen)
+            || (CurrentPhase == Phase.Raid && _minigame != null && !_minigame.IsActive && (_lootHost == null || !_lootHost.IsActive)
+                && _player != null && !_player.IsDead);
+
+        private bool _abandoned;
+
+        /// <summary>Gives up the raid from the pause menu: like a death, the loot and gear carried are lost.</summary>
+        public void AbandonRaid()
+        {
+            if (CurrentPhase != Phase.Raid) return;
+            _abandoned = true;
+            HandlePlayerDied();
+        }
+
         private void HandlePlayerDied()
         {
             if (CurrentPhase != Phase.Raid) return;
@@ -759,7 +775,7 @@ namespace Gravelight.Raid
             if (_minigame.IsActive) _minigame.Close("");
             LastSummary = RaidResolver.Die(Stash, Carry);
             Save();
-            ShowSummary(1.2f);
+            ShowSummary(_abandoned ? 0f : 1.2f);
         }
 
         private void ShowSummary(float delay)
@@ -786,7 +802,7 @@ namespace Gravelight.Raid
             }
             else
             {
-                _sb.Append("<color=#D23A2A><size=72>YOU DIED</size></color>\n\n");
+                _sb.Append(_abandoned ? "<color=#D23A2A><size=72>YOU FLED</size></color>\n\n" : "<color=#D23A2A><size=72>YOU DIED</size></color>\n\n");
                 _sb.Append("Lost ").Append(s.Gold).Append(" gold");
                 if (s.LootItems > 0) _sb.Append(", ").Append(s.LootItems).Append(s.LootItems == 1 ? " treasure" : " treasures");
                 _sb.Append(" and ").Append(s.GearItems).Append(" pieces of gear.\nYour stash is safe.");
