@@ -1,0 +1,14 @@
+Gravelight perf log 2026-12-01 14:17:05
+Unity 6000.3.29f1, NVIDIA GeForce RTX 5060 Ti, Intel(R) Core(TM) i9-10850K CPU @ 3.60GHz
+Screen 1920x1080, quality 'High Fidelity', vSync 1
+
+Room                 avg ms   p95 ms   worst ms   avg fps
+Gatehouse               4.88     8.33      29.17       205
+Great Hall              5.32     8.35      16.77       188
+Portrait Gallery        5.40     8.34      16.63       185
+Library                 5.90     8.35      20.81       170
+Servants' Wing          5.60     8.38      16.69       179
+Crypt                   5.43     8.41      16.68       184
+Chapel                  5.97     8.41      12.49       168
+Treasury                5.70     8.40      16.60       175
+ALL ROOMS               5.51     8.38      29.17       182

@@ -40,6 +40,12 @@ MonoBehaviour:
   WolfStamina: 20
   WolfCooldown: 45
   WolfColor: {r: 0.42, g: 0.4, b: 0.38, a: 1}
+  WolfModel: {fileID: 8128668236925612103, guid: e6f42a8f9a2fa43489597a822272d89f, type: 3}
+  WolfModelLength: 1.5
+  WolfModelTint: {r: 1, g: 0.78, b: 0.5, a: 1}
+  WolfIdleClip: Wolf_Normal_BattleStand
+  WolfRunClip: Wolf_Normal_BattleRun
+  WolfBiteClip: DireWolf_Boss_Battle_Skill02_01
   DisengageDistance: 6
   DisengageSpeed: 18
   DisengageShotDraw: 1

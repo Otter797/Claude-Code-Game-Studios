@@ -57,6 +57,12 @@ namespace Gravelight.Config
         [Tooltip("Half-angle of the blocking arc in front of the player, degrees.")]
         [Range(10f, 180f)] public float BlockArcHalfAngle = 70f;
         [Range(0f, 1f)] public float BlockMoveSpeedMultiplier = 0.5f;
+        [Tooltip("Move speed multiplier while swinging a weapon.")]
+        [Range(0f, 1f)] public float SwingMoveSpeedMultiplier = 0.6f;
+        [Tooltip("Move speed multiplier while unable to act (stunned, recovering).")]
+        [Range(0f, 1f)] public float StunnedMoveSpeedMultiplier = 0.3f;
+        [Tooltip("Stick or key push forward needed before sprint starts (0-1).")]
+        [Range(0f, 1f)] public float SprintForwardThreshold = 0.1f;
         [Tooltip("Stamina regen multiplier while holding block.")]
         [Range(0f, 1f)] public float BlockRegenMultiplier = 0.35f;
 

@@ -22,6 +22,9 @@ namespace Gravelight.Game
         /// <summary>The map, built on first use.</summary>
         public ManorGraph Graph => _graph ??= Build(_config);
 
+        /// <summary>The layout this map was built from.</summary>
+        public ManorConfig Layout => _config;
+
         /// <summary>Sets the layout (used by ManorBuilder).</summary>
         public void Configure(ManorConfig config)
         {

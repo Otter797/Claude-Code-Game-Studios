@@ -46,6 +46,15 @@ namespace Gravelight.Config
         [Min(0f)] public float WolfStamina = 20f;
         [Min(0f)] public float WolfCooldown = 45f;
         public Color WolfColor = new Color(0.42f, 0.4f, 0.38f);
+        [Tooltip("A model for the wolf instead of the greybox shapes (null = shapes). Fitted to WolfModelLength.")]
+        public GameObject WolfModel;
+        [Min(0.3f)] public float WolfModelLength = 1.5f;
+        [Tooltip("Tints the model so the friendly wolf never looks like the enemy hounds (same model).")]
+        public Color WolfModelTint = new Color(1f, 0.78f, 0.5f);
+        [Tooltip("Legacy clip names on the model, matched by suffix.")]
+        public string WolfIdleClip = "Wolf_Normal_BattleStand";
+        public string WolfRunClip = "Wolf_Normal_BattleRun";
+        public string WolfBiteClip = "DireWolf_Boss_Battle_Skill02_01";
 
         [Header("Disengage: leap back and loose an arrow")]
         [Min(0.5f)] public float DisengageDistance = 6f;

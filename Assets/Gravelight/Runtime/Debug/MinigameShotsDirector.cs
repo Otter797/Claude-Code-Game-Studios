@@ -125,6 +125,27 @@ namespace Gravelight.DebugTools
             yield return new WaitForSeconds(0.5f);
             Log($"Skulls done: {skulls.Done}.");
 
+            // The ranger's wolf companion next to an enemy dire hound: same model, told apart by size and colour.
+            var caster = fighter.GetComponent<Skills.SkillCaster>();
+            Enemies.BanditAI hound = FindObjectsByType<Enemies.BanditAI>(FindObjectsSortMode.None).FirstOrDefault(b => b.Config != null && b.Config.Kind == Config.EnemyKind.Hound);
+            if (caster != null && caster.RangerSkills != null && hound != null)
+            {
+                var cc = fighter.GetComponent<CharacterController>();
+                cc.enabled = false;
+                fighter.transform.position = hound.transform.position + hound.transform.forward * 4.5f + hound.transform.right * 1f;
+                cc.enabled = true;
+                Skills.WolfCompanion pet = Skills.WolfCompanion.Summon(fighter, caster.RangerSkills);
+                pet.enabled = false;   // hold still for the shot
+                pet.transform.position = hound.transform.position + hound.transform.right * 1.8f;
+                pet.transform.rotation = hound.transform.rotation;
+                Vector3 look = hound.transform.position + Vector3.up * 0.6f - fighter.Eyes.position;
+                fighter.SetViewAngles(Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg + 12f, -Mathf.Atan2(look.y, new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg);
+                yield return new WaitForSeconds(0.5f);
+                Log("Wolf companion summoned beside the dire hound.");
+                yield return Shot("wolf-companion-vs-hound");
+                Destroy(pet.gameObject);
+            }
+
             // The pause menu.
             var pause = FindFirstObjectByType<UI.PauseMenu>();
             if (pause != null)

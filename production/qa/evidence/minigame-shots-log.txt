@@ -1,12 +1,14 @@
-Chest LockedChest2: Apprentice lock, sweet spot 69 degrees.
+Chest LockedChest7: Apprentice lock, sweet spot 85 degrees.
 Off the sweet spot: turn 0.45, straining True, pick health 0.98.
 Screenshot lockpick-01-straining.png
 On the sweet spot: turn 0.60.
 Screenshot lockpick-02-turning.png
 Chest open: True.
-Skulls note: The note reads: "Of the 4 skulls, only one lies."
-Riddle answer: skull 2.
+Skulls note: The note reads: "Of the 4 skulls, only one speaks true."
+Riddle answer: skull 1.
 Screenshot skulls-01-riddle.png
 Skulls done: True.
+Wolf companion summoned beside the dire hound.
+Screenshot wolf-companion-vs-hound.png
 Pause menu open: True, time scale 0.
 Screenshot pause-01-settings.png

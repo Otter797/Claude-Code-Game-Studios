@@ -33,6 +33,16 @@ namespace Gravelight.EditorTools
             EditorUtility.SetDirty(hound);
         }
 
+        /// <summary>The ranger's wolf companion uses the same wolf, tinted and smaller (see RangerSkillsConfig).</summary>
+        public static void FillCompanion(RangerSkillsConfig ranger)
+        {
+            if (ranger == null) return;
+            var wolf = AssetDatabase.LoadAssetAtPath<GameObject>(WolfPath);
+            if (wolf == null) return;
+            ranger.WolfModel = wolf;
+            EditorUtility.SetDirty(ranger);
+        }
+
         /// <summary>The safe model, or null.</summary>
         public static GameObject Safe() => AssetDatabase.LoadAssetAtPath<GameObject>(SafePath);
 

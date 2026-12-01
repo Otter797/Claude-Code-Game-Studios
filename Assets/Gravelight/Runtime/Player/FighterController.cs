@@ -353,7 +353,7 @@ namespace Gravelight.Player
             {
                 speed = _config.CrouchSpeed;
             }
-            else if (input.SprintHeld && input.Move.y > 0.1f && canAct && !IsBlocking && !swinging && Stamina.CanStartAction)
+            else if (input.SprintHeld && input.Move.y > _config.SprintForwardThreshold && canAct && !IsBlocking && !swinging && Stamina.CanStartAction)
             {
                 speed = _config.SprintSpeed;
                 IsSprinting = true;
@@ -363,10 +363,10 @@ namespace Gravelight.Player
             speed *= Modifiers.MoveSpeed;
             if (IsIronStance) speed *= _ironStanceMove;
             else if (IsBlocking) speed *= _config.BlockMoveSpeedMultiplier;
-            if (swinging) speed *= 0.6f;
+            if (swinging) speed *= _config.SwingMoveSpeedMultiplier;
             if (_ranged != null && _ranged.enabled && _ranged.IsDrawing) speed *= _ranged.Config.DrawMoveMultiplier;
             if (_lockTimer > 0f || IsGrabbed) speed = 0f;
-            else if (!canAct) speed *= 0.3f;
+            else if (!canAct) speed *= _config.StunnedMoveSpeedMultiplier;
 
             Vector3 wish = transform.TransformDirection(new Vector3(input.Move.x, 0f, input.Move.y)) * speed;
             _planarVelocity = Vector3.MoveTowards(_planarVelocity, wish, _config.Acceleration * dt);

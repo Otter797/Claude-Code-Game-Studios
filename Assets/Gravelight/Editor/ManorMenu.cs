@@ -54,6 +54,7 @@ namespace Gravelight.EditorTools
             ClassAssets.Fill(ref configs);
             EnemyAssets.Fill(ref configs);
             ModelAssets.Fill(configs.Enemies != null ? configs.Enemies.For(EnemyKind.Hound) : null);
+            ModelAssets.FillCompanion(configs.RangerSkills);
             if (configs.Loot.SafeModel == null) configs.Loot.SafeModel = ModelAssets.Safe();
             EditorUtility.SetDirty(configs.Loot);
 

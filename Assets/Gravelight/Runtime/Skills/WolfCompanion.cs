@@ -14,6 +14,7 @@ namespace Gravelight.Skills
     public sealed class WolfCompanion : MonoBehaviour
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int GltfBaseColorId = Shader.PropertyToID("baseColorFactor");
 
         private FighterController _owner;
         private RangerSkillsConfig _config;
@@ -22,6 +23,9 @@ namespace Gravelight.Skills
         private float _life;
         private float _biteTimer;
         private float _fall;
+        private Animation _animation;
+        private string _idle, _run, _bite, _playing;
+        private float _biteAnim;
 
         /// <summary>Bites landed (for tests and the demo).</summary>
         public int Bites { get; private set; }
@@ -41,12 +45,31 @@ namespace Gravelight.Skills
             cc.enabled = false;   // rebuild the capsule from the size just set
             cc.enabled = true;
 
-            var block = new MaterialPropertyBlock();
-            block.SetColor(BaseColorId, config.WolfColor);
-            Part(go.transform, PrimitiveType.Capsule, new Vector3(0f, 0.5f, 0f), new Vector3(0.45f, 0.5f, 0.45f), Quaternion.Euler(90f, 0f, 0f), block);
-            Part(go.transform, PrimitiveType.Cube, new Vector3(0f, 0.7f, 0.55f), new Vector3(0.25f, 0.25f, 0.35f), Quaternion.identity, block);
-
             var wolf = go.AddComponent<WolfCompanion>();
+            if (config.WolfModel != null)
+            {
+                // The real wolf, smaller than the hounds and tinted warm so it reads as a friend.
+                GameObject model = ModelFit.Place(config.WolfModel, go.transform, ModelFit.Measure.LongestHorizontal, config.WolfModelLength, 0f);
+                var tint = new MaterialPropertyBlock();
+                tint.SetColor(GltfBaseColorId, config.WolfModelTint);
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(tint);
+                wolf._animation = model.GetComponentInChildren<Animation>();
+                if (wolf._animation != null)
+                {
+                    wolf._animation.playAutomatically = false;
+                    wolf._idle = wolf.Find(config.WolfIdleClip, WrapMode.Loop);
+                    wolf._run = wolf.Find(config.WolfRunClip, WrapMode.Loop);
+                    wolf._bite = wolf.Find(config.WolfBiteClip, WrapMode.ClampForever);
+                }
+            }
+            else
+            {
+                var block = new MaterialPropertyBlock();
+                block.SetColor(BaseColorId, config.WolfColor);
+                Part(go.transform, PrimitiveType.Capsule, new Vector3(0f, 0.5f, 0f), new Vector3(0.45f, 0.5f, 0.45f), Quaternion.Euler(90f, 0f, 0f), block);
+                Part(go.transform, PrimitiveType.Cube, new Vector3(0f, 0.7f, 0.55f), new Vector3(0.25f, 0.25f, 0.35f), Quaternion.identity, block);
+            }
+
             wolf._owner = owner;
             wolf._config = config;
             wolf._controller = cc;
@@ -100,11 +123,38 @@ namespace Gravelight.Skills
                 Target.Wound(_config.WolfBiteDamage * _owner.Modifiers.DamageDealt, transform.position);
                 Bites++;
                 _biteTimer = _config.WolfBiteInterval;
+                _biteAnim = 0.6f;
+                _playing = null;   // restart the bite even if it was the last clip
             }
+            Animate(velocity.magnitude, dt);
 
             if (_controller.isGrounded && _fall < 0f) _fall = -2f;
             _fall -= 20f * dt;
             _controller.Move((velocity + Vector3.up * _fall) * dt);
+        }
+
+        private string Find(string suffix, WrapMode wrap)
+        {
+            if (string.IsNullOrEmpty(suffix)) return null;
+            foreach (AnimationState s in _animation)
+            {
+                if (!s.name.EndsWith(suffix)) continue;
+                s.wrapMode = wrap;
+                return s.name;
+            }
+            return null;
+        }
+
+        // Idle, run or bite on the model (no-op for the greybox wolf).
+        private void Animate(float speed, float dt)
+        {
+            if (_animation == null) return;
+            _biteAnim -= dt;
+            string clip = _biteAnim > 0f && _bite != null ? _bite : speed > 0.5f ? _run : _idle;
+            if (clip == null || clip == _playing) return;
+            _playing = clip;
+            _animation[clip].time = 0f;
+            _animation.CrossFade(clip, 0.12f);
         }
 
         private BanditAI FindPrey()

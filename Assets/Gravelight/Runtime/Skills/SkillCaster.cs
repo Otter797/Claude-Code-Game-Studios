@@ -30,6 +30,9 @@ namespace Gravelight.Skills
         [SerializeField] private WizardSpellsConfig _wizardSpells;
         [SerializeField] private RangerSkillsConfig _rangerSkills;
 
+        /// <summary>The ranger's skill tuning (for demos and evidence).</summary>
+        public RangerSkillsConfig RangerSkills => _rangerSkills;
+
         private readonly PlayerSkill[] _slots = new PlayerSkill[LoadoutRules.MaxSkills];
         private MaterialPropertyBlock _block;
 

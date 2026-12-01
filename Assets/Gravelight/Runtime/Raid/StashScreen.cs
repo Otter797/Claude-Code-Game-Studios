@@ -39,6 +39,8 @@ namespace Gravelight.Raid
         private static readonly Color AvailableColor = new Color(0.17f, 0.17f, 0.21f, 1f);
         private static readonly Color UnavailableColor = new Color(0.09f, 0.09f, 0.11f, 1f);
         private const int Columns = 5;
+        // The skill and perk rows sit right of centre, leaving the left column for the stash contents.
+        private const float GridCentre = 120f;
 
         private readonly Text _contents;
         private readonly Button[] _classes = new Button[4];
@@ -80,8 +82,9 @@ namespace Gravelight.Raid
             title.text = "STASH";
             UiKit.Anchor(title.rectTransform, c, new Vector2(0f, 450f), new Vector2(600f, 80f), c);
 
-            _contents = UiKit.MakeText(panel, "Contents", 24, TextAnchor.UpperLeft, Color.white);
-            UiKit.Anchor(_contents.rectTransform, c, new Vector2(-760f, 330f), new Vector2(260f, 600f), new Vector2(0f, 1f));
+            _contents = UiKit.MakeText(panel, "Contents", 21, TextAnchor.UpperLeft, Color.white);
+            // Left column, clear of the skill and perk rows (they start at x = -522 after the shift below).
+            UiKit.Anchor(_contents.rectTransform, c, new Vector2(-805f, 330f), new Vector2(270f, 600f), new Vector2(0f, 1f));
 
             Header(panel, "CLASS", 340f);
             for (int i = 0; i < _classes.Length; i++)
@@ -93,19 +96,19 @@ namespace Gravelight.Raid
             _summary = UiKit.MakeText(panel, "Summary", 20, TextAnchor.MiddleCenter, new Color(0.85f, 0.85f, 0.85f));
             UiKit.Anchor(_summary.rectTransform, c, new Vector2(0f, 232f), new Vector2(1300f, 30f), c);
 
-            _skillHeader = Header(panel, "SKILLS", 180f);
+            _skillHeader = Header(panel, "SKILLS", 180f, GridCentre);
             for (int i = 0; i < Columns; i++)
             {
                 int index = i;
-                _skills[i] = UiKit.MakeButton(panel, "Skill" + i, c, new Vector2(-520f + 260f * i, 110f), new Vector2(245f, 100f), 21, out _skillLabels[i]);
+                _skills[i] = UiKit.MakeButton(panel, "Skill" + i, c, new Vector2(-400f + 260f * i, 110f), new Vector2(245f, 100f), 21, out _skillLabels[i]);
                 _skills[i].onClick.AddListener(() => SkillClicked?.Invoke(index));
             }
 
-            _perkHeader = Header(panel, "PERKS", 25f);
+            _perkHeader = Header(panel, "PERKS", 25f, GridCentre);
             for (int i = 0; i < Columns; i++)
             {
                 int index = i;
-                _perks[i] = UiKit.MakeButton(panel, "Perk" + i, c, new Vector2(-520f + 260f * i, -45f), new Vector2(245f, 100f), 21, out _perkLabels[i]);
+                _perks[i] = UiKit.MakeButton(panel, "Perk" + i, c, new Vector2(-400f + 260f * i, -45f), new Vector2(245f, 100f), 21, out _perkLabels[i]);
                 _perks[i].onClick.AddListener(() => PerkClicked?.Invoke(index));
             }
 
@@ -164,11 +167,11 @@ namespace Gravelight.Raid
             }
         }
 
-        private static Text Header(RectTransform panel, string text, float y)
+        private static Text Header(RectTransform panel, string text, float y, float x = 0f)
         {
             Text t = UiKit.MakeText(panel, text + "Header", 24, TextAnchor.MiddleCenter, new Color(0.9f, 0.85f, 0.7f));
             t.text = text;
-            UiKit.Anchor(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(1000f, 32f), new Vector2(0.5f, 0.5f));
+            UiKit.Anchor(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(1000f, 32f), new Vector2(0.5f, 0.5f));
             return t;
         }
     }
