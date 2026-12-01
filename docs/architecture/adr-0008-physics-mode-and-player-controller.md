@@ -12,7 +12,7 @@ Proposed
 2026-11-30
 
 ## Decision Makers
-Designer (project owner), through the standing approval of 2026-11-30 (recommended option at each choice). Drafted with Claude (`/architecture-decision`, normal authoring). Engine-specialist validation (step 5.5) and TD-ADR (step 5.6): **NOT ASSESSED** — the parent session runs them next. Engine facts from `docs/architecture/spikes/2026-11-30-engine-spikes.md` (S2).
+Designer (project owner), through the standing approval of 2026-11-30 (recommended option at each choice). Drafted with Claude (`/architecture-decision`, normal authoring). Engine-specialist validation (step 5.5) and TD-ADR (step 5.6): **NOT ASSESSED** — the parent session runs them next. Engine facts from `docs/architecture/spikes/2026-11-30-engine-spikes.md` (S2). TD review 2026-11-30: APPROVE WITH CHANGES; changes applied.
 
 ## Summary
 Session & Authority R9 requires that physics never moves anything the rules read on its own, that the host steps physics inside the Simulation tick, and that players move with a CharacterController on their own client; Player Controller fixes the body, the per-frame steps and the placement rules but leaves the engine calls to "the controller's ADR" (OQ27). This ADR decides that the project runs PhysX in **`SimulationMode.Script`** (set in the project's physics settings), that the host calls `Physics.SyncTransforms()` at the start of each tick and `Physics.Simulate(tick_dt_s)` at its end through ADR-0005's `IWorldStep`, that every peer calls `Physics.SyncTransforms()` once per frame before its local player moves, and that the player is a **`CharacterController` driven once per frame from ADR-0005's `LocalMovement` slot**, placed by disable → set → enable → `SyncTransforms`, with a fixed layer and query-mask convention and no Rigidbody dynamics anywhere.
@@ -27,7 +27,7 @@ Session & Authority R9 requires that physics never moves anything the rules read
 | **Knowledge Risk** | HIGH — Unity 6.3 LTS is after the LLM knowledge cutoff (VERSION.md); architecture.md rates Physics MEDIUM, but the script-mode calls are not in `docs/engine-reference/unity/modules/physics.md` |
 | **References Consulted** | `docs/engine-reference/unity/VERSION.md`, `modules/physics.md` (documents `SphereCast` and the `CharacterController` component; nothing on simulation mode, `Simulate`, `SyncTransforms` or `ComputePenetration`), `deprecated-apis.md`, `breaking-changes.md`; `docs/architecture/spikes/2026-11-30-engine-spikes.md` (S2, V7); `docs/architecture/architecture.md` (Engine Knowledge Gap Summary, Physics row; Module Ownership; Required ADRs row 8); ADR-0001, ADR-0004, ADR-0005, ADR-0006, ADR-0007 |
 | **Post-Cutoff APIs Used** | **Verified by spike S2 on 6000.3.29f1 (editor Play Mode ×2, Mono dev and release players):** `Physics.simulationMode = SimulationMode.Script` takes effect, and a Rigidbody does not move without `Simulate`; `Physics.Simulate(float)` steps (1 s of gravity over 50 × 0.02) and accepts variable dt; `Physics.SyncTransforms()` is needed before a query sees a collider moved by `transform.position`; `Physics.ComputePenetration` returns direction and distance (two boxes); `CharacterController.Move` works in script mode without any `Simulate`, stops on walls (`CollisionFlags.Sides`), lands (`Below`, `isGrounded`), and is not moved by `Simulate`; **a CharacterController teleported by `transform.position` without `SyncTransforms()` loses the teleport**, and with `SyncTransforms()` first the teleport holds; `Physics.autoSyncTransforms` is **obsolete** in 6.3 (CS0618) and reads false. V7: Edit Mode raycasts need `SyncTransforms()` after a transform move (ran under `FixedUpdate` mode). **Unverified (not in the spike or the engine reference):** `SimulationMode.Script` set in `ProjectSettings/DynamicsManager.asset` rather than from code; `Physics.ComputePenetration` with a `CharacterController` as one of the colliders; `Physics.OverlapCapsule` with `QueryTriggerInteraction.Ignore`; `Physics.SphereCast` ignoring colliders its start sphere overlaps (Player Controller R2); `CharacterController.enableOverlapRecovery`; a teleport by disabling and re-enabling the controller **without** `SyncTransforms()`; the collision flags a second (snap) `Move` returns; `Physics.queriesHitTriggers`; `Time.maximumDeltaTime` (Project Settings "Maximum Allowed Timestep") capping `Time.deltaTime`; trigger callbacks between a CharacterController and a static trigger under script mode; V7 bake raycasts with the project in Script mode; IL2CPP players for all of S2 (S2 ran in Mono players only). |
-| **Verification Required** | (1) **Controller spike** (Player Controller OQ27, before the first controller story), in editor Play Mode and an IL2CPP development player: `ComputePenetration(characterController, …)` gives the real capsule's depth into a box and a mesh collider, or the fallback (D5) is used; `SphereCast` from a start sphere already overlapping a collider ignores it (the raised start of R2 is then required, as written); the snap's second `Move` reports `Below`; placement by disable → set → enable → `SyncTransforms()` holds, and disable → set → enable alone (no sync) is recorded either way; a 0.4 m, 60° wedge does not hop the capsule (PC OQ27); centre (0, height ÷ 2, 0) and yaw-on-body / pitch-on-camera-child behave as R2/R6 need; `enableOverlapRecovery` exists and is on. (2) `Time.deltaTime` never exceeds `Time.maximumDeltaTime` and the project's value is ≥ 0.2 s (PC F6, OQ27). (3) S2 repeated in an IL2CPP release player with the mode set in `DynamicsManager.asset`. (4) ADR-0004 V7 repeated with the project's mode at Script. (5) The movement maths, `Move`, the casts and the overlap query fit Player Controller AC46 (≤ 0.05 ms average, ≤ 0.2 ms worst over 600 frames after 60 warm-up frames, development build, ADR-0007 machine). |
+| **Verification Required** | (1) **Controller spike** (Player Controller OQ27, before the first controller story), in editor Play Mode and an IL2CPP development player: `ComputePenetration(characterController, …)` gives the real capsule's depth into a box and a mesh collider, or the fallback (D5) is used; `SphereCast` from a start sphere already overlapping a collider ignores it (the raised start of R2 is then required, as written); the snap's second `Move` reports `Below`; placement by disable → set → enable → `SyncTransforms()` holds, and disable → set → enable alone (no sync) is recorded either way; a 0.4 m, 60° wedge does not hop the capsule (PC OQ27); centre (0, height ÷ 2, 0) and yaw-on-body / pitch-on-camera-child behave as R2/R6 need; `enableOverlapRecovery` exists and is on. (2) `Time.deltaTime` never exceeds `Time.maximumDeltaTime` and the project's value is ≥ 0.2 s (PC F6, OQ27). (3) S2 repeated in an IL2CPP release player with the mode set in `DynamicsManager.asset`. (4) ADR-0004 V7 repeated with the project's mode at Script. (5) The movement maths, `Move`, the casts and the overlap query fit Player Controller AC46 (≤ 0.05 ms average, ≤ 0.2 ms worst over 600 frames after 60 warm-up frames, development build, ADR-0007 machine). (6) **Triggers in script mode:** a `CharacterController` with no Rigidbody, moved into a static trigger collider on `Volume` (and a kinematic creature capsule on `Creature`, if creatures use volumes), raises `OnTriggerEnter`/`OnTriggerExit` inside `Physics.Simulate` with the project's D4 collision matrix, in editor Play Mode and an IL2CPP development player. If it does not, a kinematic Rigidbody is added to the player (D1 already allows one where a trigger needs it). |
 
 ## ADR Dependencies
 
@@ -72,9 +72,9 @@ Session & Authority R9 sets the rules (no Rigidbody dynamics, `SimulationMode.Sc
 | ADR-0005 P3 `FrameSync`, every frame | every peer | `Physics.SyncTransforms()` | Colliders moved by the last tick (creatures) and by the network (remote players) are where the local `Move` sweeps (S&A R9) |
 | P4 `LocalMovement`, every frame | owner client | `CharacterController.Move` (D3) | The player's own body; needs no `Simulate` (S2) |
 | T0 `IWorldStep.SyncForQueries()`, every tick | host | `Physics.SyncTransforms()` | The tick's queries see this frame's player positions and last tick's creature positions |
-| T10 / H4 `IWorldStep.Step(tick_dt_s)`, every tick | host | `Physics.Simulate((float)tick_dt_s)` | One step per tick; trigger callbacks fire inside it and only queue events for the next tick |
+| T10 / H4 `IWorldStep.Step(tick_dt_s)`, every tick | host | write creature poses, then `Physics.Simulate((float)tick_dt_s)` | One step per tick; trigger callbacks fire inside it and only queue events for the next tick |
 
-A frame with no tick runs P3 only. Clients never call `Simulate`, so they never get trigger callbacks; Presentation must not rely on them (S&A R9). Creatures are kinematic transforms written by the tick's results (Creature AI owns positions; the Authority writes the transform after the tick, before the next frame's P3). `IWorldStep` is implemented by `PhysicsWorldStep` in `StarHaul.Authority`.
+A frame with no tick runs P3 only. Clients never call `Simulate`, so they never get trigger callbacks; Presentation must not rely on them (S&A R9). Creatures are kinematic transforms written by the tick's results (Creature AI owns positions): the Authority writes each creature's pose **once per tick, after T5 and before T10's `Simulate`** (in the `Step` call, ahead of `Physics.Simulate`), so that tick's triggers see the creatures where the tick left them and the next tick's T0 sync sees "creatures moved last tick" (ADR-0005 T0) even when a frame runs several ticks. `IWorldStep` is implemented by `PhysicsWorldStep` in `StarHaul.Authority`.
 
 ### D3. The Player Controller's engine shape
 - **Components.** The player prefab root holds the `NetworkObject` (ADR-0014), a `CharacterController` and the Player Controller adapter; yaw rotates the root, pitch rotates a camera child at `eye_height` (PC R2, R6). The controller: `height` = `capsule_height`, `radius` = `capsule_radius`, `center` = (0, height ÷ 2, 0), `stepOffset` = `step_offset`, `slopeLimit` = `slope_limit_deg`, `skinWidth` = `skin_width_m`, `minMoveDistance` = 0, overlap recovery on (PC R2, R9). Values come from `tuning.player_controller` (doubles, narrowed to `float` here only).
@@ -92,7 +92,7 @@ A frame with no tick runs P3 only. Clients never call `Simulate`, so they never 
 | `Pieces` | built pieces, stashes, workbenches, the hammer rack (static between changes) | yes |
 | `Player` | each player's CharacterController | (other players: yes) |
 | `Creature` | creature capsules (kinematic, moved by the tick) | yes (PC R12; Creature AI collider taller than `step_offset`) |
-| `Volume` | trigger volumes (exit, gather spots, safe ground markers if any) | no (triggers) |
+| `Volume` | trigger volumes (exit, gather spots, safe ground markers if any) | no physical contact, but the pair is **enabled** in the matrix so triggers fire (see below) |
 | `ViewOnly` | Presentation colliders used by no query (none planned) | no |
 
 | Mask | Layers | Used by |
@@ -103,7 +103,7 @@ A frame with no tick runs P3 only. Clients never call `Simulate`, so they never 
 | `PlayerMovement` | `World`, `Pieces`, `Creature` | The ground check, snap probe and deep-overlap query (PC R2, R9) |
 | `InteractBlock` | defined by ADR-0006 (terrain, pieces, stashes, workbenches, rack, ship; players and triggers excluded) | Input's shared view ray |
 
-The layer collision matrix allows only the "yes" pairs above. Layer and mask names are constants in one `PhysicsLayers` class (`StarHaul.Data`, next to `VecBridge`); no code writes a layer number. ADR-0011 may add navigation-only layers; it does not change these.
+The layer collision matrix allows only the "yes" pairs above, **plus `Player`×`Volume`** (and **`Creature`×`Volume`** if any creature rule uses a volume). The matrix filters trigger events as well as contacts, so a disabled pair would silently suppress D2's trigger callbacks; trigger colliders never block movement, so enabling these pairs adds events only (Verification 6). Layer and mask names are constants in one `PhysicsLayers` class (`StarHaul.Data`, next to `VecBridge`); no code writes a layer number. ADR-0011 may add navigation-only layers; it does not change these.
 
 ### D5. Placement (teleports) and the fallbacks
 - **Placing the player** (arrival, load, run start, unstuck, out of bounds, kill height, deep overlap — PC R9): disable the `CharacterController`, set the root's position (capsule centre at point + up × (`capsule_height` ÷ 2 + `skin_width_m`)) and facing, enable it, then **`Physics.SyncTransforms()`** before any further `Move` or query (S2 finding 1: a position set without `SyncTransforms()` is lost). Both the toggle (PC R9) and the sync are done; only the sync is spike-verified.
@@ -131,8 +131,8 @@ The layer collision matrix allows only the "yes" pairs above. Layer and mask nam
  Host only, each tick (0..n per frame)
   T0 IWorldStep.SyncForQueries() = Physics.SyncTransforms()
   T1…T9 rules  ── IWorldQuery (ADR-0014) ── Raycast/… [Static | Solid | Drill]
-  T10 IWorldStep.Step(tick_dt) = Physics.Simulate(tick_dt)  (triggers → queued events)
-  after tick: Authority writes creature transforms (kinematic) → seen at next P3/T0
+  T10 IWorldStep.Step(tick_dt) = write creature poses (kinematic, once per tick) → Physics.Simulate(tick_dt)  (triggers → queued events)
+  next tick's T0 (same frame or next) and next frame's P3 see the creatures where this tick left them
  Physics.simulationMode = Script (DynamicsManager.asset); autoSyncTransforms never used
 ```
 
@@ -143,7 +143,7 @@ Names are provisional until the controller story; the shapes are the contract.
 // StarHaul.Authority — fills ADR-0005's seam
 public sealed class PhysicsWorldStep : IWorldStep {
     public void SyncForQueries();            // Physics.SyncTransforms()
-    public void Step(double tickDtS);        // Physics.Simulate((float)tickDtS)
+    public void Step(double tickDtS);        // write this tick's creature poses, then Physics.Simulate((float)tickDtS)
 }
 
 // StarHaul.Presentation — Player Controller
@@ -207,7 +207,8 @@ public static class PhysicsLayers { /* layer names and masks of D4, as constants
 ## Risks
 - **`ComputePenetration` rejects the CharacterController.** Mitigation: D5's proxy capsule.
 - **Toggle-only teleport also loses the position in 6.3.** Mitigation: the sync is always done (D5).
-- **A peer's frame sync misses a remote player's network-applied transform** (co-op). Mitigation: ADR-0014 places NGO's transform apply before P3 and verifies it before Tier 2a.
+- **A peer's frame sync misses a remote player's network-applied transform** (co-op). Mitigation: where NGO's transform apply lands relative to P3 is determined by ADR-0014 Verification 7; deferred to the co-op ADR.
+- **The collision matrix suppresses triggers** (a `Player`×`Volume` pair left off). Mitigation: D4 enables the trigger pairs; Verification 6.
 - **Script mode breaks the Edit Mode layout bake** (ADR-0004 V7 ran in `FixedUpdate` mode). Mitigation: Verification 4; the bake already calls `SyncTransforms()`.
 - **IL2CPP differs from Mono for S2.** Mitigation: Verification 3.
 
@@ -243,7 +244,7 @@ No code exists. On acceptance: set `DynamicsManager.asset` Simulation Mode to Sc
 
 ## Related
 - ADR-0005 (Proposed) — the slots and `IWorldStep` this ADR fills
-- ADR-0014 (Proposed) — `IWorldQuery`, which uses D4's masks; NetworkTransform apply order for co-op
+- ADR-0014 (Proposed) — `IWorldQuery`, which uses D4's masks; NetworkTransform apply order for co-op (its Verification 7; deferred to the co-op ADR)
 - ADR-0006 (Accepted) — `InteractBlock` and the shared view ray after look
 - ADR-0011 (planned) — navigation; adds nav-only layers if needed
 - `docs/architecture/spikes/2026-11-30-engine-spikes.md` — S2, V7

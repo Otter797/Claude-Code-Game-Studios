@@ -1,0 +1,12 @@
+{
+  "build.backend": "Mono2x",
+  "build.previousBackend": "Mono2x",
+  "build.restoredBackend": "Mono2x",
+  "build.s1bis-mono-dev.errors": "0",
+  "build.s1bis-mono-dev.result": "Succeeded",
+  "build.s1bis-mono-dev.seconds": "71.3",
+  "build.s1bis-mono-release.errors": "0",
+  "build.s1bis-mono-release.result": "Succeeded",
+  "build.s1bis-mono-release.seconds": "50.4",
+  "build.strippingLevel": "Disabled"
+}

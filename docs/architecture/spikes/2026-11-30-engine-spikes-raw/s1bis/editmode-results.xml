@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-01 02:28:36Z" end-time="2026-12-01 02:28:43Z" duration="6.4625648">
+  <test-suite type="TestSuite" id="1000" name="StarHaul" fullname="StarHaul" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-01 02:28:36Z" end-time="2026-12-01 02:28:43Z" duration="6.462565" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1007" name="Spikes.Tests.EditMode.dll" fullname="C:/Dev/Claude-Code-Game-Studios-trusting/StarHaul/Library/ScriptAssemblies/Spikes.Tests.EditMode.dll" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-01 02:28:36Z" end-time="2026-12-01 02:28:43Z" duration="6.446379" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="92980" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1008" name="Spikes" fullname="Spikes" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-01 02:28:36Z" end-time="2026-12-01 02:28:43Z" duration="6.443996" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1009" name="Tests" fullname="Spikes.Tests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-01 02:28:36Z" end-time="2026-12-01 02:28:43Z" duration="6.442722" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="S1bisTests" fullname="Spikes.Tests.S1bisTests" classname="Spikes.Tests.S1bisTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-01 02:28:36Z" end-time="2026-12-01 02:28:43Z" duration="6.439024" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="S1bis_HeadOfUpdate_ThreePlayModeEntries_DomainReloadOff" fullname="Spikes.Tests.S1bisTests.S1bis_HeadOfUpdate_ThreePlayModeEntries_DomainReloadOff" methodname="S1bis_HeadOfUpdate_ThreePlayModeEntries_DomainReloadOff" classname="Spikes.Tests.S1bisTests" runstate="Runnable" seed="1686750098" result="Passed" start-time="2026-12-01 02:28:36Z" end-time="2026-12-01 02:28:43Z" duration="6.405519" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[
+IgnoreFailingMessages:true
+InvalidOperationException: [S1bis] deliberate exception from a custom PlayerLoopSystem.updateDelegate
+Spikes.S1bisSpike.ThrowProbe () (at Assets/Spikes/Runtime/S1bisSpike.cs:370)
+
+[S1bis] done, wrote C:/Dev/Claude-Code-Game-Studios-trusting/docs/architecture/spikes/2026-11-30-engine-spikes-raw/s1bis\s1bis-editor-entry1.json
+InvalidOperationException: [S1bis] deliberate exception from a custom PlayerLoopSystem.updateDelegate
+Spikes.S1bisSpike.ThrowProbe () (at Assets/Spikes/Runtime/S1bisSpike.cs:370)
+
+[S1bis] done, wrote C:/Dev/Claude-Code-Game-Studios-trusting/docs/architecture/spikes/2026-11-30-engine-spikes-raw/s1bis\s1bis-editor-entry2.json
+InvalidOperationException: [S1bis] deliberate exception from a custom PlayerLoopSystem.updateDelegate
+Spikes.S1bisSpike.ThrowProbe () (at Assets/Spikes/Runtime/S1bisSpike.cs:370)
+
+[S1bis] done, wrote C:/Dev/Claude-Code-Game-Studios-trusting/docs/architecture/spikes/2026-11-30-engine-spikes-raw/s1bis\s1bis-editor-entry3.json
+Saving results to: C:/Users/steve/AppData/LocalLow/DefaultCompany/StarHaul\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
