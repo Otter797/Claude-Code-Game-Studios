@@ -1,24 +1,24 @@
 # Architecture Traceability Index
-Last Updated: 2026-12-01
+Last Updated: 2026-12-01 (r2)
 Engine: Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, Netcode for GameObjects 2.14.0, Windows x64 IL2CPP
-Source: `/architecture-review full` (report: `docs/architecture/architecture-review-2026-12-01.md`)
+Source: `/architecture-review full` (report: `docs/architecture/architecture-review-2026-12-01-r2.md`; previous: `architecture-review-2026-12-01.md`)
 
-Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from the 24 Approved MVP GDDs (systems-index rows 1–24) and registered in `tr-registry.yaml` on 2026-12-01 with their provisional IDs unchanged (the registry was empty, so no ID was renamed). ADR coverage is against the 11 Accepted ADRs: 0001–0008 and 0013–0015.
+Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from the 24 Approved MVP GDDs (systems-index rows 1–24) and registered in `tr-registry.yaml`. ADR coverage is against the 15 Accepted ADRs: 0001–0015 (0013, 0014 and 0015 amend 0003, 0001 and 0002). No new TR-ID this run; four requirement texts revised to the GDDs' current wording (see Superseded Requirements).
 
 ## Coverage Summary
 - Total requirements: 272
-- Covered (Accepted ADR): 187 (69%)
+- Covered (Accepted ADR): 239 (88%)
 - No ADR needed (rule fully specified by its GDD): 32 (12%)
-- Partial: 21 (8%)
-- Gaps: 32 (12%)
+- Partial: 1
+- Gaps: 0
 - Covered (Proposed): 0 — every ADR is Accepted
 
 | Layer | Total | ✅ Covered | ➖ No ADR needed | ⚠️ Partial | ❌ Gap |
 |---|---|---|---|---|---|
-| Foundation | 43 | 41 | 0 | 2 | 0 |
-| Core | 91 | 67 | 12 | 4 | 8 |
-| Feature | 118 | 77 | 19 | 11 | 11 |
-| Presentation | 20 | 2 | 1 | 4 | 13 |
+| Foundation | 43 | 43 | 0 | 0 | 0 |
+| Core | 91 | 79 | 12 | 0 | 0 |
+| Feature | 118 | 98 | 19 | 1 | 0 |
+| Presentation | 20 | 19 | 1 | 0 | 0 |
 
 ## Full Matrix
 
@@ -56,7 +56,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-session-007 | session-and-authority.md | Fixed tick on real unscaled time, 30 Hz, cap; not FixedUpdate/NGO tick (R6, F1) | Core | ADR-0005, ADR-0014 | ✅ Covered |
 | TR-session-008 | session-and-authority.md | Tick order: in-run T0–T11 and home H2–H5 per ADR-0005 (R6) | Core | ADR-0005 | ✅ Covered |
 | TR-session-009 | session-and-authority.md | `SimulationMode.Script`; SyncTransforms → queries → rules → Simulate; no Rigidbody dynamics (R9) | Physics | ADR-0008 | ✅ Covered |
-| TR-session-010 | session-and-authority.md | NavMesh path/sample queries; agent never moves; root motion off (R9) | Navigation | ADR-0014 D8 (nav members, shape only); ADR-0011 (not written) | ⚠️ Partial |
+| TR-session-010 | session-and-authority.md | Static NavMesh path/sample queries on the host; no NavMeshAgent is used; root motion off (R9) | Navigation | ADR-0014 D8 (shape); ADR-0011 D1, D3 | ✅ Covered |
 | TR-session-011 | session-and-authority.md | Pause is an explicit flag, never timeScale; runInBackground; focus auto-pause (R9) | Core | ADR-0003, ADR-0005 P7 (ticks skipped while paused) | ✅ Covered |
 | TR-session-012 | session-and-authority.md | Play-time clock int ms; `AdvanceTo` after each home tick; note every interval (R7, F2) | Core | ADR-0003, ADR-0005 H5/T11, ADR-0013 | ✅ Covered |
 | TR-session-013 | session-and-authority.md | Sole `ISaveQueue` caller; ≤1 snapshot/frame; waited writes, retry F3, unsaved-changes block (R10) | Save | ADR-0003 | ✅ Covered |
@@ -69,7 +69,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | Requirement ID | GDD | Requirement | Domain | ADR Coverage | Status |
 |---|---|---|---|---|---|
 | TR-input-001 | input.md | Named actions only; Input System; per-frame snapshot is the only read path (R1) | Input | ADR-0006 | ✅ Covered |
-| TR-input-002 | input.md | UI actions via UI module only in Panel/Run Pack/Menu; custom UI map (R1, R2, R10) | Input/UI | ADR-0006 D3; UI-module half to ADR-0009 (not written) | ⚠️ Partial |
+| TR-input-002 | input.md | UI actions via UI module only in Panel/Run Pack/Menu; custom UI map (R1, R2, R10) | Input/UI | ADR-0006 D3; ADR-0009 D4 (UI-module half; partly amends ADR-0006 D1) | ✅ Covered |
 | TR-input-003 | input.md | Context stack recomputed per frame; Locomotion group stays live (R4) | Input | ADR-0006 | ✅ Covered |
 | TR-input-004 | input.md | Release held buttons on context change/focus loss; busy cue throttle (R5) | Input | ADR-0006 | ✅ Covered |
 | TR-input-005 | input.md | Processed in Update before listeners; press delivered once (R3) | Input | ADR-0005, ADR-0006 | ✅ Covered |
@@ -95,7 +95,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-economy-008 | ore-and-item-economy.md | Save slot shape by stable id; load order; salvage for overflow (R4, R6, R8) | Save | ADR-0002, ADR-0013 (salvage) | ✅ Covered |
 | TR-economy-009 | ore-and-item-economy.md | 64-bit integer worth maths; at-risk worth computed at catalog load (R9) | Core | ADR-0004 | ✅ Covered |
 | TR-economy-010 | ore-and-item-economy.md | Blocking EditMode catalog test + advisory ore pacing report (R13) | Core | ADR-0004 | ✅ Covered |
-| TR-economy-011 | ore-and-item-economy.md | Zero allocation over 10,000 ops on a 200-slot container; <10 ms advisory (AC34–35) | Core | ADR-0007 (reference-machine rule only; this budget is missing from its table) | ⚠️ Partial |
+| TR-economy-011 | ore-and-item-economy.md | Zero allocation over 10,000 ops on a 200-slot container; <10 ms advisory (AC34–35) | Core | ADR-0007 (budget table, amended 2026-12-01) | ✅ Covered |
 | TR-economy-012 | ore-and-item-economy.md | Rules are plain C#, unit-testable without Unity | Core | ADR-0001 | ✅ Covered |
 | TR-economy-013 | ore-and-item-economy.md | Container replication: absolute slot values, snapshot on join, no prediction (OQ11) | Networking | ADR-0014 D4 (containers, slot ops, full state) | ✅ Covered |
 
@@ -109,13 +109,13 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-valley-004 | home-valley.md | `PlacementFor(position, reason)` with fallback to nearest clear arrival point (R3) | Core | ADR-0004 | ✅ Covered |
 | TR-valley-005 | home-valley.md | Gather-spot model and `TakeFromSpot` (R4, R5) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-valley-006 | home-valley.md | `RegrowTo(clock)` at tick start, on load and on return; no Storms dependency (R5) | Core | ADR-0005 | ✅ Covered |
-| TR-valley-007 | home-valley.md | Deterministic regrow jitter: FNV-1a + murmur3 fmix32 (F5) | Core | ADR-0005 D6 names FNV-1a 64 and hash64/1 only; GDD F5 32-bit FNV-1a + murmur3 fmix32 not named | ⚠️ Partial |
+| TR-valley-007 | home-valley.md | Deterministic regrow jitter: FNV-1a + murmur3 fmix32 (F5) | Core | ADR-0005 D6 `spotjitter32/1` (amended 2026-12-01) | ✅ Covered |
 | TR-valley-008 | home-valley.md | Lifecycle Not loaded / At home / Dormant; state kept in session during a run | Core | ADR-0003 | ✅ Covered |
 | TR-valley-009 | home-valley.md | Save only non-Full spots in format v1 (R8) | Save | ADR-0013 | ✅ Covered |
 | TR-valley-010 | home-valley.md | Bounds box, kill height, rim-wall collider, steep slopes (R6) | Physics | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-valley-011 | home-valley.md | Live menu view camera at 60° FOV, framing at 16:9 and 4:3 (R9) | Rendering/UI | ADR-0010 (not written) | ❌ Gap |
+| TR-valley-011 | home-valley.md | Live menu view camera at 60° FOV, framing at 16:9 and 4:3 (R9) | Rendering/UI | ADR-0010 D3 | ✅ Covered |
 | TR-valley-012 | home-valley.md | `RegrowTo` (48 spots) and `CheckFootprint` (8 boxes) <0.05 ms median, min spec | Core | ADR-0007 | ✅ Covered |
-| TR-valley-013 | home-valley.md | No day/night; storm look on one horizon; terrain vs meshes open (R1, OQ8) | Rendering | ADR-0010 (not written) | ❌ Gap |
+| TR-valley-013 | home-valley.md | No day/night; storm look on one horizon; terrain vs meshes open (R1, OQ8) | Rendering | ADR-0010 D4, D5 | ✅ Covered |
 
 ### Player Controller (player) — Core
 
@@ -131,7 +131,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-player-008 | player-controller.md | Reads only frozen flag, on-a-run, pack load, canister flag, dead (R4, R5, R10) | Core/Input | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-player-009 | player-controller.md | Placement and unstuck rules; penetration query; fade (R9) | Physics/UI | ADR-0008 | ✅ Covered |
 | TR-player-010 | player-controller.md | Controller states incl. Inactive across scene change (R10) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-player-011 | player-controller.md | First-person camera, FOV setting, separate hands layer, reduce motion (R11) | Rendering | ADR-0010 (not written) | ❌ Gap |
+| TR-player-011 | player-controller.md | First-person camera, FOV setting, separate hands layer, reduce motion (R11) | Rendering | ADR-0010 D3 | ✅ Covered |
 | TR-player-012 | player-controller.md | Input contexts; raw look; pitch ±77° (R1, R6) | Input | ADR-0006 D2/D4 (contexts, F4 look) | ✅ Covered |
 | TR-player-013 | player-controller.md | Movement maths ≤0.05 ms avg, ≤0.2 ms worst over 600 frames (AC46) | Core | ADR-0007, ADR-0008 | ✅ Covered |
 
@@ -166,9 +166,9 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-pack-005 | pack.md | Pick-up targeting nearest to crosshair ray, regrab grace (R4) | Physics/Input | ADR-0006 | ✅ Covered |
 | TR-pack-006 | pack.md | Deterministic drop target shown before the press (R5) | Core/UI | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-pack-007 | pack.md | Injected pack-load interface; speed factor on a run only (R6, F1, F2) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-pack-008 | pack.md | Glow fraction, presentation only (F3) | Rendering | ADR-0010 (not written) | ❌ Gap |
+| TR-pack-008 | pack.md | Glow fraction, presentation only (F3) | Rendering | ADR-0010 D8 | ✅ Covered |
 | TR-pack-009 | pack.md | Pack published and replicated; client keeps a copy (R11) | Networking | ADR-0014 | ✅ Covered |
-| TR-pack-010 | pack.md | Pack states and panel modality by session state (R9) | UI/Input | ADR-0009 (not written) | ❌ Gap |
+| TR-pack-010 | pack.md | Pack states and panel modality by session state (R9) | UI/Input | ADR-0009 D8 | ✅ Covered |
 | TR-pack-011 | pack.md | Overflow slots kept; lowered caps through salvage (Tuning) | Save | ADR-0013 (salvage) | ✅ Covered |
 | TR-pack-012 | pack.md | CI tests for escape-check constraints (Tuning) | Core | ADR-0004 | ✅ Covered |
 
@@ -187,7 +187,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-tools-009 | tools-and-gear.md | Equip/use state not saved (R7) | Save | ADR-0003 | ✅ Covered |
 | TR-tools-010 | tools-and-gear.md | Hammer rack one-slot container by piece id, cleared like a stash (R13) | Core/Save | ADR-0003 | ✅ Covered |
 | TR-tools-011 | tools-and-gear.md | Re-make hints from the cheapest recipe, never hardcoded (R11) | UI | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-tools-012 | tools-and-gear.md | Zero GC per frame over 10,000 select/cycle ticks; `ProfilerRecorder` unverified (AC40) | Core | ADR-0007 (reference-machine rule only; this budget is missing from its table) | ⚠️ Partial |
+| TR-tools-012 | tools-and-gear.md | Zero GC per frame over 10,000 select/cycle ticks; `ProfilerRecorder` unverified (AC40) | Core | ADR-0007 (budget table, amended 2026-12-01) | ✅ Covered |
 
 ### Gathering (gathering) — Feature
 
@@ -204,7 +204,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-gathering-009 | gathering.md | Reach horizontal + height from feet; host slack 0.6 m (F3) | Physics | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-gathering-010 | gathering.md | Client reads replicated pack copy for "Pack full" (R3) | Networking | ADR-0014 D4 (client pack copy) | ✅ Covered |
 | TR-gathering-011 | gathering.md | Repeat-while-held latch; per-frame order lock→retarget→send (R6) | Input | ADR-0006 | ✅ Covered |
-| TR-gathering-012 | gathering.md | Whole-line localised templates with plurals (R5) | UI | ADR-0009 (not written) | ❌ Gap |
+| TR-gathering-012 | gathering.md | Whole-line localised templates with plurals (R5) | UI | ADR-0009 D11 | ✅ Covered |
 | TR-gathering-013 | gathering.md | Ray-reach check in catalog validation (F5) | Core | ADR-0004 | ✅ Covered |
 | TR-gathering-014 | gathering.md | `Gathering.Apply` p95 <0.1 ms; targeting p95 <0.05 ms, min spec (AC21) | Core | ADR-0007 | ✅ Covered |
 
@@ -225,8 +225,8 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-building-011 | building.md | Per-session paid-cost record for refunds (R6) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-building-012 | building.md | Load-time repair pass before first frame (AC43) | Save | ADR-0002 | ✅ Covered |
 | TR-building-013 | building.md | Deterministic partial repair order; cost sources pack then stashes ≤12 m (R10) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-building-014 | building.md | Piece appears on accepting tick ≤34 ms; rubble no collider; one ramp collider per flight | Physics/Rendering | ADR-0010 (not written) | ❌ Gap |
-| TR-building-015 | building.md | `CoveredCells` for interior light/sound volumes (VS tier) | Rendering/Audio | ADR-0010 (not written) | ❌ Gap |
+| TR-building-014 | building.md | Piece appears on accepting tick ≤34 ms; rubble no collider; one ramp collider per flight | Physics/Rendering | ADR-0010 D2 | ✅ Covered |
+| TR-building-015 | building.md | `CoveredCells` for interior light/sound volumes (VS tier) | Rendering/Audio | ADR-0010 D8 (sound volumes: Audio, Vertical Slice) | ✅ Covered |
 
 ### Stash (stash) — Feature
 
@@ -236,14 +236,14 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-stash-002 | stash.md | 24 slots, stack scale 10, shared (R2) | Core/Save | ADR-0003 | ✅ Covered |
 | TR-stash-003 | stash.md | Each move one Economy `Move`; re-check exists and reach (R3, R4) | Core/Networking | ADR-0001 | ✅ Covered |
 | TR-stash-004 | stash.md | `Unpack` one request, one change list, one snapshot (R5) | Core/Save | ADR-0003 | ✅ Covered |
-| TR-stash-005 | stash.md | Unpacking sequence presentation-only; never skipped (R5, F2) | UI/Input | ADR-0009 (not written) | ❌ Gap |
-| TR-stash-006 | stash.md | Contents shown in world on the change tick (R8, AC49) | Rendering | ADR-0010 (not written) | ❌ Gap |
-| TR-stash-007 | stash.md | Up to 4,800 instanced models at p95 ≤16.6 ms, 1080p, min spec (F3, AC50) | Rendering | ADR-0007, ADR-0010 (not written) | ⚠️ Partial |
-| TR-stash-008 | stash.md | Panel drawn ≤0.15 s after Interact (AC51) | UI | ADR-0009 (not written) | ❌ Gap |
+| TR-stash-005 | stash.md | Unpacking sequence presentation-only; never skipped (R5, F2) | UI/Input | ADR-0009 D8 | ✅ Covered |
+| TR-stash-006 | stash.md | Contents shown in world on the change tick (R8, AC41) | Rendering | ADR-0010 D8 | ✅ Covered |
+| TR-stash-007 | stash.md | Up to 4,800 instanced models at p95 ≤16.6 ms, 1080p, min spec (F3, AC50) | Rendering | ADR-0007 (bar); ADR-0010 D8, D9 (R2/R3 spike) | ✅ Covered |
+| TR-stash-008 | stash.md | Panel drawn ≤0.15 s after Interact (AC51) | UI | ADR-0009 D1, D8 | ✅ Covered |
 | TR-stash-009 | stash.md | `ClearStash` called only by Storms; shelter from `shelteredAtStart` (R7) | Core | ADR-0003 | ✅ Covered |
 | TR-stash-010 | stash.md | `salvage` crate: non-piece container, take-only, saved, never cleared (R11) | Save/Core | ADR-0013 | ✅ Covered |
 | TR-stash-011 | stash.md | `ExposedStashes` count plus rack flag for Run Flow (R12) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-stash-012 | stash.md | Open panel redraws live; closes if piece removed | UI | ADR-0009 (not written) | ❌ Gap |
+| TR-stash-012 | stash.md | Open panel redraws live; closes if piece removed | UI | ADR-0009 D8 | ✅ Covered |
 
 ### Crafting (crafting) — Feature
 
@@ -256,7 +256,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-crafting-005 | crafting.md | Cost sources; range equals Building's (constraint) | Core | ADR-0004 | ✅ Covered |
 | TR-crafting-006 | crafting.md | Recipes learned via ledger hook; saved in `recipes` (R3) | Core/Save | ADR-0002 | ✅ Covered |
 | TR-crafting-007 | crafting.md | "New" marker session-only (OQ4) | UI | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-crafting-008 | crafting.md | Panel stays open, live states, closes on bench fall | UI | ADR-0009 (not written) | ❌ Gap |
+| TR-crafting-008 | crafting.md | Panel stays open, live states, closes on bench fall | UI | ADR-0009 D8 | ✅ Covered |
 | TR-crafting-009 | crafting.md | Item shown 0.8 s, never blocks next craft (AC26) | Animation/Rendering | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-crafting-010 | crafting.md | Second station type later; recipe station matched to bench type | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 
@@ -272,42 +272,42 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-storms-006 | storms.md | Crash replay gives identical report; `stormsWeathered` once (AC29) | Save | ADR-0003 | ✅ Covered |
 | TR-storms-007 | storms.md | `Preview()` pure; recomputed after every home change (R5, AC27, AC32) | Core | ADR-0003 | ✅ Covered |
 | TR-storms-008 | storms.md | Preview p95 <5 ms at 2,000 pieces / 40 chests, min spec (AC23) | Core | ADR-0007 | ✅ Covered |
-| TR-storms-009 | storms.md | Two preview forms, severity-sorted (R5) | UI | ADR-0009 (not written) | ❌ Gap |
+| TR-storms-009 | storms.md | Two preview forms, severity-sorted (R5) | UI | ADR-0009 D11 | ✅ Covered |
 | TR-storms-010 | storms.md | Saved `clock` part incl. `previousStormAtMs` (R2) | Save | ADR-0013 | ✅ Covered |
 | TR-storms-011 | storms.md | Forecast and presentation state machines; cue once per storm | Core/Audio | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-storms-012 | storms.md | 60 s storm show; 1% low ≤16.7 ms incl. reduced weather (R7, AC21, AC24) | Rendering/Audio | ADR-0007, ADR-0010 (not written) | ⚠️ Partial |
+| TR-storms-012 | storms.md | 60 s storm show; 1% low ≤16.6 ms (aligned to ADR-0007, 2026-12-01) incl. reduced weather (R7, AC21, AC24) | Rendering/Audio | ADR-0007 (bar); ADR-0010 D5, D9 | ✅ Covered |
 | TR-storms-013 | storms.md | Catalog validation of storm definitions; `storm.*` never live-tunable (R3, F3) | Core | ADR-0004 | ✅ Covered |
 
 ### Home HUD & Panels (homehud) — Presentation
 
 | Requirement ID | GDD | Requirement | Domain | ADR Coverage | Status |
 |---|---|---|---|---|---|
-| TR-homehud-001 | home-hud-and-panels.md | All screen UI in UI Toolkit; world dim is one UI element | UI/Rendering | ADR-0009 (not written) | ❌ Gap |
-| TR-homehud-002 | home-hud-and-panels.md | Pure view of published state; resync on revision gap (R2, R15.3) | UI/Networking | ADR-0001, ADR-0014 D4 mirror and resync; UI framework ADR-0009 (not written) | ⚠️ Partial |
-| TR-homehud-003 | home-hud-and-panels.md | Zero per-frame GC from home UI, binding (R15.2, AC28) | UI | ADR-0007 (0 B GC, binding); UI framework ADR-0009 (not written) | ⚠️ Partial |
+| TR-homehud-001 | home-hud-and-panels.md | All screen UI in UI Toolkit; world dim is one UI element | UI/Rendering | ADR-0009 D1 | ✅ Covered |
+| TR-homehud-002 | home-hud-and-panels.md | Pure view of published state; resync on revision gap (R2, R15.3) | UI/Networking | ADR-0014 D4; ADR-0009 D2 | ✅ Covered |
+| TR-homehud-003 | home-hud-and-panels.md | No GC from home UI on frames with no displayed-text change; text written only when its value changes; binding (R15.2, AC28) | UI | ADR-0007 (rule revised 2026-12-01); ADR-0009 D6 | ✅ Covered |
 | TR-homehud-004 | home-hud-and-panels.md | ≤0.5 ms/frame with panel open, ≤2 ms first frame (advisory) | UI | ADR-0007 | ✅ Covered |
-| TR-homehud-005 | home-hud-and-panels.md | One HUD clock on unscaled real time; countdown on play time (R15.1) | Core/UI | ADR-0009 (not written) | ❌ Gap |
-| TR-homehud-006 | home-hud-and-panels.md | Shared panel frame; custom focus graph; one Navigate handler (R10) | UI/Input | ADR-0009 (not written) | ❌ Gap |
-| TR-homehud-007 | home-hud-and-panels.md | UI scale via PanelSettings; safe area; 16 px floor (R1, F1) | UI | ADR-0009 (not written) | ❌ Gap |
-| TR-homehud-008 | home-hud-and-panels.md | Localisation tables, plurals, +30% room, pseudo-loc CI (AC27, AC29) | UI | ADR-0009 (not written) | ❌ Gap |
+| TR-homehud-005 | home-hud-and-panels.md | One HUD clock on unscaled real time; countdown on play time (R15.1) | Core/UI | ADR-0009 D5 | ✅ Covered |
+| TR-homehud-006 | home-hud-and-panels.md | Shared panel frame; custom focus graph; one Navigate handler (R10) | UI/Input | ADR-0009 D3, D4 | ✅ Covered |
+| TR-homehud-007 | home-hud-and-panels.md | UI scale via PanelSettings; safe area; 16 px floor (R1, F1) | UI | ADR-0009 D10 | ✅ Covered |
+| TR-homehud-008 | home-hud-and-panels.md | Localisation tables, plurals, +30% room, pseudo-loc CI (AC27, AC29) | UI | ADR-0009 D11 | ✅ Covered |
 | TR-homehud-009 | home-hud-and-panels.md | Notice and statement queues (R7, R8) | UI | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-homehud-010 | home-hud-and-panels.md | Unpacking overlay records held controls; consumes presses (R11) | UI/Input | ADR-0006 D4 latch; overlay to ADR-0009 (not written) | ⚠️ Partial |
-| TR-homehud-011 | home-hud-and-panels.md | Live redraw on storm-resolve change list; close on piece removal (R12) | UI | ADR-0009 (not written) | ❌ Gap |
-| TR-homehud-012 | home-hud-and-panels.md | Component set shared with Run HUD and launch prompt | UI | ADR-0009 (not written) | ❌ Gap |
-| TR-homehud-013 | home-hud-and-panels.md | Busy cue and save status from S&A; failed-save dialog in Menu; reduce motion (R13) | UI | ADR-0009 (not written) | ❌ Gap |
+| TR-homehud-010 | home-hud-and-panels.md | Unpacking overlay records held controls; consumes presses (R11) | UI/Input | ADR-0006 D4; ADR-0009 D8 | ✅ Covered |
+| TR-homehud-011 | home-hud-and-panels.md | Live redraw on storm-resolve change list; close on piece removal (R12) | UI | ADR-0009 D8 | ✅ Covered |
+| TR-homehud-012 | home-hud-and-panels.md | Component set shared with Run HUD and launch prompt | UI | ADR-0009 D3 | ✅ Covered |
+| TR-homehud-013 | home-hud-and-panels.md | Busy cue and save status from S&A; failed-save dialog in Menu; reduce motion (R13) | UI | ADR-0009 D7, D10 | ✅ Covered |
 
 ### Asteroid World (asteroid) — Core
 
 | Requirement ID | GDD | Requirement | Domain | ADR Coverage | Status |
 |---|---|---|---|---|---|
 | TR-asteroid-001 | asteroid-world.md | Baked layout record with zones, seams, dens, ship, recovery points, route graph (R9) | Core | ADR-0004 | ✅ Covered |
-| TR-asteroid-002 | asteroid-world.md | Route graph with baked walk distance to exit (R6, R9) | Navigation | ADR-0011 (not written) | ❌ Gap |
-| TR-asteroid-003 | asteroid-world.md | NavMesh baked per creature body; safe ground non-walkable (R2, R9) | Navigation | ADR-0011 (not written) | ❌ Gap |
+| TR-asteroid-002 | asteroid-world.md | Route graph with baked walk distance to exit (R6, R9) | Navigation | ADR-0011 D5 | ✅ Covered |
+| TR-asteroid-003 | asteroid-world.md | NavMesh baked per creature body; safe ground non-walkable (R2, R9) | Navigation | ADR-0011 D1, D2 | ✅ Covered |
 | TR-asteroid-004 | asteroid-world.md | Two-part validator: scene checks at bake, record checks in plain C# (R9) | Physics/Core | ADR-0004 | ✅ Covered |
 | TR-asteroid-005 | asteroid-world.md | `IsSafe` and zone lookup <0.05 ms per player per frame (AC17) | Core | ADR-0007 | ✅ Covered |
-| TR-asteroid-006 | asteroid-world.md | Recovery-point choice from walk distance and chasing set (R7) | Core | ADR-0011 (not written) | ❌ Gap |
+| TR-asteroid-006 | asteroid-world.md | Recovery-point choice from walk distance and chasing set (R7) | Core | ADR-0011 D6 | ✅ Covered |
 | TR-asteroid-007 | asteroid-world.md | Fresh load each run; nothing saved; no own randomness (R8) | Save | ADR-0002 | ✅ Covered |
-| TR-asteroid-008 | asteroid-world.md | Deep at 60 fps on dev PC, all creatures awake; rendering ≤4 ms (AC17) | Rendering | ADR-0007, ADR-0012 (not written) | ⚠️ Partial |
+| TR-asteroid-008 | asteroid-world.md | Deep at 60 fps on dev PC, all creatures awake; rendering ≤4 ms (AC17) | Rendering | ADR-0007 (bar); ADR-0012 D2, D8 | ✅ Covered |
 
 ### Health & Damage (health) — Core
 
@@ -318,7 +318,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-health-003 | health-and-damage.md | Applied in arrival order within the tick; one `Died`; a same-tick bite names the cause of death (R4, R5, Edge Cases) | Core | ADR-0005 T5/T8, D4 | ✅ Covered |
 | TR-health-004 | health-and-damage.md | `SetDamageRate` integer-thousandths accumulator (R4a, F3) | Core | ADR-0005 | ✅ Covered |
 | TR-health-005 | health-and-damage.md | CI checks of max single hit and low threshold (R6, R7) | Core | ADR-0004 | ✅ Covered |
-| TR-health-006 | health-and-damage.md | Published signals and death strings table (R7) | UI/Networking | ADR-0014 D4 (Damaged/Died published); death strings and UI to ADR-0009 (not written) | ⚠️ Partial |
+| TR-health-006 | health-and-damage.md | Published signals and death strings table (R7) | UI/Networking | ADR-0014 D4; ADR-0009 D11 (death strings) | ✅ Covered |
 | TR-health-007 | health-and-damage.md | <0.01 ms per tick with 4 attackers, min spec (AC17) | Core | ADR-0007 | ✅ Covered |
 | TR-health-008 | health-and-damage.md | Dev-only warning for damage on safe ground (R9) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 
@@ -344,9 +344,9 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-oxygen-002 | oxygen.md | Intra-tick order drain → refill → cap → judge on integer `o_mt` (F1) | Core | ADR-0005 | ✅ Covered |
 | TR-oxygen-003 | oxygen.md | At o=0 set damage rate; death only via H&D (R4) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-oxygen-004 | oxygen.md | Canister request with refusals; refill over integer ticks (R5) | Core | ADR-0001, ADR-0005 | ✅ Covered |
-| TR-oxygen-005 | oxygen.md | Low event every entry; published share and state (R3) | UI | ADR-0014 D4 (continuous oxygen, run events); HUD to ADR-0009 (not written) | ⚠️ Partial |
+| TR-oxygen-005 | oxygen.md | Low event every entry; published share and state (R3) | UI | ADR-0014 D4; ADR-0009 D2 | ✅ Covered |
 | TR-oxygen-006 | oxygen.md | No drain/refill while paused or Frozen (AC19) | Core | ADR-0005 | ✅ Covered |
-| TR-oxygen-007 | oxygen.md | <0.01 ms per tick; CI pacing checks (F2, F4) | Core | ADR-0004 D5 (CI pacing checks); ADR-0007 (reference-machine rule only; this budget is missing from its table) | ⚠️ Partial |
+| TR-oxygen-007 | oxygen.md | <0.01 ms per tick; CI pacing checks (F2, F4) | Core | ADR-0004 D5 (CI pacing); ADR-0007 (budget table, amended 2026-12-01) | ✅ Covered |
 
 ### Creature AI (creature) — Feature
 
@@ -354,13 +354,13 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 |---|---|---|---|---|---|
 | TR-creature-001 | creature-ai.md | Data-driven creature definitions with load checks (R1) | Core | ADR-0004 | ✅ Covered |
 | TR-creature-002 | creature-ai.md | Per-kind state machines; globs independent (States) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-creature-003 | creature-ai.md | Kinematic path stepping inside the tick; no NavMeshAgent movement; repath rules (R8) | Navigation | ADR-0014 D8 TryPath (shape); ADR-0011 (not written) | ⚠️ Partial |
-| TR-creature-004 | creature-ai.md | `HasPathTo` with safe ground excluded (R8) | Navigation | ADR-0014 D8 HasPathTo (shape); ADR-0011 (not written) | ⚠️ Partial |
+| TR-creature-003 | creature-ai.md | Kinematic path stepping inside the tick; no NavMeshAgent movement; repath rules (R8) | Navigation | ADR-0014 D8; ADR-0011 D3, D4 | ✅ Covered |
+| TR-creature-004 | creature-ai.md | `HasPathTo` with safe ground excluded (R8) | Navigation | ADR-0014 D8; ADR-0011 D2, D3 | ✅ Covered |
 | TR-creature-005 | creature-ai.md | Spitter line of fire via `IWorldQuery` ray (R6, R8) | Physics | ADR-0001 | ✅ Covered |
 | TR-creature-006 | creature-ai.md | One RNG stream per den from run seed + den id; id order (R2, R11) | Core | ADR-0005 | ✅ Covered |
 | TR-creature-007 | creature-ai.md | Runs after Mining and Perception; acts on same-tick `Woke` (R11) | Core | ADR-0005 | ✅ Covered |
 | TR-creature-008 | creature-ai.md | Replicate positions, yaw, state, stir cue (R11) | Networking/Animation | ADR-0014 D4 (continuous creature state) | ✅ Covered |
-| TR-creature-009 | creature-ai.md | 26 creatures; logic p95 <0.5 ms per tick on min spec (AC15) | Core/Navigation | ADR-0007 (budget); path-request cadence to ADR-0011 (not written) | ⚠️ Partial |
+| TR-creature-009 | creature-ai.md | 26 creatures; logic p95 <0.5 ms per tick on min spec (AC15) | Core/Navigation | ADR-0007 (budget); ADR-0011 D4 | ✅ Covered |
 | TR-creature-010 | creature-ai.md | Calls `Damage`; receives contact time; handles hunter raises | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 
 ### Mining (mining) — Feature
@@ -374,7 +374,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-mining-005 | mining.md | Seam state host-owned, run-only, replicated (R5) | Networking | ADR-0014 D4 (seams one replicated collection) | ✅ Covered |
 | TR-mining-006 | mining.md | Per-tick `Emit(drill)` and contact time to Creature AI (R3) | Core | ADR-0005 | ✅ Covered |
 | TR-mining-007 | mining.md | Sends "use ended"; refusal once per press (R3) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
-| TR-mining-008 | mining.md | One ray per drilling player per tick, <0.02 ms | Physics | ADR-0007 (reference-machine rule only; this budget is missing from its table) | ⚠️ Partial |
+| TR-mining-008 | mining.md | One ray per drilling player per tick, <0.02 ms | Physics | ADR-0007 (budget table, amended 2026-12-01) | ✅ Covered |
 
 ### Run Flow (runflow) — Feature
 
@@ -387,9 +387,9 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-runflow-005 | run-flow.md | Run clock in ticks; stops while paused (R5) | Core | ADR-0005 | ✅ Covered |
 | TR-runflow-006 | run-flow.md | One outcome per run; first processed wins (R8) | Core | ADR-0005 | ✅ Covered |
 | TR-runflow-007 | run-flow.md | Raises run end only; S&A Ending Run order; no result before write (R9) | Save/Core | ADR-0003 | ✅ Covered |
-| TR-runflow-008 | run-flow.md | Death screen 3–12 s in ticks; fresh press; quit raises outcome (R7) | UI/Input | ADR-0009 (not written) | ❌ Gap |
+| TR-runflow-008 | run-flow.md | Death screen 3–12 s in ticks; fresh press; quit raises outcome (R7) | UI/Input | ADR-0009 D5 | ✅ Covered |
 | TR-runflow-009 | run-flow.md | Abandoned run resolved at next start (R10) | Save | ADR-0002, ADR-0003 | ✅ Covered |
-| TR-runflow-010 | run-flow.md | Recovery refusal: awake creature ≤20 m with `HasPathTo` (R11) | Navigation | ADR-0014 D8 HasPathTo (shape); ADR-0011 (not written) | ⚠️ Partial |
+| TR-runflow-010 | run-flow.md | Recovery refusal: awake creature ≤20 m with `HasPathTo` (R11) | Navigation | ADR-0014 D8; ADR-0011 D7; ADR-0007 worst-tick row | ✅ Covered |
 
 ### Hunter Escalation (hunter) — Feature
 
@@ -397,93 +397,45 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 |---|---|---|---|---|---|
 | TR-hunter-001 | hunter-escalation.md | Schedule on the run clock: 90 s, then 45 s, retry 6 s (R1) | Core | ADR-0005 T6/T11 | ✅ Covered |
 | TR-hunter-002 | hunter-escalation.md | Threat level; speed and bite share the H&D cap function (R2, R6) | Core | ADR-0004 | ✅ Covered |
-| TR-hunter-003 | hunter-escalation.md | Seeded rise point; on nav, outside safe ground; ≤14 candidates per tick (R3) | Navigation/Physics | ADR-0014 D8 SampleNav (shape); ADR-0011 (not written) | ⚠️ Partial |
+| TR-hunter-003 | hunter-escalation.md | Seeded rise point; on nav, outside safe ground; ≤14 candidates per tick (R3) | Navigation/Physics | ADR-0014 D8; ADR-0011 D8, D4 | ✅ Covered |
 | TR-hunter-004 | hunter-escalation.md | Pool cap 8; no rise while safe or dead (R4) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-hunter-005 | hunter-escalation.md | Raises via Creature AI; receives Gone (R5, R6) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-hunter-006 | hunter-escalation.md | Deterministic for same seed and path (R8) | Core | ADR-0005 D6 hunter stream | ✅ Covered |
-| TR-hunter-007 | hunter-escalation.md | Each rise dims the fill light one step; notice event | Rendering/UI | ADR-0012 (not written) | ❌ Gap |
+| TR-hunter-007 | hunter-escalation.md | Each rise dims the fill light one step; notice event | Rendering/UI | ADR-0012 D4 (dim step); the rise event is not in ADR-0014 D4's change list (ADR-0012's named follow-up) | ⚠️ Partial |
 
 ### Run HUD (runhud) — Presentation
 
 | Requirement ID | GDD | Requirement | Domain | ADR Coverage | Status |
 |---|---|---|---|---|---|
-| TR-runhud-001 | run-hud.md | Views only; redraw on change (R10) | UI | ADR-0001, ADR-0009 (not written) | ⚠️ Partial |
-| TR-runhud-002 | run-hud.md | Reuses Home HUD components | UI | ADR-0009 (not written) | ❌ Gap |
-| TR-runhud-003 | run-hud.md | One ranked notice line; same-tick events keep publish order (R4, F4) | UI | ADR-0009 (not written) | ❌ Gap |
-| TR-runhud-004 | run-hud.md | Timers on HUD clock; stop in Menu (R4) | UI | ADR-0009 (not written) | ❌ Gap |
-| TR-runhud-005 | run-hud.md | Hit chevron from Damaged direction; low-health post weight; death drain sync (R6, R8, F3) | Rendering/UI | ADR-0012 (not written) | ❌ Gap |
-| TR-runhud-006 | run-hud.md | Safe area; UI scale 2.0 at 1280×720; reduce motion (AC12–13) | UI | ADR-0009 (not written) | ❌ Gap |
+| TR-runhud-001 | run-hud.md | Views only; redraw on change (R10) | UI | ADR-0001; ADR-0009 D2 | ✅ Covered |
+| TR-runhud-002 | run-hud.md | Reuses Home HUD components | UI | ADR-0009 D3 | ✅ Covered |
+| TR-runhud-003 | run-hud.md | One ranked notice line; same-tick events keep publish order (R4, F4) | UI | ADR-0009 D7 | ✅ Covered |
+| TR-runhud-004 | run-hud.md | Timers on HUD clock; stop in Menu (R4) | UI | ADR-0009 D5 | ✅ Covered |
+| TR-runhud-005 | run-hud.md | Hit chevron from Damaged direction; low-health post weight; death drain sync (R6, R8, F3) | Rendering/UI | ADR-0012 D6, D7 (HUD clock: ADR-0009 D5) | ✅ Covered |
+| TR-runhud-006 | run-hud.md | Safe area; UI scale 2.0 at 1280×720; reduce motion (AC12–13) | UI | ADR-0009 D10 | ✅ Covered |
 | TR-runhud-007 | run-hud.md | All run UI ≤0.5 ms/frame on dev PC, Deep, pack open (AC14) | UI | ADR-0007 | ✅ Covered |
 
 ## Known Gaps
 
 ### Foundation layer
-- ⚠️ Partial TR-session-010 (session-and-authority.md): NavMesh path/sample queries; agent never moves; root motion off (R9) — ADR-0014 D8 (nav members, shape only); ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ⚠️ Partial TR-input-002 (input.md): UI actions via UI module only in Panel/Run Pack/Menu; custom UI map (R1, R2, R10) — ADR-0006 D3; UI-module half to ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
+None (0 gaps, 0 partial).
 
 ### Core layer
-- ⚠️ Partial TR-economy-011 (ore-and-item-economy.md): Zero allocation over 10,000 ops on a 200-slot container; <10 ms advisory (AC34–35) — ADR-0007 (reference-machine rule only; this budget is missing from its table). Suggested: `amend ADR-0007 budget table / ADR-0005 D6 (see report)`
-- ⚠️ Partial TR-valley-007 (home-valley.md): Deterministic regrow jitter: FNV-1a + murmur3 fmix32 (F5) — ADR-0005 D6 names FNV-1a 64 and hash64/1 only; GDD F5 32-bit FNV-1a + murmur3 fmix32 not named. Suggested: `amend ADR-0007 budget table / ADR-0005 D6 (see report)`
-- ❌ Gap TR-valley-011 (home-valley.md): Live menu view camera at 60° FOV, framing at 16:9 and 4:3 (R9) — ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ❌ Gap TR-valley-013 (home-valley.md): No day/night; storm look on one horizon; terrain vs meshes open (R1, OQ8) — ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ❌ Gap TR-player-011 (player-controller.md): First-person camera, FOV setting, separate hands layer, reduce motion (R11) — ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ❌ Gap TR-pack-008 (pack.md): Glow fraction, presentation only (F3) — ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ❌ Gap TR-pack-010 (pack.md): Pack states and panel modality by session state (R9) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-asteroid-002 (asteroid-world.md): Route graph with baked walk distance to exit (R6, R9) — ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ❌ Gap TR-asteroid-003 (asteroid-world.md): NavMesh baked per creature body; safe ground non-walkable (R2, R9) — ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ❌ Gap TR-asteroid-006 (asteroid-world.md): Recovery-point choice from walk distance and chasing set (R7) — ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ⚠️ Partial TR-asteroid-008 (asteroid-world.md): Deep at 60 fps on dev PC, all creatures awake; rendering ≤4 ms (AC17) — ADR-0007, ADR-0012 (not written). Suggested: `/architecture-decision run-scene-presentation (ADR-0012)`
-- ⚠️ Partial TR-health-006 (health-and-damage.md): Published signals and death strings table (R7) — ADR-0014 D4 (Damaged/Died published); death strings and UI to ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
+None (0 gaps, 0 partial).
 
 ### Feature layer
-- ⚠️ Partial TR-tools-012 (tools-and-gear.md): Zero GC per frame over 10,000 select/cycle ticks; `ProfilerRecorder` unverified (AC40) — ADR-0007 (reference-machine rule only; this budget is missing from its table). Suggested: `amend ADR-0007 budget table / ADR-0005 D6 (see report)`
-- ❌ Gap TR-gathering-012 (gathering.md): Whole-line localised templates with plurals (R5) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-building-014 (building.md): Piece appears on accepting tick ≤34 ms; rubble no collider; one ramp collider per flight — ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ❌ Gap TR-building-015 (building.md): `CoveredCells` for interior light/sound volumes (VS tier) — ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ❌ Gap TR-stash-005 (stash.md): Unpacking sequence presentation-only; never skipped (R5, F2) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-stash-006 (stash.md): Contents shown in world on the change tick (R8, AC49) — ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ⚠️ Partial TR-stash-007 (stash.md): Up to 4,800 instanced models at p95 ≤16.6 ms, 1080p, min spec (F3, AC50) — ADR-0007, ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ❌ Gap TR-stash-008 (stash.md): Panel drawn ≤0.15 s after Interact (AC51) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-stash-012 (stash.md): Open panel redraws live; closes if piece removed — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-crafting-008 (crafting.md): Panel stays open, live states, closes on bench fall — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-storms-009 (storms.md): Two preview forms, severity-sorted (R5) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ⚠️ Partial TR-storms-012 (storms.md): 60 s storm show; 1% low ≤16.7 ms incl. reduced weather (R7, AC21, AC24) — ADR-0007, ADR-0010 (not written). Suggested: `/architecture-decision home-rendering-and-urp-feature-set (ADR-0010)`
-- ⚠️ Partial TR-oxygen-005 (oxygen.md): Low event every entry; published share and state (R3) — ADR-0014 D4 (continuous oxygen, run events); HUD to ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ⚠️ Partial TR-oxygen-007 (oxygen.md): <0.01 ms per tick; CI pacing checks (F2, F4) — ADR-0004 D5 (CI pacing checks); ADR-0007 (reference-machine rule only; this budget is missing from its table). Suggested: `amend ADR-0007 budget table / ADR-0005 D6 (see report)`
-- ⚠️ Partial TR-creature-003 (creature-ai.md): Kinematic path stepping inside the tick; no NavMeshAgent movement; repath rules (R8) — ADR-0014 D8 TryPath (shape); ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ⚠️ Partial TR-creature-004 (creature-ai.md): `HasPathTo` with safe ground excluded (R8) — ADR-0014 D8 HasPathTo (shape); ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ⚠️ Partial TR-creature-009 (creature-ai.md): 26 creatures; logic p95 <0.5 ms per tick on min spec (AC15) — ADR-0007 (budget); path-request cadence to ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ⚠️ Partial TR-mining-008 (mining.md): One ray per drilling player per tick, <0.02 ms — ADR-0007 (reference-machine rule only; this budget is missing from its table). Suggested: `amend ADR-0007 budget table / ADR-0005 D6 (see report)`
-- ❌ Gap TR-runflow-008 (run-flow.md): Death screen 3–12 s in ticks; fresh press; quit raises outcome (R7) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ⚠️ Partial TR-runflow-010 (run-flow.md): Recovery refusal: awake creature ≤20 m with `HasPathTo` (R11) — ADR-0014 D8 HasPathTo (shape); ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ⚠️ Partial TR-hunter-003 (hunter-escalation.md): Seeded rise point; on nav, outside safe ground; ≤14 candidates per tick (R3) — ADR-0014 D8 SampleNav (shape); ADR-0011 (not written). Suggested: `/architecture-decision asteroid-navigation-and-host-world-queries (ADR-0011)`
-- ❌ Gap TR-hunter-007 (hunter-escalation.md): Each rise dims the fill light one step; notice event — ADR-0012 (not written). Suggested: `/architecture-decision run-scene-presentation (ADR-0012)`
+- ⚠️ Partial TR-hunter-007 (hunter-escalation.md): Each rise dims the fill light one step; notice event — ADR-0012 D4 decides the dim step and consumes a `HunterRose{level}` run event, but ADR-0014 D4's change list (the replication contract) names no rise event; ADR-0012 records it as a follow-up for ADR-0014's next amendment. Suggested: amend ADR-0014 D4's run-event list (owner: technical director / network programmer), or record at Hunter Escalation's first story that the event is added under D4. Domain Networking/Rendering, Engine Risk LOW.
 
 ### Presentation layer
-- ❌ Gap TR-homehud-001 (home-hud-and-panels.md): All screen UI in UI Toolkit; world dim is one UI element — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ⚠️ Partial TR-homehud-002 (home-hud-and-panels.md): Pure view of published state; resync on revision gap (R2, R15.3) — ADR-0001, ADR-0014 D4 mirror and resync; UI framework ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ⚠️ Partial TR-homehud-003 (home-hud-and-panels.md): Zero per-frame GC from home UI, binding (R15.2, AC28) — ADR-0007 (0 B GC, binding); UI framework ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-homehud-005 (home-hud-and-panels.md): One HUD clock on unscaled real time; countdown on play time (R15.1) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-homehud-006 (home-hud-and-panels.md): Shared panel frame; custom focus graph; one Navigate handler (R10) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-homehud-007 (home-hud-and-panels.md): UI scale via PanelSettings; safe area; 16 px floor (R1, F1) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-homehud-008 (home-hud-and-panels.md): Localisation tables, plurals, +30% room, pseudo-loc CI (AC27, AC29) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ⚠️ Partial TR-homehud-010 (home-hud-and-panels.md): Unpacking overlay records held controls; consumes presses (R11) — ADR-0006 D4 latch; overlay to ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-homehud-011 (home-hud-and-panels.md): Live redraw on storm-resolve change list; close on piece removal (R12) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-homehud-012 (home-hud-and-panels.md): Component set shared with Run HUD and launch prompt — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-homehud-013 (home-hud-and-panels.md): Busy cue and save status from S&A; failed-save dialog in Menu; reduce motion (R13) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ⚠️ Partial TR-runhud-001 (run-hud.md): Views only; redraw on change (R10) — ADR-0001, ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-runhud-002 (run-hud.md): Reuses Home HUD components — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-runhud-003 (run-hud.md): One ranked notice line; same-tick events keep publish order (R4, F4) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-runhud-004 (run-hud.md): Timers on HUD clock; stop in Menu (R4) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
-- ❌ Gap TR-runhud-005 (run-hud.md): Hit chevron from Damaged direction; low-health post weight; death drain sync (R6, R8, F3) — ADR-0012 (not written). Suggested: `/architecture-decision run-scene-presentation (ADR-0012)`
-- ❌ Gap TR-runhud-006 (run-hud.md): Safe area; UI scale 2.0 at 1280×720; reduce motion (AC12–13) — ADR-0009 (not written). Suggested: `/architecture-decision ui-toolkit-hud-framework (ADR-0009)`
+None (0 gaps, 0 partial).
 
 ## Superseded Requirements
 
-None superseded. Requirement text registered at the GDDs' current wording where an ADR sync changed it after the baseline: TR-oxygen-001/002 (integer `o_mt`, ADR-0005 D7), TR-session-008 (T0–T11 / H2–H5), TR-save-015 (archive by one directory move, ADR-0015 D7), TR-health-003 (same-tick bite cause, ADR-0005 D4).
+None superseded. Requirement text revised 2026-12-01 (r2) to the GDDs' current wording, same intent, IDs unchanged: TR-session-010 (S&A R9: no NavMeshAgent is used at all, ADR-0011 D1), TR-homehud-003 (R15.2 allocation rule revised after ADR-0009's U3 spike), TR-stash-006 (the same-tick AC is Stash AC 41, not 49; ADR-0010), TR-storms-012 (1% low 16.6 ms, aligned by the ADR-0007 amendment). Earlier (2026-12-01): TR-oxygen-001/002, TR-session-008, TR-save-015, TR-health-003.
 
 ## History
 
 | Date | Covered + No-ADR | Partial | Gaps | Notes |
 |---|---|---|---|---|
-| 2026-12-01 | 219 (81%) | 21 | 32 | First index; 272 TR-IDs registered |
+| 2026-12-01 | 219 (81%) | 21 | 32 | First index; 272 TR-IDs registered; 11 Accepted ADRs |
+| 2026-12-01 (r2) | 271 (99.6%) | 1 | 0 | ADR-0009–0012 Accepted; ADR-0005 D6 and ADR-0007 budget amendments; 15 Accepted ADRs |

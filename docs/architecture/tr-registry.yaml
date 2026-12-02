@@ -212,9 +212,9 @@ requirements:
 - id: TR-session-010
   system: session
   gdd: design/gdd/session-and-authority.md
-  requirement: "NavMesh path/sample queries; agent never moves; root motion off (R9)"
+  requirement: "Static NavMesh path/sample queries on the host; no NavMeshAgent is used; root motion off (R9)"
   created: 2026-12-01
-  revised: ""
+  revised: 2026-12-01
   status: active
 - id: TR-session-011
   system: session
@@ -1129,9 +1129,9 @@ requirements:
 - id: TR-stash-006
   system: stash
   gdd: design/gdd/stash.md
-  requirement: "Contents shown in world on the change tick (R8, AC49)"
+  requirement: "Contents shown in world on the change tick (R8, AC41)"
   created: 2026-12-01
-  revised: ""
+  revised: 2026-12-01
   status: active
 - id: TR-stash-007
   system: stash
@@ -1327,7 +1327,7 @@ requirements:
   gdd: design/gdd/storms.md
   requirement: "60 s storm show; 1% low ≤16.6 ms (aligned to ADR-0007, 2026-12-01) incl. reduced weather (R7, AC21, AC24)"
   created: 2026-12-01
-  revised: ""
+  revised: 2026-12-01
   status: active
 - id: TR-storms-013
   system: storms
@@ -1353,9 +1353,9 @@ requirements:
 - id: TR-homehud-003
   system: homehud
   gdd: design/gdd/home-hud-and-panels.md
-  requirement: "Zero per-frame GC from home UI, binding (R15.2, AC28)"
+  requirement: "No GC from home UI on frames with no displayed-text change; text written only when its value changes; binding (R15.2, AC28)"
   created: 2026-12-01
-  revised: ""
+  revised: 2026-12-01
   status: active
 - id: TR-homehud-004
   system: homehud
