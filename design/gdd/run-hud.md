@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (ADR-0009 U3 spike sync, designer's standing approval: Game Feel Budget and AC 14 state the run UI's allocation rule as Home HUD & Panels R15.2 now words it: 0 B on any frame where no displayed text changes, text written only when its displayed value changes); 2026-12-01 (ADR-0012 sync, designer confirmed: the hit chevron keeps the positions at the hit and uses the current view yaw each frame, so it turns with the view (R6, F2)); 2026-11-30 (ADR-0007 accepted: Game Feel Budget and AC 14 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-12-01 (UX conflict fixes, decided by the designer: R1 places the hint strip bottom centre above the hotbar; R2 hides the ring only while Frozen; R3 at risk all run also when equal to worth; R4 Unstuck wording from Player Controller; heartbeat owned by Audio; crack line assigned to ADR-0012; OQ5 and OQ6 closed for the MVP); 2026-12-01 (ADR-0009 U3 spike sync, designer's standing approval: Game Feel Budget and AC 14 state the run UI's allocation rule as Home HUD & Panels R15.2 now words it: 0 B on any frame where no displayed text changes, text written only when its displayed value changes); 2026-12-01 (ADR-0012 sync, designer confirmed: the hit chevron keeps the positions at the hit and uses the current view yaw each frame, so it turns with the view (R6, F2)); 2026-11-30 (ADR-0007 accepted: Game Feel Budget and AC 14 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: F1 notes the drain left out during a canister use (Info); column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (narrow lean re-review: Approved; designer decision 14 confirmed the 0.45 and 0.40 lines); 2026-11-29 (lean design review: NEEDS REVISION, in-doc fixes applied, awaiting re-review; earlier the same day, later-tier additions requested by Farming, Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: oxygen and health always visible in one widget (R1, R2), every hit pointing to its source and low health deepening at the edges (R6, F2, F3), danger notices pre-empting everything else (R4, F4), the forecast always shown. Pillar 1 by worth as the largest text, popping per piece, and the pack-full cue (R3). Pillar 3 by the drain to grey and the plain loss list (R8). The art bible's four-element run screen holds at rest (R1). Looked hardest for a hidden number: none; and no counter replaces a world cue.
@@ -113,10 +113,11 @@ F1 text size:
 |---|---|---|
 | Bottom left | **Oxygen ring** (Oxygen): share of tank, Haze Sky → magenta and segmented when Low, warning triangle; **health** as its inner arc (Health & Damage); canister icon × count and the key beside it, with a faint preview mark on the ring (F1) and a tick at the low line (`oxygen_low`, Oxygen R3) | Always |
 | Bottom right | **Pack box** (Pack, R8): worth (largest text), at risk (smaller), fill "13 / 16" in 16 segments, amber brightness, the next-drop item with its key | Fades when idle (Home HUD & Panels' F3); returns on any change, when the pack panel opens, and while oxygen is Low |
-| Centre | Crosshair; **interaction prompt** (the shared pattern): seam prompt and drilling arc (Mining), "E  Pick up [item] × [n]" (Pack), "E  Leave with [worth]" (Run Flow); feedback line under it | When something is targeted |
+| Centre | Crosshair; **interaction prompt** (the shared pattern; one at a time: the Interact arbiter's winner first, the seam prompt only when there is none, Mining R2): seam prompt and drilling arc (Mining), "E  Pick up [item] × [n]" (Pack), "E  Leave with [worth]" (Run Flow); feedback line under it | When something is targeted |
 | Top centre | **Forecast** (Storms): glyph, countdown, pips; the glyph turns magenta with the warning triangle added when On the way (Storms' icon, its R4); **Passed** (the storm came due during the run): no countdown, "Storm hit home, Strong: see on return" with the pips until the run ends; no preview line on a run (Storms, R4) | Always |
 | Top centre, under the forecast | **Notice line** (R4) | When a notice is up |
 | Bottom centre | Hotbar (Tools & Gear) | Fades like the pack box; returns on a tool change or a use, and on a Use Tool press in bare hands, when the equipped slot's outline pulses once (Tools & Gear R5) |
+| Bottom centre, directly above the hotbar | **Hint strip** (Input, UI Requirements 1; Home HUD & Panels, UI Requirements 10): context hints with bound keys. At home it is bottom left, which the ring holds on a run (`design/ux/hud.md` HD1, Z6b) | Fades (Home HUD & Panels' F3); returns on context news |
 | Screen edges | Hit chevron (F2), low-health edges (F3), low-oxygen edge darkening at Empty | On the event |
 
 No minimap, compass, stir meter, hunter counter, run clock or enemy markers.
@@ -125,11 +126,16 @@ No minimap, compass, stir meter, hunter counter, run clock or enemy markers.
 (inner arc, drawn in segments one burrower bite wide as a reading aid). Low
 oxygen changes the ring (Oxygen, R3); low health greys the screen edges and
 adds a helmet crack line (Health & Damage, R7). Both are always visible on a
-run; nothing hides them (not the pack panel, not a notice).
+run while the player can act (Out, Pack open); nothing hides them there (not the
+pack panel, not a notice). They are hidden only while **Frozen** (Launching or
+Ending writes: nothing to play; "Saving…" takes the ring's slot, `design/ux/hud.md`
+HD4); on death they drain with the rest of the HUD (R8).
 
 **R3. The stake.** Worth pops with every piece that enters the pack (Pack's
 Visual/Audio) in fixed-width digits; at risk sits under it, on the box all
-run (Ore & Item Economy Open Question 16, decided 2026-11-29). In the Run Pack
+run (Ore & Item Economy Open Question 16, decided 2026-11-29), also while it
+equals worth (decided 2026-12-01 by the designer: this rule wins over Pack R8's
+withdrawn hide-when-equal presentation). In the Run Pack
 panel, a carried tool made only from rock and stick gets a per-tool line under
 the at-risk total with its re-make hint ("Re-make at home: 2 rock, 4 stick";
 Tools & Gear R11, Pack R8), never a 0. When the pack
@@ -143,7 +149,7 @@ the forecast (Home HUD & Panels' notice cards, R7), with a priority rank (F4):
 | Rank | Notices |
 |---|---|
 | 1 (danger) | "Something bigger is coming" (Hunter Escalation); "Storm at home in m:ss, Strong" (Storms, on entering On the way during a run; the time built from `warning_lead_s`, "10:00" with MVP values) |
-| 2 (state) | "Unstuck" (Player Controller); "Not now: something is close" (Run Flow's recovery refusal) |
+| 2 (state) | "Unstuck: moved to a safe spot" (Player Controller, R9; shown for Home HUD & Panels' F2 time, 3 s at defaults, as Player Controller states); "Not now: something is close" (Run Flow's recovery refusal) |
 | 3 (place) | Zone name on first entry this run (Asteroid World) |
 
 A higher-rank notice replaces a lower one at once (the lower one is dropped,
@@ -247,7 +253,7 @@ The HUD's mode follows Input's context and the run state:
 | Hunter Escalation (23) | In | Rise notices | Hunter Escalation |
 | Run Flow (22) | In | Exit prompt, death screen content, recovery refusal | Run Flow |
 | Asteroid World (16) | In | Zone name on entry | Asteroid World |
-| Player Controller (6) | In | View yaw (chevron direction), "Unstuck" | Player Controller |
+| Player Controller (6) | In | View yaw (chevron direction), "Unstuck: moved to a safe spot" | Player Controller |
 | Perception (18) | None in the MVP | (a stir indicator only if Perception's OQ1 brings it back) | — |
 | Input (3), Session & Authority (2) | In | Context, binding names, busy events; "Saving…", refusals | Their owners |
 | Accessibility & Options (29), Menus & Settings (27) | Out | UI scale, Reduce motion applied here | Those systems |
@@ -463,7 +469,7 @@ second.
 | Forecast | Small cream glyph, countdown, pips; glyph magenta with the warning triangle added when On the way; Passed line, no countdown | (Storms' cue) |
 | Notice line | Slides down, stays, slides up (no slide with Reduce motion) | Rank-1 notices carry their owners' sounds |
 | Hit chevron | Magenta chevron at the edge | (Health & Damage's hit sound) |
-| Low-health edges | Grey, slightly blurred edges; helmet crack line | (heartbeat) |
+| Low-health edges | Grey, slightly blurred edges; helmet crack line (drawn by ADR-0012's screen-FX feature, its one-line note) | Low-health heartbeat (Audio owns the sound, its R4; Health & Damage and this doc own the trigger) |
 | Death | Everything drains to grey in about a second | Silence |
 
 > 📌 **Asset Spec** — Visual/Audio requirements are defined. After the art
@@ -616,12 +622,12 @@ they have after one glance? Do they notice every hunter rise?
 
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
-| 1 | The hotbar fades on runs (R1), where Tools & Gear's UI line implies it is always shown; Tools & Gear should note it. | Tools & Gear | Its next revision |
+| 1 | The hotbar fades on runs (R1), where Tools & Gear's UI line implies it is always shown; Tools & Gear should note it. **Resolved: Tools & Gear UI Requirements notes the fade (consistency fix 2026-11-28).** | Tools & Gear | Done |
 | 2 | Health as the ring's inner arc answers Health & Damage OQ1; the art bible's Section 7 run-screen list should add it to the oxygen ring. | art-director | Art bible revision |
 | 3 | Perception OQ1: if the stirs prove unreadable, the fallback indicator is an edge chevron per creature at stir step 2, by shape and pulse like the other edge markers (Perception OQ1), not a single meter. | game-designer | First Milestone B playtest |
 | 4 | An extraction summary (Run Flow OQ2) would be a screen here or at home. | ux-designer | `/ux-design` for the run end |
-| 5 | Health & Damage OQ7: mark a "one hunter bite" line on the health arc while a hunter is out (a level-3 bite, 32 hp, is about 1.5 segments). (Design review 2026-11-29.) | ux-designer, game-designer | Before the Vertical Slice playtest |
-| 6 | Storms OQ10: keep the launch-time preview line frozen on the run HUD so "one more seam" weighs what is at stake at home; R1 shows none today. Oxygen OQ9: a walk-home mark on the ring. Both add to the four-element screen. (Design review 2026-11-29.) | ux-designer, art-director | `/ux-design` for `design/ux/hud.md` |
+| 5 | Health & Damage OQ7: mark a "one hunter bite" line on the health arc while a hunter is out (a level-3 bite, 32 hp, is about 1.5 segments). (Design review 2026-11-29.) **Decided 2026-12-01 by the designer: not in the MVP** (`design/ux/hud.md` HD9); revisit with playtest evidence. | ux-designer, game-designer | Before the Vertical Slice playtest |
+| 6 | Storms OQ10: keep the launch-time preview line frozen on the run HUD so "one more seam" weighs what is at stake at home; R1 shows none today. Oxygen OQ9: a walk-home mark on the ring. Both add to the four-element screen. (Design review 2026-11-29.) **Decided 2026-12-01 by the designer: neither in the MVP** (`design/ux/hud.md` HD9); revisit with Milestone B playtest evidence. | ux-designer, art-director | Done for the MVP |
 | 7 | Later tiers not yet placed in R1: First-Run Guidance's "Next:" line and tip card on runs (Vertical Slice), Accessibility & Options' caption line anchor and solid backing (Alpha), and in co-op (Tier 2a) the Menu mode, where the game does not pause, so hits, chevrons and Died can arrive under the menu. (Design review 2026-11-29.) | ux-designer | Each feature's tier |
 
 ### Decisions taken on the designer's behalf (2026-11-28, autonomous mode)

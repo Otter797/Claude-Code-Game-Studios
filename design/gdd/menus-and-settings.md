@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (ADR-0009 and ADR-0010 sync, designer confirmed: R1's menu field of view is Home Valley's layout field `menu_view.fov_vertical_deg` (60); the MVP ships in English only, so it has no language selection (Open Questions 4); the quality preset's Low and Medium cuts and SMAA are Visual Feedback & Lighting R10's); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N1: R2 notes the death-screen exception; N2: `fov_min_deg`/`fov_max_deg` give their `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
+> **Last Updated**: 2026-12-01 (UX conflict fixes, decided by the designer: R8 failed-save dialog buttons match Session & Authority (Retry, Keep playing, Quit); R9 big step uses Input's Big Step modifier (Left Shift)); 2026-12-01 (ADR-0009 and ADR-0010 sync, designer confirmed: R1's menu field of view is Home Valley's layout field `menu_view.fov_vertical_deg` (60); the MVP ships in English only, so it has no language selection (Open Questions 4); the quality preset's Low and Medium cuts and SMAA are Visual Feedback & Lighting R10's); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N1: R2 notes the death-screen exception; N2: `fov_min_deg`/`fov_max_deg` give their `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by First-Run Guidance and Accessibility & Options)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: the title opens on the player's own live valley (R1). Pillar 2 by a pause that stops every clock and by run-ending choices that always name the cost (R2, R8). Pillar 3 respected: no reload, restart or keep-your-gear option (R2, R10). No anti-pillar touched. Note: R4 adds a small Options page to the MVP build to meet Player Controller's comfort floor.
@@ -197,14 +197,15 @@ text:
 | Already running (locked) | Session & Authority | Quit |
 | Unreadable save, no backup | Save & Load | Quit; Open save folder; Start a new game (archives the unreadable save, Save & Load R8) |
 | Data error (bad game data) | Game Data & Tuning | Quit |
-| Failed save at home (blocking) | Session & Authority | Retry / Quit (drawn by Home HUD & Panels in the Menu context) |
+| Failed save at home (blocking) | Session & Authority | Retry / Keep playing / Quit (Session & Authority UI Requirements 3; drawn by Home HUD & Panels in the Menu context) |
 
 **R9. Navigation.** Every screen is keyboard-complete (Navigate, Confirm,
 Back), mouse-complete (Point, Click), with one focused element marked by a
 cream rim and shape (Home HUD & Panels R10). Escape always goes back one
 screen; on the top of the pause menu it resumes. Enter always confirms
 (Input R7). No key auto-repeats (Input R2); sliders step by one per press, by
-ten with a modifier.
+`slider_big_step` (10) while Input's **Big Step** modifier is held (Left Shift
+by default, Input R2; decided 2026-12-01 by the designer).
 
 **R10. What menus never do.** Pause in co-op (Session & Authority decides);
 offer a reload or undo of a death; change game data or tuning values (a player

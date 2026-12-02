@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
+> **Last Updated**: 2026-12-01 (UX conflict fix, decided by the designer: on a run the tip card sits above the oxygen ring (HUD spec Z8), at home above the hint strip); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29 (later-tier additions requested by Ship & Destination Map, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: the stake is told before the first launch, never hidden (T4, T5). Pillar 3 by the death tip, which says plainly what was lost and what was kept (T11). The concept's onboarding curve is the goal chain (R2). No anti-pillar touched: nothing pauses, blocks, rewards or forces a step (R8).
@@ -177,8 +177,9 @@ the player's current bindings.
 **R5. Where they show.** The **Next line** sits under the forecast block at
 home (Home HUD & Panels R3's anchor) and under the forecast on the first run
 (Run HUD R1), in the same text size as the preview line, prefixed "Next:".
-The **tip card** is a slate card at the lower left, above the hint strip,
-shown for `tip_s` (F3); it is separate from the notice line, so a storm
+The **tip card** is a slate card at the lower left: at home above the hint
+strip; on a run above the oxygen ring, which holds the lower left there
+(`design/ux/hud.md` Z8; the run hint strip is bottom centre, Run HUD R1), shown for `tip_s` (F3); it is separate from the notice line, so a storm
 notice never waits behind a tip. While a panel is open the card waits; in
 Build it shows.
 
@@ -512,7 +513,7 @@ the gather inputs of F6 (Home Valley, Gathering, Player Controller).
 | Step done | The line strikes through for 0.6 s, fades, the next step slides in from the left | A soft tick (UI bus) |
 | Chain complete (first extraction) | The Next line fades with no replacement | None (the extraction is its own moment) |
 | Nudge | One pulse of the Next line's brightness (no colour change), hint strip back | None |
-| Tip card | Slate card, lower left above the hint strip, slides up 0.25 s; key names in the hint strip's key style | A soft two-note chime, quieter than any warning (UI bus, ducked by Warnings: Audio R1) |
+| Tip card | Slate card, lower left (home: above the hint strip; run: above the oxygen ring), slides up 0.25 s; key names in the hint strip's key style | A soft two-note chime, quieter than any warning (UI bus, ducked by Warnings: Audio R1) |
 | Tip leaves | Slides down 0.25 s | None |
 
 Art bible: the slate panel and typeface of Section 7, no arrows, waypoints or
@@ -534,7 +535,8 @@ glow paths. With Reduce motion on, slides become fades.
 
 1. **Next line** under the forecast block at home and on the first run (Home
    HUD & Panels R3, Run HUD R1): one line, "Next:" plus the step with its key.
-2. **Tip card** at the lower left above the hint strip: slate frame, up to
+2. **Tip card** at the lower left (home: above the hint strip; run: above
+   the oxygen ring, `design/ux/hud.md` Z8): slate frame, up to
    30 words, keys in brackets in the hint strip's key style, no buttons (it
    leaves on its own).
 3. **Comfort page items** (Menus & Settings R3): Show guidance (toggle) and

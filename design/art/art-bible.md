@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Owned By**: art-director
-> **Last Updated**: 2026-11-28 (Section 6: the ship in the valley, per Run Flow R1)
+> **Last Updated**: 2026-12-01 (Section 7 run-screen list minimally synced to Storms R4 and Run HUD R1: warning triangle added to the storm glyph with the notice under it; health arc, hotbar, hint strip and notice line named; designer decision); 2026-11-28 (Section 6: the ship in the valley, per Run Flow R1)
 > **Art Director Sign-Off (AD-ART-BIBLE)**: REVISED 2026-11-27 — after the valley and storm rework the verdict was CONCERNS (Sections 2–8). All six findings were revised: indoor light during storms (2), a storm sound cue (4, 7), the stash sitting under a building's roof (3, 6), damage looks for run-material pieces (3, 8), a standard for haul on display (8), and minor fixes. The Section 8 budgets stay open until the first test asteroid and a test valley are measured.
 
 `/art-bible` writes these nine sections in this order and replaces each
@@ -473,19 +473,27 @@ teammate's glowing pack. The screen carries only what the world cannot show in
 first person:
 
 - **Oxygen**: a ring, bottom-left. Haze Sky when healthy, magenta and broken
-  into segments when low.
+  into segments when low. Health is the ring's inner arc (Run HUD R1, R2).
 - **Pack**: a filling box with its worth as a number, bottom-right. The number
   is the largest text on screen (Pillar 1).
 - **Interact prompt**: a small cream rim and key hint at the centre, only when
   something can be used.
 - **Storm forecast**: small, top centre, for the whole run (decision below): the
   storm icon, a countdown and the strength pips (Section 4), in cream. When a
-  storm is on the way, the icon turns magenta and changes to the warning
-  triangle, the words "Storm on the way" slide in beside it for a few seconds,
-  and the readout then stays in its on-the-way form until the run ends. It is
-  the only HUD element at the top of the screen, so it reads as news from home,
-  not part of the run. A sound cue plays as the words slide in (audio-director),
-  so the warning is not carried by sight alone.
+  storm is on the way, the icon turns magenta with the warning triangle added
+  to it (Storms R4), the notice "Storm at home in m:ss, Strong" shows for a few
+  seconds on the notice line *under* it (Run HUD R1, R4), and the readout then
+  stays in its on-the-way form until the run ends. At rest it is the only HUD
+  element at the top of the screen, so it reads as news from home, not part of
+  the run; the notice line under it shows only while a notice is up (later
+  tiers add a boss bar and a security level at the top: Run HUD). A sound cue
+  plays with the notice (audio-director), so the warning is not carried by
+  sight alone.
+
+*Synced 2026-12-01 to Storms R4 and Run HUD R1 (designer's decision; minimal
+sync, the rest of this section unchanged):* also on a run, the hotbar sits
+bottom centre with the hint strip above it, both fading when idle, so at rest
+the screen still shows the four elements above.
 
 **Typography.** One rounded, humanist sans-serif in medium weight, friendly
 without being childish (Pillar 3). Numbers use fixed-width digits so the worth

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (ADR-0009 sync, designer confirmed choice A: the MVP ships in English only (Open Questions 2 partly decided)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Tuning column headed Apply (Info)); 2026-11-29
+> **Last Updated**: 2026-12-01 (UX conflict fixes, decided by the designer: F6 flash_max_hz 2 Hz (was 3) with the Tier 3 flashes listed, AC 16; later-tier caption, outline and hold-time additions after R4; Tier 3 parry and dodge windows recorded as a known accessibility limit); 2026-12-01 (ADR-0009 sync, designer confirmed choice A: the MVP ships in English only (Open Questions 2 partly decided)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: Tuning column headed Apply (Info)); 2026-11-29
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: every danger cue gets a second channel a player can turn up (captions with direction, stronger threat outlines; R4, R5), and no option can hide a warning (R10). Pillar 3 is protected: options change how the game is seen, heard and controlled, never the risk (R10; the assist-mode question is left open, Open Questions 1). No anti-pillar touched.
@@ -195,6 +195,22 @@ within 1 s shows once (as Home HUD & Panels R6). Captions name only what the
 sound tells a hearing player (the game-designer lens): a sound occluded by
 rock is captioned "muffled" and keeps its direction, never a distance or a
 position the sound does not give.
+
+**Later-tier additions (not MVP; decided 2026-12-01 by the designer).** Each
+applies from its owner's tier, Tier 3 for Melee Combat & Bosses (Stealth & Guard
+AI's tier for its items):
+
+- *Captions* under All danger cues: Melee's tells with direction ("[Brute
+  winding up, left]", "[Titan slam, ahead]"; its UI Requirements 5) and Stealth
+  & Guard AI's warden cues ("[Warden suspicious, left]", "[Warden searching,
+  behind]"; its UI Requirements).
+- *Stronger threat outlines* (R5) also on wardens (Stealth & Guard AI).
+- *Hold time* (F1) also scales Melee's heavy strike (`heavy_hold_s`, its
+  Tuning), as a deliberate hold.
+- **Known accessibility limit (accepted for Tier 3, revisit then):** Melee's
+  parry window (`parry_window_s`, 0.2 s) and dodge i-frames (`dodge_iframe_s`,
+  0.25 s) are not extendable by any option (R10), and Block is hold-only.
+  Revisit with Open Questions 1 before Tier 3.
 
 **R5. Stronger threat outlines.** With this on, every living threat
 (burrower, spitter, hunter) and every glob in flight gets an outline
@@ -457,12 +473,12 @@ The flash_safety formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| f(e) | float, `Hz` | 0 and up | data file (each owner's pulse rate) | Low oxygen ring (≤ 2), low-health edge, nudge (one pulse), threat outline (1), pack full (one pulse) |
+| f(e) | float, `Hz` | 0 and up | data file (each owner's pulse rate) | Low oxygen ring (≤ 2), low-health edge, nudge (one pulse), threat outline (1), pack full (one pulse); from Tier 3 (Melee Combat & Bosses Visual/Audio and UI Requirements): the white hit flash on the target, the parry flash, the 4 s dodge notch flashing on the oxygen ring |
 | ΔL(e) | float, `share` | 0 to 1 | data file or measured | Relative luminance change |
-| flash_max_hz | float, `Hz` | 3 | constant (WCAG 2.3.1, three flashes per second) | The limit |
+| flash_max_hz | float, `Hz` | 2 | constant (art bible Section 7, "no faster than about twice a second"; stricter than WCAG 2.3.1's three flashes; decided 2026-12-01 by the designer) | The limit |
 
 **Output Range:** today 2 Hz at most (Oxygen's low pulse): passes. A new
-element above 3 Hz with a large change fails the catalog.
+element above 2 Hz with a large change fails the catalog.
 **Example:** a designer sets the low-health edge to pulse at 4 Hz: CI fails
 until it is slowed or its change kept under 10%.
 
@@ -551,7 +567,7 @@ Input; the rest are named here (Open Questions, 5).
 | `threat_outline_px` | float | 4 | 2 | 8 | 0.5 | px | live | Outline invisible | Hides the creature | F4 |
 | `outline_pulse_amp` / `outline_pulse_hz` | float | 0.25 / 1 | 0 / 0.25 | 0.5 / 2 | 0.05 / 0.25 | share / Hz | live | No motion cue | Distracting; F6 | F4 |
 
-`flash_max_hz` (3) is a constant from WCAG, not a knob. Player options'
+`flash_max_hz` (2) is a constant (the art bible's limit, stricter than WCAG's 3), not a knob. Player options'
 defaults are in R1; their ranges are the owners' (Input R8, Player
 Controller, Home HUD & Panels F1).
 
@@ -665,7 +681,7 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
     defaults run (a recorded run replays identically with every option on).
     *(Integration)*
 16. **GIVEN** the presentation catalogs, **THEN** no element changing
-    luminance by more than 10% pulses above 3 Hz. *(Logic)*
+    luminance by more than 10% pulses above 2 Hz. *(Logic)*
 17. **GIVEN** each preset, **THEN** it sets exactly the options in R3's table
     and leaves the rest. *(Logic)*
 18. **GIVEN** the screen reader option and the system screen reader running,
@@ -688,6 +704,7 @@ Specialist lens applied (qa-lead, `lens-qa-lead.md`).
 | 5 | The systems index row 29 should add Audio, Player Controller, Visual Feedback & Lighting, Gathering and Health & Damage. **Resolved 2026-11-29: the systems index row lists them.** | producer | Done |
 | 6 | Menus & Settings' Comfort page table (its R3) should point to this doc's groups. **Resolved 2026-11-29: Menus & Settings' Comfort page uses this doc's groups.** | Menus & Settings | Done |
 | 7 | Run the art bible's colour pairs through a colour-blindness simulator (art bible, Section 4 note) with the outline option on and off. | art-director | First HUD build |
+| 8 | The caption line's base text size (`design_px` before Caption size) is not set in any doc (`design/accessibility-requirements.md` A4; left open here by the designer, 2026-12-01). The 16 px floor holds. | ux-designer | Captions story |
 
 ### Decisions taken on the designer's behalf (2026-11-29, autonomous mode)
 

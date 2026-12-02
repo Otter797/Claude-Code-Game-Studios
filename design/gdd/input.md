@@ -3,7 +3,7 @@
 > **Status**: In Review (revision 4, 2026-11-29, after the fourth `/design-review`, verdict NEEDS REVISION; awaiting re-review)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-27 (run in-session by `/design-system` as a checklist, no agent spawned; autonomous mode). Senior review in `/design-review` 2026-11-28: NEEDS REVISION; second `/design-review` 2026-11-28: NEEDS REVISION, rulings applied in revision 2; third `/design-review` 2026-11-29: NEEDS REVISION, rulings applied in revision 3; fourth `/design-review` 2026-11-29: NEEDS REVISION, rulings a to m applied in revision 4; see `design/gdd/reviews/input-review-log.md`
 > **Author**: designer + Claude (design-system, autonomous mode)
-> **Last Updated**: 2026-12-01 (ADR-0009 sync, designer confirmed choice B: R4 gains a Death screen context (Confirm, Interact and Click dismiss; Pause / Back opens the pause menu); R1 names the pointer path (Point and Click through the UI module; Navigate and Confirm through Input's snapshot)); 2026-11-30 (cross-GDD review r3 W2: Home HUD & Panels and Run HUD downstream row Hard, matching their upstream rows); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C4: Discard includes surplus canisters); 2026-11-29 (revision 4: stale cross-doc values fixed (AC38, AC42, F4 units, MVP Options list); UI actions, cursor capture, co-op focus loss, swap, shift-click modifier, arm gap and Disarm, default-set requirement; acceptance criteria 47 to 52)
+> **Last Updated**: 2026-12-01 (UX conflict fixes, decided by the designer: R1 Click live in the Death screen as a latched snapshot read; the latch rule names the death-screen dismiss presses; R2 adds the Big Step slider modifier (Left Shift) in Menu; R4 Panel context includes the launch prompt, focus on Launch); 2026-12-01 (ADR-0009 sync, designer confirmed choice B: R4 gains a Death screen context (Confirm, Interact and Click dismiss; Pause / Back opens the pause menu); R1 names the pointer path (Point and Click through the UI module; Navigate and Confirm through Input's snapshot)); 2026-11-30 (cross-GDD review r3 W2: Home HUD & Panels and Run HUD downstream row Hard, matching their upstream rows); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C4: Discard includes surplus canisters); 2026-11-29 (revision 4: stale cross-doc values fixed (AC38, AC42, F4 units, MVP Options list); UI actions, cursor capture, co-op focus loss, swap, shift-click modifier, arm gap and Disarm, default-set requirement; acceptance criteria 47 to 52)
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice); accessibility floor (remappable input)
 
@@ -100,7 +100,9 @@ latch applies to them directly: a Navigate control already held on entering
 a panel (an arrow held for Turn) is a held Button for the latch (R5) and does
 not step the selection until it is released and pressed again. Input gates
 the pointer actions by context: they are enabled only in Panel, Run Pack and
-Menu. A panel that needs a modifier (Quick Move's shift-click, R2) reads it
+Menu, and **Click also in the Death screen** (designer, 2026-12-01), where it
+does not go to the UI module: it is read from the snapshot as a dismiss press
+and latched like any Button (R5). A panel that needs a modifier (Quick Move's shift-click, R2) reads it
 from the snapshot, never from the keyboard. The death screen reads its
 dismiss presses (Confirm, Interact, Click) from the snapshot (R4). An action
 has a *type*:
@@ -141,6 +143,7 @@ document, requested by its owner.
 | Click | Button | Panel, Run Pack, Menu; Death screen (dismiss, R4) | Left mouse button | UI (on the slot or button under the cursor) |
 | Confirm | Button | Panel, Run Pack, Menu; Death screen (dismiss, R4) | Enter (always, R7) | UI (on the selected slot or button) |
 | Alternate Click | Button | Panel, Run Pack | Right mouse button; G in Panel (in Run Pack, G is Drop Item) | The owning panel (for example Pack: drop the clicked slot on a run, Pack R5) |
+| Big Step | Button (modifier, held) | Menu | Left Shift (rebindable) | Menus & Settings: while it is held, a slider step moves by `slider_big_step` (its R9). Read from the snapshot like Quick Move's modifier; a key already held when the menu opened is latched (R5) (designer, 2026-12-01) |
 | Quick Move | Button | Panel | F; also a mouse shortcut: a Click made while Quick Move's modifier (Left Shift by default, rebindable) is held. Input's snapshot reports the modifier held alongside the Click; Click is still delivered (nothing suppressed) and the panel decides to treat it as Quick Move. A modifier already held when the panel opened is latched like any Button (R5) | The owning panel (moves the selected or hovered stack to the other container) |
 
 **Space is unbound** in the MVP. Player Controller has decided there is no
@@ -206,7 +209,7 @@ match in this order:
 | 2 | **Frozen** | Session & Authority's published frozen flag is set (its R3, "The frozen flag"; Input adds no conditions of its own) and no menu is open | Hidden; only Pause / Back is live (fresh presses raise the busy cue, R5) |
 | 3 | **Death screen** | Run Flow's death screen is showing (Run Flow R7, its Dead state) and no menu is open | Free. Confirm, Interact and Click are live as dismiss presses (Run Flow R7); Pause / Back opens the pause menu; every other action is dead (designer, 2026-12-01, ADR-0009 choice B) |
 | 4 | **Run Pack** | The pack panel is open during a run | Free |
-| 5 | **Panel** | A stash, workbench, Repair or pack panel is open at home | Free |
+| 5 | **Panel** | A stash, workbench, Repair or pack panel is open at home, or the ship's **launch prompt** (Run Flow R2 owns its content; focus opens on **Launch**, so Confirm launches and Back is Stay, as R2 maps them; designer, 2026-12-01) | Free |
 | 6 | **Build** | Build mode is on (home only) | Locked to the view |
 | 7 | **On Foot** | Otherwise, at home or on a run | Locked to the view |
 
@@ -246,7 +249,10 @@ held at that moment, and those controls fire no Button action until they are
 released. A key still physically held therefore counts again only after it is
 released and pressed again, whatever the engine reports when devices are read
 again after focus returns. Buttons never act on a key that was already down
-when they became live. Sprint (and Sneak) in hold mode is not latched: it
+when they became live. On the **death screen** this covers all three dismiss
+presses, Click included: a key or mouse button already held when the screen
+appeared dismisses nothing until released and pressed again (Run Flow R7).
+Sprint (and Sneak) in hold mode is not latched: it
 follows the key as it is, like an axis, including after Frozen or a menu: a
 Left Shift held through a wait sprints again the frame the wait ends, with no
 re-press. The one exception is leaving a home Panel: a Sprint or Sneak key

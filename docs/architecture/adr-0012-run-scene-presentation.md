@@ -143,6 +143,8 @@ Rules for this and any later run pass:
 
 **Low-health weight (R-e).** The director computes `edgeWeight = RunHudMath.LowHealthEdge(hp, low_hp, edge_floor, edge_max)` from the mirror's continuous hp and Health & Damage's `low_hp` (catalog), blended in no time (F3 is a level, not a transition; the hit itself is the cue). At hp 0 the drain takes over (Run HUD F3 output range): `edgeWeight` is forced to 0 while `DeathDrainState` is active.
 
+> **Note (designer, 2026-12-01):** the helmet crack line shown while health is Low (Health & Damage R7, Run HUD R2) is assigned to this feature; how it is drawn is settled at its story.
+
 ### D7. Hit chevron (TR-runhud-005, Run HUD R6, F2)
 
 The chevron is a Run HUD element (ADR-0009's UI Toolkit component set; one sprite, magenta, art bible Section 3). This ADR fixes only its input: on each mirror `Damaged` event for the local player that carries a source position, Run HUD stores `{sourcePos, playerPosAtHit, startTime}` per source (same source refreshes, Run HUD Edge Cases) and each frame computes `RunHudMath.ChevronAngle(source, playerAtHit, currentYaw)` and the ellipse position at `chevron_inset`, for `hit_cue_s`. Positions are those at the hit (F2: "Positions at the hit"); the yaw is the current view yaw, so the chevron keeps pointing to where the hit came from as the player turns (*confirmed by the designer 2026-12-01*). Suffocation (no source) shows none; distance 0 uses the creature's facing reversed, which Health & Damage's event must carry (F2 Output Range). Yaw convention: `atan2(dx, dz)`, 0 = +z, clockwise from above; Player Controller's published yaw is converted at the boundary if it differs (F2).

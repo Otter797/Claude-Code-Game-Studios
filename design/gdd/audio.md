@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0007 accepted: Game Feel Budget now names the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `drone_cap_level` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29
+> **Last Updated**: 2026-12-01 (UX conflict fix, decided by the designer: the low-health heartbeat added to R3 Player layer; Audio owns the sound, Health & Damage and Run HUD the trigger); 2026-11-30 (ADR-0007 accepted: Game Feel Budget now names the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `drone_cap_level` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-29
 > **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-29 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: positional cues audible to Perception's earshot (R2, F1), warnings on a bus that is never ducked or stolen and always 6 dB over the bed (R4, F2), every warning with a visual counterpart, and no run music that could leak or mask danger (R3). Pillar 1 by tiered chimes and unpacking pops. Pillar 3 by death as silence. Concern noted, not blocking: no music on runs needs a playtest (Open Questions, 1).
@@ -131,7 +131,7 @@ stir sounds and a creature's notice sound reach at least Perception's
 | Drill | Whine rising with the piece's progress (Mining); grind; louder reverb in the Deep |
 | Pieces | A crack and a chime pitched by ore tier (Mining) |
 | Creatures | Idle, stir steps 1 and 2 (Perception), notice, chase, wind-up hiss, bite, stun, glob throw, whistle and splat (Creature AI) |
-| Player | Footsteps (presentation only), breathing that rises while sprinting (Oxygen, R8), suit hiss; a soft whoosh under the fade when Player Controller's Unstuck placement moves the player (its R9; captioned and read by Accessibility & Options R11), at home too |
+| Player | Footsteps (presentation only), breathing that rises while sprinting (Oxygen, R8), suit hiss; a slow **low-health heartbeat** while health is Low (trigger owned by Health & Damage and Run HUD; no faster than about twice a second, Health & Damage Visual/Audio; its visual cue is the grey edges and crack line); a soft whoosh under the fade when Player Controller's Unstuck placement moves the player (its R9; captioned and read by Accessibility & Options R11), at home too |
 | Ship | Hum near the ramp, door seal at launch and extraction (Run Flow) |
 
 No music plays on a run.

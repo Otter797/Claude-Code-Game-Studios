@@ -1,9 +1,9 @@
 # Accessibility Requirements: Star Haul
 
-> **Status**: In Design (tier recommended, awaiting the designer's confirmation; see Open Questions A1)
+> **Status**: Approved for tier (tier decided 2026-12-01 by the designer, A1 closed); open details In Design (Open Questions A4, A6 to A8)
 > **Author**: designer + ux-designer (`/ux-design accessibility`, run by a subagent under the designer's standing approval: the recommended option taken at each choice and logged under Decisions below)
-> **Last Updated**: 2026-12-01
-> **Accessibility Tier Target**: **Standard**, with named Comprehensive features elevated (recommended; designer to confirm)
+> **Last Updated**: 2026-12-01 (designer decisions: tier confirmed (A1 closed), A2 1.5 to 5 s kept, A3 16 px kept, A5 no brightness setting, A4 left to Accessibility & Options; X1 to X5 resolved in the owning docs); 2026-12-01
+> **Accessibility Tier Target**: **Standard**, with seven named Comprehensive features elevated, met at Alpha (Decided 2026-12-01 by the designer, A1)
 > **Platform(s)**: PC (Windows; Steam / Epic). Solo in this build (game brief: online co-op not built)
 > **Input methods**: Keyboard and mouse (primary, every milestone); gamepad from Alpha (Input R10, Accessibility & Options R9). No touch.
 > **External Standards Targeted**:
@@ -13,7 +13,7 @@
 > - AbleGamers CVAA guidance: not applicable while the game has no player-to-player communication (co-op is Full Vision, Not Started)
 > - PlayStation, Apple, Google guidelines: N/A (PC only)
 > **Accessibility Consultant**: None engaged
-> **Linked Documents**: `design/gdd/accessibility-and-options.md` (the source of most rules here), `design/gdd/systems-index.md`, `design/gdd/menus-and-settings.md`, `design/gdd/input.md`, `design/gdd/audio.md`, `design/gdd/home-hud-and-panels.md`, `design/gdd/run-hud.md`, `design/gdd/visual-feedback-and-lighting.md`, `design/art/art-bible.md` (Sections 4 and 7), ADR-0009, ADR-0010, ADR-0012. `design/ux/interaction-patterns.md` does not exist yet.
+> **Linked Documents**: `design/gdd/accessibility-and-options.md` (the source of most rules here), `design/gdd/systems-index.md`, `design/gdd/menus-and-settings.md`, `design/gdd/input.md`, `design/gdd/audio.md`, `design/gdd/home-hud-and-panels.md`, `design/gdd/run-hud.md`, `design/gdd/visual-feedback-and-lighting.md`, `design/art/art-bible.md` (Sections 4 and 7), ADR-0009, ADR-0010, ADR-0012. `design/ux/interaction-patterns.md`, `design/ux/hud.md`.
 > **Template**: Accessibility Requirements
 
 > **What this document is.** The project-wide accessibility commitment, the
@@ -42,9 +42,8 @@
 ### This Project's Commitment
 
 **Target Tier**: **Standard**, met at **Alpha** (when Accessibility & Options
-ships), with seven Comprehensive features elevated into scope. *Recommended
-under standing approval; a scope commitment for the designer to confirm (Open
-Questions A1).*
+ships), with seven Comprehensive features elevated into scope. *Decided 2026-12-01 by the designer (Open
+Questions A1, closed).*
 
 **Rationale**: Star Haul is a first-person extraction game about reading danger
 under a clock: oxygen drains, creatures stir in the rock, and the whole bet is
@@ -149,7 +148,7 @@ Accessibility & Options Visual/Audio).
 | Feature | Target Tier | Scope | Status | Implementation Notes |
 |---------|-------------|-------|--------|---------------------|
 | Minimum text size — menu UI | Standard (project value) | All menu screens | Not Started | **16 px at 1080p and UI scale 1.0**, the project floor (art bible Section 7; Menus & Settings UI Requirements). Rendered `text_px = round(design_px × ui_scale × screen_h / 1080)` (Home HUD & Panels F1; ADR-0009 Decision 10: `PanelSettings` ScaleWithScreenSize at 1920×1080, `scale = ui_scale`). CI refuses any `design_px` below `text_floor_px` (16). This is below the template's 24 px menu suggestion; see Known Intentional Limitations and Open Questions A3 |
-| Minimum text size — captions | Standard | Caption line | Not Started | Caption size 1.0 to 2.0, default 1.25 (Accessibility & Options R1). The caption's base `design_px` is not yet set in any doc (Open Questions A4) |
+| Minimum text size — captions | Standard | Caption line | Not Started | Caption size 1.0 to 2.0, default 1.25 (Accessibility & Options R1). The caption's base `design_px` is not yet set in any doc (Open Questions A4, left open to Accessibility & Options by the designer, 2026-12-01) |
 | Minimum text size — HUD | Standard | Home HUD, Run HUD | Not Started | Three sizes: labels 16, values 22, worth 32 `design_px` (Home HUD & Panels F1; art bible Section 7). Hint strip never below the floor (Home HUD & Panels UI Requirements 10) |
 | Text contrast — UI text on backgrounds | Standard | All UI text | Not Started | ≥ 4.5:1 against `#1E2029` for every text colour (values above). Statement grey must hold ≥ 4.5:1 (Home HUD & Panels Visual/Audio). Fields sized for English +30% (ADR-0009 Decision 11) |
 | Text contrast — captions | Standard | Caption line | Not Started | Cream on an **always solid** slate strip (Accessibility & Options Visual/Audio): 14.5:1, above the 7:1 target |
@@ -158,8 +157,8 @@ Accessibility & Options Visual/Audio).
 | UI scaling | Standard | All UI elements | Not Started | 1.0 to 2.0, default 1.0 (Home HUD & Panels F1; Accessibility & Options R1). No value below 1.0, so the floor cannot be broken. Panels switch to tabs when columns do not fit (ADR-0009 Decision 10). HUD and menu share one scale (no independent scales: Known Intentional Limitations) |
 | Solid HUD backing | Comprehensive (partial high contrast) | Every HUD text element and the forecast | Not Started | The slate panel at full opacity behind every HUD text (Accessibility & Options R1; ADR-0009 Decision 10: a root USS class) |
 | Crosshair size | Standard | Crosshair | Not Started | Small / large / large with ring (Accessibility & Options R1, Visual/Audio). Scales with resolution (Home HUD & Panels UI Requirements 10) |
-| Brightness / gamma | Basic | Global | Not Started | **Not designed.** No GDD offers a brightness or gamma control; the Deep relies on the helmet lamp. Open Questions A5 |
-| Flash and strobe safety | Basic | All presentation | Not Started | Nothing that changes luminance by more than 10% pulses above `flash_max_hz` = 3 Hz (WCAG 2.3.1), checked in CI over every owner's pulse rate (Accessibility & Options F6, R10, AC 16). HUD pulses are held to **2 Hz** (art bible Section 7; Home HUD & Panels and Run HUD accessibility floors). The death drain is a 1.0 s fade, never a flash (Visual Feedback & Lighting `death_drain_s`). Visual changes "felt, not flashed" (Visual Feedback & Lighting Game Feel) |
+| Brightness / gamma | Basic | Global | N/A by decision | **No brightness setting** (Decided 2026-12-01 by the designer, A5); the Deep relies on the helmet lamp. Listed under Known Intentional Limitations |
+| Flash and strobe safety | Basic | All presentation | Not Started | Nothing that changes luminance by more than 10% pulses above `flash_max_hz` = **2 Hz** (the art bible's limit, stricter than WCAG 2.3.1's 3; Decided 2026-12-01 by the designer, X2), checked in CI over every owner's pulse rate (Accessibility & Options F6, R10, AC 16). HUD pulses are held to **2 Hz** (art bible Section 7; Home HUD & Panels and Run HUD accessibility floors). The death drain is a 1.0 s fade, never a flash (Visual Feedback & Lighting `death_drain_s`). Visual changes "felt, not flashed" (Visual Feedback & Lighting Game Feel) |
 | Motion reduction mode | Standard | Camera, HUD animation, VFX | Not Started | **Reduce motion** (MVP): head bob, hand sway and landing dip to 0 (Player Controller R11, F5); every camera shake goes through `CameraRig.AddShake`, which does nothing while it is on (ADR-0010 D3); HUD slides, scales and pulses become instant state changes, every state still shown (ADR-0009 Decision 10); threat-outline pulse amplitude 0 (Accessibility & Options F4); unpack arc becomes a fade (ADR-0010 D8); tips' slides become fades (First-Run Guidance). Head bob and Hit shake also have their own switches, forced off while Reduce motion is on (Accessibility & Options R1). The low-health edge, death drain and oxygen vignette are unchanged because they do not move (ADR-0012 D3; Visual Feedback & Lighting R8). The hit chevron stays; only the camera kick goes (Run HUD R6) |
 | Field of view | Standard | First-person camera | Not Started | 60° to 90° vertical, default 70°, in the MVP (Menus & Settings R4; ADR-0010 D3). The menu view keeps its fixed 60° (Menus & Settings R1) |
 | Reduced weather effects | Standard | Valley storm | Not Started | Reduces rain density and wind sway only; never the sky wall, sun dimming, storm light or forecast (Accessibility & Options R1, R10; Visual Feedback & Lighting R8) |
@@ -213,7 +212,7 @@ rule below is already in Input or Accessibility & Options.
 | Deliberate-hold timing | Standard | Remove Piece and any later deliberate hold | Not Started | Hold time ×0.5 to ×3, clamped 0.2 to 3.0 s (Accessibility & Options F1); a release under `hold_release_grace_s` followed by a re-press continues the hold (Input F2), which protects against tremor |
 | Arm then confirm | Standard (elevated) | Deliberate holds | Not Started | Two presses within `arm_window_s` (3 s) on the same target; the second must start ≥ `arm_min_gap_s` (0.25 s) after the first and after its release, so a tremor's double press never confirms (Accessibility & Options R6; Input R9) |
 | Rapid input alternatives | Standard | Gathering | Not Started | Repeat gather while held: hold Interact and walk pile to pile (Accessibility & Options R7; Gathering R6). No other rapid-press input exists |
-| Input timing adjustments | Standard | Timed inputs | Partial | MVP to Alpha: the only timed inputs are holds (above). **Tier 3** adds `parry_window_s` (0.2 s) and dodge i-frames (Melee Combat & Bosses), which no option extends because options never change a timer (Accessibility & Options R10). See Conflicts found X5 |
+| Input timing adjustments | Standard | Timed inputs | Partial | MVP to Alpha: the only timed inputs are holds (above). **Tier 3** adds `parry_window_s` (0.2 s) and dodge i-frames (Melee Combat & Bosses), which no option extends because options never change a timer (Accessibility & Options R10). Accepted for Tier 3 as a known limit, revisit then (Decided 2026-12-01 by the designer; A&O later-tier additions after R4; X5) |
 | Aim assist | Standard | — | N/A | No ranged aiming; targeting is the view ray to an interactable or seam |
 | Look sensitivity | Standard | Mouse, keyboard look, stick | Not Started | Mouse 0.1 to 5, split horizontal / vertical from Alpha (linked by default); keyboard look speed 0.25 to 4; invert vertical (Input R8; Accessibility & Options R1). Keyboard-only look (Turn, Look Up/Down) exists in every default set |
 | Auto-sprint / movement assists | Standard | Movement | Partial | Sprint toggle (above). No auto-run designed (Known Intentional Limitations) |
@@ -240,7 +239,7 @@ which is the game itself and is not reduced by any option (Pillar 3).
 | Tutorial persistence | Standard | Tips | Not Started | Pause menu **Tips** page lists every tip already shown, in order seen; Show guidance and Show tips again on the Comfort page (Menus & Settings later-tier additions; First-Run Guidance R7) |
 | Objective clarity | Standard | — | Partial | No quests. The run's choices are read from always-visible oxygen, health and forecast, and the worth number (Run HUD R2, R3). The ship beacon is visible from every zone entrance (ADR-0012 design choice 2) |
 | Visual indicators for audio-only information | Standard | All SFX carrying gameplay information | Not Started | Every warning has a visual cue in its owner's doc, from the MVP (Audio R4). Captions from Alpha (Auditory Accessibility) |
-| Reading time for UI | Standard | Auto-dismissing text | Partial | Feedback line 1.5 to 5 s, notice cards 3 to 5 s (Home HUD & Panels F2), captions 2 to 6 s and restarted while the sound continues (Accessibility & Options F5), statements 10 to 30 s and dismissable only after 2 s, kept in the home pack panel (Home HUD & Panels F6, R8). Rank-1 run notices never go stale in the queue (Run HUD R4). **Below the template's 5 s floor** for short lines and cards: Open Questions A2 |
+| Reading time for UI | Standard | Auto-dismissing text | Partial | Feedback line 1.5 to 5 s, notice cards 3 to 5 s (Home HUD & Panels F2), captions 2 to 6 s and restarted while the sound continues (Accessibility & Options F5), statements 10 to 30 s and dismissable only after 2 s, kept in the home pack panel (Home HUD & Panels F6, R8). Rank-1 run notices never go stale in the queue (Run HUD R4). **Below the template's 5 s floor** for short lines and cards: kept at 1.5 to 5 s (Decided 2026-12-01 by the designer, A2) |
 | No time limit on choices | Standard | Dialogs and menus | Not Started | No time limit on any choice except the 15 s video revert, which defaults to the safe previous settings (Menus & Settings UI Requirements, R5). Destructive choices focus the safe option first (Menus & Settings R8) |
 | Cognitive load documentation | Comprehensive | Per system | Partial | In the Per-Feature Accessibility Matrix below |
 | Navigation assists | Standard | World navigation | Out of scope (by design) | No waypoints, minimap or markers (Run HUD R1); the beacon and the lit landing area are the navigation aids. Known Intentional Limitations |
@@ -293,7 +292,7 @@ caption setting that shows it.
 | Unstuck whoosh | The player was moved | Fade through black, "Unstuck" notice (Player Controller R9) | Yes — both settings; also read by the screen reader (Accessibility & Options R11) | Not Started |
 | Drill whine rising | Seam progress | Drilling arc at the prompt (Run HUD R1) | No — visual sufficient | Not Started |
 | Ore crack and chime by tier | A piece broke loose; its tier | Piece pops out; worth ticks up; tier mark | No — visual sufficient | Not Started |
-| Low-health heartbeat | Health critical | Edge desaturation, crack line, arc length | No — visual sufficient; **but no heartbeat cue exists in Audio** (Conflicts found X1) | Not Started |
+| Low-health heartbeat | Health critical | Edge desaturation, crack line, arc length | No — visual sufficient; the heartbeat is in Audio R3 (X1 resolved 2026-12-01) | Not Started |
 | Breathing rising while sprinting | Faster oxygen burn | Ring drains faster | No | Not Started |
 
 ---
@@ -336,10 +335,10 @@ trigger above 4).
 | 11 Building | Ghost fits / refused | Deliberate Remove hold; rotate, cycle | Cost, support rules, reasons | Piece sounds | Partial | Arm then confirm and hold multiplier at Alpha; dashed outline + cross |
 | 12 Stash | Sheltered state | Panel navigation | Rows, worth | Unpack pops | Yes | Icon + word for shelter |
 | 13 Crafting | Have / need | Panel navigation | Recipe requirements | None | Yes | Numbers + tick |
-| 14 Storms | Forecast colour, sky dimming, rain | None | Countdown, strength, preview list | Thunder, swell, falling pieces | Partial | Reduced weather never hides the forecast; Storms OQ13 stale (X3); lightning undecided (A8) |
-| 15 Home HUD & Panels | Text size, contrast, notices | Keyboard-only panels | Feedback, cards, statements | UI sounds | Partial | Short-line times below 5 s (A2) |
+| 14 Storms | Forecast colour, sky dimming, rain | None | Countdown, strength, preview list | Thunder, swell, falling pieces | Partial | Reduced weather never hides the forecast; Storms OQ13 updated (X3 resolved); lightning undecided (A8) |
+| 15 Home HUD & Panels | Text size, contrast, notices | Keyboard-only panels | Feedback, cards, statements | UI sounds | Partial | Short-line times 1.5 to 5 s kept (A2 decided) |
 | 16 Asteroid World | Low light in the Deep | None | Zone names | Zone beds | Yes | Lamp, beacon, emissive eye-points never dimmed (ADR-0012 D4) |
-| 17 Health & Damage | Low-health edges, chevron | None | Health with oxygen (2 clocks) | Hit thud; heartbeat named | Partial | Heartbeat not in Audio (X1) |
+| 17 Health & Damage | Low-health edges, chevron | None | Health with oxygen (2 clocks) | Hit thud; heartbeat named | Partial | Heartbeat sound in Audio R3 (X1 resolved) |
 | 18 Perception | None (world cues) | None | Den state | **Stir steps are the main cue** | Partial | Captions at Alpha; visual backup is the den only |
 | 19 Oxygen | Blue → magenta ring | Use Canister press | Oxygen, canisters, preview (3) | Low tone, breathing | Yes | Segments, triangle, pulse ≤ 2 Hz |
 | 20 Creature AI | Magenta vs ore | None | Creature kinds and states | Notice, chase, hiss, glob | Partial | Captions and outlines at Alpha |
@@ -355,8 +354,8 @@ trigger above 4).
 | 30 Ship & Destination Map | Not assessed | Not assessed | Not assessed | Not assessed | Not assessed | Alpha; review before its UX spec |
 | 31 Farming | Not assessed | Not assessed | Not assessed | Not assessed | Not assessed | Alpha; adds a gold overfill segment on the health arc (Run HUD later tiers) |
 | 32 Co-op Sessions | — | — | — | Voice / text chat would bring CVAA | Not assessed | Not Started |
-| 33 Stealth & Guard AI | Security pips, Sneak icon | Sneak hold or toggle | Security level, shift timer | Warden cues | Partial | Expects captions and outlines for wardens that A&O does not list (X4) |
-| 34 Melee Combat & Bosses | Hit flash, parry flash, notch flash | Block hold; parry window; dodge | Boss phases, tells | Tells | Partial | No timing assist (X5); flashes need F6 (X2); captions for tells not in A&O (X4) |
+| 33 Stealth & Guard AI | Security pips, Sneak icon | Sneak hold or toggle | Security level, shift timer | Warden cues | Partial | Warden captions and outlines now in A&O's later-tier additions (X4 resolved) |
+| 34 Melee Combat & Bosses | Hit flash, parry flash, notch flash | Block hold; parry window; dodge | Boss phases, tells | Tells | Partial | No timing assist: known limit accepted for Tier 3 (X5); flashes in F6's list (X2); captions for tells in A&O later-tier additions (X4) |
 | 35 Market & Trading | Not assessed | Not assessed | Not assessed | Not assessed | Not assessed | Full Vision |
 
 ---
@@ -374,7 +373,7 @@ Most rows trace to an existing acceptance criterion.
 | Text overflow | Automated — CI string check with pseudo-locale `qps` | Every field at 1080p, scale 1 | No overflow at +30% (ADR-0009 Decision 11; Home HUD & Panels AC 29) | ui-programmer | Not Started |
 | Text contrast | Automated — contrast analyser on screenshots | Each text colour on slate; statements; captions | Text ≥ 4.5:1; captions ≥ 7:1 | ux-designer | Not Started |
 | UI scale | Manual — screenshots at scale 1.0 and 2.0, at 1280×720 and 2560×1440 | Every HUD state, every panel, every menu | Nothing clipped; panels switch to tabs; caption block never covers the crosshair (A&O Edge Cases) | qa-tester | Not Started |
-| Flash safety | Automated — CI over every owner's pulse rate | All pulsing elements | None > 3 Hz with > 10% luminance change; HUD pulses ≤ 2 Hz (A&O AC 16) | technical-artist | Not Started |
+| Flash safety | Automated — CI over every owner's pulse rate | All pulsing elements | None > 2 Hz with > 10% luminance change (A&O F6, AC 16) | technical-artist | Not Started |
 | Colour-blind pairs | Manual — simulator (Coblis) on screenshots, outlines on and off | Each pair in the audit table | Every pair separable without colour (A&O OQ7) | art-director | Not Started |
 | Reduce motion | Manual + EditMode test on `CameraRig` gate | Camera, HUD animations, unpack, outline pulse | No shake, bob, sway or slide; every state still shown (ADR-0010 validation; A&O AC 11) | qa-tester | Not Started |
 | Input remapping | Manual — rebind every action to non-defaults, play home and a run | All contexts | All actions work; conflicts refused; Escape and Enter reserved; bindings persist (Menus & Settings AC 9) | qa-tester | Not Started |
@@ -400,16 +399,16 @@ Most rows trace to an existing acceptance criterion.
 | Difficulty / assist modes (more oxygen, less damage, slower hunters) | Comprehensive | Options must never change the bet (Accessibility & Options R10; Pillar 3) | Players who cannot meet the oxygen clock or creature pressure even with every motor and perception option are excluded | Creative director decides (A&O OQ1, before Alpha content lock); pause anywhere in solo; all perception and control options |
 | HUD element repositioning | Comprehensive | Not designed; the HUD layout is fixed by the art bible's four-element design | Players with limited peripheral vision or eye-gaze hardware | UI scale, Solid HUD backing, captions at bottom centre |
 | Colour-blind palette filter | Standard (as "colourblind mode") | Rejected: the closed palette's meanings are the readability system (A&O tension (a); art bible Section 4) | Players relying on recolouring | Every colour signal has a permanent shape, motion or text backup; Stronger threat outlines; simulator check (A&O OQ7) |
-| Text floor 16 px at 1080p (template suggests 24 px menus, 20 px HUD) | Standard | Art bible Section 7 floor for a PC played at desk distance, with UI scale to 2.0 | Low-vision players at scale 1.0 | UI scale offered on the first-launch screen with a live sample; Low vision preset sets 1.5 (Open Questions A3) |
+| Text floor 16 px at 1080p (template suggests 24 px menus, 20 px HUD) | Standard | Art bible Section 7 floor for a PC played at desk distance, with UI scale to 2.0 | Low-vision players at scale 1.0 | UI scale offered on the first-launch screen with a live sample; Low vision preset sets 1.5 (16 px kept: Decided 2026-12-01 by the designer, A3) |
 | Separate HUD and menu scale | Standard (template) | One `ui_scale` drives every panel (ADR-0009 Decision 10) | A player wanting a large HUD and compact menus | One scale up to 2.0 |
 | Caption customisation beyond size | Exemplary / Comprehensive | Fixed style: cream on always-solid slate, fixed position | Players needing other colours or positions | 14.5:1 contrast; size 1.0 to 2.0 |
 | High contrast mode | Comprehensive | Not designed beyond Solid HUD backing | Low-vision players in the world view | Solid HUD backing; Stronger threat outlines |
-| Brightness / gamma control | Basic | Not designed in any GDD | Players on dim displays in the Deep | **Gap, not a decision** (Open Questions A5) |
+| Brightness / gamma control | Basic | Not designed in any GDD | Players on dim displays in the Deep | No brightness setting (Decided 2026-12-01 by the designer, A5); helmet lamp and lit landing area |
 | Haptic alternatives | Exemplary | No rumble designed | Deaf gamepad players | Captions and visual cues cover every warning |
 | One-handed gamepad layout | Standard (one-hand mode) | Only keyboard layouts designed (A&O R8) | One-handed gamepad players | Full gamepad rebinding (Input R7) |
 | Auto-run | Standard (movement assists) | Not designed | Players who cannot hold a direction | Sprint toggle; keyboard rebinding |
 | Navigation markers / waypoints | Standard | Run HUD R1 forbids minimap, compass and markers (world cues instead) | Players with spatial-memory difficulty | Ship beacon visible from every zone entrance; lit landing area |
-| Block hold (Tier 3) without toggle; parry and dodge timing without extension | Standard | Options never change a timer (A&O R10); Block is not listed under Input R8's toggles | Motor-impaired players in Tier 3 combat | Decide with A&O OQ1 before Tier 3 (Conflicts found X5) |
+| Block hold (Tier 3) without toggle; parry and dodge timing without extension | Standard | Options never change a timer (A&O R10); Block is not listed under Input R8's toggles | Motor-impaired players in Tier 3 combat | Accepted for Tier 3 as a known limit, revisit then (Decided 2026-12-01 by the designer; A&O later-tier additions; X5) |
 | Screen reader for HUD and world | Exemplary | Menus only (A&O R11) | Blind players cannot play the game world | Statements, death screen and Unstuck notice are read |
 | Rebinding screen in the MVP | Standard | Arrives at Vertical Slice (Menus & Settings tension (b)) | MVP players who need other keys | Development builds can set bindings (Input R7); recorded gap (Input OQ6) |
 | Languages other than English | — | MVP ships in English only (ADR-0009 choice A) | Non-English readers | String tables ready for more languages; pseudo-locale CI |
@@ -443,11 +442,11 @@ Most rows trace to an existing acceptance criterion.
 
 | # | Question | Owner | Deadline | Resolution |
 |---|----------|-------|----------|-----------|
-| A1 | **Confirm the tier: Standard with seven Comprehensive features elevated** (recommended), or Comprehensive, which would need difficulty assists and HUD repositioning designed or listed as exceptions. A scope commitment. | designer | Before the Pre-Production gate | Recommended under standing approval; **awaiting the designer** |
-| A2 | Short lines and notice cards auto-dismiss in 1.5 to 5 s (Home HUD & Panels F2), below the template's 5 s minimum for actionable text. Accept (the forecast, clocks and statements persist; captions repeat), or raise `notice_min_s` (range allows up to 6)? | designer, ux-designer | Before the HUD UX spec | Open |
-| A3 | Keep the 16 px floor at scale 1.0, or raise the menu floor towards the template's 24 px? | designer, art-director | Before the menus UX spec | Open; recorded as a deliberate limitation |
-| A4 | The caption line's base `design_px` (before Caption size 1.25) is not set in any doc. | ux-designer | Captions story | Open |
-| A5 | No brightness or gamma control exists (a Basic-tier item). Add one, or record why the Deep's lamp lighting makes it unnecessary? | designer, art-director | Vertical Slice | Open |
+| A1 | **Confirm the tier: Standard with seven Comprehensive features elevated** (recommended), or Comprehensive, which would need difficulty assists and HUD repositioning designed or listed as exceptions. A scope commitment. | designer | Before the Pre-Production gate | **Closed: Decided 2026-12-01 by the designer**: Standard plus the seven Comprehensive features, met at Alpha |
+| A2 | Short lines and notice cards auto-dismiss in 1.5 to 5 s (Home HUD & Panels F2), below the template's 5 s minimum for actionable text. Accept (the forecast, clocks and statements persist; captions repeat), or raise `notice_min_s` (range allows up to 6)? | designer, ux-designer | Before the HUD UX spec | **Decided 2026-12-01 by the designer**: keep 1.5 to 5 s |
+| A3 | Keep the 16 px floor at scale 1.0, or raise the menu floor towards the template's 24 px? | designer, art-director | Before the menus UX spec | **Decided 2026-12-01 by the designer**: 16 px minimum kept; a deliberate limitation |
+| A4 | The caption line's base `design_px` (before Caption size 1.25) is not set in any doc. | Accessibility & Options (ux-designer) | Captions story | Open (left to Accessibility & Options by the designer, 2026-12-01) |
+| A5 | No brightness or gamma control exists (a Basic-tier item). Add one, or record why the Deep's lamp lighting makes it unnecessary? | designer, art-director | Vertical Slice | **Decided 2026-12-01 by the designer**: no brightness setting |
 | A6 | Verify Unity 6.3's desktop screen reader API and how it reads ADR-0009's custom focus graph (A&O OQ3). | unity-ui-specialist | Before the R11 story | Open |
 | A7 | Audit warning cues for high-frequency-only content (hearing aids); Audio places warnings in a higher band. | audio-director | Before the Audio content pass | Open |
 | A8 | Does the storm show have lightning flashes at all? A&O R10 and the art bible mention lightning; Storms and Visual Feedback & Lighting do not design it (Storms OQ13). If yes, it enters F6's check. | designer, Storms owner | Storms' next review | Open |
@@ -456,18 +455,18 @@ Most rows trace to an existing acceptance criterion.
 
 | # | Conflict | Docs | Suggested owner |
 |---|---|---|---|
-| X1 | A **low-health heartbeat** is named as a low-health cue (Health & Damage UI Requirements "Accessibility"; Run HUD Visual/Audio "(heartbeat)"), but Audio's soundscape and warning tables (R3, R4) have no heartbeat. Either Audio adds it or the two docs drop it. | health-and-damage.md, run-hud.md, audio.md | Audio / Health & Damage |
-| X2 | Flash and pulse limits use two numbers: "no faster than about twice a second" (art bible Section 7; Home HUD & Panels and Run HUD accessibility floors) and `flash_max_hz` = 3 (A&O F6). Not contradictory if 2 Hz is the HUD design limit and 3 Hz the CI ceiling, but F6's element list should also name the Tier 3 flashes (Melee's hit flash, parry flash, the 4 s dodge notch on the oxygen ring). | art-bible.md, accessibility-and-options.md, melee-combat-and-bosses.md, run-hud.md | Accessibility & Options |
-| X3 | Storms Open Questions 13 still asks for thunder and falling-piece captions and a lightning flash rule, which A&O R4 and R10 now answer; Storms OQ13 is stale (lightning itself stays open, A8). | storms.md, accessibility-and-options.md | Storms |
-| X4 | Later-tier docs expect A&O features that A&O does not list: Melee wants captions for tells ("[Brute winding up, left]") and the heavy strike scaled by the hold multiplier; Stealth & Guard AI wants captions for warden cues and threat outlines on wardens. A&O R4's caption table, R5's threat list (burrower, spitter, hunter) and F1 (deliberate holds only, Input R9) do not include them; scaling `heavy_hold_s` also needs a ruling against R10 ("no option changes a timer"). | melee-combat-and-bosses.md, stealth-and-guard-ai.md, accessibility-and-options.md, input.md | Accessibility & Options |
-| X5 | Tier 3 adds timed inputs (`parry_window_s` 0.2 s, dodge i-frames 0.25 s) and a hold-only Block, while A&O R10 forbids options that change timers; the Standard tier's "no timed input that cannot be extended or toggled" will not hold at Tier 3 unless A&O OQ1 is decided. | melee-combat-and-bosses.md, accessibility-and-options.md | creative-director (A&O OQ1) |
+| X1 | **Resolved 2026-12-01:** heartbeat added to Audio R3 (Audio owns the sound; Health & Damage and Run HUD the trigger). A **low-health heartbeat** is named as a low-health cue (Health & Damage UI Requirements "Accessibility"; Run HUD Visual/Audio "(heartbeat)"), but Audio's soundscape and warning tables (R3, R4) have no heartbeat. Either Audio adds it or the two docs drop it. | health-and-damage.md, run-hud.md, audio.md | Audio / Health & Damage |
+| X2 | **Resolved 2026-12-01:** 2 Hz everywhere; A&O F6 `flash_max_hz` = 2 with the Tier 3 flashes listed (registry updated). Flash and pulse limits use two numbers: "no faster than about twice a second" (art bible Section 7; Home HUD & Panels and Run HUD accessibility floors) and `flash_max_hz` = 3 (A&O F6). Not contradictory if 2 Hz is the HUD design limit and 3 Hz the CI ceiling, but F6's element list should also name the Tier 3 flashes (Melee's hit flash, parry flash, the 4 s dodge notch on the oxygen ring). | art-bible.md, accessibility-and-options.md, melee-combat-and-bosses.md, run-hud.md | Accessibility & Options |
+| X3 | **Resolved 2026-12-01:** Storms OQ13 updated; lightning stays open (A8). Storms Open Questions 13 still asks for thunder and falling-piece captions and a lightning flash rule, which A&O R4 and R10 now answer; Storms OQ13 is stale (lightning itself stays open, A8). | storms.md, accessibility-and-options.md | Storms |
+| X4 | **Resolved 2026-12-01:** added to A&O's later-tier additions (after R4), not MVP. Later-tier docs expect A&O features that A&O does not list: Melee wants captions for tells ("[Brute winding up, left]") and the heavy strike scaled by the hold multiplier; Stealth & Guard AI wants captions for warden cues and threat outlines on wardens. A&O R4's caption table, R5's threat list (burrower, spitter, hunter) and F1 (deliberate holds only, Input R9) do not include them; scaling `heavy_hold_s` also needs a ruling against R10 ("no option changes a timer"). | melee-combat-and-bosses.md, stealth-and-guard-ai.md, accessibility-and-options.md, input.md | Accessibility & Options |
+| X5 | **Resolved 2026-12-01:** accepted for Tier 3 as a known accessibility limit in A&O, revisit then. Tier 3 adds timed inputs (`parry_window_s` 0.2 s, dodge i-frames 0.25 s) and a hold-only Block, while A&O R10 forbids options that change timers; the Standard tier's "no timed input that cannot be extended or toggled" will not hold at Tier 3 unless A&O OQ1 is decided. | melee-combat-and-bosses.md, accessibility-and-options.md | creative-director (A&O OQ1) |
 | X6 | Priority label: Accessibility & Options is **Alpha** in the systems index and its own header; the tier in this document is therefore met at Alpha, not at the Vertical Slice. No doc conflict, but any plan that assumes captions or presets in the Vertical Slice is wrong. | systems-index.md, accessibility-and-options.md | producer |
 
 ### Decisions taken on the designer's behalf (2026-12-01, standing approval)
 
 1. **Tier: Standard with seven Comprehensive features elevated** (over
-   Comprehensive with two exceptions, or Basic). *Major; designer to confirm
-   (A1).*
+   Comprehensive with two exceptions, or Basic). *Major; confirmed by the
+   designer 2026-12-01 (A1 closed).*
 2. The tier is met at **Alpha**, with stated MVP and Vertical Slice floors.
 3. The Standard "colourblind mode" requirement is counted as met by permanent
    non-colour backups plus Stronger threat outlines, as A&O chose; recorded

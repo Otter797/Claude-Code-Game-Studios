@@ -1905,11 +1905,11 @@ formulas:
       - f
       - delta_L
       - flash_max_hz
-    output_range: [0, 3]
+    output_range: [0, 2]
     expression: "max f(e) over elements with delta_L > 10% <= flash_max_hz"
-    notes: "F6. WCAG 2.3.1; today 2 Hz max."
+    notes: "F6. Art bible Section 7 limit (2 Hz), stricter than WCAG 2.3.1; Tier 3 flashes listed."
     added: 2026-11-29
-    revised: ""
+    revised: 2026-12-01
   - name: ship_reachable
     status: active
     source: design/gdd/ship-and-destination-map.md
@@ -3223,11 +3223,11 @@ constants:
     source: design/gdd/accessibility-and-options.md
     referenced_by:
       - design/gdd/accessibility-and-options.md
-    value: 3
+    value: 2
     unit: Hz
-    notes: "WCAG 2.3.1 three-flashes limit (F6)."
+    notes: "Art bible Section 7 'about twice a second', stricter than WCAG 2.3.1's three flashes (F6); designer 2026-12-01."
     added: 2026-11-29
-    revised: ""
+    revised: 2026-12-01
   - name: caption_floor_db
     status: active
     source: design/gdd/accessibility-and-options.md

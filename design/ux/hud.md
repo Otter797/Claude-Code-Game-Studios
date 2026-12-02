@@ -2,7 +2,7 @@
 
 > **Status**: In Review (authored in one pass under the designer's standing approval; run `/ux-review hud` next)
 > **Author**: designer + ux-designer (Claude, `/ux-design hud`, autonomous under standing approval)
-> **Last Updated**: 2026-12-01
+> **Last Updated**: 2026-12-01 (designer decisions: HD2, HD7 (provisional, owner art director), HD8, HD9 confirmed; conflicts C1 to C12 resolved in the owning docs, C1 now follows Run HUD R3 (at risk all run); crack line moved to ADR-0012's screen-FX feature); 2026-12-01
 > **Platform Targets**: PC (Steam / Epic), Windows. Keyboard and mouse primary and, in the MVP, the only UI input (Input R10, ADR-0009 Decision 4: no gamepad drives UI). Gamepad Partial from Alpha (glyphs only, Accessibility & Options UI 4). No touch.
 > **Template**: HUD Design
 > **Scope**: the **Run HUD** (`design/gdd/run-hud.md`) and the on-foot components it shares with Home HUD & Panels (interaction prompt, feedback line, notices, hotbar, pack box, hint strip, crosshair, toggle markers, busy cue, save status). The **home layout** (Home HUD & Panels R1: preview line, statements, build bar, save status at home) is a later retrofit of this same file; the **panels** (stash, workbench, home pack, Repair, Run Pack) and the **launch prompt** get their own specs (see Open Questions, H1).
@@ -72,7 +72,7 @@ placements* in Layout Zones.
 | I7 | Low-health strength (edges, crack line) | Run HUD F3; Health & Damage Visual/Audio |
 | I8 | Oxygen Empty (edge darkening) | Oxygen Visual/Audio; ADR-0012 D3 |
 | I9 | Pack worth (largest text) | Pack R8; Run HUD R3 |
-| I10 | At risk (when it differs from worth) | Pack R8 |
+| I10 | At risk (all run, also when equal to worth) | Run HUD R3; Pack R8 |
 | I11 | Fill "13 / 16", ore vs non-ore slots, amber brightness | Pack R8, F3, Visual/Audio |
 | I12 | Drop target with its key ("G  Drop 2 canisters") | Pack UI |
 | I13 | Pack full (cue) | Run HUD R3; Pack Visual/Audio |
@@ -171,7 +171,7 @@ weighed against two variants for the open placements only, HD1):
 | Z7 Edge ring | Ellipse at `chevron_inset` (0.85) of half-width and half-height from centre | Hit chevrons (and reserved stir markers, S1) | Chevron 40 × 28 each | L0 |
 | Z8 Left stack (later tiers) | Left edge, 32 px above the ring | First-Run Guidance tip card (Vertical Slice) | ≤ 360 × 120 | L0 |
 | Z9 Caption line (Alpha) | Bottom centre, above Z6b, below the crosshair | Captions, ≤ 3 lines | ≤ 760 × 96 | L0 |
-| Z10 Screen edges | Full screen | Low-health edge (post), Empty darkening (post), helmet crack line (UI) | Post effects: not HUD area | Post (ADR-0012 D6) + L0 for the crack line |
+| Z10 Screen edges | Full screen | Low-health edge (post), Empty darkening (post), helmet crack line (ADR-0012 screen FX) | Post effects: not HUD area | Post (ADR-0012 D6), crack line included (its D6 note) |
 | Centre overlay | Full screen | Busy cue (centre), death screen (centre column) | Busy ≤ 280 × 48; death column ≤ 640 wide | L2 (busy), L3 (death screen) |
 
 **All sizes are provisional look values** (USS theme, not tuning knobs) for the
@@ -275,7 +275,7 @@ reconcile names at `/ux-review` (Open Questions, H3).
   of damage.
 - **Urgency:** the arc itself never changes colour (never colour alone; length
   is the value). Low health is carried by E14 (edges, crack line) and the
-  heartbeat (C8, conflict X1).
+  heartbeat (Audio R3; C8 resolved).
 - **Later tiers:** gold overfill segment above `max_health` (Farming, Alpha).
 
 ---
@@ -297,8 +297,9 @@ reconcile names at `/ux-review` (Open Questions, H3).
 
 - **Visual:** slate box ≤ 240 × 130. Top: **worth** in Haul Amber `#FFAE00`,
   worth size (32), fixed-width digits (`DigitStrip`). Under it: **"at risk
-  640"** in cream, value size, with "at risk" as a label (16), shown **only
-  while at risk differs from worth** (Pack R8 presentation rule; conflict C1).
+  640"** in cream, value size, with "at risk" as a label (16), shown **all
+  run, also while it equals worth** (Run HUD R3 wins, decided 2026-12-01 by the designer; Pack R8
+  updated; conflict C1).
   Then **fill**: 16 segments in a row (solid for ore, hollow for anything else,
   Pack Visual/Audio) and "13 / 16" in value size. Bottom: the **drop line**
   "G  Drop 2 canisters" (keycap + label), hidden while the Run Pack panel is
@@ -315,7 +316,7 @@ reconcile names at `/ux-review` (Open Questions, H3).
 - **Pack full (Run HUD R3):** at 16 / 16 the outline pulses once (0.2 s,
   scale 1.0 → 1.05), "Pack full" goes to E9 and the full thud plays. A piece
   then dropping at a seam repeats "Pack full" (Mining R4).
-- **Empty state:** worth "0", no at-risk line (equal), 16 hollow-outline empty
+- **Empty state:** worth "0", "at risk 0" (shown all run, R3), 16 hollow-outline empty
   slots, no drop line ("Pack empty" is a refusal on G, E9).
 - **Overflow:** `DigitStrip`'s "999,999+" form (Home HUD edge case).
 
@@ -462,8 +463,9 @@ reconcile names at `/ux-review` (Open Questions, H3).
   (0.25 to 0.7 while Low) desaturates and blurs an elliptical edge band
   (ADR-0012 D6). Grey, never magenta. Unchanged by Reduce motion (it does not
   move).
-- **Crack line** (HD6, conflict C9): a thin static crack drawn as a UI Toolkit
-  element on L0 at the lower-left helmet edge, above the ring zone's corner,
+- **Crack line** (HD6, conflict C9): a thin static crack, drawn by ADR-0012's
+  `RunScreenFxFeature` (its D6 note; decided 2026-12-01 by the designer; how it is drawn is settled at
+  its story), at the lower-left helmet edge, above the ring zone's corner,
   appearing on entering Low and staying until the run ends or Low clears (it
   cannot clear in the MVP: no healing, Health & Damage R8). Shape cue for low
   health, distinct from the ring's triangle (Run HUD Edge Cases).
@@ -549,7 +551,7 @@ Contexts mapped to the four `/ux-review` requires: *exploration* = Out, calm;
 |---|---|---|
 | Default | Out, nothing new | Ring, forecast, crosshair only |
 | Low oxygen | `share ≤ 0.40` | Ring magenta + segments + triangle + ≤ 2 Hz pulse; tone once; pack box pinned visible |
-| Low health | `hp ≤ low_hp` (45) | Edges grey/blur by F3; crack line; heartbeat (pending C8) |
+| Low health | `hp ≤ low_hp` (45) | Edges grey/blur by F3; crack line; heartbeat (Audio R3) |
 | Both low | Both | Both sets; ring triangle and crack are different shapes |
 | No canister | count 0 | Greyed icon, "× 0", key; no preview arc |
 | Tank full / Refilling | share 1 or in use | No preview arc |
@@ -572,7 +574,7 @@ Contexts mapped to the four `/ux-review` requires: *exploration* = Out, calm;
 | E3 Canister block | MUST KEEP | The only lever on the clock; part of the ring widget | — |
 | E5 Forecast | MUST KEEP | News from home (art bible decision 2026-11-27) | — |
 | E13 Hit chevrons | MUST KEEP | Pillar 2: every hit points to its source | Hit sound (directional) |
-| E14 / E15 Edges | MUST KEEP | Danger state; post effects cost no HUD area | Heartbeat (pending), choke sound |
+| E14 / E15 Edges | MUST KEEP | Danger state; post effects cost no HUD area | Heartbeat (Audio R3), choke sound |
 | E7 Crosshair | MUST KEEP (Out) | Targeting | — |
 | E8 Prompt | SHOULD KEEP | Reading a seam is the bet (Mining R2) | Cream rim on the target (world) |
 | E6 Notice line | SHOULD KEEP | Rank 1 is danger news | Rank 1: owners' sounds, light dim (hunter), forecast glyph (storm) |
@@ -676,7 +678,7 @@ hooks for the rest:
 | Captions | Z9 reserved; warnings (oxygen low, hit with direction, hunter rise, storm, pack full, death) are captioned by A&O R4 | Alpha |
 | Screen reader | Out of scope for the HUD (A&O R11: menus only); the death screen's cause and "Lost:" list, the Unstuck notice are read (accessibility doc, Known Intentional Limitations) | Alpha |
 | Repositioning | Not offered (accessibility doc: Known Intentional Limitation) | — |
-| Visual for every critical sound | Every warning in the Gameplay-Critical SFX Audit has a HUD or world cue here (E1, E4, E6, E13, E14, E18); the heartbeat is the one sound whose existence is unresolved (C8) | MVP |
+| Visual for every critical sound | Every warning in the Gameplay-Critical SFX Audit has a HUD or world cue here (E1, E4, E6, E13, E14, E18); the heartbeat is in Audio R3 (C8 resolved) | MVP |
 
 ---
 
@@ -705,8 +707,9 @@ be hidden (Run HUD R2), and the fades already remove everything else.
 `oxygen_low` 0.40, `canister_refill` 0.45 (Oxygen); `death_drain_s` 1.0 (VFL);
 `death_screen_min_s` 3, `death_screen_max_s` 12 (Run Flow).
 
-**Look values introduced by this spec** (USS theme, not catalog knobs, until
-the art director confirms them at the first HUD build; HD7): safe margin 32;
+**Look values introduced by this spec** (**provisional; owner: art director**,
+decided 2026-12-01 by the designer; USS theme, not catalog knobs, until the art director confirms them
+at the first HUD build; HD7): safe margin 32;
 ring Ø 96 / strokes 10 and 6; slot 56; chevron 40 × 28; backing opacity 0.80;
 worth pop 1.12 over 0.2 s; Low pulse ≤ 2 Hz between opacity 1.0 and 0.7.
 
@@ -781,37 +784,37 @@ screenshots go to `production/qa/evidence/`.
 | H1 | Specs still needed: **home layout** (retrofit this file: Home HUD R1 preview line, statements, build bar, home save status), `run-pack-panel.md`, `stash-panel.md`, `workbench-panel.md`, `home-pack-and-repair.md`, `build-mode.md`, the launch prompt, the pause menu, and the run-end/extraction summary (Run Flow OQ2) | ux-designer | Before epics for each |
 | H2 | No `design/player-journey.md`. Author it from `.claude/docs/templates/player-journey.md` so arrival state and critical moments are sourced, not inferred from the concept | designer, ux-designer | Before `/gate-check production` |
 | H3 | Pattern names used here (Interaction Prompt, Feedback Line, Notice Queue run form, Idle Fade, Toggle Marker, Busy Cue, Bound-Key Label, Reduce-Motion Substitution, Panel Frame) must match `design/ux/interaction-patterns.md`, written in parallel; reconcile at `/ux-review` | ux-designer | `/ux-review hud` |
-| H4 | Oxygen OQ9 (walk-home mark on the ring), Storms OQ10 (frozen preview line on the run), Health & Damage OQ7 ("one hunter bite" line on the arc): **not added in the MVP** (HD9); each adds to the four-element screen and the first two need new published data. Revisit with Milestone B playtest evidence | game-designer, ux-designer | First Milestone B playtest; H&D OQ7 before the VS playtest |
+| H4 | **Decided 2026-12-01 by the designer (closed for the MVP):** Oxygen OQ9 (walk-home mark on the ring), Storms OQ10 (frozen preview line on the run), Health & Damage OQ7 ("one hunter bite" line on the arc): **not added in the MVP** (HD9; the three GDD questions marked decided); each adds to the four-element screen and the first two need new published data. Revisit with Milestone B playtest evidence | game-designer, ux-designer | First Milestone B playtest; H&D OQ7 before the VS playtest |
 | H5 | Ultrawide (21:9+): keep corners at the screen edges, or clamp the HUD to a centred 16:9 region to shorten eye travel to the ring? | ux-designer, art-director | First HUD build |
-| H6 | All look values (HD7) to be confirmed by the art director on the first HUD capture; the art bible's colourblind pairs are still unsimulated (its Section 4) | art-director | First HUD build |
+| H6 | All look values (HD7), provisional, owner art director (designer, 2026-12-01), to be confirmed by the art director on the first HUD capture; the art bible's colourblind pairs are still unsimulated (its Section 4) | art-director | First HUD build |
 | H7 | Run HUD OQ3 / Perception OQ1: S1 is reserved, not built | game-designer | First Milestone B playtest |
 
 ### Conflicts found (GDDs and ADRs not edited; for each owner)
 
 | # | Conflict | Docs | This spec follows | Suggested owner |
 |---|---|---|---|---|
-| C1 | At risk: Run HUD R3 says it "sits under it, on the box all run"; Pack R8's 2026-11-29 presentation rule shows it only while it differs from worth | run-hud.md, pack.md | Pack R8 (the later, more specific rule) | Run HUD (reword R3) |
-| C2 | Pack Visual/Audio says "Run HUD owns the full cue at 16 / 16, R11"; Run HUD has no R11 (it is R3) | pack.md | R3 | Pack |
-| C3 | Art bible Section 7: on the way the icon "changes to the warning triangle" and "Storm on the way" slides in *beside* it; Storms R4 / Run HUD R1, R4: triangle *added* to the glyph and the notice "Storm at home in m:ss, Strong" on the notice line *under* it | art-bible.md, storms.md, run-hud.md | Storms R4 / Run HUD | art-director (art bible revision) |
-| C4 | Art bible Section 7's four elements omit the health arc (Run HUD OQ2), the hotbar and the notice line, and call the forecast "the only HUD element at the top"; the notice line and the later-tier boss bar and security level also sit at the top | art-bible.md, run-hud.md, melee-combat-and-bosses.md, stealth-and-guard-ai.md | Run HUD | art-director |
-| C5 | The hint strip on runs is required (Input UI 1, Run HUD UI 4) but Run HUD R1 does not place it; at home it is bottom left, which the ring holds on a run | run-hud.md, input.md, home-hud-and-panels.md | Bottom centre above the hotbar (HD1) | Run HUD (add to R1) |
-| C6 | Run HUD R2 says the ring is always visible on a run and nothing hides it; Run HUD's States table shows only the forecast, "Saving…" and the busy cue in Frozen | run-hud.md | States table (ring hidden in Frozen, nothing to play) | Run HUD (scope R2 to Out and Pack open) |
-| C7 | Unstuck wording: Player Controller "Unstuck: moved to a safe spot", shown 3 s; Run HUD R4 "Unstuck", F2 timing (3 s at defaults either way) | player-controller.md, run-hud.md | Player Controller's text, F2 timing | Run HUD |
-| C8 | Heartbeat named as a low-health cue (Health & Damage, Run HUD Visual/Audio) but absent from Audio's tables (accessibility X1) | health-and-damage.md, run-hud.md, audio.md | Listed as pending | Audio / Health & Damage |
-| C9 | The helmet crack line has no implementer: ADR-0012 D6 draws the edges only and ADR-0009 D9 does not list it | run-hud.md, ADR-0009, ADR-0012 | A UI Toolkit L0 element (HD6) | technical-director (ADR-0009 note) |
-| C10 | First-Run Guidance puts the tip card "lower left above the hint strip" and A&O puts captions "above the hint strip"; on a run the lower left is the ring | first-run-guidance.md, accessibility-and-options.md | Tip card Z8 above the ring; captions Z9 | First-Run Guidance |
-| C11 | Pack UI says hint durations "Accessibility & Options may lengthen"; A&O has no message-time option | pack.md, accessibility-and-options.md | F2 times only | Pack or A&O |
-| C12 | Tools & Gear's hotbar UI line vs Run HUD's fade (Run HUD OQ1, carried) | tools-and-gear.md | Fade | Tools & Gear |
+| C1 | **Resolved 2026-12-01 (designer):** Run HUD R3 wins; Pack R8, UI Requirements and ACs 26, 47 updated; this spec now shows at risk all run. At risk: Run HUD R3 says it "sits under it, on the box all run"; Pack R8's 2026-11-29 presentation rule shows it only while it differs from worth | run-hud.md, pack.md | Run HUD R3 (designer) | Done |
+| C2 | **Resolved 2026-12-01 (designer):** Pack now cites R3. Pack Visual/Audio says "Run HUD owns the full cue at 16 / 16, R11"; Run HUD has no R11 (it is R3) | pack.md | R3 | Pack |
+| C3 | **Resolved 2026-12-01 (designer):** art bible Section 7 minimally synced to Storms R4 and Run HUD (noted there). Art bible Section 7: on the way the icon "changes to the warning triangle" and "Storm on the way" slides in *beside* it; Storms R4 / Run HUD R1, R4: triangle *added* to the glyph and the notice "Storm at home in m:ss, Strong" on the notice line *under* it | art-bible.md, storms.md, run-hud.md | Storms R4 / Run HUD | art-director (art bible revision) |
+| C4 | **Resolved 2026-12-01 (designer):** art bible names the health arc, hotbar, hint strip and notice line (minimal sync). Art bible Section 7's four elements omit the health arc (Run HUD OQ2), the hotbar and the notice line, and call the forecast "the only HUD element at the top"; the notice line and the later-tier boss bar and security level also sit at the top | art-bible.md, run-hud.md, melee-combat-and-bosses.md, stealth-and-guard-ai.md | Run HUD | art-director |
+| C5 | **Resolved 2026-12-01 (designer):** Run HUD R1 places it bottom centre above the hotbar. The hint strip on runs is required (Input UI 1, Run HUD UI 4) but Run HUD R1 does not place it; at home it is bottom left, which the ring holds on a run | run-hud.md, input.md, home-hud-and-panels.md | Bottom centre above the hotbar (HD1) | Run HUD (add to R1) |
+| C6 | **Resolved 2026-12-01 (designer):** Run HUD R2 now hides the ring only while Frozen (the spec's recommendation). Run HUD R2 says the ring is always visible on a run and nothing hides it; Run HUD's States table shows only the forecast, "Saving…" and the busy cue in Frozen | run-hud.md | States table (ring hidden in Frozen, nothing to play) | Run HUD (scope R2 to Out and Pack open) |
+| C7 | **Resolved 2026-12-01 (designer):** Run HUD R4 uses "Unstuck: moved to a safe spot", F2 timing. Unstuck wording: Player Controller "Unstuck: moved to a safe spot", shown 3 s; Run HUD R4 "Unstuck", F2 timing (3 s at defaults either way) | player-controller.md, run-hud.md | Player Controller's text, F2 timing | Run HUD |
+| C8 | **Resolved 2026-12-01 (designer):** heartbeat added to Audio R3 (Audio owns the sound; Health & Damage and Run HUD the trigger). Heartbeat named as a low-health cue (Health & Damage, Run HUD Visual/Audio) but absent from Audio's tables (accessibility X1) | health-and-damage.md, run-hud.md, audio.md | Listed as pending | Audio / Health & Damage |
+| C9 | **Resolved 2026-12-01 (designer):** assigned to ADR-0012's `RunScreenFxFeature` by a one-line note in its D6 (no other ADR change); HD6 revised. The helmet crack line had no implementer: ADR-0012 D6 draws the edges only and ADR-0009 D9 does not list it | run-hud.md, ADR-0009, ADR-0012 | A UI Toolkit L0 element (HD6) | technical-director (ADR-0009 note) |
+| C10 | **Resolved 2026-12-01 (designer):** First-Run Guidance puts the run tip card above the ring (Z8); A&O's caption placement already matches Z9. First-Run Guidance puts the tip card "lower left above the hint strip" and A&O puts captions "above the hint strip"; on a run the lower left is the ring | first-run-guidance.md, accessibility-and-options.md | Tip card Z8 above the ring; captions Z9 | First-Run Guidance |
+| C11 | **Resolved 2026-12-01 (designer):** Pack's line now says no option lengthens it (A2 kept). Pack UI says hint durations "Accessibility & Options may lengthen"; A&O has no message-time option | pack.md, accessibility-and-options.md | F2 times only | Pack or A&O |
+| C12 | **Already resolved:** Tools & Gear UI Requirements notes the fade; Run HUD OQ1 closed. Tools & Gear's hotbar UI line vs Run HUD's fade (Run HUD OQ1, carried) | tools-and-gear.md | Fade | Tools & Gear |
 
 ### Decisions taken on the designer's behalf (2026-12-01, standing approval)
 
 - **HD1** Hint strip on runs at bottom centre, directly above the hotbar (over bottom left above the ring, or top left).
-- **HD2** Accessibility A2: keep Home HUD F2's 1.5 to 5 s for lines and notices (persistent cues and captions back them up); *designer to confirm*.
+- **HD2** Accessibility A2: keep Home HUD F2's 1.5 to 5 s for lines and notices (persistent cues and captions back them up); *confirmed by the designer 2026-12-01*.
 - **HD3** Canister preview drawn as a hollow outline arc from the fill's end to the mark (over a single tick).
 - **HD4** "Saving…" during Frozen sits in the ring's slot, bottom left, as at home.
 - **HD5** Toggle markers stay visible while a toggle is latched, even when the hotbar has faded.
-- **HD6** The helmet crack line is a static UI Toolkit element on L0, shown from entering Low.
-- **HD7** Provisional look values (sizes, margins, backing opacity 0.80, pop and pulse) for the art director to confirm.
-- **HD8** The death screen shows a dismiss hint with the bound key once `death_screen_min_s` has passed.
-- **HD9** No walk-home mark, frozen preview line or hunter-bite line in the MVP (Oxygen OQ9, Storms OQ10, H&D OQ7).
+- **HD6** The helmet crack line is shown from entering Low. *Revised 2026-12-01 by the designer: drawn by ADR-0012's `RunScreenFxFeature` (its D6 note), not a UI Toolkit element.*
+- **HD7** Provisional look values (sizes, margins, backing opacity 0.80, pop and pulse) for the art director to confirm. *Confirmed by the designer 2026-12-01: provisional, owner art director.*
+- **HD8** The death screen shows a dismiss hint with the bound key once `death_screen_min_s` has passed. *Confirmed by the designer 2026-12-01.*
+- **HD9** No walk-home mark, frozen preview line or hunter-bite line in the MVP (Oxygen OQ9, Storms OQ10, H&D OQ7). *Confirmed by the designer 2026-12-01.*
 - **HD10** Sections authored in one pass and written once, without per-section approval prompts, under the standing approval.

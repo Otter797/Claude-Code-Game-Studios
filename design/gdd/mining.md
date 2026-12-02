@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (cross-GDD review r3 W1: a sleeping creature carried through the Edge Cases, Visual/Audio and AC 16); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature is drilled like rock (R3, decision 16); C11: depends on Creature AI (Hard), Perception downstream row removed; Input upstream; column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (designer decisions from the Milestone B reviews: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
+> **Last Updated**: 2026-12-01 (UX conflict fix, decided by the designer: R2 states which prompt shows when a seam and an Interact target are both live (the arbiter winner first, per ADR-0006 section 6)); 2026-11-30 (cross-GDD review r3 W1: a sleeping creature carried through the Edge Cases, Visual/Audio and AC 16); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C9: a sleeping creature is drilled like rock (R3, decision 16); C11: depends on Creature AI (Hard), Perception downstream row removed; Input upstream; column headed Apply; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (designer decisions from the Milestone B reviews: the better drill is not louder, drilling a creature makes no extra noise, drill-wait-drill deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: the 0.4 s stun and Creature AI F3's reach threshold, `Emit` by kind, the host range check from the eye with `range_grace_m`, the seam prompt outside a use and replicated seam state, where overflow ore lands, F1's tick tolerance, dependencies)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: per-piece rewards with a pop (R4), worth per second rising with tier so deeper is richer per second of noise too (F2), and a full pack forcing a choice on the ground rather than losing ore (R4, R7). Pillar 2 by the seam's worth, tier and needed drill shown before the press (R2), and noise per piece through Perception (R3, R4). Pillar 3 is served elsewhere (loss on death). Concept respected: drilling takes seconds and makes noise; no weapons (stun only). Looked hardest for hidden information: none.
@@ -133,7 +133,13 @@ the key. With no drill in hand (the hammer, bare hands) the prompt shows the
 ore, tier mark, pieces left and worth with no key: reading a seam is free
 (Pillar 2). An empty seam shows nothing (it is a cracked socket). The prompt
 reads the seam's replicated state (R5). This is how the player
-"reads what it is worth" before deciding (concept).
+"reads what it is worth" before deciding (concept). **One prompt, two
+sources** (decided 2026-12-01 by the designer, per ADR-0006 §6): the seam is a
+Use Tool readout, not an Interact arbiter offer, so it never competes in the
+arbiter's ranking. The shared prompt shows the arbiter's winner whenever it
+has one to show (in range, actionable, prompt style not None: a loose unit,
+the exit); the seam prompt shows only when there is no such winner (Home HUD
+& Panels R4: one prompt at a time).
 
 **R3. Drilling.** Tools & Gear's begin intent starts a **use**; its end intent
 stops it. The begin intent carries no tool data and no ray: Mining reads the

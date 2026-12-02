@@ -2,7 +2,7 @@
 
 > **Status**: Approved (narrow lean re-review 2026-11-29: APPROVED; first review 2026-11-29 NEEDS REVISION, revisions applied)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (ADR-0009 U3 spike sync, designer's standing approval: the zero-allocation rule in R15.2, Game Feel and AC 28 now reads "0 B on any frame where no displayed text changes; text changes allocate only through UI Toolkit's text regeneration; text is written only when its displayed value changes"); 2026-12-01 (ADR-0009 sync, designer confirmed choices A, C and D: the MVP ships in English only; numbers are grouped by the game's language, not the Windows region; the preview line is cut by fit); 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (ADR-0007 accepted: Game Feel Performance budget and AC 28 now say advisory until first measured on the reference machine (ADR-0007); Open Questions 8 closed, answered by ADR-0007, measurement still pending); 2026-11-30 (designer's architecture decisions: UI Requirements 8 lists the "Empty it first" refusal; Open Questions 8, the reference machine named in ADR-0007 (Proposed)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
+> **Last Updated**: 2026-12-01 (UX conflict fixes, decided by the designer: R8, F6 and AC 8 statements dismissed by Interact or Back (Confirm is not live On Foot or in Build, Input R4); R13 and AC 31 failed-save dialog buttons match Session & Authority (Retry, Keep playing, Quit)); 2026-12-01 (ADR-0009 U3 spike sync, designer's standing approval: the zero-allocation rule in R15.2, Game Feel and AC 28 now reads "0 B on any frame where no displayed text changes; text changes allocate only through UI Toolkit's text regeneration; text is written only when its displayed value changes"); 2026-12-01 (ADR-0009 sync, designer confirmed choices A, C and D: the MVP ships in English only; numbers are grouped by the game's language, not the Windows region; the preview line is cut by fit); 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (ADR-0007 accepted: Game Feel Performance budget and AC 28 now say advisory until first measured on the reference machine (ADR-0007); Open Questions 8 closed, answered by ADR-0007, measurement still pending); 2026-11-30 (designer's architecture decisions: UI Requirements 8 lists the "Empty it first" refusal; Open Questions 8, the reference machine named in ADR-0007 (Proposed)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: R8 words a cleared hammer rack (decision 9); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; C3: the Next storm detail and the launch line name the hammer rack); 2026-11-29 (revisions from the 2026-11-29 design review: statement lifecycle, HUD clock R15, F5 due state, focus rules, no worth on the HUD preview, ACs; earlier the same day, later-tier additions requested by Ship & Destination Map, Farming, Market & Trading)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 5 (Home is the scoreboard), Pillar 2 (Risk is a choice), Pillar 1 (The haul is the heartbeat)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 5 is served by rules: no home-wide wealth total, no minimap, worth shown only on the stash in use, panels opened only by using a piece (R1, R10, R14). Pillar 2 by a forecast with its exact preview line visible in every mode (R3) and the next storm's detail in two panels (R11). The one exception is the unpacking sequence, at most 4 s (1 s held) inside a modal panel where nothing at home can change; accepted as the art bible's own rule. Pillar 3 by grey statements with no softening, never auto-hidden before 10 s and kept for re-reading (R8, F6). Pillar 1 by the count-up being the only screen that clears everything (R11). Anti-pillars hold: the countdown sets a deadline for preparing, and no HUD element prompts a run. Looked hardest for a counter replacing the home: none.
@@ -257,9 +257,10 @@ with no softening and no consolation (Pillar 3; art bible, Section 7):
   UI Requirements 4).
 
 A statement is **not modal**: the player can keep moving and acting. It
-stays at least `statement_min_read_s`; after that, a fresh press of Confirm,
-Interact or Back dismisses it (and still does its own action), or it leaves
-on its own after F6's time. Movement, Look, and every other action (Use Tool,
+stays at least `statement_min_read_s`; after that, a fresh press of Interact
+or Back dismisses it (and still does its own action), or it leaves on its own
+after F6's time. Confirm does not: statements show On Foot and in Build, where
+Confirm is not live (Input R2, R4; decided 2026-12-01 by the designer). Movement, Look, and every other action (Use Tool,
 hotbar keys, Place, Jump) never dismiss a statement.
 
 - **Length on the HUD**: at most `statement_hud_lines` (4) lines show; a
@@ -406,7 +407,7 @@ an hourglass icon and "One moment…" in the centre for at least
 `busy_show_s` (1.5 s; the floor in Input's busy-cue paragraph). A new busy event while the cue
 is showing restarts its `busy_show_s` timer; cues never stack. "Saving…" appears in the save status
 by Session & Authority's F5; "Unsaved changes" stays there until a save
-succeeds. The blocking failed-save notice (Retry, Quit) is a dialog in the Menu
+succeeds. The blocking failed-save notice (Retry, Keep playing, Quit; Session & Authority's UI Requirements 3) is a dialog in the Menu
 context, drawn by this system at home with Session & Authority's wording.
 
 **R14. What the HUD never does.** It never shows a number its owner did not
@@ -496,7 +497,7 @@ Notices and statements have their own small life, independent of mode:
 | Item | States |
 |---|---|
 | Notice card | Waiting → Showing (F2's time) → Leaving; a fourth waiting card drops the oldest waiting |
-| Statement | Waiting (panel, Frozen or unpacking) → Showing (locked for `statement_min_read_s`) → Dismissable → Gone (Confirm, Interact or Back, or F6's time); kept in the home pack panel by kind |
+| Statement | Waiting (panel, Frozen or unpacking) → Showing (locked for `statement_min_read_s`) → Dismissable → Gone (Interact or Back, or F6's time); kept in the home pack panel by kind |
 
 ### Interactions with Other Systems
 
@@ -667,7 +668,7 @@ The statement_time formula is defined as:
 | statement_max_s | float, `s` | 20 to 60 | data file | Longest (30) |
 | t_stmt | float, `s` | `statement_min_s` to `statement_max_s` | calculated | Time before it leaves on its own |
 
-Confirm, Interact or Back dismisses it only after `statement_min_read_s` (2
+Interact or Back dismisses it only after `statement_min_read_s` (2
 s), and movement never does, so a player who is mid-stride does not lose it
 unread; the last storm's statement
 is kept in the home pack panel either way (R8).
@@ -698,7 +699,7 @@ Specialist lens applied (systems-designer, Section E checks, in-session).
 - **If a statement is due during Frozen** (Ending Run or Resolving, Session &
   Authority): it waits and shows when Frozen ends; its F6 timer starts then.
 - **If the player walks, looks or uses a tool while a statement shows**: it
-  stays; only Confirm, Interact or Back (after `statement_min_read_s`) or F6's
+  stays; only Interact or Back (after `statement_min_read_s`) or F6's
   time removes it (R8).
 - **If a statement is longer than `statement_hud_lines`**: the HUD shows the
   first lines and "+n more · in your pack"; the home pack panel holds it all.
@@ -836,7 +837,7 @@ Tools & Gear, Input, Session & Authority, Economy, Game Data & Tuning).
 | `statement_per_line_s` | float | 2 | 1 | 4 | 0.5 | s | live | Long reports leave unread | Short ones linger | F6 |
 | `statement_min_s` | float | 10 | 6 | 20 | 1 | s | live | Losses missed (Pillar 3 needs them read) | — | Storms' "or 10 s" |
 | `statement_max_s` | float | 30 | 20 | 60 | 5 | s | live | Long reports cut | A report sits for a minute | The panel copy holds the rest |
-| `statement_min_read_s` | float | 2 | 1 | 5 | 0.5 | s | live | A quick Confirm dismisses it unread | Players feel stuck with it | F6 |
+| `statement_min_read_s` | float | 2 | 1 | 5 | 0.5 | s | live | A quick Interact or Back dismisses it unread | Players feel stuck with it | F6 |
 | `statement_hud_lines` | int | 4 | 2 | 8 | 1 | lines | live | Reports are mostly "+n more" | A report covers the crosshair at scale 2.0 on 720p | Four lines fit the lower third at scale 2.0 on 720p (R8) |
 | `busy_show_s` | float | 1.5 | 1.5 | 3 | 0.1 | s | live | (1.5 is Input's floor) | The cue outlasts the wait | Input's busy-cue paragraph |
 | `unpack_fast_mult` | float | 4 | 2 | 8 | 0.5 | multiplier | live | Holding hardly helps (a wait) | It is a skip in all but name | Art bible: held runs fast, never skipped |
@@ -1079,7 +1080,7 @@ documented playtest).
    dropped when the fifth arrives, and the third, fourth and fifth follow in
    order; none shows less than `notice_min_s`. *(Logic)*
 8. **GIVEN** an aftermath statement of 3 lines, **WHEN** it shows, **THEN** a
-   Confirm at 1 s does not dismiss it, an Interact at exactly 2.0 s or later
+   Interact at 1 s does not dismiss it, an Interact at exactly 2.0 s or later
    dismisses it and still performs its action, holding Move forward and
    turning with Look for its whole life never dismiss it, and untouched it
    leaves at 10 s; the home pack panel then shows it under "Last storm".
@@ -1183,7 +1184,7 @@ documented playtest).
 31. **R13. GIVEN** a save in progress, **THEN** the save status reads
     "Saving…" and the feedback line does not; **WHEN** a save fails, **THEN**
     "Unsaved changes" stays until a later save succeeds and the failed-save
-    dialog shows Retry and Quit in the Menu context. *(Logic + UI)*
+    dialog shows Retry, Keep playing and Quit in the Menu context. *(Logic + UI)*
 32. **R8. GIVEN** a storm statement due while the stash panel is open,
     **WHEN** the panel closes 20 s later, **THEN** the statement shows then
     with its full F6 time; **GIVEN** a statement showing for 4 s, **WHEN** a
@@ -1263,7 +1264,9 @@ like a reward?
 
 ### Decisions taken at the design review (2026-11-29, autonomous mode, recommended options)
 
-1. Statements are dismissed only by Confirm, Interact or Back (after 2 s);
+1. Statements are dismissed only by Confirm, Interact or Back (after 2 s)
+   *(2026-12-01, designer: Interact or Back; Confirm is not live On Foot or in
+   Build, Input R4)*;
    movement, look and other actions never dismiss. HUD shows at most 4 lines;
    the last statement of each kind is kept in the home pack panel.
 2. No worth figure on the HUD preview line; worth stays in the Next storm

@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-11-29, narrow lean re-review after Revision 2)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (cross-GDD review r3 W2: Crafting downstream row Hard, matching Crafting's upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C13: Game Data & Tuning upstream; Save & Load moved upstream; C5 gaps marked reconciled; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
+> **Last Updated**: 2026-12-01 (UX conflict fixes, decided by the designer: Run HUD R3 wins, so R8 shows at risk on the run box all run, also when equal to worth (UI Requirements, AC 26, AC 47, decision 18 updated); Visual/Audio cross-reference R11 corrected to Run HUD R3; run hint duration has no lengthening option); 2026-11-30 (ADR-0006 sync: Interact arbiter presence offer, loose units behind walls, surface margin); 2026-11-30 (cross-GDD review r3 W2: Crafting downstream row Hard, matching Crafting's upstream row); 2026-11-30 (gate-concern fixes, cross-GDD review r2: C13: Game Data & Tuning upstream; Save & Load moved upstream; C5 gaps marked reconciled; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-29 (re-review revisions: Discard integrated, regrab cone, F4 warnings, F6 window, salvage, ACs; earlier: design review revisions, later-tier additions requested by Farming)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: 16 one-ore slots (R1), fill slows the player (R6, F2, with the F4 crossover check), worth is the largest number and the glow is on the player's back (R7, R8). Pillar 3 by the death sink emptying the whole pack (R3, States) with nothing softening it. Pillar 2 by worth and at risk always shown on a run (R8). No drop at home (R5) avoids a hidden loss. No anti-pillar crossed; Pillars 4 and 5 are not served directly and need not be. Re-checked after the 2026-11-28 revision (slow raised to 0.5, run only, F5 escape times): Pillars 1 and 3 are served more strongly, the home payoff no longer drags; APPROVED stands, with the harsher crossover named in Open Question 7.
@@ -316,9 +316,9 @@ bible, Section 7), **at risk** (Economy, R9: worth plus the replacement worth
 of carried tools and canisters), fill as filled slots out of 16, and the drop
 target (R5). At risk stays on the box all run (decided 2026-11-29 by the
 designer: Ore & Item Economy Open Question 16; Open Questions, 8). **Presentation**
-(re-review, 2026-11-29): while at risk equals worth (no carried tool or canister
-has a replacement worth), the box shows worth alone, since two equal numbers read
-as noise; the at-risk line appears as soon as it differs. A carried tool made only
+(decided 2026-12-01 by the designer: Run HUD R3 wins): the at-risk line is on the
+box all run, also while it equals worth; the 2026-11-29 re-review rule that hid it
+while equal is withdrawn. A carried tool made only
 from rock and stick has a replacement worth of 0; the pack panel (not the box)
 shows it on a **per-tool line under the at-risk total**, one line per such
 tool, with its re-make cost ("Re-make at home: 2 rock, 4 stick" for the
@@ -902,7 +902,7 @@ pitch). Pack owns a separate **fullness layer** under it, driven by the pack's
 worth band, so a rich pack sounds richer without changing the per-piece pitch
 (bands: Open Questions, 6). A dull tap for rocks and sticks; a soft thud for a
 drop; a muted "full" knock when a pick-up or a mined piece finds no room (Run
-HUD owns the full cue at 16 / 16, R11). The pack makes no sound the creatures hear in the
+HUD owns the full cue at 16 / 16, R3). The pack makes no sound the creatures hear in the
 MVP (Perception owns noise; carrying is silent).
 
 > 📌 **Asset Spec** — Visual/Audio requirements are defined. After the art
@@ -934,7 +934,7 @@ Required for this `Gameplay` system.
 - **Pack box (HUD, bottom-right), by context.** Both fade when idle and return
   on any change (Run HUD R1, Home HUD & Panels F3).
   - *On a run* (Run HUD places it): worth (largest text), at risk (smaller,
-    labelled "at risk", R8, shown only while it differs from worth), filled
+    labelled "at risk", R8, shown all run, also when equal to worth), filled
     slots "13 / 16" as 16
     segments (solid for ore, hollow for anything else), amber brightness from
     F3, and the drop target with a G keycap and its count ("G  Drop 2
@@ -949,8 +949,9 @@ Required for this `Gameplay` system.
   Discard button shows beside a selected slot of rock, sticks or surplus
   canisters, reached
   with Navigate and Confirm, never focused on open (R5a).
-- **Hints on a run** (Run HUD's feedback line, its standard duration;
-  Accessibility & Options may lengthen it): "Pack full" (`no_room`), "Too
+- **Hints on a run** (Run HUD's feedback line, its standard duration, Home
+  HUD & Panels F2; no option lengthens it, decided 2026-12-01 by the
+  designer): "Pack full" (`no_room`), "Too
   far" (`too_far`), "Pack empty" (`not_enough` on a drop), and "Dropped
   [item] × [n]" (with ", E to take back" while the regrab grace runs, R4).
 - **Hints at home:** "Put it in a stash" (the session's Wrong place on a
@@ -1111,10 +1112,10 @@ stated. *(Re-review, 2026-11-29: ACs 5, 8, 12, 14, 16, 17, 26, 28, 30 to 32,
 
 26. **GIVEN** on a run a pack with 6 ochre, 5 gild, 2 sunstone and 3 sticks
     (placed by the fixture) and a basic drill carried (replacement worth 0,
-    Economy R9), **THEN** the box's model has worth 475, at risk 475 (equal,
-    so the at-risk line is hidden) and "14 / 16" with 13 solid and 1 hollow
+    Economy R9), **THEN** the box's model has worth 475, at risk 475 (equal;
+    the at-risk line is still shown, R8) and "14 / 16" with 13 solid and 1 hollow
     segments *(Logic)*; **AND** the pack panel shows the drill with "Re-make
-    at home: …" and no number, and the box shows worth alone *(UI,
+    at home: …" and no number, and the box shows worth and "at risk 475" *(UI,
     screenshot)*.
 27. **GIVEN** at home, **THEN** the box shows worth and fill but not at risk or
     a drop target. *(Visual)*
@@ -1236,7 +1237,8 @@ stated. *(Re-review, 2026-11-29: ACs 5, 8, 12, 14, 16, 17, 26, 28, 30 to 32,
 47. **GIVEN** on a run a pack worth 100 and a carried better drill
     (replacement worth above 0), **THEN** the box shows the at-risk line with
     worth plus the drill's replacement worth; **WHEN** the drill is not
-    carried, **THEN** the line is hidden. *(UI, screenshots; R8)*
+    carried, **THEN** the line shows at risk equal to worth (still shown, R8).
+    *(UI, screenshots; R8)*
 48. **GIVEN** at home a full pack with no stash and a slot of 20 rock,
     **WHEN** the player discards it and gathers 4 rock and 8 sticks, **THEN**
     the gather is accepted into the freed slots. *(Integration with
@@ -1333,7 +1335,9 @@ logged. The designer reviews them at the first playable. Items marked
     Wrong place (`cant_drop_here` retired: it could never fire).
 18. At risk shows on the run box only while it differs from worth
     (presentation only; at risk all run still stands); the re-make label moves
-    to the panel.
+    to the panel. *(Superseded 2026-12-01 by the designer: Run HUD R3 wins, the
+    at-risk line is shown all run, also when equal; the re-make label stays on
+    the panel.)*
 19. F4 reports every warning that applies; rule 1 split into 1a "caught even
     when empty" and 1b "empty pack never gains"; rule 4 and 1b carry F5's
     paired results so each failure is reported once.

@@ -2,7 +2,7 @@
 
 > **Status**: In Design (every pattern Draft: nothing is implemented yet)
 > **Author**: designer + ux-designer (`/ux-design patterns`, run by a subagent under the designer's standing approval: the recommended option taken at each choice and logged under Decisions below)
-> **Last Updated**: 2026-12-01
+> **Last Updated**: 2026-12-01 (designer decisions: conflicts L1 to L6 resolved in the owning docs and the patterns updated; flash limit 2 Hz; P3 decided; gaps G2, G5, G11 partly answered from the owning GDDs, the rest stay open); 2026-12-01
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS (6000.3.29f1)
 > **UI Framework**: Unity UI Toolkit, one `PanelSettings` panel on a DDOL `UiRoot` (ADR-0009)
@@ -62,7 +62,7 @@ pattern states only where it adds to them.
 | **Palette meanings** | Cream text on slate `#1E2029`; amber only for haul and worth; magenta only for warnings and threat; teal never as UI chrome; red never; grey for statements, the death screen and refused screens; no gloss, gradient or facet | Art bible Sections 4, 7; Home HUD R14 and Visual/Audio |
 | **Text floor and scale** | `text_px = round(design_px × ui_scale × screen_h / 1080)`; three sizes (labels 16, values 22, worth 32 `design_px`); nothing below 16 (CI); UI scale 1.0 to 2.0 | Home HUD F1; ADR-0009 D10 |
 | **Room for language** | Every field fits English +30%; single-line HUD fields end in "…", panel text wraps to two lines; whole-line templates, CLDR plurals, numbers grouped by the game's language | ADR-0009 D11; Home HUD UI Req. Localisation |
-| **Calm and short motion** | No UI animation longer than 0.25 s except the unpacking show and the storm card's pulse; pulses no faster than 2 Hz on the HUD (3 Hz CI ceiling); nothing else bounces | Art bible Section 7; Home HUD Visual/Audio constraints; A&O F6 |
+| **Calm and short motion** | No UI animation longer than 0.25 s except the unpacking show and the storm card's pulse; pulses no faster than 2 Hz anywhere (A&O F6 `flash_max_hz` = 2, CI-checked); nothing else bounces | Art bible Section 7; Home HUD Visual/Audio constraints; A&O F6 |
 | **Reduce motion** | Slides, scales and pulses become instant state changes; every state still shows; fades and the death drain stay | ADR-0009 D10; Home HUD Visual/Audio; Run HUD R6 |
 | **One HUD clock** | Every UI timer runs on unscaled real time, suspended in Menu and while Paused; animations are code-driven on it, never USS transitions | Home HUD R15.1; ADR-0009 D5 |
 | **Views, not rules** | A pattern never computes a game value and changes nothing until the owner's change list or refusal arrives; a press the HUD can answer locally answers in the same frame | Home HUD R2, Game Feel; Run HUD R10; ADR-0009 D2 |
@@ -182,7 +182,7 @@ Only values a source states. Anything not listed is "instant".
 | Pack box and hint strip idle fade | `fade_s` (0.5 s) after `pack_idle_s` / `hint_fade_s` (6 s); `run_pack_idle_s` 6, `hotbar_idle_s` 4 on a run | Shown at once on news, never faded in | Home HUD F3, F4; Run HUD tuning |
 | Focus move, build-bar choice | Same frame, no tween | Rim and corner notch move at once | Home HUD Visual/Audio |
 | Storm card pulse | ≤ 2 per second, first 3 s only | Removed by Reduce motion | Home HUD R3 |
-| Low oxygen pulse | ≤ 2 Hz | Oxygen owns rate; CI ceiling 3 Hz | Art bible Section 7; A&O F6 |
+| Low oxygen pulse | ≤ 2 Hz | Oxygen owns rate; CI limit 2 Hz (A&O F6) | Art bible Section 7; A&O F6 |
 | Death drain | 1.0 s (`death_drain_s`), curve `max(0, 1 − t / death_drain_s)` | A fade, never a flash; kept under Reduce motion | Run HUD R8; Visual Feedback & Lighting F5 |
 | Unpacking show | Stash F2's time (`unpack_step_s`, `unpack_max_s`); ×`unpack_fast_mult` (4) while held | Reduce motion: no fly-in, total ticks in place, same length and pops | Home HUD R11, Visual/Audio |
 | Arming | Hold ring shows full and blinks once | One blink, within F6 | A&O Visual/Audio |
@@ -309,7 +309,9 @@ fighting it.
 **Specification**:
 - Pointer actions (Point, Click, `AlternateClickPointer`) reach UI Toolkit
   through `InputSystemUIInputModule`; they are enabled only in Panel, Run
-  Pack and Menu (see Conflict L2 for the death screen).
+  Pack and Menu. On the death screen Click is live too, read from Input's
+  snapshot as a latched dismiss press, not through the UI module (Input R1,
+  latch rule; L2 resolved).
 - **Hover moves focus only on real movement** (`deltaPosition` non-zero) or
   a press; a resting pointer never takes focus back from the keyboard, even
   when a layout change slides an element under it.
@@ -424,8 +426,8 @@ auto-repeat); ADR-0009 D4; Menus & Settings R9.
 
 **Description**: No key auto-repeats. Holding an arrow moves focus one step;
 another step needs another press. Sliders step by one per press, by
-`slider_big_step` (10) with a modifier (Conflict L5: the modifier is not
-defined).
+`slider_big_step` (10) while Input's **Big Step** modifier is held (Left
+Shift by default, Input R2; L5 resolved).
 
 **Exception**: "Repeat gather while held" (Alpha, A&O R7) lets Gathering
 repeat on a held Interact over gather spots only; Input still delivers one
@@ -475,8 +477,9 @@ frame the target changes.
   Tool]  Drill · Gild ◆◆ · 4 left · 35 each"; drill too weak: "Gild ◆◆◆ ·
   Needs a better drill" with no key; no drill in hand: ore, tier mark, pieces
   left and worth, no key; empty seam: nothing. The drilling arc shows
-  progress while drilling. Which line wins when a seam and an Interact
-  target are both live is **not defined** (Conflict L6).
+  progress while drilling. When a seam and an Interact target are both
+  live, the arbiter's winner shows; the seam readout shows only when there is
+  no winner to show (Mining R2, per ADR-0006 §6; L6 resolved).
 - Per-frame element (it follows the view ray), writing cached lines only.
 - No slide or fade: appears and leaves in place.
 
@@ -737,9 +740,9 @@ why), "While you were away: …", the abandoned-run notice.
 - Locked for `statement_min_read_s` (2 s); then a fresh press of a dismiss
   action dismisses it **and still does its own action**; or it leaves after
   `t_stmt = clamp(4 + 2 × lines, 10, 30)` s. Movement, Look and every other
-  action never dismiss it. Dismiss actions per Home HUD R8: Confirm,
-  Interact, Back — see **Conflict L1** (Confirm is not live on foot; Back
-  opens the pause menu).
+  action never dismiss it. Dismiss actions per Home HUD R8: Interact and
+  Back (Back also opens the pause menu, or leaves Build); Confirm is not live
+  On Foot or in Build, so it is not a dismiss there (L1 resolved).
 - At most `statement_hud_lines` (4) lines; longer ends "+n more · in your
   pack".
 - Several due: one after another by kind (abandoned run, While you were away,
@@ -855,7 +858,7 @@ oxygen ring segments).
 
 **Specification**: one-shot = one pulse, with a word on the feedback line
 where the owner gives one ("Pack full"); warning pulse ≤ 2 Hz (CI ceiling
-3 Hz with > 10% luminance change). Reduce motion removes the pulse and keeps
+2 Hz with > 10% luminance change, A&O F6). Reduce motion removes the pulse and keeps
 the state (segments, triangle, words).
 
 **When NOT to Use**: never pulse for reward or decoration ("nothing else
@@ -1160,8 +1163,9 @@ Visual/Audio; Session & Authority UI Requirements 3, 6; Home HUD R13.
 plain slate and grey text, no backdrop for refused and error screens.
 
 **Specification**: actions per owner (Quit; Open save folder, which stays on
-the screen; Start a new game); the failed-save notice's action set is in
-**Conflict L3** (Retry / Quit vs Retry / Keep playing / Quit); pauses in solo;
+the screen; Start a new game); the failed-save notice's actions are Retry,
+Keep playing and Quit (Session & Authority UI Requirements 3; L3 resolved;
+which is focused first is still unstated); pauses in solo;
 the waited-write variant shows its retry count; after an extraction its Quit
 reads "Quitting now loses this haul".
 
@@ -1203,7 +1207,7 @@ default** and each page **Reset page**.
   left / right), **numeric slider** (flat bar with the number: volume 0 to
   100%, FOV 60° to 90° with the horizontal value beside it, sensitivity,
   UI scale, hold time).
-- One step per press (by `slider_big_step` with a modifier, Conflict L5).
+- One step per press (by `slider_big_step` while Input's Big Step modifier, Left Shift, is held; L5 resolved).
   Which keys change a value is **not stated** in any source; the template
   default (Navigate up/down between rows, left/right steps the value, Confirm
   flips an on/off, Click on the value) is provisional until the menus UX spec
@@ -1273,8 +1277,8 @@ canisters, in grey, with no consolation.
 - A cause with no string entry shows "Killed" and logs the key. Silence.
 
 **Accessibility**: read by the screen reader; the drain is a fade, never a
-flash; the minimum time stops an accidental skip. See **Conflict L2** (Click
-gating).
+flash; the minimum time stops an accidental skip. Click, Confirm and
+Interact are latched snapshot reads (Input R1; L2 resolved).
 
 ---
 
@@ -1299,16 +1303,21 @@ doc A6).
 | # | Gap | Needed by | Suggested owner |
 |---|---|---|---|
 | G1 | **Settings page tabs**: Menus & Settings shows "slate pages with tabs" but no action or rule switches tabs (Stacked Layout Tabs is a fit rule for panels, not page navigation). Options: reuse Navigate-past-edge, or a dedicated tab action in Input R2 | Settings (VS), Market tabs (Full Vision) | Menus & Settings, Input |
-| G2 | **Gamepad glyph set and focus with d-pad, A, B** (A&O R9): glyph source and d-pad mapping to the focus graph | Alpha | Accessibility & Options, art-director |
+| G2 | **Gamepad glyph set and focus with d-pad, A, B** (A&O R9): glyph source and d-pad mapping to the focus graph. *Partly answered (2026-12-01): A&O R9 sets A = Interact and Confirm, B = Back, Start = Pause, every screen navigable with the d-pad, A and B, glyphs after gamepad use (Input R6). Open: the glyph set's source.* | Alpha | Accessibility & Options, art-director |
 | G3 | **Discrete choice control**: no dropdown is designed; long choice lists (resolution, display) on a stepper may be slow. Confirm stepper or add a list pattern | Video page (VS) | ux-designer, Menus & Settings |
 | G4 | **Rebinding screen layout** (actions grouped by context, scrolling) | Controls page (VS) | Menus & Settings UX spec |
-| G5 | **Scrolling rule for long lists**: only the build bar's cut-off arrows are designed; stash overflow rows, recipe lists and the Tips page need a scroll indicator rule | Stash, workbench, Tips | Home HUD & Panels |
+| G5 | **Scrolling rule for long lists**: only the build bar's cut-off arrows are designed; stash overflow rows, recipe lists and the Tips page need a scroll indicator rule. *Partly answered (2026-12-01): Stash and Crafting UI Requirements: a list longer than the panel scrolls to keep the selection in view as Navigate moves it, and with the mouse wheel; at UI scale 2.0 panel columns stack and scroll inside the frame (Home HUD Edge Cases). Open: the scroll indicator, and the Tips page.* | Stash, workbench, Tips | Home HUD & Panels |
 | G6 | **Empty states per panel** (workbench with no known recipe makeable, Next storm with nothing at risk, empty Tips page) are not all worded | Panel UX specs | Each owner |
 | G7 | **Later-tier bars**: boss bar with notches, security pips, gold health overfill, dodge notch on the ring (Run HUD later tiers) — resource-bar pattern not yet written | Tier 2b / 3, Alpha | Run HUD |
-| G8 | **Loading presentation** for scene loads (Launching, Ending) beyond "Saving…" and the busy cue | Run start and end | Run Flow, Session & Authority |
+| G8 | **Loading presentation** for scene loads (Launching, Ending) beyond "Saving…" and the busy cue. *Open; Session & Authority also flags the start-up load's loading screen for the menus UX pass.* | Run start and end | Run Flow, Session & Authority |
 | G9 | **Typeface** not chosen (Home HUD OQ5); digit cells and the 30% room depend on it | First HUD story | art-director |
 | G10 | **Ship panels, destination map, market** (Alpha / Full Vision) will use the Panel Frame; their focus graphs and tabs are unspecified | Alpha | Ship & Destination Map, Market & Trading |
-| G11 | **Menu focus details no source states**: initial focus on the pause menu; where focus returns after a pop; which choice is focused in the rebinding swap-or-cancel prompt; which keys change a Setting Row's value. Template defaults are noted in patterns 34, 38 and 39 as provisional | Menus UX spec (MVP Options page first) | Menus & Settings, ux-designer |
+| G11 | *Partly answered (2026-12-01): Continue is focused on the title screen and dialogs focus the safe choice (Menus & Settings Game Feel, R8); the launch prompt opens on Launch (Input R4). Still open:* **Menu focus details no source states**: initial focus on the pause menu; where focus returns after a pop; which choice is focused in the rebinding swap-or-cancel prompt; which keys change a Setting Row's value. Template defaults are noted in patterns 34, 38 and 39 as provisional | Menus UX spec (MVP Options page first) | Menus & Settings, ux-designer |
+
+*Status 2026-12-01 (designer's instruction: fill what the owning GDD
+answers):* G2, G5 and G11 are partly answered above. **Still open, no owning
+GDD answers them yet:** G1, G3, G4, G6, G7, G8, G9 (Home HUD OQ5), G10, and the
+remainders of G2, G5 and G11.
 
 ---
 
@@ -1317,20 +1326,20 @@ doc A6).
 | # | Question | Owner | Deadline | Resolution |
 |---|---|---|---|---|
 | P1 | Confirm this library's structure (42 Star Haul patterns in five families, template patterns not used listed with reasons) | designer | Before `/ux-review` | Recommended under standing approval; awaiting the designer |
-| P2 | Settle Conflicts L1 to L6 below (each a short GDD or ADR edit by its owner) | owners named | Before the first HUD and menu stories | Open |
-| P3 | Short-line and card times below a 5 s floor (accessibility doc A2) affect Feedback Line and Notice Card | designer, ux-designer | Before the HUD UX spec | Open (carried) |
+| P2 | Settle Conflicts L1 to L6 below (each a short GDD or ADR edit by its owner) | owners named | Before the first HUD and menu stories | **Resolved 2026-12-01 by the designer** (see each row); left open: L3's first focus, and ADR-0009 D4 still lists Confirm as a statement dismiss (technical director) |
+| P3 | Short-line and card times below a 5 s floor (accessibility doc A2) affect Feedback Line and Notice Card | designer, ux-designer | Before the HUD UX spec | **Decided 2026-12-01 by the designer: keep 1.5 to 5 s** |
 | P4 | Screen reader API and announcing statements without focus (accessibility doc A6) | unity-ui-specialist | Before the R11 story | Open (carried) |
 
 ### Conflicts found (not edited; for each owner)
 
 | # | Conflict | Docs | Suggested owner |
 |---|---|---|---|
-| L1 | **Statement dismiss by Confirm.** Home HUD R8 / F6 and ADR-0009 D4 list Confirm, Interact and Back as dismiss presses, but statements show On Foot and in Build, where Input R2/R4 make Confirm not live (it is live only in Panel, Run Pack, Menu, Death screen), so Confirm can never dismiss one; and Back there opens the pause menu (Build: leaves Build). In practice only Interact dismisses on foot. Either make Confirm (Enter) live as a dismiss-only press in On Foot and Build, or drop it from R8's list | home-hud-and-panels.md, input.md, ADR-0009 | Home HUD & Panels / Input |
-| L2 | **Click on the death screen.** Input R4 and Run Flow R7 make Click a live, fresh-press dismiss on the death screen, read from Input's snapshot; but Input R1 and ADR-0006 §3 enable the pointer/UI map only in Panel, Run Pack and Menu, and ADR-0009 D4 routes Click through the UI module, which the latch does not cover. Needs: the UI map (or Click) enabled in the Death screen context, and a statement that Click there is a snapshot read (latched) | input.md R1, ADR-0006 §3, ADR-0009 D4, run-flow.md R7 | Input (ADR-0006 note) |
-| L3 | **Failed-save dialog actions.** Session & Authority UI Requirements 3 gives the home failed-save notice Retry, Keep playing and Quit; Menus & Settings R8, Home HUD R13 and ADR-0009 D7 say Retry / Quit. Which is focused first ("safe choice") is also unstated | session-and-authority.md, menus-and-settings.md, home-hud-and-panels.md | Session & Authority |
-| L4 | **Launch prompt context and focus.** Run Flow's States table puts the launch prompt in Input's Panel context, but Input R4's Panel row lists only stash, workbench, Repair and pack panels, and Home HUD R10 speaks of four panels (ship panels only from Alpha). Its initial focus (Launch or Stay) is not stated; Menus & Settings R8's safe-first rule covers dialogs only | run-flow.md R2, input.md R4, home-hud-and-panels.md R10 | Run Flow / Input |
-| L5 | **Slider big-step modifier.** Menus & Settings R9 and `slider_big_step` step sliders by ten "with a modifier", but Input R2 defines no modifier in the Menu context (Quick Move's modifier is a Panel binding only) | menus-and-settings.md, input.md | Input / Menus & Settings |
-| L6 | **One prompt, two sources.** Home HUD R4 allows one prompt at a time; Run HUD R1 lists Mining's seam prompt as a variant of the shared prompt, but the seam is a Use Tool readout, not an arbiter offer (ADR-0006 D6 lists no Mining offer). Which shows when the crosshair is on a seam and a loose unit or the exit is also live is undefined | home-hud-and-panels.md R4, run-hud.md R1, mining.md R2, ADR-0006 | Run HUD / Mining |
+| L1 | **Resolved 2026-12-01 (designer):** Home HUD R8, F6 and AC 8 now dismiss by Interact or Back only (Input's On Foot context unchanged); ADR-0009 D4's list not edited (listed). **Statement dismiss by Confirm.** Home HUD R8 / F6 and ADR-0009 D4 list Confirm, Interact and Back as dismiss presses, but statements show On Foot and in Build, where Input R2/R4 make Confirm not live (it is live only in Panel, Run Pack, Menu, Death screen), so Confirm can never dismiss one; and Back there opens the pause menu (Build: leaves Build). In practice only Interact dismisses on foot. Either make Confirm (Enter) live as a dismiss-only press in On Foot and Build, or drop it from R8's list | home-hud-and-panels.md, input.md, ADR-0009 | Home HUD & Panels / Input |
+| L2 | **Resolved 2026-12-01 (designer):** Input R1 enables Click in the Death screen as a snapshot read, and the latch rule names the three dismiss presses. **Click on the death screen.** Input R4 and Run Flow R7 make Click a live, fresh-press dismiss on the death screen, read from Input's snapshot; but Input R1 and ADR-0006 §3 enable the pointer/UI map only in Panel, Run Pack and Menu, and ADR-0009 D4 routes Click through the UI module, which the latch does not cover. Needs: the UI map (or Click) enabled in the Death screen context, and a statement that Click there is a snapshot read (latched) | input.md R1, ADR-0006 §3, ADR-0009 D4, run-flow.md R7 | Input (ADR-0006 note) |
+| L3 | **Resolved 2026-12-01 (designer):** Home HUD R13 and AC 31, Menus & Settings R8 and ADR-0009 D7 now list Retry, Keep playing, Quit. First focus still unstated. **Failed-save dialog actions.** Session & Authority UI Requirements 3 gives the home failed-save notice Retry, Keep playing and Quit; Menus & Settings R8, Home HUD R13 and ADR-0009 D7 say Retry / Quit. Which is focused first ("safe choice") is also unstated | session-and-authority.md, menus-and-settings.md, home-hud-and-panels.md | Session & Authority |
+| L4 | **Resolved 2026-12-01 (designer):** Input R4's Panel row includes the launch prompt, focus on Launch (Confirm launches, Back is Stay, as Run Flow R2 maps them). **Launch prompt context and focus.** Run Flow's States table puts the launch prompt in Input's Panel context, but Input R4's Panel row lists only stash, workbench, Repair and pack panels, and Home HUD R10 speaks of four panels (ship panels only from Alpha). Its initial focus (Launch or Stay) is not stated; Menus & Settings R8's safe-first rule covers dialogs only | run-flow.md R2, input.md R4, home-hud-and-panels.md R10 | Run Flow / Input |
+| L5 | **Resolved 2026-12-01 (designer):** Input R2 adds Big Step (Left Shift, Menu); Menus & Settings R9 cites it. **Slider big-step modifier.** Menus & Settings R9 and `slider_big_step` step sliders by ten "with a modifier", but Input R2 defines no modifier in the Menu context (Quick Move's modifier is a Panel binding only) | menus-and-settings.md, input.md | Input / Menus & Settings |
+| L6 | **Resolved 2026-12-01 (designer):** Mining R2 and Run HUD R1: the arbiter's winner shows first; the seam readout only when there is none (ADR-0006 §6). **One prompt, two sources.** Home HUD R4 allows one prompt at a time; Run HUD R1 lists Mining's seam prompt as a variant of the shared prompt, but the seam is a Use Tool readout, not an arbiter offer (ADR-0006 D6 lists no Mining offer). Which shows when the crosshair is on a seam and a loose unit or the exit is also live is undefined | home-hud-and-panels.md R4, run-hud.md R1, mining.md R2, ADR-0006 | Run HUD / Mining |
 
 ### Decisions taken on the designer's behalf (2026-12-01, standing approval)
 
