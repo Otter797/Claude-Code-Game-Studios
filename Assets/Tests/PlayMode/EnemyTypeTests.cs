@@ -133,6 +133,28 @@ namespace Gravelight.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DamageIndicator_PointsAtTheAttacker_AndFollowsThePlayersTurn()
+        {
+            Build(new Vector3(0f, 0f, 20f));
+            yield return null;
+            Assert.AreEqual(0, _arena.Hud.ActiveDamageIndicators);
+
+            _arena.Player.ReceiveHit(new Hit(5f, new Vector3(6f, 0f, 0f), null));   // from the right
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, _arena.Hud.ActiveDamageIndicators);
+            Assert.AreEqual(90f, _arena.Hud.LastIndicatorAngle, 1f, "facing north, the attacker is to the right");
+
+            _arena.Player.SetViewAngles(90f, 0f);   // turn to face it
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0f, _arena.Hud.LastIndicatorAngle, 1f, "now it is straight ahead");
+
+            yield return new WaitForSeconds(_configs.Hud.DamageIndicatorSeconds + 0.3f);
+            Assert.AreEqual(0, _arena.Hud.ActiveDamageIndicators, "the arc fades");
+        }
+
+        [UnityTest]
         public IEnumerator Vanish_DuringAWindUp_CancelsTheAttack()
         {
             _configs.Bandit.AttackWindup = 1.0f;

@@ -52,6 +52,9 @@ namespace Gravelight.Player
         /// <summary>Raised after every hit taken, with what it did.</summary>
         public event Action<DamageResult> OnHitReceived;
 
+        /// <summary>Where the most recent hit came from (set before <see cref="OnHitReceived"/> fires).</summary>
+        public Vector3 LastHitSource { get; private set; }
+
         /// <summary>Raised once when health reaches zero.</summary>
         public event Action OnDied;
 
@@ -417,6 +420,7 @@ namespace Gravelight.Player
         public DamageResult ReceiveHit(in Hit hit)
         {
             if (!_initialized || IsDead) return new DamageResult(HitOutcome.Dodged, 0f, 0f, false);
+            LastHitSource = hit.SourcePosition;
 
             if (IsIronStance && !IsInvulnerable)
             {

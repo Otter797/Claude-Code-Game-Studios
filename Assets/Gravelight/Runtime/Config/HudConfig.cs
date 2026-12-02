@@ -21,5 +21,15 @@ namespace Gravelight.Config
         [Min(8)] public int SmallFontSize = 22;
         public string DeathText = "YOU DIED\n<size=20>Press R to restart</size>";
         [Min(0f)] public float HitFlashDuration = 0.15f;
+
+        [Header("Damage direction indicator")]
+        [Tooltip("Seconds an arc showing where a hit came from stays up. 0 = no indicator.")]
+        [Min(0f)] public float DamageIndicatorSeconds = 1.1f;
+        [Tooltip("Distance of the arc from the crosshair, pixels at 1080p.")]
+        [Min(20f)] public float DamageIndicatorRadius = 190f;
+        public Vector2 DamageIndicatorSize = new Vector2(120f, 12f);
+        public Color DamageIndicatorColor = new Color(0.85f, 0.1f, 0.08f, 0.9f);
+        [Tooltip("The arc's colour when the hit was blocked.")]
+        public Color BlockedIndicatorColor = new Color(0.85f, 0.85f, 0.9f, 0.7f);
     }
 }

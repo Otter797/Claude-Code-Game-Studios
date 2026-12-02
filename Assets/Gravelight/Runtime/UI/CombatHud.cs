@@ -121,6 +121,7 @@ namespace Gravelight.UI
             Anchor(cross.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f), new Vector2(0.5f, 0.5f));
 
             BuildSkillUi(root, font);
+            BuildDamageIndicators(root);
 
             _fighter.OnHitReceived += HandleHit;
             _fighter.OnDied += () => _death.enabled = ShowDeathMessage;
@@ -267,11 +268,94 @@ namespace Gravelight.UI
         private void HandleHit(DamageResult result)
         {
             if (result.HealthDamage > 0f) _flashTimer = _config.HitFlashDuration;
+            if (result.Outcome == HitOutcome.Dodged || _config.DamageIndicatorSeconds <= 0f || _indicators == null) return;
+            ShowDamageFrom(_fighter.LastHitSource, result.Outcome == HitOutcome.Blocked);
+        }
+
+        /// <summary>Shows an arc pointing at <paramref name="source"/> (also used by tests).</summary>
+        public void ShowDamageFrom(Vector3 source, bool blocked)
+        {
+            DamageArc arc = _indicators[_nextIndicator];
+            _nextIndicator = (_nextIndicator + 1) % _indicators.Length;
+            arc.Source = source;
+            arc.Timer = _config.DamageIndicatorSeconds;
+            arc.Blocked = blocked;
+            _indicators[(_nextIndicator + _indicators.Length - 1) % _indicators.Length] = arc;
+        }
+
+        /// <summary>How many damage arcs are showing (for tests).</summary>
+        public int ActiveDamageIndicators
+        {
+            get
+            {
+                int n = 0;
+                if (_indicators != null) foreach (DamageArc a in _indicators) if (a.Timer > 0f) n++;
+                return n;
+            }
+        }
+
+        /// <summary>The angle the newest arc points at, degrees clockwise from straight ahead (for tests).</summary>
+        public float LastIndicatorAngle { get; private set; }
+
+        // Arcs follow the player's turning, so the attacker stays pointed at while the arc fades.
+        private void UpdateDamageIndicators()
+        {
+            if (_indicators == null) return;
+            Vector3 me = _fighter.transform.position;
+            for (int i = 0; i < _indicators.Length; i++)
+            {
+                DamageArc arc = _indicators[i];
+                if (arc.Timer <= 0f)
+                {
+                    if (arc.Pivot.gameObject.activeSelf) arc.Pivot.gameObject.SetActive(false);
+                    continue;
+                }
+                arc.Timer -= Time.unscaledDeltaTime;
+                _indicators[i] = arc;
+                float angle = HitDirection.RelativeAngle(_fighter.Yaw, arc.Source.x - me.x, arc.Source.z - me.z);
+                if (i == (_nextIndicator + _indicators.Length - 1) % _indicators.Length) LastIndicatorAngle = angle;
+                arc.Pivot.gameObject.SetActive(arc.Timer > 0f && !_fighter.IsDead);
+                arc.Pivot.localRotation = Quaternion.Euler(0f, 0f, -angle);
+                Color c = arc.Blocked ? _config.BlockedIndicatorColor : _config.DamageIndicatorColor;
+                c.a *= Mathf.Clamp01(arc.Timer / (_config.DamageIndicatorSeconds * 0.6f));
+                arc.Image.color = c;
+            }
+        }
+
+        private struct DamageArc
+        {
+            public RectTransform Pivot;
+            public Image Image;
+            public Vector3 Source;
+            public float Timer;
+            public bool Blocked;
+        }
+
+        private DamageArc[] _indicators;
+        private int _nextIndicator;
+
+        private void BuildDamageIndicators(RectTransform root)
+        {
+            _indicators = new DamageArc[4];
+            for (int i = 0; i < _indicators.Length; i++)
+            {
+                var pivotGo = new GameObject("DamageArc" + i, typeof(RectTransform));
+                pivotGo.transform.SetParent(root, false);
+                var pivot = (RectTransform)pivotGo.transform;
+                pivot.anchorMin = pivot.anchorMax = new Vector2(0.5f, 0.5f);
+                pivot.sizeDelta = Vector2.zero;
+                Image bar = MakeImage(pivot, "Bar", _config.DamageIndicatorColor);
+                Anchor(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, _config.DamageIndicatorRadius), _config.DamageIndicatorSize, new Vector2(0.5f, 0.5f));
+                bar.raycastTarget = false;
+                pivotGo.SetActive(false);
+                _indicators[i] = new DamageArc { Pivot = pivot, Image = bar };
+            }
         }
 
         private void LateUpdate()
         {
             if (!_built || _fighter.Health == null) return;
+            UpdateDamageIndicators();
 
             SetFill(_healthFill, _fighter.Health.Normalized);
             SetFill(_staminaFill, _fighter.Stamina.Normalized);

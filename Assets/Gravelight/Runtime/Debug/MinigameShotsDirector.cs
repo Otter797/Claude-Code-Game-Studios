@@ -146,6 +146,16 @@ namespace Gravelight.DebugTools
                 Destroy(pet.gameObject);
             }
 
+            // Damage direction arcs: one hit from the left, one blocked hit from behind-right.
+            Vector3 me = fighter.transform.position;
+            fighter.ReceiveHit(new Combat.Hit(1f, me - fighter.transform.right * 4f, null));
+            var hud = FindFirstObjectByType<UI.CombatHud>();
+            if (hud != null) hud.ShowDamageFrom(me - fighter.transform.forward * 4f + fighter.transform.right * 3f, true);
+            yield return new WaitForSeconds(0.2f);
+            Log($"Damage arcs showing: {(hud != null ? hud.ActiveDamageIndicators : 0)}.");
+            yield return Shot("hud-damage-direction");
+            yield return new WaitForSeconds(1.2f);
+
             // The pause menu.
             var pause = FindFirstObjectByType<UI.PauseMenu>();
             if (pause != null)
