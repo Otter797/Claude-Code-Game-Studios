@@ -13,6 +13,8 @@ Accepted
 
 > **Amended 2026-12-03 (designer approved, architecture review r2).** ADR-0011 is Accepted (2026-12-01), so the navigation rows its Migration Plan promised are added to the tick table, with values from ADR-0011 D4/D6/D7 and the N2 spike's IL2CPP p95s (`docs/architecture/spikes/2026-12-01-ui-nav-spikes.md`) for reference: Creature AI's `TryPath` share, the Hunter rise check, and the recovery choice; the Run Flow refusal row loses its "Proposed" mark (its p95 < 0.05 ms was already in it). The `Nav.*` markers are named under Key Interfaces. No existing budget changed. The ADR stays Accepted.
 
+> **Amended 2026-12-03, designer approved, pre-production gate fix** (gate concern 1, review A3). The Creature AI navigation row's grounding `SampleNav` ceiling is lowered from ≤ 0.01 ms to ≤ 0.005 ms each, matching ADR-0011 D4: 6 × 0.05 + 26 × 0.005 = 0.43 ms now fits inside the 0.5 ms p95 (it summed to 0.56 ms). N2's IL2CPP `SamplePosition` p95 was 0.0005 ms. No other budget changed. The ADR stays Accepted.
+
 ## Date
 2026-11-30
 
@@ -103,7 +105,7 @@ This machine is well above a typical player's PC. Passing a budget here does not
 | Mining: one drill ray per drilling player per tick, < 0.02 ms per tick | Mining, Game Feel "Budget" (TR-mining-008) |
 | Oxygen < 0.01 ms per tick on the host | Oxygen, Game Feel "Budget" (TR-oxygen-007; its CI pacing checks, F2 and F4, are build checks, not timings) |
 | Run Flow recovery refusal, worst tick ≤ 0.35 ms on the host (≤ 4 `HasPathTo` calls, cold cache, 26 candidate creatures, nothing reusable from Creature AI); p95 < 0.05 ms per tick | ADR-0011 D7, Run Flow R11 (TR-runflow-010); N2 worst refusal tick 0.009–0.134 ms |
-| Creature AI navigation share, inside its 0.5 ms p95: ≤ `path_requests_per_tick_max` (6) `TryPath` calls per tick ≤ 0.3 ms (≤ 0.05 ms each); ≤ 26 grounding `SampleNav` ≤ 0.01 ms each (added 2026-12-03) | ADR-0011 D4, Creature AI AC 15 (TR-creature-009); N2 IL2CPP p95: `TryPath` 0.0024 ms chase / 0.034 ms longest; 6 per tick 0.016 ms chase, 0.196 ms all-longest; `SamplePosition` 0.0005 ms |
+| Creature AI navigation share, inside its 0.5 ms p95: ≤ `path_requests_per_tick_max` (6) `TryPath` calls per tick ≤ 0.3 ms (≤ 0.05 ms each); ≤ 26 grounding `SampleNav` ≤ 0.13 ms (≤ 0.005 ms each); together ≤ 0.43 ms (added 2026-12-03; grounding ceiling lowered 2026-12-03) | ADR-0011 D4, Creature AI AC 15 (TR-creature-009); N2 IL2CPP p95: `TryPath` 0.0024 ms chase / 0.034 ms longest; 6 per tick 0.016 ms chase, 0.196 ms all-longest; `SamplePosition` 0.0005 ms |
 | Hunter rise check: ≤ `rise_tries` (14) `SampleNav` in one due tick < 0.1 ms on the host (added 2026-12-03) | ADR-0011 D4/D8, Hunter Escalation Game Feel (TR-hunter-003); N2: 14 samples 0.0048 ms |
 | Recovery choice (`ChooseRecoveryPoint`, F4) < 1 ms per call (rare: stuck placement, Run Flow R11 request) (added 2026-12-03) | ADR-0011 D6, Asteroid World F4 (TR-asteroid-006); measured at the first bake |
 

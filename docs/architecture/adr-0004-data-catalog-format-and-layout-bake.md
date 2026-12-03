@@ -7,7 +7,9 @@ Accepted
 
 > **Spike run 2026-11-30: V1–V10 all PASS on 6000.3.29f1** (editor, Mono players, IL2CPP development and release players at `Minimal` stripping; evidence `docs/architecture/spikes/2026-11-30-engine-spikes.md`). Findings to carry into stories: static field initializers do not rerun with domain reload off, so every static needs an explicit reset (V1); a refusal from `IPreprocessBuildWithReport` fails the build but exits 0, so `ReleaseBuild.Run` must check the `BuildReport` result itself (V6); `GetActiveBuildProfile()` returns null in this project, and refusing a build from a saved profile asset was not tried (V6, partial). V10 fingerprinted the fixture's raw bytes only; the parser-level golden test runs once the reader exists. Acceptance now waits only on the designer.
 
-> Written 2026-11-30 under the designer's standing approval: at each design choice the recommended option was taken and is recorded below. **Acceptance is the designer's** (`/architecture-decision accept ADR-0004`); nothing here is accepted automatically.
+> **Amended 2026-12-03, designer approved, pre-production gate fix.** The drafting note below no longer says acceptance is pending; it points to the 2026-11-30 acceptance. No decision changed. The ADR stays Accepted.
+
+> Written 2026-11-30 under the designer's standing approval: at each design choice the recommended option was taken and is recorded below. The designer accepted it 2026-11-30 (`/architecture-decision accept ADR-0004`; note above).
 
 ## Date
 2026-11-30

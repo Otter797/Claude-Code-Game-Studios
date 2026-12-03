@@ -2,7 +2,7 @@
 
 > **Status**: In Review (authored in one pass under the designer's standing approval; run `/ux-review hud` next)
 > **Author**: designer + ux-designer (Claude, `/ux-design hud`, autonomous under standing approval)
-> **Last Updated**: 2026-12-01 (designer decisions: HD2, HD7 (provisional, owner art director), HD8, HD9 confirmed; conflicts C1 to C12 resolved in the owning docs, C1 now follows Run HUD R3 (at risk all run); crack line moved to ADR-0012's screen-FX feature); 2026-12-01
+> **Last Updated**: 2026-12-03 (pre-production gate fix: the hunter-rise notice's trigger cites Hunter Escalation R3, where `HunterRose{level}` is raised, not R5); 2026-12-01 (designer decisions: HD2, HD7 (provisional, owner art director), HD8, HD9 confirmed; conflicts C1 to C12 resolved in the owning docs, C1 now follows Run HUD R3 (at risk all run); crack line moved to ADR-0012's screen-FX feature); 2026-12-01
 > **Platform Targets**: PC (Steam / Epic), Windows. Keyboard and mouse primary and, in the MVP, the only UI input (Input R10, ADR-0009 Decision 4: no gamepad drives UI). Gamepad Partial from Alpha (glyphs only, Accessibility & Options UI 4). No touch.
 > **Template**: HUD Design
 > **Scope**: the **Run HUD** (`design/gdd/run-hud.md`) and the on-foot components it shares with Home HUD & Panels (interaction prompt, feedback line, notices, hotbar, pack box, hint strip, crosshair, toggle markers, busy cue, save status). The **home layout** (Home HUD & Panels R1: preview line, statements, build bar, save status at home) is a later retrofit of this same file; the **panels** (stash, workbench, home pack, Repair, Run Pack) and the **launch prompt** get their own specs (see Open Questions, H1).
@@ -616,7 +616,7 @@ never dropped.
 
 | Type | Trigger (owner) | Position | Duration | Max shown | Priority | Queue behaviour |
 |---|---|---|---|---|---|---|
-| Rank-1 notice: hunter rise | HunterRose (Hunter Escalation R5) | E6 | `t_card` (3 s+) | 1 | 1 | Replaces a showing rank 2–3 at once (dropped, not queued); behind another rank 1 it waits in order; **never goes stale** |
+| Rank-1 notice: hunter rise | HunterRose (Hunter Escalation R3) | E6 | `t_card` (3 s+) | 1 | 1 | Replaces a showing rank 2–3 at once (dropped, not queued); behind another rank 1 it waits in order; **never goes stale** |
 | Rank-1 notice: storm On the way | Storms R4 | E6 | `t_card` | 1 | 1 | As above |
 | Rank-2 notice: Unstuck, recovery refusal | Player Controller R9; Run Flow | E6 | `t_card` | 1 | 2 | Waits; dropped after `notice_stale_s` (6 s) waiting |
 | Rank-3 notice: zone name | Asteroid World | E6 | `t_card` | 1 | 3 | Waits; stale after 6 s; once per zone per run |

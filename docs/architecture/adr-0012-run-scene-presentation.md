@@ -5,6 +5,8 @@ Accepted
 
 > **Accepted 2026-12-01 by the designer** (`/architecture-decision accept ADR-0012`), after the technical director's review (2026-12-01; changes applied) and its before-acceptance engine spikes (results in its Status notes below). Designer choices confirmed 2026-12-01.
 
+> **Amended 2026-12-03, designer approved, pre-production gate fix** (review 2026-12-03 A4). Two stale lines updated: the GDD sync list and the Related entry for ADR-0014 now say `HunterRose{level}` is named in ADR-0014 D4 (amended 2026-12-03), not a follow-up. No decision changed. The ADR stays Accepted.
+
 > **Designer 2026-12-01:** design choices 1–3 confirmed as recommended (the helmet lamp casts shadows; no distance fog on the asteroid; the hit chevron follows the current view yaw); the Visual Feedback & Lighting and Run HUD wording for them applied 2026-12-01. Item 4 (the flatter unbaked fill) and ADR-0010's matte/gloss mask threshold stay open for the art director at the first grey-box.
 
 > **Spike 2026-12-01** (`spikes/2026-12-01-render-spikes.md`; Unity 6000.3.29f1, URP 17.3.0, Forward+, Render Graph, D3D12, IL2CPP development player, reference machine): **R1 PASS** — with `AmbientMode.Custom`, runtime `RenderSettings.ambientProbe` writes change the indirect light of GPU-Resident-Drawer and instanced URP Lit surfaces **in the same frame**, identically, with no `DynamicGI` call; **0.00005 ms per write**, 0 B GC; but the GPU Resident Drawer re-uploads every instance's probe on a frame where the probe changed, **about +0.2 ms main thread per changed frame at 7.6 k resident instances** (D2, D8). SSAO `SetActive(false/true)` works at runtime in the player; **no public or Volume path to SSAO intensity** exists in URP 17.3 (only private reflection), consistent with D2's toggle-only. **ADR-0010 R10 in a dark run-like scene: PARTIAL** — probes are present, but with no skybox the default reflection is still Unity's daylight-blue sky cubemap, so ore gloss reflected blue in the dark; a runtime reflection probe had no effect, and a **runtime custom reflection cubemap** fixed it. D2 now makes a reflection cubemap part of every light rig.
@@ -351,7 +353,7 @@ TR ids covered: **3 of 3** assigned by the traceability index (TR-asteroid-008, 
 - `visual-feedback-and-lighting.md` F3, `ambient` Source: "light probe sample at the player" → this ADR computes it from the rig's fill level plus a sun-visibility ray (D5); range and thresholds unchanged.
 - `visual-feedback-and-lighting.md` Core Rules, technical-artist lens: "baked lightmaps for the static asteroid … where possible" → the asteroid is not lightmapped (D2); the valley is ADR-0010's.
 - `visual-feedback-and-lighting.md` R8: "URP Volumes, blended by weight from their owners" → owners' weights become parameters of one run profile written by one director (D3).
-- `hunter-escalation.md` Interactions / ADR-0014 D4: the "rise events" Presentation reads need a named change-list event (`HunterRose{level}`, D4).
+- `hunter-escalation.md` Interactions / ADR-0014 D4: the "rise events" Presentation reads are the named change-list event `HunterRose{level}` (D4); applied 2026-12-03 (Hunter Escalation R3, ADR-0014 D4 amendment).
 
 ## Performance Implications
 - **CPU**: Director ≤ 0.1 ms p95 main thread (zone lookup ≤ 0.05 ms per TR-asteroid-005, one raycast, an SH build only on change, a handful of parameter writes); render-thread cost of two optional passes and SSAO. 0 B GC per frame.
@@ -380,7 +382,7 @@ No run-scene rendering code exists yet. On acceptance: add `com.unity.visualeffe
 
 ## Related
 - ADR-0007 (Accepted) — reference machine and the Deep budget row this ADR splits.
-- ADR-0014 (Accepted) — `PublishedStateMirror`, run events; follow-up for `HunterRose{level}`.
+- ADR-0014 (Accepted) — `PublishedStateMirror`, run events, including `HunterRose{level}` (D4, amended 2026-12-03).
 - ADR-0004 (Accepted) — display data, catalog tuning, `[ReadOnlyQuery]` allow-list.
 - ADR-0005 (Accepted) — Presentation after P8; ADR-0008 (Accepted) — layer masks.
 - ADR-0009 (Accepted) — HUD clock, chevron element, HUD drain.

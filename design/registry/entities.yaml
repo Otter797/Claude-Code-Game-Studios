@@ -2859,7 +2859,7 @@ constants:
       - design/gdd/run-flow.md
     value: 1.0
     unit: m
-    notes: "tuning.navigation (ADR-0011 D9, choice D confirmed by the designer 2026-12-01); restart; how far a player may stand from creature-walkable ground and still have a creature path (Creature AI R8, Run Flow R11); range not yet set"
+    notes: "tuning.navigation (ADR-0011 D9, choice D confirmed by the designer 2026-12-01); restart; how far a player may stand from creature-walkable ground and still have a creature path (Creature AI R8, Run Flow R11); range 0.5 to 2 step 0.25 (set 2026-12-03)"
     added: 2026-12-01
     revised: ""
   - name: asteroid_stock_pieces
@@ -3196,6 +3196,17 @@ constants:
     unit: count
     notes: "tuning.hunter_escalation; hunters out at once"
     added: 2026-11-28
+    revised: ""
+  - name: rise_sample_m
+    status: active
+    source: design/gdd/hunter-escalation.md
+    referenced_by:
+      - design/gdd/hunter-escalation.md
+      - docs/architecture/adr-0011-asteroid-navigation-and-host-world-queries.md
+    value: 1.0
+    unit: m
+    notes: "tuning.hunter_escalation; live; range 0.5 to 2 step 0.25; SampleNav radius for a rise candidate (R3, ADR-0011 D8); equal to tuning.navigation target_snap_m"
+    added: 2026-12-03
     revised: ""
   - name: t_launch_target_s
     status: active

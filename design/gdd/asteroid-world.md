@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (ADR-0011 sync, designer confirmed choices A–E: F4's `walk(p, n)` is measured in the player's walking direction; R6 creatures use the one-way drops too; R9 names ADR-0011 for navigation and the route graph and its record gains `nav_agents`, `nav_safe_radius_m`, `route_grid`; Tuning Knobs gains `tuning.navigation`; Open Questions 1 decided); 2026-11-30 (ADR-0007 accepted: Performance budget and AC 17 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: run length note says canisters are needed (Info); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D5 accepted for the MVP, Open Questions 9 closed); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
+> **Last Updated**: 2026-12-03 (pre-production gate fix, designer's standing approval: `tuning.navigation` ranges (min, max, step) set from ADR-0011's budgets and checks, each with its basis); 2026-12-01 (ADR-0011 sync, designer confirmed choices A–E: F4's `walk(p, n)` is measured in the player's walking direction; R6 creatures use the one-way drops too; R9 names ADR-0011 for navigation and the route graph and its record gains `nav_agents`, `nav_safe_radius_m`, `route_grid`; Tuning Knobs gains `tuning.navigation`; Open Questions 1 decided); 2026-11-30 (ADR-0007 accepted: Performance budget and AC 17 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: run length note says canisters are needed (Info); dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D5 accepted for the MVP, Open Questions 9 closed); 2026-11-29 (first design review, NEEDS REVISION, revisions applied: zone adjacency, entrances and stacked ground, seam drilling points, den clearances and a den-clear route, bounds, interior drops and traps, recovery coverage and the chased rule, the route graph and the scene/record validation split, F1 to F5 definitions, edge cases and acceptance criteria; earlier the same day: later-tier additions requested by Ship & Destination Map)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: value rises with depth, enforced by validation (R3, F2), the richest ore is placed furthest from the exit, and the asteroid holds about seven packs so the pack fills first (F2). Pillar 2 by a walk home capped at a third of a tank (F1), dens that can be scouted (R4), the beacon visible from every zone entrance (R5), and no falls or traps (R6). Pillar 3 by the Deep holding the best ore among eight dens. Pillar 4's link by both families at every depth with a branch leaning each way (R3). Looked hardest for an unreadable death: none on the ground; the danger is creatures and hunters, owned elsewhere. Concern noted, not blocking: a fixed layout may wear thin over many runs (Open Questions, 7).
@@ -715,19 +715,20 @@ own docs; the undesigned downstream systems must name it when written.
 
 Owned by this system (ADR-0011 D9, synced 2026-12-01); read by Creature AI,
 Run Flow and Hunter Escalation through the host's world query. All `restart`
-unless marked `live`. Defaults are ADR-0011's; ranges (min, max, step) are
-not yet set.
+unless marked `live`. Defaults are ADR-0011's. Ranges (min, max, step) were
+set 2026-12-03 (pre-production gate fix, designer's standing approval) from
+ADR-0011's budgets and checks, as each row's Range basis says.
 
-| Knob | Default | Unit | Apply | Meaning |
-|---|---|---|---|---|
-| `path_corners_max` | 64 | count | restart | Path buffer capacity; the bake check keeps sampled paths at or below half |
-| `path_requests_per_tick_max` | 6 | count | live | Path requests per tick across all creatures (Creature AI R8) |
-| `from_snap_m` | 0.75 | m | restart | Snap of a creature's own position onto its navigation |
-| `target_snap_m` | 1.0 | m | restart | How far a player may stand from creature-walkable ground and still be reachable (designer, 2026-12-01, ADR-0011 choice D) |
-| `ground_snap_m` | 0.75 | m | restart | Creature re-grounding after a step |
-| `fact_reuse_m` | 0.5 | m | restart | Run Flow R11's per-pair path cache: fresh while neither has moved further |
-| `refusal_queries_per_tick_max` | 4 | count | live | Run Flow R11's path checks per tick, all players |
-| `safe_stripe_width_m` | 1.0 | m | restart | Width of each Not Walkable modifier-volume stripe that marks safe ground in creature navigation (ADR-0011 D2; replaced `safe_prism_sides` 2026-12-01) |
+| Knob | Default | Min | Max | Step | Unit | Apply | Meaning | Range basis |
+|---|---|---|---|---|---|---|---|---|
+| `path_corners_max` | 64 | 16 | 128 | 16 | count | restart | Path buffer capacity; the bake check keeps sampled paths at or below half | The bake check (sampled paths ≤ half) must still pass at the minimum; the maximum bounds `PathBuffer`'s preallocated memory per creature |
+| `path_requests_per_tick_max` | 6 | 1 | 6 | 1 | count | live | Path requests per tick across all creatures (Creature AI R8) | ADR-0011 D4: 6 × 0.05 ms is the `TryPath` share of Creature AI's 0.5 ms p95; above 6 the split no longer fits. Lowering it is D4's first lever |
+| `from_snap_m` | 0.75 | 0.5 | 1.5 | 0.25 | m | restart | Snap of a creature's own position onto its navigation | Min above the 0.45 m step a creature climbs (Creature AI R8); max below a 1.0 m body height plus margin so a snap does not jump to stacked ground |
+| `target_snap_m` | 1.0 | 0.5 | 2 | 0.25 | m | restart | How far a player may stand from creature-walkable ground and still be reachable (designer, 2026-12-01, ADR-0011 choice D) | Min above the 0.45 m step; max 2 keeps a player on a ledge or crate out of reach (choice D's intent). Hunter Escalation's `rise_sample_m` uses the same value |
+| `ground_snap_m` | 0.75 | 0.5 | 1.5 | 0.25 | m | restart | Creature re-grounding after a step | As `from_snap_m` |
+| `fact_reuse_m` | 0.5 | 0.1 | 2 | 0.1 | m | restart | Run Flow R11's per-pair path cache: fresh while neither has moved further | Max 2 stays under `target_snap_m`'s max, so a reused answer is never staler than the reach rule's own tolerance; min 0.1 still reuses a standing player's answer |
+| `refusal_queries_per_tick_max` | 4 | 1 | 4 | 1 | count | live | Run Flow R11's path checks per tick, all players | ADR-0011 D7 and ADR-0007: the worst tick (4 cold `HasPathTo`) is budgeted ≤ 0.35 ms; above 4 it is not. Lowering it is D7's first lever |
+| `safe_stripe_width_m` | 1.0 | 0.25 | 1.0 | 0.25 | m | restart | Width of each Not Walkable modifier-volume stripe that marks safe ground in creature navigation (ADR-0011 D2; replaced `safe_prism_sides` 2026-12-01) | N6 verified 1.0 m (edge 34.60–35.19 m for a 34 m circle); wider stripes over-cover the circle further, narrower ones only tighten the fit at more volumes |
 
 ### Knobs on definitions (`zone.*`)
 
