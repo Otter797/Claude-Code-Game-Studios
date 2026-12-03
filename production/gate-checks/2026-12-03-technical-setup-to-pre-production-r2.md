@@ -138,3 +138,17 @@ Chain-of-Verification: 5 questions checked, verdict unchanged.
 - Could any concern become a blocker? CI not running is not a required check here: the workflow file exists. B3 still fits the 0.5 ms. No.
 - Did I soften a FAIL? The control manifest is outside this gate's checklist and scheduled in Pre-Production. No.
 - Do the concerns together block? They are documentation, measurement, review and sizing work that Pre-Production exists to do. None prevents a vertical slice.
+
+### Accepted Risks
+
+Accepted by the designer on 2026-12-03 ("Accept and advance"):
+
+1. Architecture text leftovers: ADR-0011's "not yet applied" note on `rise_sample_m`, four "(planned)" labels on Accepted ADRs, roam-point samples not stated against the 0.43 ms nav total, old TR-hunter-003 text in `architecture.md` Appendix A, missing ADR-0011/0012 entries in `docs/registry/architecture.yaml`.
+2. No control manifest yet (`/create-control-manifest` is the first Pre-Production step).
+3. CI has never run on GitHub (UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD secrets not confirmed).
+4. Nothing measured on game content: budgets, draw-call and memory limits unset, `naming.constants` unverified, per-ADR verification spikes and two LOW engine flags open.
+5. Art bible not re-signed, colourblind check not started, VFX untested, no `/ux-review` of `design/ux/hud.md`, no home-layout spec.
+6. Schedule: Milestone A unsized, systems 25–28 outside every estimate, vertical slice undefined.
+7. `StarHaul/Assets/Spikes/` and `StarHaul/Assets/DefaultNetworkPrefabs.asset` still untracked in the project (deletion command given to the designer).
+
+Stage advanced to Pre-Production on 2026-12-03.
