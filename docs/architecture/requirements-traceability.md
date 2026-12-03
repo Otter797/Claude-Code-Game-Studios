@@ -1,9 +1,9 @@
 # Architecture Traceability Index
 Last Updated: 2026-12-03
 Engine: Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, Netcode for GameObjects 2.14.0, Windows x64 IL2CPP
-Source: `/architecture-review full` (report: `docs/architecture/architecture-review-2026-12-03.md`; previous: `architecture-review-2026-12-01-r2.md`)
+Source: `/architecture-review full` (report: `docs/architecture/architecture-review-2026-12-03-r2.md`; previous: `architecture-review-2026-12-03.md`)
 
-Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from the 24 Approved MVP GDDs (systems-index rows 1–24) and registered in `tr-registry.yaml`. ADR coverage is against the 15 Accepted ADRs: 0001–0015 (0013, 0014 and 0015 amend 0003, 0001 and 0002). No new TR-ID this run; one requirement text revised to the GDD's current wording, TR-hunter-007 (see Superseded Requirements).
+Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from the 24 Approved MVP GDDs (systems-index rows 1–24) and registered in `tr-registry.yaml`. ADR coverage is against the 15 Accepted ADRs: 0001–0015 (0013, 0014 and 0015 amend 0003, 0001 and 0002). No new TR-ID this run; one requirement text revised to the GDD's current wording, TR-hunter-003 (see Superseded Requirements).
 
 ## Coverage Summary
 - Total requirements: 272
@@ -360,7 +360,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-creature-006 | creature-ai.md | One RNG stream per den from run seed + den id; id order (R2, R11) | Core | ADR-0005 | ✅ Covered |
 | TR-creature-007 | creature-ai.md | Runs after Mining and Perception; acts on same-tick `Woke` (R11) | Core | ADR-0005 | ✅ Covered |
 | TR-creature-008 | creature-ai.md | Replicate positions, yaw, state, stir cue (R11) | Networking/Animation | ADR-0014 D4 (continuous creature state) | ✅ Covered |
-| TR-creature-009 | creature-ai.md | 26 creatures; logic p95 <0.5 ms per tick on min spec (AC15) | Core/Navigation | ADR-0007 (budget); ADR-0011 D4 | ✅ Covered |
+| TR-creature-009 | creature-ai.md | 26 creatures; logic p95 <0.5 ms per tick on min spec (AC15) | Core/Navigation | ADR-0007 (budget; nav share ≤ 0.43 ms, amended 2026-12-03); ADR-0011 D4 | ✅ Covered |
 | TR-creature-010 | creature-ai.md | Calls `Damage`; receives contact time; handles hunter raises | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 
 ### Mining (mining) — Feature
@@ -397,7 +397,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 |---|---|---|---|---|---|
 | TR-hunter-001 | hunter-escalation.md | Schedule on the run clock: 90 s, then 45 s, retry 6 s (R1) | Core | ADR-0005 T6/T11 | ✅ Covered |
 | TR-hunter-002 | hunter-escalation.md | Threat level; speed and bite share the H&D cap function (R2, R6) | Core | ADR-0004 | ✅ Covered |
-| TR-hunter-003 | hunter-escalation.md | Seeded rise point; on nav, outside safe ground; ≤14 candidates per tick (R3) | Navigation/Physics | ADR-0014 D8; ADR-0011 D8, D4 | ✅ Covered |
+| TR-hunter-003 | hunter-escalation.md | Seeded rise point, sampled onto creature nav within `rise_sample_m` (1.0 m); outside safe ground; ≤14 candidates per tick (R3) | Navigation/Physics | ADR-0014 D8; ADR-0011 D8, D4; ADR-0007 (rise check row) | ✅ Covered |
 | TR-hunter-004 | hunter-escalation.md | Pool cap 8; no rise while safe or dead (R4) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-hunter-005 | hunter-escalation.md | Raises via Creature AI; receives Gone (R5, R6) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-hunter-006 | hunter-escalation.md | Deterministic for same seed and path (R8) | Core | ADR-0005 D6 hunter stream | ✅ Covered |
@@ -431,7 +431,7 @@ None (0 gaps, 0 partial).
 
 ## Superseded Requirements
 
-None superseded. Requirement text revised 2026-12-03 to the GDD's current wording, same intent, ID unchanged: TR-hunter-007 (Hunter Escalation R3 now names the run event `HunterRose{level}`). Revised 2026-12-01 (r2) to the GDDs' current wording, same intent, IDs unchanged: TR-session-010 (S&A R9: no NavMeshAgent is used at all, ADR-0011 D1), TR-homehud-003 (R15.2 allocation rule revised after ADR-0009's U3 spike), TR-stash-006 (the same-tick AC is Stash AC 41, not 49; ADR-0010), TR-storms-012 (1% low 16.6 ms, aligned by the ADR-0007 amendment). Earlier (2026-12-01): TR-oxygen-001/002, TR-session-008, TR-save-015, TR-health-003.
+None superseded. Requirement text revised 2026-12-03 (r2) to the GDD's current wording, same intent, ID unchanged: TR-hunter-003 (Hunter Escalation R3 now samples each rise candidate within `rise_sample_m` 1.0 m, the value ADR-0011 D8 lacked). Revised 2026-12-03: TR-hunter-007 (Hunter Escalation R3 now names the run event `HunterRose{level}`). Revised 2026-12-01 (r2) to the GDDs' current wording, same intent, IDs unchanged: TR-session-010 (S&A R9: no NavMeshAgent is used at all, ADR-0011 D1), TR-homehud-003 (R15.2 allocation rule revised after ADR-0009's U3 spike), TR-stash-006 (the same-tick AC is Stash AC 41, not 49; ADR-0010), TR-storms-012 (1% low 16.6 ms, aligned by the ADR-0007 amendment). Earlier (2026-12-01): TR-oxygen-001/002, TR-session-008, TR-save-015, TR-health-003.
 
 ## History
 
@@ -440,3 +440,4 @@ None superseded. Requirement text revised 2026-12-03 to the GDD's current wordin
 | 2026-12-01 | 219 (81%) | 21 | 32 | First index; 272 TR-IDs registered; 11 Accepted ADRs |
 | 2026-12-01 (r2) | 271 (99.6%) | 1 | 0 | ADR-0009–0012 Accepted; ADR-0005 D6 and ADR-0007 budget amendments; 15 Accepted ADRs |
 | 2026-12-03 | 272 (100%) | 0 | 0 | ADR-0014 D4 `HunterRose{level}` amendment closes TR-hunter-007; ADR-0010 dependency row fixed (no cycle); 15 Accepted ADRs |
+| 2026-12-03 (r2) | 272 (100%) | 0 | 0 | Re-run after the pre-production gate fixes (`9dbbaba`): ADR-0007/0011 nav split now sums to 0.43 ms of 0.5 ms; `rise_sample_m` has a value; no coverage change; 15 Accepted ADRs |
