@@ -37,8 +37,8 @@
 #   its fields sit two columns past the dash. Quote a value that holds ": ". A
 #   line in any other shape is reported as unsupported layout, with its number.
 
-version: 2
-last_updated: "2026-12-01"
+version: 3
+last_updated: "2026-12-03"
 
 requirements:
 - id: TR-data-001
@@ -1892,9 +1892,9 @@ requirements:
 - id: TR-hunter-007
   system: hunter
   gdd: design/gdd/hunter-escalation.md
-  requirement: "Each rise dims the fill light one step; notice event"
+  requirement: "Each rise raises the run event `HunterRose{level}` (R3); it dims the fill light one step and drives the rise notice"
   created: 2026-12-01
-  revised: ""
+  revised: 2026-12-03
   status: active
 - id: TR-runhud-001
   system: runhud

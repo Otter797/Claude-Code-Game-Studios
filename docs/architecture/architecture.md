@@ -457,14 +457,14 @@ No Accepted ADR is invalid for the pinned engine, and no two conflict (the revie
 
 ### Traceability coverage (summary; per-TR detail in `requirements-traceability.md`)
 
-Counts from `architecture-review-2026-12-01.md` (272 TRs, registered in `tr-registry.yaml`), taken before ADR-0009–0012 and before the 2026-12-01 amendments; re-run `/architecture-review` for current counts.
+Counts from `architecture-review-2026-12-03.md` (272 TRs, registered in `tr-registry.yaml`; 15 Accepted ADRs, after the 2026-12-03 amendments). Updated 2026-12-03 by `/architecture-review`; the counts only, no decision changed here.
 
 | Coverage | Count | Notes |
 |---|---|---|
-| Covered by an Accepted ADR | 187 | ADR-0001–0008, 0013–0015 |
+| Covered by an Accepted ADR | 240 | ADR-0001–0015 |
 | No ADR needed (rule fully specified by its GDD) | 32 | |
-| Partial | 21 | the other half falls to ADR-0009–0012, or (now added) ADR-0007's budget table and ADR-0005 D6 |
-| Gap (no ADR) | 32 | all scheduled for ADR-0009–0012; 8 in Core (TR-asteroid-002/003/006, TR-valley-011/013, TR-player-011, TR-pack-008, TR-pack-010) |
+| Partial | 0 | TR-hunter-007 closed by the ADR-0014 D4 `HunterRose{level}` amendment (2026-12-03) |
+| Gap (no ADR) | 0 | |
 | **Total** | **272** | |
 
 ---

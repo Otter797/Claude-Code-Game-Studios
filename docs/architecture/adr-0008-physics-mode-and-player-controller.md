@@ -246,7 +246,7 @@ No code exists. On acceptance: set `DynamicsManager.asset` Simulation Mode to Sc
 
 ## Related
 - ADR-0005 (Accepted) — the slots and `IWorldStep` this ADR fills
-- ADR-0014 (Proposed) — `IWorldQuery`, which uses D4's masks; NetworkTransform apply order for co-op (its Verification 7; deferred to the co-op ADR)
+- ADR-0014 (Accepted 2026-11-30) — `IWorldQuery`, which uses D4's masks; NetworkTransform apply order for co-op (its Verification 7; deferred to the co-op ADR)
 - ADR-0006 (Accepted) — `InteractBlock` and the shared view ray after look
 - ADR-0011 (planned) — navigation; adds nav-only layers if needed
 - `docs/architecture/spikes/2026-11-30-engine-spikes.md` — S2, V7

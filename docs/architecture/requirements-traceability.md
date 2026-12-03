@@ -1,15 +1,15 @@
 # Architecture Traceability Index
-Last Updated: 2026-12-01 (r2)
+Last Updated: 2026-12-03
 Engine: Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, Netcode for GameObjects 2.14.0, Windows x64 IL2CPP
-Source: `/architecture-review full` (report: `docs/architecture/architecture-review-2026-12-01-r2.md`; previous: `architecture-review-2026-12-01.md`)
+Source: `/architecture-review full` (report: `docs/architecture/architecture-review-2026-12-03.md`; previous: `architecture-review-2026-12-01-r2.md`)
 
-Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from the 24 Approved MVP GDDs (systems-index rows 1–24) and registered in `tr-registry.yaml`. ADR coverage is against the 15 Accepted ADRs: 0001–0015 (0013, 0014 and 0015 amend 0003, 0001 and 0002). No new TR-ID this run; four requirement texts revised to the GDDs' current wording (see Superseded Requirements).
+Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from the 24 Approved MVP GDDs (systems-index rows 1–24) and registered in `tr-registry.yaml`. ADR coverage is against the 15 Accepted ADRs: 0001–0015 (0013, 0014 and 0015 amend 0003, 0001 and 0002). No new TR-ID this run; one requirement text revised to the GDD's current wording, TR-hunter-007 (see Superseded Requirements).
 
 ## Coverage Summary
 - Total requirements: 272
-- Covered (Accepted ADR): 239 (88%)
+- Covered (Accepted ADR): 240 (88%)
 - No ADR needed (rule fully specified by its GDD): 32 (12%)
-- Partial: 1
+- Partial: 0
 - Gaps: 0
 - Covered (Proposed): 0 — every ADR is Accepted
 
@@ -17,7 +17,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 |---|---|---|---|---|---|
 | Foundation | 43 | 43 | 0 | 0 | 0 |
 | Core | 91 | 79 | 12 | 0 | 0 |
-| Feature | 118 | 98 | 19 | 1 | 0 |
+| Feature | 118 | 99 | 19 | 0 | 0 |
 | Presentation | 20 | 19 | 1 | 0 | 0 |
 
 ## Full Matrix
@@ -401,7 +401,7 @@ Requirements are the 272 TR-IDs of `architecture.md` Appendix A, extracted from 
 | TR-hunter-004 | hunter-escalation.md | Pool cap 8; no rise while safe or dead (R4) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-hunter-005 | hunter-escalation.md | Raises via Creature AI; receives Gone (R5, R6) | Core | — (rule fully specified by the GDD) | ➖ No ADR needed |
 | TR-hunter-006 | hunter-escalation.md | Deterministic for same seed and path (R8) | Core | ADR-0005 D6 hunter stream | ✅ Covered |
-| TR-hunter-007 | hunter-escalation.md | Each rise dims the fill light one step; notice event | Rendering/UI | ADR-0012 D4 (dim step); the rise event is not in ADR-0014 D4's change list (ADR-0012's named follow-up) | ⚠️ Partial |
+| TR-hunter-007 | hunter-escalation.md | Each rise raises the run event `HunterRose{level}` (R3); it dims the fill light one step and drives the rise notice | Rendering/UI | ADR-0014 D4 (`HunterRose{level}` run event, amended 2026-12-03); ADR-0012 D4 (dim step); ADR-0009 D7 (notice) | ✅ Covered |
 
 ### Run HUD (runhud) — Presentation
 
@@ -424,14 +424,14 @@ None (0 gaps, 0 partial).
 None (0 gaps, 0 partial).
 
 ### Feature layer
-- ⚠️ Partial TR-hunter-007 (hunter-escalation.md): Each rise dims the fill light one step; notice event — ADR-0012 D4 decides the dim step and consumes a `HunterRose{level}` run event, but ADR-0014 D4's change list (the replication contract) names no rise event; ADR-0012 records it as a follow-up for ADR-0014's next amendment. Suggested: amend ADR-0014 D4's run-event list (owner: technical director / network programmer), or record at Hunter Escalation's first story that the event is added under D4. Domain Networking/Rendering, Engine Risk LOW.
+None (0 gaps, 0 partial). TR-hunter-007 closed 2026-12-03 by the ADR-0014 D4 amendment (`HunterRose{level}`) and Hunter Escalation R3.
 
 ### Presentation layer
 None (0 gaps, 0 partial).
 
 ## Superseded Requirements
 
-None superseded. Requirement text revised 2026-12-01 (r2) to the GDDs' current wording, same intent, IDs unchanged: TR-session-010 (S&A R9: no NavMeshAgent is used at all, ADR-0011 D1), TR-homehud-003 (R15.2 allocation rule revised after ADR-0009's U3 spike), TR-stash-006 (the same-tick AC is Stash AC 41, not 49; ADR-0010), TR-storms-012 (1% low 16.6 ms, aligned by the ADR-0007 amendment). Earlier (2026-12-01): TR-oxygen-001/002, TR-session-008, TR-save-015, TR-health-003.
+None superseded. Requirement text revised 2026-12-03 to the GDD's current wording, same intent, ID unchanged: TR-hunter-007 (Hunter Escalation R3 now names the run event `HunterRose{level}`). Revised 2026-12-01 (r2) to the GDDs' current wording, same intent, IDs unchanged: TR-session-010 (S&A R9: no NavMeshAgent is used at all, ADR-0011 D1), TR-homehud-003 (R15.2 allocation rule revised after ADR-0009's U3 spike), TR-stash-006 (the same-tick AC is Stash AC 41, not 49; ADR-0010), TR-storms-012 (1% low 16.6 ms, aligned by the ADR-0007 amendment). Earlier (2026-12-01): TR-oxygen-001/002, TR-session-008, TR-save-015, TR-health-003.
 
 ## History
 
@@ -439,3 +439,4 @@ None superseded. Requirement text revised 2026-12-01 (r2) to the GDDs' current w
 |---|---|---|---|---|
 | 2026-12-01 | 219 (81%) | 21 | 32 | First index; 272 TR-IDs registered; 11 Accepted ADRs |
 | 2026-12-01 (r2) | 271 (99.6%) | 1 | 0 | ADR-0009–0012 Accepted; ADR-0005 D6 and ADR-0007 budget amendments; 15 Accepted ADRs |
+| 2026-12-03 | 272 (100%) | 0 | 0 | ADR-0014 D4 `HunterRose{level}` amendment closes TR-hunter-007; ADR-0010 dependency row fixed (no cycle); 15 Accepted ADRs |
