@@ -2,7 +2,7 @@
 
 ## Document Status
 - Version: 1.1
-- Last Updated: 2026-12-01 (resync after `architecture-review-2026-12-01.md`, designer approved: Document Status, NGO version, Assemblies, `IWorldQuery` sketch, ADR Audit, Traceability counts, Open Questions; no decision changed here); 2026-11-30 (version 1)
+- Last Updated: 2026-12-03 (architecture review r2 fixes, designer approved: the Required ADRs status line, QQ-07 and QQ-11 marked answered by ADR-0011 D1 and ADR-0010 D4/D5); 2026-12-01 (resync after `architecture-review-2026-12-01.md`, designer approved: Document Status, NGO version, Assemblies, `IWorldQuery` sketch, ADR Audit, Traceability counts, Open Questions; no decision changed here); 2026-11-30 (version 1)
 - Engine: Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, C#, PhysX; Netcode for GameObjects **2.14.0** (installed in `StarHaul/Packages/manifest.json` 2026-11-30; ADR-0001 as amended by ADR-0014)
 - GDDs Covered: the 24 Approved MVP GDDs, systems-index rows 1–24: game-data-and-tuning, session-and-authority, input, ore-and-item-economy, home-valley, player-controller, save-and-load, pack, tools-and-gear, gathering, building, stash, crafting, storms, home-hud-and-panels, asteroid-world, health-and-damage, perception, oxygen, creature-ai, mining, run-flow, hunter-escalation, run-hud. Rows 25–35 are context only.
 - ADRs Referenced (2026-12-01): **Accepted** — ADR-0001 (network model; amended by ADR-0014), ADR-0002 (persistence; amended by ADR-0003 and ADR-0015), ADR-0003 (home and storm persistence; amended by ADR-0013), ADR-0004 (data catalog, bootstrap, assemblies, layout bake), ADR-0005 (tick entry, tick order, determinism primitives; D6 amended 2026-12-01), ADR-0006 (input and interact arbiter), ADR-0007 (reference machine and budgets; amended 2026-12-01), ADR-0008 (physics mode and player controller), ADR-0013 (save format v1), ADR-0014 (ADR-0001 amendment: tick entry, scenes, replication, `IWorldQuery`), ADR-0015 (save write path and serializer). **Being drafted** (not yet Accepted): ADR-0009 (UI Toolkit HUD framework), ADR-0010 (home rendering and URP feature set), ADR-0011 (asteroid navigation and host world queries), ADR-0012 (run scene presentation)
@@ -499,7 +499,7 @@ are held by this list.
 | 11 | **ADR-0011 Asteroid navigation and host world queries** — **Accepted 2026-12-01 (designer)** (Asteroid OQ1, Creature AI OQ2, Perception OQ4: scene-loaded nav vs baked data; route graph build) | TR-asteroid-002/003/006, TR-creature-003/004/009, TR-hunter-003, TR-runflow-010, TR-perception-003/005 | first Creature AI story (Milestone B) |
 | 12 | **ADR-0012 Run scene presentation: lighting zones, hunter light dim, low-health post weight** — **Accepted 2026-12-01 (designer)** | TR-asteroid-008, TR-hunter-007, TR-runhud-005 | first asteroid art story |
 
-ADR-0009–0012 are Accepted 2026-12-01 (2026-12-01); none is Accepted yet.
+ADR-0009–0012 were all Accepted 2026-12-01 by the designer.
 
 ### Can defer to implementation
 Storm VFX/sky technique; audio mixer layout and cue routing (Audio is Vertical Slice);
@@ -532,7 +532,7 @@ not needed for MVP content — GD&T forbids it on the catalog path).
 
 ## Open Questions
 
-Resynced 2026-12-01: QQ-01–06 and QQ-08 are settled by Accepted ADRs; QQ-09 and QQ-10 by designer decisions; QQ-07, QQ-11 and QQ-12 stay open.
+Resynced 2026-12-01: QQ-01–06 and QQ-08 are settled by Accepted ADRs; QQ-09 and QQ-10 by designer decisions; QQ-12 stays open. Resynced 2026-12-03: QQ-07 and QQ-11 are answered by ADR-0011 D1 and ADR-0010 D4/D5.
 
 | ID | Question | Priority | Resolution path |
 |---|---|---|---|
@@ -542,11 +542,11 @@ Resynced 2026-12-01: QQ-01–06 and QQ-08 are settled by Accepted ADRs; QQ-09 an
 | QQ-04 | Tick order for Oxygen, H&D rate step, Hunter, Run Flow; S2-ADR tie (recommended: rate step last, bite wins); S5 (recommended: note on storm Passed during a run). **S2-ADR and S5 decided 2026-11-30 by the designer: the bite is the cause of death; a play-time note is written when a storm passes during a run.** The rest of the order stays open. **Decided 2026-11-30 (Accepted) in ADR-0005 D3/D4:** T5 Creature AI → T6 Hunter → T7 Oxygen → T8 rate step → T9 Run Flow, plus a cause rule (a non-lethal bite then lethal suffocation in one tick still names the bite); the note on storm Passed is T11. | High | **Settled:** ADR-0005 (Accepted 2026-11-30) |
 | QQ-05 | Windows atomic replace when no main file exists; title screen reading without the lock; archive atomicity; drain timeout owner. **Answered in ADR-0015 (Accepted, 2026-11-30): first write by `File.Move`, every crash point repaired by reconcile; the title screen reads nothing and only a hosting process opens the store; archive by one `Directory.Move` of `current/`; S&A's `quit_drain_timeout_s` owns the drain.** | High | **Settled:** ADR-0015 (Accepted 2026-11-30) |
 | QQ-06 | Simulation assembly with `noEngineReferences: true` and an own `Vec3d` type, or engine maths allowed? **Decided in ADR-0004 (D4), Accepted 2026-11-30: engine-free `StarHaul.Core` and `StarHaul.Simulation`, own `Vec3d`/`Vec2d` (double), narrowed to `Vector3` only at the engine boundary.** | Medium | **Settled:** ADR-0004 (Accepted 2026-11-30) |
-| QQ-07 | Host navigation: query Unity NavMesh with the asteroid scene loaded (solo-true), or baked scene-independent data? | Medium (Milestone B) | Open: ADR-0011 (Accepted 2026-12-01) |
+| QQ-07 | Host navigation: query Unity NavMesh with the asteroid scene loaded (solo-true), or baked scene-independent data? **Answered by ADR-0011 D1 (Accepted 2026-12-01): Unity NavMesh queried on the host with the run scene loaded; no scene-independent data.** | Medium (Milestone B) | **Settled:** ADR-0011 D1 (Accepted 2026-12-01) |
 | QQ-08 | Oxygen `o` as integer thousandths or double with tolerance (Oxygen OQ8). **Decided 2026-11-30 (Accepted) in ADR-0005 D7: integer, `long` thousandths of a tick (`o_mt`); seconds only for display.** | Medium | **Settled:** ADR-0005 (Accepted 2026-11-30) |
 | QQ-09 | Stash OQ2: removing a non-empty stash — refuse, or move contents to the pack (ADR-0003 allows either). **Decided 2026-11-30 by the designer: refused, "Empty it first" (moving the contents to the pack could overflow it).** | Medium | Done (Stash OQ2, Building OQ9) |
 | QQ-10 | Systems 25–28 in or out of the MVP estimate (Accepted Risk 3) — affects whether Audio/Visual Feedback ADRs move up. **Decided 2026-11-30 by the designer: systems 25–28 are out of Milestone A; `/estimate` counts the ADR and engine-spike work (likely a few months).** | Medium | `/estimate` (scope fixed) |
-| QQ-11 | Unity Terrain vs authored meshes for the valley (Valley OQ8); VFX Graph on URP; grass wind at 60 fps. | Low | Open: ADR-0010 (Accepted 2026-12-01) and its technical-artist spike |
+| QQ-11 | Unity Terrain vs authored meshes for the valley (Valley OQ8); VFX Graph on URP; grass wind at 60 fps. **Answered by ADR-0010 (Accepted 2026-12-01): D4 Unity Terrain with mesh trees, project-owned instanced grass and one global wind state; D5 rain on VFX Graph. Engine checks R6–R9 stay gated before their first stories.** | Low | **Settled:** ADR-0010 D4/D5 (Accepted 2026-12-01) |
 | QQ-12 | Stale line: Stash R5 says the HUD hides the forecast during unpacking; HUD R3/R11 say dimmed, never hidden. | Low | Stash GDD one-line fix |
 
 ---

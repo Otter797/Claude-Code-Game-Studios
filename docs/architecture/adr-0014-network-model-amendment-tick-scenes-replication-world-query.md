@@ -7,6 +7,8 @@ Accepted
 
 > Written 2026-11-30 under the designer's standing approval: at each design choice the recommended option was taken and is recorded under "Choices taken under standing approval". **Acceptance is the designer's** (`/architecture-decision accept ADR-0014`). It amends ADR-0001 (Accepted) by a new ADR, as ADR-0013 amends ADR-0003; ADR-0001's decision text is not edited. Written together with ADR-0005 and ADR-0008 (TD-ARCHITECTURE condition 2); it is the one owner of `IWorldQuery` (TD-ARCHITECTURE condition 4).
 
+> **Amendment 2026-12-03** (designer approved; architecture review r2, `architecture-review-2026-12-01-r2.md`, TR-hunter-007). Status stays Accepted. D4's published run events gain **`HunterRose{level}`**: the Simulation raises it in the change list on each hunter rise (Hunter Escalation R3), carrying the new threat level. ADR-0012 D4 (the fill dim step) and the Run HUD rise notice (ADR-0009 D7) consume it. The continuous "hunter rise progress" value is unchanged; the event marks the rise itself, reliable and ordered like the other run events.
+
 ## Date
 2026-11-30
 
@@ -82,7 +84,7 @@ Presentation on **every** peer, the host's own included, reads game state only f
 | Kind | Content | Stamp | Delivery | When |
 |---|---|---|---|---|
 | **Result** | the one result for a request: seq, accepted/refused, reason, model revision | seq | reliable, ordered, same channel as change lists | P6, per handled request, to the requester only |
-| **Change list** | discrete changes in publish order: pieces (ADR-0003 home model), seams (id, stage), containers (pack, stashes, `salvage`; slot ops), loose units, run events (`Damaged`, `Died`, `Woke`, `Stirred`, "use ended", run end), `StormReport`s, catalog revision | model revision | reliable, ordered | P8, once per frame with changes, to every client |
+| **Change list** | discrete changes in publish order: pieces (ADR-0003 home model), seams (id, stage), containers (pack, stashes, `salvage`; slot ops), loose units, run events (`Damaged`, `Died`, `Woke`, `Stirred`, `HunterRose{level}` (added 2026-12-03), "use ended", run end), `StormReport`s, catalog revision | model revision | reliable, ordered | P8, once per frame with changes, to every client |
 | **Continuous** | latest per-tick values: oxygen and hp per player, creature position/facing/state/`stir_step`, hunter rise progress | last tick index | unreliable, sequenced (latest wins; a gap never asks for full state) | P8, once per frame in which a tick ran |
 
 **Full state.** On an ask (a revision gap, a scene load, a join), the host builds the full state at drain time, stamped with model and catalog revision, and sends it as numbered chunks of at most `full_state_chunk_bytes` (a co-op tuning knob added to `tuning.session_and_authority` by the co-op ADR; MVP default 32 KB) on the reliable ordered channel; the mirror buffers change lists until the last chunk arrives, then applies the rest above the stamp (S&A R4). Continuous values appear in it as their latest values only.

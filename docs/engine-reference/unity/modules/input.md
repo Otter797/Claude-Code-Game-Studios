@@ -5,6 +5,14 @@
 
 ---
 
+## Verified in this project (2026-11-30)
+
+Recorded 2026-12-03 from the S1-bis spike, `docs/architecture/spikes/2026-11-30-engine-spikes.md` (ADR-0005 Verification 2; editor 6000.3.29f1, Mono and IL2CPP players). This section outranks the generic text below for this project.
+
+- **The project uses Input System 1.20.1**, not the 1.11 this page was written against; treat version-specific API claims below as unconfirmed for 1.20.1 until checked.
+- **Update mode:** `InputSystem.settings.updateMode = ProcessEventsInDynamicUpdate` (the package default; the project has no Input settings asset). The dynamic update runs in **`PreUpdate.NewInputUpdate`**, after NGO's `PreUpdate` and before `Update`; in 301 of 301 frames input queued in the previous frame was visible in the same frame's `Update`. `FixedUpdate.NewInputFixedUpdate` processes no events in this mode; `EarlyUpdate.UpdateInputManager` is the legacy Input Manager.
+- UI keyboard and Tab-navigation findings for UI Toolkit are in `modules/ui.md` (U1, 2026-12-01).
+
 ## Overview
 
 Unity 6 input systems:

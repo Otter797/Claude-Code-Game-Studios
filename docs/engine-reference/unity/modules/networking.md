@@ -5,6 +5,16 @@
 
 ---
 
+## Verified in this project (2026-11-30)
+
+Recorded 2026-12-03 from `docs/architecture/spikes/2026-11-30-engine-spikes.md` (S5, S1-bis; editor 6000.3.29f1, Mono and IL2CPP players). This section outranks the generic text below for this project.
+
+- **Installed package: Netcode for GameObjects 2.14.0** (with Unity Transport). ADR-0001 cites NGO 3.2.1 docs; both APIs it names exist in 2.14.0.
+- **`[Rpc(SendTo.Server)]` verified:** `public void PingServerRpc(int value, RpcParams rpcParams = default)` compiles through NGO's ILPP; on the host it ran synchronously inside the call (frame delay 0, sender id 0). Prefer it to the older `[ServerRpc]` form shown below.
+- **`SinglePlayerTransport` exists** (`Unity.Netcode.Transports.SinglePlayer.SinglePlayerTransport`): host-only, in-memory queue, no socket. `StartHost()` returned true; it took 37–40 ms in players.
+- Spawnable `NetworkObject`s must be registered prefab assets; one created at runtime is refused (`GlobalObjectIdHash` 0). NGO generates `Assets/DefaultNetworkPrefabs.asset`.
+- NGO 2.14.0 runs its `NetworkUpdate` just before `ScriptRunBehaviourUpdate` and applies `NetworkTransform` per frame in `PreLateUpdate` (read from its source in S1-bis; ADR-0005, ADR-0014).
+
 ## Overview
 
 Unity 6 networking options:

@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-12-01 (ADR-0010 and ADR-0012 sync, designer confirmed: R1 no distance fog on the asteroid; R3 the helmet lamp casts shadows; R10 the Low and Medium presets cut in ADR-0010 D9's order, anti-aliasing SMAA); 2026-11-30 (ADR-0007 accepted: R10, Game Feel Budget, AC 11 and Open Questions 1 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `dim_cap_level` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-28
+> **Last Updated**: 2026-12-03 (ADR-0012 sync, architecture review r2, designer approved: the asteroid is not lightmapped; its fill is a runtime ambient probe written by one director, each light rig (the home's included) supplies its own reflection cubemap, F3's `ambient` is computed from the rig's fill plus a sun-visibility ray, and R8's run effects sit in one run Volume profile (ADR-0012 D2, D3, D5)); 2026-12-01 (ADR-0010 and ADR-0012 sync, designer confirmed: R1 no distance fog on the asteroid; R3 the helmet lamp casts shadows; R10 the Low and Medium presets cut in ADR-0010 D9's order, anti-aliasing SMAA); 2026-11-30 (ADR-0007 accepted: R10, Game Feel Budget, AC 11 and Open Questions 1 now name the reference machine (ADR-0007)); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `dim_cap_level` gives its `restart` reason); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply); 2026-11-28
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes), Pillar 5 (Home is the scoreboard)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 2 is served by rules: depth, escalation and the incoming storm read from light, each a function of the same state the HUD shows (R1, R2, R6, F2, F6), and the dark never hides a threat (F2's floor, Game Feel). Pillar 3 by the drain to grey with the pack last (R5, F5). Pillar 5 by sheltered spaces keeping their colour in a storm (R7). Art bible respected: light and value, never hue (R9). Concern noted, not blocking: three effects await the 60 fps check, with fallbacks written (Open Questions, 1).
@@ -88,8 +88,10 @@ systems index assigns art-director and technical-artist.
 - **art-director.** Light and value, never hue: rock at or below 20%
   saturation in every state; magenta only on living threats and warnings; the
   storm's grey from sky, fog and light, never a full-screen grade.
-- **technical-artist.** URP: baked lightmaps for the static asteroid and
-  valley where possible, one real-time sun, the helmet lamp as one spot light,
+- **technical-artist.** URP: no lightmaps (2026-12-03, ADR-0010 D5 and
+  ADR-0012 D2: fully real-time; the asteroid's fill is a runtime ambient
+  probe so it can dim per hunter level, and each light rig supplies its own
+  reflection cubemap), one real-time sun, the helmet lamp as one spot light,
   post effects in Volumes blended by weight; the per-level dim, the storm
   weather and the interior fill each need a 60 fps check with a fallback.
 - **systems-designer.** Every effect is a function of a published state and a
@@ -166,7 +168,9 @@ greys (art bible, Section 2). The volumes are rebuilt from Building's change
 lists, never every frame. **Fallback** if it fails the 60 fps check: one
 interior volume per structure (not per enclosed space).
 
-**R8. Screen-edge effects.** URP Volumes, blended by weight from their owners:
+**R8. Screen-edge effects.** URP Volumes, blended by weight from their owners
+(on the asteroid, one run Volume profile written by ADR-0012's single
+director from these owners' weights, ADR-0012 D3, synced 2026-12-03):
 low-health desaturation and blur from Run HUD's F3 weight; low-oxygen edge
 darkening at Empty (Oxygen). Reduce motion has no effect on these (they do not
 move); reduced weather effects (Accessibility & Options) reduces rain density
@@ -278,7 +282,7 @@ lamp turns on when `ambient < lamp_on_level` and off when `ambient > lamp_off_le
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| ambient | float, `level` (relative luminance, 0 dark to 1 full sun) | 0 to 1 | calculated (light probe sample at the player) | Light where the player stands |
+| ambient | float, `level` (relative luminance, 0 dark to 1 full sun) | 0 to 1 | calculated: the light rig's fill level plus its sun level × a sun-visibility ray from the lamp (ADR-0012 D5; no baked probes exist to sample, synced 2026-12-03) | Light where the player stands |
 | lamp_on_level | float, `level` | 0 to 1 | data file (0.25) | Turns on below |
 | lamp_off_level | float, `level` | `lamp_on_level` to 1 | data file (0.35) | Turns off above |
 
@@ -441,7 +445,7 @@ cool and back" (Section 2); "Death removes colour because colour is cargo"
 
 | Asset | Description |
 |---|---|
-| Three asteroid light rigs | Sun, sky and fill settings per state (R1), with baked lightmaps for the static asteroid |
+| Three asteroid light rigs | Sun, sky and fill settings per state (R1) and a reflection cubemap per rig; no lightmaps, the fill is a runtime ambient probe (ADR-0012 D2) |
 | Helmet lamp | One URP spot, warm about 4,000K, soft cone, follows the view, casts shadows (R3) |
 | Storm sky | Cloud wall at the storm horizon (F6), overcast sky and fog for the show, rain particles, wind-sway parameters for grass and trees |
 | Interior volumes | Local volumes with calm-valley value inside sheltered spaces |

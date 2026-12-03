@@ -2,7 +2,7 @@
 
 > **Status**: Approved (design review 2026-11-30, narrow lean re-review)
 > **Author**: designer + Claude (autonomous mode, designer's standing approval)
-> **Last Updated**: 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `scale_cap_level` gives its `restart` reason; C11: Creature AI is called, not a dependent; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D2 run length made a Milestone B playtest item); 2026-11-30 (narrow lean re-review, APPROVED: the recovery edge case now follows Asteroid World's chased rule and Run Flow R11); 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
+> **Last Updated**: 2026-12-03 (architecture review r2, designer approved: R3 names the event a rise raises, `HunterRose{level}`, now in ADR-0014 D4's published run events); 2026-11-30 (gate-concern fixes, cross-GDD review r2: N2: `scale_cap_level` gives its `restart` reason; C11: Creature AI is called, not a dependent; dependency rows checked both ways against the systems index; stale statuses Approved); 2026-11-30 (cross-GDD review C1: "build" apply values now `restart`, column headed Apply; D2 run length made a Milestone B playtest item); 2026-11-30 (narrow lean re-review, APPROVED: the recovery edge case now follows Asteroid World's chased rule and Run Flow R11); 2026-11-30 (designer decisions from the Milestone B reviews: planet hunters get their own bite cap in Tier 3, dead-end traps a playtest signal, threat by minutes 4 to 5 deferred to playtest); 2026-11-29 (first design review, lean, NEEDS REVISION, revisions applied: `bite_step` 0.15 so hunters pass Creature AI F1, F3's 0.4 s stun drill, the pool counts every state but Gone, dependency statuses; earlier the same day: later-tier additions requested by Stealth & Guard AI, Melee Combat & Bosses)
 > **Last Verified**: 2026-11-28
 > **Implements Pillar**: Pillar 1 (The haul is the heartbeat), Pillar 2 (Risk is a choice), Pillar 3 (Bright world, real stakes)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-11-28 — run in-session as a checklist (no agent spawned). Pillar 1 is served by rules: pressure rising with run time, and so with the pack (R1, F1). Pillar 2 by announced rises behind the player with a 1.6 s climb, never in front or on safe ground (R3 to R5, R7), and CI caps that keep a top hunter escapable by an empty pack and under the one-hit cap (F2). Pillar 3 by hunters that never give up and a costly way to send them off (R6, F3). Anti-pillar "no timers that force a run" holds: hunters time a run already chosen and never block the exit (R7). Answers Creature AI OQ1 and Health & Damage OQ2.
@@ -126,7 +126,10 @@ directly behind their facing, at `rise_dist_m` (24 m) ±20%. The point must be o
 the asteroid's navigation, outside safe ground by at least `rise_safe_margin_m`
 (4 m), not inside rock, and not within `rise_clear_m` (2 m) of a creature. Up to
 `rise_tries` (14) candidates are tried in one tick; if none is valid, the rise
-waits (R1's retry).
+waits (R1's retry). When a point is found the rise happens and raises the run
+event **`HunterRose{level}`** (the new threat level) in that tick's change list
+(ADR-0014 D4, amended 2026-12-03); the Run HUD notice, the light dim step and
+the rise sound (R5) read that event.
 
 **R4. When a hunter does not rise.** No rise while the player is on safe
 ground, dead, or while `hunter_pool` (8) hunters are already out (in any of
@@ -193,7 +196,7 @@ Creature AI's.
 | Session & Authority (2) | In | Tick, host authority | Session & Authority |
 | Game Data & Tuning (1) | In | `tuning.hunter_escalation` | GDT |
 | Run HUD (24) | Out | The rise notice | Run HUD owns the look |
-| Visual Feedback & Lighting (25), Audio (26) | Out | Threat level (light step), rise events | Presentation |
+| Visual Feedback & Lighting (25), Audio (26) | Out | Threat level (light step), rise events (`HunterRose{level}`, R3) | Presentation |
 
 ## Formulas
 
