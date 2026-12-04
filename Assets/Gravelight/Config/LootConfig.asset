@@ -14,6 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LootConfig
   SafeModel: {fileID: -6689036041284674117, guid: c351b8ca8c375d844a3ecc6b3dadac9b, type: 3}
   SafeModelYaw: 180
+  AlchemyTableModel: {fileID: -6689036041284674117, guid: 8ecc907645bafc646ba78c6fa8488212, type: 3}
+  AlchemyTableYaw: 90
+  SkullModel: {fileID: -6689036041284674117, guid: d27d4c0d1eccec04cb3f7c327d9504d6, type: 3}
+  SkullYaw: 180
+  GateModel: {fileID: 8128668236925612103, guid: 6e1bfdcd2bcd3b948804190811848809, type: 3}
+  GateGratePart: GrateGate
+  GateWinchPart: Winch1
+  GateGrateYaw: 90
   DisarmKitId: disarm_kit
   PryBarId: pry_bar
   ReagentsId: reagents

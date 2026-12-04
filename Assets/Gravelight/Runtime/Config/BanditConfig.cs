@@ -39,12 +39,23 @@ namespace Gravelight.Config
         [Tooltip("Carries a staff instead of a blade (the cultist).")]
         public bool Staff;
 
+        [Header("Weapon and shield models. Null = greybox shapes")]
+        [Tooltip("A sword model for the weapon arm; its blade runs along the model's -X axis.")]
+        public GameObject WeaponModel;
+        [Min(0.1f)] public float WeaponModelScale = 0.78f;
+        public Vector3 WeaponModelEuler = new Vector3(0f, 90f, 0f);
+        public GameObject ShieldModel;
+        [Min(0.1f)] public float ShieldModelHeight = 0.95f;
+        public float ShieldModelYaw = -90f;
+
         [Header("Model (build step 6). Null = greybox shapes")]
         [Tooltip("A model to show instead of the greybox body; scaled to ModelLength along its longest side.")]
         public GameObject Model;
         [Min(0.1f)] public float ModelLength = 1.8f;
         [Tooltip("Turns the model so its front faces the AI's forward, degrees.")]
         public float ModelYaw;
+        [Tooltip("Name fragment of the model parts to size and centre by (so a held sword does not shift the body). Empty = all parts.")]
+        public string ModelMeasurePart = "";
         [Tooltip("Legacy animation clip names (matched by suffix). Empty = no clip for that state.")]
         public string IdleClip = "";
         public string WalkClip = "";

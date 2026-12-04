@@ -20,9 +20,16 @@ MonoBehaviour:
   Quadruped: 1
   Shield: 0
   Staff: 0
+  WeaponModel: {fileID: 0}
+  WeaponModelScale: 0.78
+  WeaponModelEuler: {x: 0, y: 90, z: 0}
+  ShieldModel: {fileID: 0}
+  ShieldModelHeight: 0.95
+  ShieldModelYaw: -90
   Model: {fileID: 8128668236925612103, guid: e6f42a8f9a2fa43489597a822272d89f, type: 3}
   ModelLength: 2.1
   ModelYaw: 0
+  ModelMeasurePart: 
   IdleClip: Wolf_Normal_BattleStand
   WalkClip: Wolf_Normal_BattleWalk
   RunClip: Wolf_Normal_BattleRun

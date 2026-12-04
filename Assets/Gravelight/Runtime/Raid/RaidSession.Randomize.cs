@@ -122,7 +122,8 @@ namespace Gravelight.Raid
         // True when something solid other than this enemy or the player stands where it would go.
         private bool Blocked(BanditAI self, Vector3 at)
         {
-            int n = Physics.OverlapCapsuleNonAlloc(at + Vector3.up * 0.5f, at + Vector3.up * 1.6f, 0.4f, _overlap,
+            // Wide enough that a spot wholly inside a hollow pillar still touches its sides.
+            int n = Physics.OverlapCapsuleNonAlloc(at + Vector3.up * 0.75f, at + Vector3.up * 1.6f, 0.7f, _overlap,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {

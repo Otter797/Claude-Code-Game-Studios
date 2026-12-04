@@ -361,6 +361,7 @@ namespace Gravelight.Raid
             HookUpArrows();
             Save();
             RandomizeRaid();
+            RollFreeLoot();
             StartClock();
 
             foreach (LockedChest chest in _chests)
@@ -614,6 +615,7 @@ namespace Gravelight.Raid
                     if (HandleShopKeys(kb)) break;
                     if (confirm && !BeginRaid()) Toast("Not enough gear in the stash for the loadout.");
                     if (kb != null && kb.nKey.wasPressedThisFrame) ResetStash();
+                    if (kb != null && kb.tKey.wasPressedThisFrame) TravelToNextMap();
                     if (kb != null) HandleClassKeys(kb);
                     break;
 
@@ -665,6 +667,8 @@ namespace Gravelight.Raid
             if (Target is LockedDoor lockedDoor && input.InteractPressed) TryStartLockpicking(lockedDoor);
             if (Target is LootInteractable loot && input.InteractPressed) TryStartLoot(loot);
             if (Target is ClueNote note && input.InteractPressed) Toast(note.Read(), 5f);
+            if (Target is LootBarrel barrel && input.InteractPressed) TrySearchBarrel(barrel);
+            if (Target is TreasurePickup pickup && input.InteractPressed) TryTakeTreasure(pickup);
 
             _extractFill.transform.parent.gameObject.SetActive(atExit && _extractProgress > 0f);
             UiKit.SetFill(_extractFill, ExtractProgress);
@@ -682,6 +686,10 @@ namespace Gravelight.Raid
                 _prompt.text = LootPrompt(lootTarget);
             else if (Target is ClueNote)
                 _prompt.text = "[F] Read the note";
+            else if (Target is LootBarrel)
+                _prompt.text = "[F] Search the barrel";
+            else if (Target is TreasurePickup treasure)
+                _prompt.text = $"[F] Take the {treasure.DisplayName.ToLowerInvariant()}";
         }
 
         private void UpdateRoomBanner()
@@ -731,6 +739,7 @@ namespace Gravelight.Raid
                 for (int i = 0; i < _clues.Length; i++)
                     if (_clues[i] != null) Consider(_clues[i], _clues[i].InteractPoint, eyes, ref best, ref bestAngle);
             }
+            ConsiderFreeLoot(eyes, ref best, ref bestAngle);
             return best;
         }
 
@@ -884,6 +893,8 @@ namespace Gravelight.Raid
         {
             if (_stashScreen == null) return;
             EnsureLoanerWeapon();
+            MapEntry? nextMap = NextMap;
+            _stashScreen.SetMap(CurrentMapName, nextMap?.DisplayName);
             var view = new StashView();
 
             _sb.Clear();
@@ -1066,6 +1077,7 @@ namespace Gravelight.Raid
             _stashScreen.StartClicked += () => { if (!BeginRaid()) Toast("Not enough gear in the stash for the loadout."); };
             _stashScreen.ResetClicked += ResetStash;
             _stashScreen.ShopClicked += OpenShop;
+            _stashScreen.MapClicked += () => TravelToNextMap();
             _stashScreen.SetShopVisible(_shopConfig != null);
             BuildShopUi(root);
             _stashPanel.gameObject.SetActive(false);

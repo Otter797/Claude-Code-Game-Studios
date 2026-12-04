@@ -41,6 +41,19 @@ Class-only loot on top of that (averages):
 A full clear is about **700–900 gold**. A realistic raid (half the manor, then out before the
 bells) is about **400–550 gold**.
 
+### Free loot (designer, 2026-12-03)
+
+- **Barrels** can be searched by anyone for free, once a raid. 35% are empty; the rest
+  hold 1 to 6 gold (`RaidConfig.BarrelGold`, `BarrelEmptyChance`). The manor's eight
+  barrels together average about 18 gold, less than one chest, so they are a small
+  reward for looking around and never a reason to skip the locks.
+- **Loose treasure** lies in the open and is simply picked up. Each map places more
+  spots than it fills: 4 are filled per raid (`RaidConfig.ActiveLooseTreasures`).
+  Sale prices (`ShopConfig.Treasures`): bone dice 8, pewter tankard 15, bronze bell 30,
+  silver goblet 40, ancient coin 50, silver chalice 60, illuminated book 70,
+  gold candlestick 75, jeweled ring 90, pearl necklace 95, ruby brooch 110,
+  golden idol 140. The dearest ones sit deepest (treasury, reliquary).
+
 ## Gold out
 
 | Cost | Price | Why |

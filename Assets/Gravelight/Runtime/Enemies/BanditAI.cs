@@ -736,7 +736,8 @@ namespace Gravelight.Enemies
             Enter(State.Dead);
             SetTint(0f);
             if (_controller != null) _controller.enabled = false;
-            StartCoroutine(FallOver());
+            // A model with a death clip falls by itself; tipping it over as well would fold it twice.
+            if (_config.Model == null || string.IsNullOrEmpty(_config.DeathClip)) StartCoroutine(FallOver());
             OnDied?.Invoke(this);
         }
 

@@ -1,0 +1,28 @@
+props-01-chest: LockedChest1 at (-11.30, 0.00, -28.00)
+Screenshot props-01-chest.png
+props-02-wall-torch: Torch_Great Hall_0 at (-6.00, 2.40, -6.37)
+Screenshot props-02-wall-torch.png
+props-03-postern-door: Library - Treasury postern at (14.50, 0.00, -2.00)
+Screenshot props-03-postern-door.png
+props-04-portcullis: Portcullis at (20.00, 0.00, -2.00)
+Screenshot props-04-portcullis.png
+props-05-winch: Winch at (23.50, 0.00, -3.20)
+Screenshot props-05-winch.png
+props-06-alchemy-table: Alchemist's seal at (-28.00, 0.00, 1.60)
+Screenshot props-06-alchemy-table.png
+props-07-ritual-skulls: Ritual skulls at (-24.00, 0.00, -13.40)
+Screenshot props-07-ritual-skulls.png
+props-08-barrels: Barrel at (-10.90, 0.00, -7.10)
+Screenshot props-08-barrels.png
+props-09-crate: Crate at (-30.60, 0.00, -24.90)
+Screenshot props-09-crate.png
+props-10-exit-lantern: Lantern0 at (-31.30, 0.00, -21.55)
+Screenshot props-10-exit-lantern.png
+props-11-skeleton-sword-shield: Skeleton at (-18.00, 0.00, -2.00)
+Screenshot props-11-skeleton-sword-shield.png
+props-12-bandit-sword: Bandit at (-5.00, 0.00, -16.00)
+Screenshot props-12-bandit-sword.png
+Chest opened: True.
+Screenshot props-13-chest-open.png
+Screenshot props-14-sword-idle.png
+Screenshot props-15-sword-swing.png

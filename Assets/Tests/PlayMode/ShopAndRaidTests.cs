@@ -305,5 +305,93 @@ namespace Gravelight.Tests.PlayMode
             Assert.IsTrue(raid.Clock.BellsTolled);
             Assert.IsTrue(raid.Hunters.All(h => h.gameObject.activeSelf && h.IsAware), "loose and hunting");
         }
+
+        [UnityTest]
+        public IEnumerator Barrels_AreSearchedOnceForAFewCoins_WithNoLockpicks()
+        {
+            // Arrange
+            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            yield return null;
+            raid.SetSeed(7);
+            Assert.IsTrue(raid.BeginEphemeralRaid(PlayerClass.Fighter));
+            yield return null;
+            Assert.Greater(raid.Barrels.Count, 0, "the manor has barrels");
+            int expected = raid.Barrels.Sum(b => b.Gold);
+            Assert.Greater(expected, 0, "some barrel holds coins");
+            Assert.IsTrue(raid.Barrels.All(b => b.Gold <= _configs.Raid.BarrelGold.y), "never more than the cap");
+
+            // Act
+            foreach (LootBarrel barrel in raid.Barrels) Assert.IsTrue(raid.TrySearchBarrel(barrel));
+
+            // Assert
+            Assert.AreEqual(expected, raid.Carry.LootGold);
+            Assert.IsFalse(raid.TrySearchBarrel(raid.Barrels[0]), "a barrel is searched only once");
+            Assert.AreEqual(expected, raid.Carry.LootGold);
+            Assert.Less(expected, _configs.Raid.ChestGold.y, "every barrel together is worth less than one good chest");
+        }
+
+        [UnityTest]
+        public IEnumerator LooseTreasure_IsTakenIntoTheCarry_AndOnlySomeSpotsAreFilledEachRaid()
+        {
+            // Arrange
+            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            yield return null;
+            raid.SetSeed(11);
+            Assert.IsTrue(raid.BeginEphemeralRaid(PlayerClass.Fighter));
+            yield return null;
+            TreasurePickup[] present = raid.Pickups.Where(p => p.gameObject.activeInHierarchy).ToArray();
+            Assert.AreEqual(_configs.Raid.ActiveLooseTreasures, present.Length);
+            Assert.Less(present.Length, raid.Pickups.Count, "some spots are bare");
+            var prices = _configs.Shop.TreasurePrices();
+            foreach (TreasurePickup p in raid.Pickups) Assert.IsTrue(prices.ContainsKey(p.ItemId), $"the shop buys {p.ItemId}");
+
+            // Act
+            TreasurePickup first = present[0];
+            bool took = raid.TryTakeTreasure(first);
+            bool again = raid.TryTakeTreasure(first);
+            TreasurePickup bare = raid.Pickups.First(p => !present.Contains(p));
+
+            // Assert
+            Assert.IsTrue(took);
+            Assert.IsFalse(again, "an item is taken once");
+            Assert.AreEqual(1, raid.Carry.LootItems.Count(first.ItemId));
+            Assert.IsFalse(first.gameObject.activeInHierarchy, "it is gone from the room");
+            Assert.IsFalse(raid.TryTakeTreasure(bare), "a bare spot gives nothing");
+        }
+
+        [UnityTest]
+        public IEnumerator LookingAtABarrel_OffersTheSearch_AndInteractTakesTheCoins()
+        {
+            // Arrange
+            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            yield return null;
+            var input = new ScriptedFighterInput();
+            _manor.Player.SetInput(input);
+            raid.SetSeed(7);
+            Assert.IsTrue(raid.BeginEphemeralRaid(PlayerClass.Fighter));
+            _manor.Player.SetInput(input);
+            foreach (BanditAI b in _manor.Bandits) if (b != null) b.gameObject.SetActive(false);
+            LootBarrel barrel = raid.Barrels.First(b => b.Gold > 0);
+            var cc = _manor.Player.GetComponent<CharacterController>();
+            cc.enabled = false;
+            string roomName = _manor.Navigator.RoomName(barrel.transform.position);
+            ManorRoom room = _configs.Manor.Rooms.First(r => r.Name == roomName);
+            Vector3 stand = Vector3.MoveTowards(barrel.transform.position, new Vector3(room.Center.x, 0f, room.Center.y), 1.4f);
+            _manor.Player.transform.position = new Vector3(stand.x, 0f, stand.z);
+            cc.enabled = true;
+            Vector3 d = barrel.InteractPoint - (_manor.Player.transform.position + Vector3.up * 1.6f);
+            _manor.Player.SetViewAngles(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreSame(barrel, raid.Target, "the barrel is what the player is offered");
+
+            // Act
+            input.PressInteract();
+            yield return null;
+            yield return null;
+
+            // Assert
+            Assert.IsTrue(barrel.IsSearched);
+            Assert.AreEqual(barrel.Gold, raid.Carry.LootGold);
+        }
     }
 }

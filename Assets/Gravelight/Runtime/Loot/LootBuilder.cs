@@ -33,7 +33,7 @@ namespace Gravelight.Loot
             foreach (LootSpot spot in spots)
             {
                 if (spot.Kind == LootKind.Winch && result.Portcullis == null)
-                    result.Portcullis = BuildPortcullis(parent, portcullisDoor, doorWidth, doorAlongX);
+                    result.Portcullis = BuildPortcullis(parent, portcullisDoor, doorWidth, doorAlongX, config);
 
                 if (spot.Kind == LootKind.Pickpocket)
                 {
@@ -106,22 +106,51 @@ namespace Gravelight.Loot
                     }
                     break;
                 case LootKind.AlchemistSeal:
+                {
                     Part(visual, PrimitiveType.Cylinder, new Vector3(0f, 1.2f, -0.2f), new Vector3(0.9f, 0.05f, 0.9f), new Vector3(90f, 0f, 0f), new Color(0.35f, 0.55f, 0.3f), false);
-                    Part(visual, PrimitiveType.Cube, new Vector3(0f, 0.45f, 0.2f), new Vector3(1.2f, 0.9f, 0.5f), Vector3.zero, new Color(0.3f, 0.28f, 0.26f), true);
+                    GameObject bench = Part(visual, PrimitiveType.Cube, new Vector3(0f, 0.45f, 0.2f), new Vector3(1.2f, 0.9f, 0.5f), Vector3.zero, new Color(0.3f, 0.28f, 0.26f), true);
+                    if (config.AlchemyTableModel != null)
+                    {
+                        bench.GetComponent<Renderer>().enabled = false;
+                        var holder = new GameObject("TableModel").transform;
+                        holder.SetParent(visual, false);
+                        holder.localPosition = new Vector3(0f, 0f, 0.25f);
+                        Game.ModelFit.Place(config.AlchemyTableModel, holder, Game.ModelFit.Measure.LongestHorizontal, 1.5f, config.AlchemyTableYaw);
+                    }
                     break;
+                }
                 case LootKind.RitualSkulls:
                     Part(visual, PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f), new Vector3(1.8f, 0.8f, 0.6f), Vector3.zero, new Color(0.25f, 0.24f, 0.23f), true);
                     for (int i = 0; i < 4; i++)
-                        Part(visual, PrimitiveType.Sphere, new Vector3(-0.6f + i * 0.4f, 0.95f, 0f), Vector3.one * 0.25f, Vector3.zero, new Color(0.85f, 0.82f, 0.72f), false);
+                    {
+                        if (config.SkullModel == null)
+                        {
+                            Part(visual, PrimitiveType.Sphere, new Vector3(-0.6f + i * 0.4f, 0.95f, 0f), Vector3.one * 0.25f, Vector3.zero, new Color(0.85f, 0.82f, 0.72f), false);
+                            continue;
+                        }
+                        var holder = new GameObject("Skull" + i).transform;
+                        holder.SetParent(visual, false);
+                        holder.localPosition = new Vector3(-0.6f + i * 0.4f, 0.8f, 0f);
+                        Game.ModelFit.Place(config.SkullModel, holder, Game.ModelFit.Measure.Height, 0.24f, config.SkullYaw + (i - 1.5f) * 12f);
+                        holder.gameObject.AddComponent<Game.DistanceCull>().Configure(16f);
+                    }
                     break;
                 case LootKind.PuzzleBox:
                     Part(visual, PrimitiveType.Cylinder, new Vector3(0f, 0.45f, 0f), new Vector3(0.5f, 0.45f, 0.5f), Vector3.zero, new Color(0.3f, 0.29f, 0.28f), true);
                     Part(visual, PrimitiveType.Cube, new Vector3(0f, 1.0f, 0f), new Vector3(0.3f, 0.2f, 0.3f), new Vector3(0f, 30f, 0f), new Color(0.6f, 0.45f, 0.2f), false);
                     break;
                 case LootKind.Winch:
-                    Part(visual, PrimitiveType.Cylinder, new Vector3(0f, 0.9f, 0f), new Vector3(0.6f, 0.4f, 0.6f), new Vector3(0f, 0f, 90f), new Color(0.3f, 0.3f, 0.32f), true);
-                    Part(visual, PrimitiveType.Cube, new Vector3(0.5f, 0.9f, 0.3f), new Vector3(0.08f, 0.08f, 0.6f), Vector3.zero, new Color(0.45f, 0.3f, 0.18f), false);
+                {
+                    GameObject drum = Part(visual, PrimitiveType.Cylinder, new Vector3(0f, 0.9f, 0f), new Vector3(0.6f, 0.4f, 0.6f), new Vector3(0f, 0f, 90f), new Color(0.3f, 0.3f, 0.32f), true);
+                    if (config.GateModel != null)
+                    {
+                        drum.GetComponent<Renderer>().enabled = false;
+                        Game.ModelFit.Place(config.GateModel, visual, Game.ModelFit.Measure.Height, 1.2f, config.GateGrateYaw, keepOnly: config.GateWinchPart);
+                    }
+                    else
+                        Part(visual, PrimitiveType.Cube, new Vector3(0.5f, 0.9f, 0.3f), new Vector3(0.08f, 0.08f, 0.6f), Vector3.zero, new Color(0.45f, 0.3f, 0.18f), false);
                     break;
+                }
                 case LootKind.RuneVault:
                     Part(visual, PrimitiveType.Cube, new Vector3(0f, 1.3f, 0f), new Vector3(2.2f, 2.6f, 0.4f), Vector3.zero, new Color(0.28f, 0.3f, 0.38f), true);
                     Part(visual, PrimitiveType.Cylinder, new Vector3(0f, 1.4f, 0.22f), new Vector3(0.9f, 0.02f, 0.9f), new Vector3(90f, 0f, 0f), new Color(0.45f, 0.6f, 0.9f), false);
@@ -144,7 +173,7 @@ namespace Gravelight.Loot
             return r;
         }
 
-        private static Portcullis BuildPortcullis(Transform parent, Vector3 door, float width, bool alongX)
+        private static Portcullis BuildPortcullis(Transform parent, Vector3 door, float width, bool alongX, LootConfig config = null)
         {
             var go = new GameObject("Portcullis");
             go.transform.SetParent(parent, false);
@@ -152,10 +181,18 @@ namespace Gravelight.Loot
             go.transform.rotation = Quaternion.Euler(0f, alongX ? 0f : 90f, 0f);
             var bars = new GameObject("Bars").transform;
             bars.SetParent(go.transform, false);
-            for (int i = 0; i < 7; i++)
-                Part(bars, PrimitiveType.Cube, new Vector3(-width * 0.5f + 0.15f + i * (width - 0.3f) / 6f, 1.6f, 0f), new Vector3(0.08f, 3.2f, 0.08f), Vector3.zero, new Color(0.25f, 0.25f, 0.27f), false);
-            for (int i = 0; i < 3; i++)
-                Part(bars, PrimitiveType.Cube, new Vector3(0f, 0.6f + i * 1f, 0f), new Vector3(width, 0.08f, 0.08f), Vector3.zero, new Color(0.25f, 0.25f, 0.27f), false);
+            if (config != null && config.GateModel != null)
+            {
+                // The gate model's grate, as tall as the gap; its sides sink into the walls.
+                Game.ModelFit.Place(config.GateModel, bars, Game.ModelFit.Measure.Height, 3.2f, config.GateGrateYaw, keepOnly: config.GateGratePart);
+            }
+            else
+            {
+                for (int i = 0; i < 7; i++)
+                    Part(bars, PrimitiveType.Cube, new Vector3(-width * 0.5f + 0.15f + i * (width - 0.3f) / 6f, 1.6f, 0f), new Vector3(0.08f, 3.2f, 0.08f), Vector3.zero, new Color(0.25f, 0.25f, 0.27f), false);
+                for (int i = 0; i < 3; i++)
+                    Part(bars, PrimitiveType.Cube, new Vector3(0f, 0.6f + i * 1f, 0f), new Vector3(width, 0.08f, 0.08f), Vector3.zero, new Color(0.25f, 0.25f, 0.27f), false);
+            }
             GameObject blocker = Part(go.transform, PrimitiveType.Cube, new Vector3(0f, 1.6f, 0f), new Vector3(width + 0.2f, 3.2f, 0.25f), Vector3.zero, Color.clear, true);
             blocker.GetComponent<Renderer>().enabled = false;
             var portcullis = go.AddComponent<Portcullis>();

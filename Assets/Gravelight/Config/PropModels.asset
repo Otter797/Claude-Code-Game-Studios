@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 082d93d395f538d419236cce183075e3, type: 3}
+  m_Name: PropModels
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.PropModels
+  Longsword: {fileID: -6689036041284674117, guid: b07c8cb0f7eeedf45b86c50cc3d0a11a, type: 3}
+  LongswordEuler: {x: 0, y: 90, z: -90}
+  LongswordOffset: {x: 0, y: 0.04, z: 0}
+  LongswordScale: 0.85
+  Chest: {fileID: 8128668236925612103, guid: ab3e27f770341164995b05c3d512bcab, type: 3}
+  ChestWidth: 1.1
+  ChestYaw: 0
+  ChestBodyPart: container
+  ChestTreasureParts: goldpile,skull
+  WallTorch: {fileID: -6689036041284674117, guid: d4af7f53319cc524dbb8d58e89c96694, type: 3}
+  WallTorchHeight: 0.6
+  WallTorchYaw: 90
+  WallTorchFlame: {x: 0, y: 0, z: 0}
+  Candlestick: {fileID: 656926328903082335, guid: e976b2c1d3e3ddb4c930b5f558cf1bb9, type: 3}
+  CandlestickHeight: 0.3
+  Lantern: {fileID: 8771091787928289351, guid: fbd6b1194c8ccf8478a495c122b88dc3, type: 3}
+  LanternHeight: 0.55
+  LanternLumens: 260
+  Door: {fileID: -6689036041284674117, guid: d862cc415608af2409a2dbdf4408428d, type: 3}
+  DoorYaw: 0
+  Barrels: {fileID: 8771091787928289351, guid: 19fab13e4857544428b56714a52c5688, type: 3}
+  BarrelPart: barrel01
+  BarrelHeight: 0.95
+  Crate: {fileID: 8771091787928289351, guid: 02799aac3a036484f990376139cf46a7, type: 3}
+  CrateWidth: 0.95
+  KitWall: {fileID: 5110573612046183319, guid: 8b814fcb7af16bb479bcdd6baa0839d5, type: 3}
+  KitDoorway: {fileID: 2749267014410653599, guid: beb0f1bd33c88e242b9d889c5141379b, type: 3}
+  KitFloor: {fileID: 1155543737183326169, guid: 0eacb6d94586ba4448e0d9a44b277492, type: 3}
+  KitOpenFloor: {fileID: 5614944619699192506, guid: 7618937fe5d79e1499c205348c709845, type: 3}
+  KitModule: 4
+  KitWallBack: 1.9011035
+  KitWallGap: 0.02
+  KitWallRelief: 0.2
+  KitDoorwayWidth: 2
+  DenseCullDistance: 16

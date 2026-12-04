@@ -19,6 +19,26 @@ namespace Gravelight.Config
         }
     }
 
+    /// <summary>One modular kit piece standing on the grid (maps built from a kit, such as the undercity).</summary>
+    [Serializable]
+    public struct KitTile
+    {
+        public GameObject Prefab;
+        public Vector3 Position;
+        public float Yaw;
+        public bool Hall;
+        public Gravelight.Core.PieceShape Shape;
+
+        public KitTile(GameObject prefab, Vector3 position, float yaw, bool hall, Gravelight.Core.PieceShape shape)
+        {
+            Prefab = prefab;
+            Position = position;
+            Yaw = yaw;
+            Hall = hall;
+            Shape = shape;
+        }
+    }
+
     /// <summary>A gap in a wall (x, world z), for a door between rooms or an exit to the outside.</summary>
     [Serializable]
     public struct ManorOpening
@@ -59,6 +79,16 @@ namespace Gravelight.Config
             new ManorRoom("Treasury", new Vector2(20f, 6f), new Vector2(16f, 16f)),
         };
 
+        [Tooltip("When above zero, every door, postern, exit and the portcullis is this wide instead of its own width "
+                 + "(set by the map builder when the walls are clad with a kit whose doorway has one size).")]
+        [Min(0f)] public float UniformOpeningWidth;
+
+        /// <summary>How wide an opening is cut: <see cref="UniformOpeningWidth"/> when set, else its own width.</summary>
+        public float WidthOf(ManorOpening opening) => UniformOpeningWidth > 0f ? UniformOpeningWidth : opening.Width;
+
+        /// <summary>How wide the portcullis doorway is.</summary>
+        public float PortcullisOpening => UniformOpeningWidth > 0f ? UniformOpeningWidth : PortcullisWidth;
+
         public ManorOpening[] Doors =
         {
             new ManorOpening("Gatehouse - Great Hall", new Vector2(0f, -30f), 3f),
@@ -81,6 +111,17 @@ namespace Gravelight.Config
         };
 
         [Header("Contents")]
+        [Tooltip("Kit pieces that make up the structure. Empty = walls and a floor are generated from the rooms (the manor).")]
+        public KitTile[] KitTiles = new KitTile[0];
+        [Tooltip("Straight tunnel pieces are squeezed by this (across, up, along) so their surfaces never lie exactly on a room's at a doorway, which flickers.")]
+        public Vector3 KitHallSeamScale = new Vector3(0.985f, 0.992f, 1f);
+        [Tooltip("Tunnel pieces sit this much higher than rooms, metres, so thresholds do not flicker against floors.")]
+        [Min(0f)] public float KitHallLift = 0.004f;
+        [Tooltip("On a kit map, enemies are moved to the nearest spot with this much clear space around them, metres.")]
+        [Min(0.3f)] public float KitSpawnClearance = 0.9f;
+        [Tooltip("Rooms (by name) that get no wall torches, such as tunnels.")]
+        public string[] UnlitRooms = new string[0];
+
         public Vector2[] Pillars = { new Vector2(-6f, -22f), new Vector2(6f, -22f), new Vector2(-6f, -12f), new Vector2(6f, -12f) };
         public Vector3 PillarSize = new Vector3(1.2f, 4.5f, 1.2f);
 
@@ -131,6 +172,37 @@ namespace Gravelight.Config
         [Tooltip("The doorway the winch's portcullis closes (on a wall running along x).")]
         public Vector3 PortcullisDoor = new Vector3(20f, 0f, -2f);
         [Min(0.5f)] public float PortcullisWidth = 2.5f;
+
+        [Header("Room dressing (barrels and crates; built only when the prop models exist)")]
+        [Tooltip("Treasure items lying in the open. They rest on whatever is under them (a crate, the floor).")]
+        public TreasureSpot[] TreasureSpots =
+        {
+            new TreasureSpot("gold_candlestick", new Vector3(-5.0f, 0f, -31.0f), 0f),     // gatehouse crate
+            new TreasureSpot("silver_goblet", new Vector3(10.6f, 0f, -7.2f), 30f),        // great hall crate
+            new TreasureSpot("pewter_tankard", new Vector3(-30.6f, 0f, -24.9f), 0f),      // servants' wing crate
+            new TreasureSpot("illuminated_book", new Vector3(13.2f, 0f, -16.8f), 25f),    // library crate
+            new TreasureSpot("golden_idol", new Vector3(13.0f, 0f, 12.9f), 0f),           // treasury crates
+            new TreasureSpot("pearl_necklace", new Vector3(13.2f, 0f, 11.6f), 0f),
+        };
+
+        public DressingSpot[] Dressing =
+        {
+            new DressingSpot(DressingKind.Barrel, new Vector3(5.0f, 0f, -41.0f), 0f),      // gatehouse
+            new DressingSpot(DressingKind.Barrel, new Vector3(4.1f, 0f, -41.2f), 40f),
+            new DressingSpot(DressingKind.Crate, new Vector3(-5.0f, 0f, -31.0f), 15f),
+            new DressingSpot(DressingKind.Barrel, new Vector3(-10.9f, 0f, -7.1f), 0f),     // great hall (north-west corner, clear of the chest)
+            new DressingSpot(DressingKind.Barrel, new Vector3(-10.0f, 0f, -7.0f), 70f),
+            new DressingSpot(DressingKind.Crate, new Vector3(10.6f, 0f, -7.2f), 20f),
+            new DressingSpot(DressingKind.Barrel, new Vector3(-13.0f, 0f, -15.0f), 0f),    // servants' wing
+            new DressingSpot(DressingKind.Crate, new Vector3(-30.6f, 0f, -24.9f), -10f),
+            new DressingSpot(DressingKind.Crate, new Vector3(13.2f, 0f, -16.8f), 10f),     // library
+            new DressingSpot(DressingKind.Barrel, new Vector3(30.8f, 0f, -16.9f), 0f),
+            new DressingSpot(DressingKind.Barrel, new Vector3(-13.0f, 0f, -12.8f), 30f),   // crypt
+            new DressingSpot(DressingKind.Barrel, new Vector3(-7.0f, 0f, 9.0f), 0f),       // chapel
+            new DressingSpot(DressingKind.Crate, new Vector3(13.0f, 0f, 12.9f), 5f),       // treasury
+            new DressingSpot(DressingKind.Crate, new Vector3(13.2f, 0f, 11.6f), 80f),
+            new DressingSpot(DressingKind.Barrel, new Vector3(26.9f, 0f, -0.9f), 0f),
+        };
 
         [Header("Locked postern doors (anyone with a lockpick)")]
         [Tooltip("Doorways closed by a locked door that any class can pick. The postern is the way into the treasury "

@@ -14,6 +14,8 @@ namespace Gravelight.Enemies
 
         [SerializeField] private BanditAI _ai;
         [SerializeField] private Animation _animation;
+        [SerializeField] private GameObject _model;
+        [SerializeField] private Renderer[] _greybox;
         private string _idle, _walk, _run, _attack, _hit, _death;
         private string _playing;
         private Vector3 _lastPosition;
@@ -29,14 +31,39 @@ namespace Gravelight.Enemies
         public static EnemyModel Attach(BanditAI enemy, BanditConfig config, Renderer[] greybox)
         {
             if (config.Model == null) return null;
-            GameObject model = Game.ModelFit.Place(config.Model, enemy.transform, Game.ModelFit.Measure.LongestHorizontal, config.ModelLength, config.ModelYaw);
+            GameObject model = Game.ModelFit.Place(config.Model, enemy.transform, Game.ModelFit.Measure.LongestHorizontal, config.ModelLength, config.ModelYaw,
+                measurePart: string.IsNullOrEmpty(config.ModelMeasurePart) ? null : config.ModelMeasurePart, keepAnimation: true);
             foreach (Renderer r in greybox)
                 if (r != null) r.enabled = false;
 
             var em = enemy.gameObject.AddComponent<EnemyModel>();
             em._ai = enemy;
             em._animation = model.GetComponentInChildren<Animation>();
+            em._model = model;
+            em._greybox = greybox;
             return em;
+        }
+
+        /// <summary>True when any part of the model has lost its mesh (its source file is not in this copy of the project).</summary>
+        public static bool MissingMesh(GameObject model)
+        {
+            foreach (SkinnedMeshRenderer r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (r.sharedMesh == null) return true;
+            foreach (MeshFilter f in model.GetComponentsInChildren<MeshFilter>(true))
+                if (f.sharedMesh == null) return true;
+            return false;
+        }
+
+        // Some model files may not be shared (see CREDITS.md), so a copy of the project can hold a
+        // scene whose enemy has no mesh: show the greybox shapes again rather than nothing.
+        private void Awake()
+        {
+            if (_model == null || !MissingMesh(_model)) return;
+            _model.SetActive(false);
+            _animation = null;
+            if (_greybox != null)
+                foreach (Renderer r in _greybox)
+                    if (r != null) r.enabled = true;
         }
 
         private void Start()

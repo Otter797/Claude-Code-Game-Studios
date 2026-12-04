@@ -70,6 +70,12 @@ namespace Gravelight.Raid
         public event Action ShopClicked;
 
         private readonly Button _shop;
+        private readonly Button _map;
+        private readonly Text _mapLabel;
+        private readonly Text _title;
+
+        /// <summary>Travel to the other map.</summary>
+        public event Action MapClicked;
 
         /// <summary>The start button (selected first for gamepad navigation).</summary>
         public Button StartButton => _start;
@@ -80,6 +86,7 @@ namespace Gravelight.Raid
             Vector2 c = new Vector2(0.5f, 0.5f);
             Text title = UiKit.MakeText(panel, "Title", 60, TextAnchor.MiddleCenter, Color.white);
             title.text = "STASH";
+            _title = title;
             UiKit.Anchor(title.rectTransform, c, new Vector2(0f, 450f), new Vector2(600f, 80f), c);
 
             _contents = UiKit.MakeText(panel, "Contents", 21, TextAnchor.UpperLeft, Color.white);
@@ -121,14 +128,26 @@ namespace Gravelight.Raid
             _shop.GetComponent<Image>().color = new Color(0.55f, 0.42f, 0.12f);
             shopLabel.text = "Shop  [M]";
             _shop.onClick.AddListener(() => ShopClicked?.Invoke());
+            _map = UiKit.MakeButton(panel, "Map", c, new Vector2(-350f, -240f), new Vector2(300f, 66f), 22, out _mapLabel);
+            _map.GetComponent<Image>().color = AvailableColor;
+            _map.onClick.AddListener(() => MapClicked?.Invoke());
+            _map.gameObject.SetActive(false);
             Button reset = UiKit.MakeButton(panel, "Reset", c, new Vector2(0f, -322f), new Vector2(320f, 44f), 18, out Text resetLabel);
             reset.GetComponent<Image>().color = AvailableColor;
             resetLabel.text = "Reset the stash to the starter kit";
             reset.onClick.AddListener(() => ResetClicked?.Invoke());
 
             Text keys = UiKit.MakeText(panel, "Keys", 18, TextAnchor.MiddleCenter, new Color(0.6f, 0.6f, 0.65f));
-            keys.text = "Click to choose  ·  Keys: 1-4 class, Enter start, M shop, N reset, Esc settings";
+            keys.text = "Click to choose  ·  Keys: 1-4 class, Enter start, M shop, T travel, N reset, Esc settings";
             UiKit.Anchor(keys.rectTransform, c, new Vector2(0f, -390f), new Vector2(1000f, 30f), c);
+        }
+
+        /// <summary>Shows where the raid will be and, when there is another map, the button to travel there.</summary>
+        public void SetMap(string current, string next)
+        {
+            _title.text = string.IsNullOrEmpty(current) ? "STASH" : $"STASH  <size=28><color=#D9C9A0>raiding {current}</color></size>";
+            _map.gameObject.SetActive(!string.IsNullOrEmpty(next));
+            if (!string.IsNullOrEmpty(next)) _mapLabel.text = $"Travel to {next}  [T]";
         }
 
         /// <summary>Shows or hides the shop button (hidden when there is no shop).</summary>

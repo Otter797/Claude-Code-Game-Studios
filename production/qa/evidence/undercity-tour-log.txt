@@ -1,0 +1,24 @@
+The Undercity: 19 cells, 20 doors, 4 exits, 8 chest spots, 11 enemies, 10 loot spots; unlinked doors 0.
+Screenshot undercity-00-plan.png
+Screenshot undercity-01-ossuary.png
+Screenshot undercity-02-tunnels.png
+Screenshot undercity-03-cistern.png
+Screenshot undercity-04-smugglers--cache.png
+Screenshot undercity-05-old-cells.png
+Screenshot undercity-06-undercroft.png
+Screenshot undercity-07-flooded-vault.png
+Screenshot undercity-08-catacombs.png
+Screenshot undercity-09-sewer-gate.png
+Screenshot undercity-10-reliquary.png
+Looking at barrel: target is Barrel.
+Screenshot undercity-11-barrel.png
+After F: gold 0 -> 6, loot items 0 -> 0.
+Screenshot undercity-12-barrel-taken.png
+Looking at treasure-pewter-tankard: target is Treasure_pewter_tankard.
+Screenshot undercity-13-treasure-pewter-tankard.png
+After F: gold 6 -> 6, loot items 0 -> 1.
+Screenshot undercity-14-treasure-pewter-tankard-taken.png
+Looking at treasure-silver-goblet: target is Treasure_silver_goblet.
+Screenshot undercity-15-treasure-silver-goblet.png
+After F: gold 6 -> 6, loot items 1 -> 2.
+Screenshot undercity-16-treasure-silver-goblet-taken.png

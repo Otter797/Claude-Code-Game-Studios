@@ -49,7 +49,7 @@ namespace Gravelight.Skills
             if (config.WolfModel != null)
             {
                 // The real wolf, smaller than the hounds and tinted warm so it reads as a friend.
-                GameObject model = ModelFit.Place(config.WolfModel, go.transform, ModelFit.Measure.LongestHorizontal, config.WolfModelLength, 0f);
+                GameObject model = ModelFit.Place(config.WolfModel, go.transform, ModelFit.Measure.LongestHorizontal, config.WolfModelLength, 0f, keepAnimation: true);
                 var tint = new MaterialPropertyBlock();
                 tint.SetColor(GltfBaseColorId, config.WolfModelTint);
                 foreach (Renderer r in model.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(tint);

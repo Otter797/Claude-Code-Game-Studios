@@ -60,5 +60,19 @@ MonoBehaviour:
     Price: 110
   - ItemId: ancient_coin
     Price: 50
+  - ItemId: bone_dice
+    Price: 8
+  - ItemId: pewter_tankard
+    Price: 15
+  - ItemId: bronze_bell
+    Price: 30
+  - ItemId: silver_goblet
+    Price: 40
+  - ItemId: illuminated_book
+    Price: 70
+  - ItemId: pearl_necklace
+    Price: 95
+  - ItemId: golden_idol
+    Price: 140
   SkillUnlockPrice: 200
   PerkUnlockPrice: 150

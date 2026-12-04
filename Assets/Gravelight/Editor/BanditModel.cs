@@ -1,0 +1,336 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Gravelight.Config;
+using UnityEditor;
+using UnityEngine;
+
+namespace Gravelight.EditorTools
+{
+    /// <summary>
+    /// Builds the bandit's body from the "Medieval Civilian 3" model (see CREDITS.md). The model has
+    /// a Mixamo skeleton but no animations, so six Mixamo clips (downloaded on Mixamo's X Bot) are
+    /// retargeted onto its bones and saved as legacy clips; a longsword goes in the right hand.
+    /// The result is one prefab the bandit config points at.
+    /// </summary>
+    internal static class BanditModel
+    {
+        private const string Folder = "Assets/Gravelight/Models/MedievalCivilian/";
+        public const string ModelPath = Folder + "MedievalCivilian.glb";
+        public const string PrefabPath = "Assets/Gravelight/Prefabs/Enemies/Bandit.prefab";
+        private const string SwordPath = "Assets/Gravelight/Models/Longsword/Longsword.glb";
+        private const string BodyPrefix = "Body_";
+        private const float FrameRate = 30f;
+        /// <summary>Bandit height in metres, and the sword's length and grip as fractions of the model's height.</summary>
+        private const float Height = 1.8f, SwordLength = 0.58f, GripAlongSword = 0.1f, PalmFromWrist = 0.05f;
+
+        private static readonly (string file, string clip)[] Clips =
+        {
+            ("SwordAndShieldIdle", "Bandit_Idle"), ("SwordAndShieldWalk", "Bandit_Walk"), ("SwordAndShieldRun", "Bandit_Run"),
+            ("SwordAndShieldSlash", "Bandit_Attack"), ("SwordAndShieldImpact", "Bandit_Hit"), ("SwordAndShieldDeath", "Bandit_Death"),
+        };
+
+        /// <summary>A skeleton's bones by Mixamo name, with each one's bind (T-pose) placement in model space.</summary>
+        private sealed class Rig
+        {
+            public readonly Dictionary<string, Transform> Bones = new Dictionary<string, Transform>();
+            public readonly Dictionary<string, Matrix4x4> Rest = new Dictionary<string, Matrix4x4>();
+
+            public Rig(GameObject root)
+            {
+                foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    string key = Key(t.name);
+                    if (key == null || Bones.ContainsKey(key)) continue;
+                    Bones[key] = t;
+                    Rest[key] = t.localToWorldMatrix;
+                }
+                // The bind pose is the true T-pose even when the file's nodes were saved posed.
+                foreach (SkinnedMeshRenderer smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    Matrix4x4[] bind = smr.sharedMesh.bindposes;
+                    for (int i = 0; i < smr.bones.Length && i < bind.Length; i++)
+                    {
+                        string key = smr.bones[i] != null ? Key(smr.bones[i].name) : null;
+                        if (key != null) Rest[key] = smr.transform.localToWorldMatrix * bind[i].inverse;
+                    }
+                }
+                // Fixed now: a bone under an unnamed parent (the hips) must not read its own animated rotation later.
+                foreach (string key in Bones.Keys)
+                {
+                    Transform parent = Bones[key].parent;
+                    string parentKey = parent != null ? Key(parent.name) : null;
+                    Quaternion parentWorld = parentKey != null && Rest.ContainsKey(parentKey) ? World(parentKey) : parent != null ? parent.rotation : Quaternion.identity;
+                    _local[key] = Quaternion.Inverse(parentWorld) * World(key);
+                }
+            }
+
+            public Vector3 Position(string key) => Rest[key].GetColumn(3);
+            public Quaternion World(string key) => Rest[key].rotation;
+
+            /// <summary>The bone's T-pose rotation under its parent.</summary>
+            public Quaternion Local(string key) => _local[key];
+
+            private readonly Dictionary<string, Quaternion> _local = new Dictionary<string, Quaternion>();
+
+            /// <summary>The way the character faces, from its shoulders.</summary>
+            public Vector3 Forward()
+            {
+                Vector3 across = Position("RightArm") - Position("LeftArm");
+                across.y = 0f;
+                return Vector3.Cross(across.normalized, Vector3.up).normalized;
+            }
+
+            /// <summary>"mixamorig:LeftArm_09" and "mixamorig:LeftArm" both give "LeftArm"; other names give null.</summary>
+            private static string Key(string name)
+            {
+                if (name == null) return null;
+                int at = name.IndexOf("mixamorig", System.StringComparison.OrdinalIgnoreCase);
+                if (at < 0) return null;
+                return Regex.Replace(name.Substring(at + 9).TrimStart(':', '_', ' '), @"_\d+$", "");
+            }
+        }
+
+        /// <summary>Builds the clips and the prefab. Returns the prefab, or null when the model is missing.</summary>
+        [MenuItem("Gravelight/Models/Build Bandit Model (Medieval Civilian)")]
+        public static GameObject Build()
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            if (source == null) return null;
+
+            GameObject body = Object.Instantiate(source);
+            body.name = "Bandit";
+            body.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            foreach (Animation a in body.GetComponentsInChildren<Animation>(true)) Object.DestroyImmediate(a);
+            foreach (Animator a in body.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(a);
+            var rig = new Rig(body);
+            if (!rig.Bones.ContainsKey("Hips") || !rig.Bones.ContainsKey("RightHand"))
+            {
+                Debug.LogError("[Gravelight] Bandit model: no Mixamo skeleton found in " + ModelPath);
+                Object.DestroyImmediate(body);
+                return null;
+            }
+            // Stand the bones in the bind pose, so the prefab is a clean T-pose to measure and attach to.
+            foreach (string key in rig.Bones.Keys) rig.Bones[key].localRotation = rig.Local(key);
+            foreach (SkinnedMeshRenderer smr in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                smr.name = BodyPrefix + smr.name;
+
+            var animation = body.AddComponent<Animation>();
+            animation.playAutomatically = false;
+            Directory.CreateDirectory(Folder + "Clips");
+            var report = new System.Text.StringBuilder("[Gravelight] Bandit model built:\n");
+            foreach ((string file, string name) in Clips)
+            {
+                AnimationClip clip = Retarget(Folder + "Animations/" + file + ".fbx", name, body, rig, report);
+                if (clip == null) continue;
+                animation.AddClip(clip, clip.name);
+                if (animation.clip == null) animation.clip = clip;
+            }
+
+            AttachSword(body, rig, report);
+
+            Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath));
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(body, PrefabPath);
+            Object.DestroyImmediate(body);
+            AssetDatabase.SaveAssets();
+            Debug.Log(report.ToString());
+            return prefab;
+        }
+
+        /// <summary>
+        /// Copies one Mixamo clip onto the target skeleton. Each bone's turn away from its T-pose is
+        /// carried over through model space, so the two skeletons may name, scale and orient their
+        /// bones differently; the hips' travel is scaled by leg length.
+        /// </summary>
+        private static AnimationClip Retarget(string fbxPath, string name, GameObject target, Rig to, System.Text.StringBuilder report)
+        {
+            if (AssetImporter.GetAtPath(fbxPath) is ModelImporter importer &&
+                (importer.animationType != ModelImporterAnimationType.Legacy || importer.materialImportMode != ModelImporterMaterialImportMode.None))
+            {
+                importer.animationType = ModelImporterAnimationType.Legacy;
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.SaveAndReimport();
+            }
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+            AnimationClip from = AssetDatabase.LoadAllAssetsAtPath(fbxPath).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+            if (fbx == null || from == null)
+            {
+                report.AppendLine($"   {name}: MISSING ({fbxPath})");
+                return null;
+            }
+
+            GameObject source = Object.Instantiate(fbx);
+            source.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var rig = new Rig(source);
+            Quaternion align = Quaternion.AngleAxis(Vector3.SignedAngle(rig.Forward(), to.Forward(), Vector3.up), Vector3.up);
+            float legs = to.Position("Hips").y / rig.Position("Hips").y;
+            string[] keys = to.Bones.Keys.Where(k => rig.Bones.ContainsKey(k)).ToArray();
+
+            int frames = Mathf.Max(2, Mathf.CeilToInt(from.length * FrameRate) + 1);
+            var rotation = keys.ToDictionary(k => k, k => new[] { new AnimationCurve(), new AnimationCurve(), new AnimationCurve(), new AnimationCurve() });
+            var hips = new[] { new AnimationCurve(), new AnimationCurve(), new AnimationCurve() };
+            var last = new Dictionary<string, Quaternion>();
+            Transform hipsParent = to.Bones["Hips"].parent;
+            for (int f = 0; f < frames; f++)
+            {
+                float t = Mathf.Min(f / FrameRate, from.length);
+                from.SampleAnimation(source, t);
+                foreach (string k in keys)
+                {
+                    Quaternion turn = Quaternion.Inverse(rig.Local(k)) * rig.Bones[k].localRotation;             // in the source bone's axes
+                    Quaternion inModel = align * (rig.World(k) * turn * Quaternion.Inverse(rig.World(k))) * Quaternion.Inverse(align);
+                    Quaternion q = to.Local(k) * (Quaternion.Inverse(to.World(k)) * inModel * to.World(k));
+                    if (last.TryGetValue(k, out Quaternion before) && Quaternion.Dot(before, q) < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w);
+                    last[k] = q;
+                    for (int i = 0; i < 4; i++) rotation[k][i].AddKey(t, q[i]);
+                }
+                Vector3 p = hipsParent.InverseTransformPoint(align * (rig.Bones["Hips"].position * legs));
+                for (int i = 0; i < 3; i++) hips[i].AddKey(t, p[i]);
+            }
+            Object.DestroyImmediate(source);
+
+            var clip = new AnimationClip { name = name, legacy = true, frameRate = FrameRate };
+            string[] xyzw = { "x", "y", "z", "w" };
+            foreach (string k in keys)
+            {
+                string path = AnimationUtility.CalculateTransformPath(to.Bones[k], target.transform);
+                for (int i = 0; i < 4; i++) clip.SetCurve(path, typeof(Transform), "localRotation." + xyzw[i], rotation[k][i]);
+            }
+            string hipsPath = AnimationUtility.CalculateTransformPath(to.Bones["Hips"], target.transform);
+            for (int i = 0; i < 3; i++) clip.SetCurve(hipsPath, typeof(Transform), "localPosition." + xyzw[i], hips[i]);
+            clip.EnsureQuaternionContinuity();
+
+            string clipPath = Folder + "Clips/" + name + ".anim";
+            AssetDatabase.DeleteAsset(clipPath);
+            AssetDatabase.CreateAsset(clip, clipPath);
+            report.AppendLine($"   {name}: {from.length:0.00}s, {keys.Length} bones, leg scale {legs:0.00}, turned {align.eulerAngles.y:0}");
+            return clip;
+        }
+
+        /// <summary>Puts the longsword in the right fist: grip in the palm, blade the way the character faces in the T-pose.</summary>
+        private static void AttachSword(GameObject body, Rig rig, System.Text.StringBuilder report)
+        {
+            var sword = AssetDatabase.LoadAssetAtPath<GameObject>(SwordPath);
+            BanditConfig config = Step1GreyboxMenu.LoadOrCreate<BanditConfig>("BanditConfig");
+            if (sword == null) return;
+            float height = ModelFit(body).size.y;
+            Vector3 wrist = rig.Position("RightHand");
+            Vector3 fingers = (wrist - rig.Position("RightForeArm")).normalized;
+
+            var holder = new GameObject("Sword").transform;
+            holder.SetPositionAndRotation(wrist + fingers * height * PalmFromWrist, Quaternion.LookRotation(rig.Forward(), Vector3.up));
+            GameObject blade = Object.Instantiate(sword, holder);
+            blade.name = "BladeModel";
+            foreach (Animation a in blade.GetComponentsInChildren<Animation>(true)) Object.DestroyImmediate(a);
+            blade.transform.localRotation = Quaternion.Euler(config.WeaponModelEuler);
+            Bounds b = Gravelight.Game.ModelFit.LocalBounds(holder, blade);
+            blade.transform.localScale *= height * SwordLength / Mathf.Max(b.size.z, 0.0001f);
+            b = Gravelight.Game.ModelFit.LocalBounds(holder, blade);
+            blade.transform.localPosition -= new Vector3(b.center.x, b.center.y, b.min.z + b.size.z * GripAlongSword);
+            holder.SetParent(rig.Bones["RightHand"], true);
+            report.AppendLine($"   sword: {b.size.z:0.00} long on a body {height:0.00} tall (model units)");
+        }
+
+        private static Bounds ModelFit(GameObject body) => Gravelight.Game.ModelFit.LocalBounds(body.transform, body, BodyPrefix);
+
+        /// <summary>Points the bandit config at the prefab (building it first if needed). No model file = no change.</summary>
+        public static void Fill(BanditConfig bandit)
+        {
+            if (bandit == null) return;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (prefab == null) prefab = Build();
+            if (prefab == null) return;
+
+            GameObject probe = Object.Instantiate(prefab);
+            Bounds b = ModelFit(probe);
+            var rig = new Rig(probe);
+            bandit.Model = prefab;
+            bandit.ModelMeasurePart = BodyPrefix;
+            bandit.ModelLength = Height * Mathf.Max(b.size.x, b.size.z) / Mathf.Max(b.size.y, 0.0001f);   // T-pose: the arm span is the longest side
+            bandit.ModelYaw = Mathf.Round(Vector3.SignedAngle(rig.Forward(), Vector3.forward, Vector3.up));
+            Object.DestroyImmediate(probe);
+            bandit.IdleClip = "Bandit_Idle";
+            bandit.WalkClip = "Bandit_Walk";
+            bandit.RunClip = "Bandit_Run";
+            bandit.AttackClip = "Bandit_Attack";
+            bandit.HitClip = "Bandit_Hit";
+            bandit.DeathClip = "Bandit_Death";
+            EditorUtility.SetDirty(bandit);
+        }
+
+        /// <summary>For -batchmode -executeMethod: rebuild the prefab, set the config, render every clip, exit.</summary>
+        public static void BuildFromCommandLine()
+        {
+            GameObject prefab = Build();
+            if (prefab != null)
+            {
+                Fill(Step1GreyboxMenu.LoadOrCreate<BanditConfig>("BanditConfig"));
+                AssetDatabase.SaveAssets();
+                Preview(prefab);
+            }
+            EditorApplication.Exit(prefab != null ? 0 : 1);
+        }
+
+        /// <summary>Renders four moments of every clip side by side into production/qa/evidence/bandit-model-*.png.</summary>
+        private static void Preview(GameObject prefab)
+        {
+            const int Size = 384, Shots = 4;
+            string dir = Path.Combine("production", "qa", "evidence");
+            Directory.CreateDirectory(dir);
+            GameObject probe = Object.Instantiate(prefab);
+            float size = ModelFit(probe).size.y;
+            Vector3 forward = new Rig(probe).Forward();
+            var clips = new List<(string name, float length)>();
+            foreach (AnimationState state in probe.GetComponent<Animation>()) clips.Add((state.name, state.length));
+            Object.DestroyImmediate(probe);
+
+            var camGo = new GameObject("PreviewCamera");
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.35f, 0.38f, 0.42f);
+            cam.nearClipPlane = size * 0.01f;
+            cam.farClipPlane = size * 20f;
+            cam.fieldOfView = 35f;
+            Vector3 from = (forward + Vector3.Cross(Vector3.up, forward) * 0.6f).normalized;
+            camGo.transform.position = new Vector3(0f, size * 0.6f, 0f) + from * size * 3.2f;
+            camGo.transform.LookAt(new Vector3(0f, size * 0.5f, 0f));
+            var lightGo = new GameObject("PreviewLight");
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 3f;
+            lightGo.transform.rotation = Quaternion.LookRotation(-from + new Vector3(0.3f, -0.5f, 0.2f));
+
+            var rt = new RenderTexture(Size, Size, 24);
+            cam.targetTexture = rt;
+            var sheet = new Texture2D(Size * Shots, Size, TextureFormat.RGB24, false);
+            for (int warm = 0; warm < 8; warm++) cam.Render();   // lets the exposure settle
+            foreach ((string name, float length) in clips)
+            {
+                for (int i = 0; i < Shots; i++)
+                {
+                    // A fresh copy per shot: a skinned mesh is only posed once a frame in batch mode.
+                    GameObject model = Object.Instantiate(prefab);
+                    var animation = model.GetComponent<Animation>();
+                    AnimationState state = animation[name];
+                    state.enabled = true;
+                    state.weight = 1f;
+                    state.wrapMode = WrapMode.ClampForever;
+                    state.time = length * i / (Shots - 1);
+                    animation.Sample();
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    sheet.ReadPixels(new Rect(0, 0, Size, Size), Size * i, 0);
+                    Object.DestroyImmediate(model);
+                }
+                sheet.Apply();
+                File.WriteAllBytes(Path.Combine(dir, "bandit-model-" + name.Replace("Bandit_", "").ToLowerInvariant() + ".png"), sheet.EncodeToPNG());
+            }
+            RenderTexture.active = null;
+            Object.DestroyImmediate(camGo);
+            Object.DestroyImmediate(lightGo);
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(sheet);
+        }
+    }
+}

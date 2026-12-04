@@ -1,4 +1,4 @@
-Look tour started 2026-11-30 22:06:06, Unity 6000.3.29f1
+Look tour started 2026-12-04 13:30:53, Unity 6000.3.29f1
 Screenshot step6-01-gatehouse.png
 Screenshot step6-02-great-hall.png
 Screenshot step6-03-portrait-gallery.png

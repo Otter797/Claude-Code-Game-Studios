@@ -42,9 +42,11 @@ namespace Gravelight.Game
             refs.Navigator = navGo.AddComponent<ManorNavigator>();
             refs.Navigator.Configure(layout);
 
-            BuildStructure(root, layout, m);
-            if (c.Atmosphere != null) ManorLighting.Build(root, layout, c.Atmosphere, m);
+            BuildStructure(root, layout, m, c.Props, c.Atmosphere);
+            if (c.Atmosphere != null) ManorLighting.Build(root, layout, c.Atmosphere, m, c.Props);
             else ArenaBuilder.BuildLight(root, c.Arena);
+            List<LootBarrel> barrels = BuildDressing(root, layout, c.Props, m);
+            Physics.SyncTransforms();
 
             refs.Player = ArenaBuilder.BuildPlayer(root, c, m, layout.PlayerSpawn, layout.PlayerYaw);
 
@@ -56,7 +58,7 @@ namespace Gravelight.Game
                 EnemyKind kind = layout.BanditKinds != null && i < layout.BanditKinds.Length ? layout.BanditKinds[i] : EnemyKind.Bandit;
                 if (kind == EnemyKind.None) continue;
                 BanditConfig type = (c.Enemies != null ? c.Enemies.For(kind) : null) ?? c.Bandit;
-                bySpawn[i] = ArenaBuilder.SpawnBandit(type, c.Arena, refs.Player, layout.Bandits[i], banditParent, m.Bandit, m.Sword, false, refs.Navigator);
+                bySpawn[i] = ArenaBuilder.SpawnBandit(type, c.Arena, refs.Player, ClearOfStructure(layout.Bandits[i], layout, refs.Navigator), banditParent, m.Bandit, m.Sword, false, refs.Navigator);
                 refs.Bandits.Add(bySpawn[i]);
             }
 
@@ -69,17 +71,22 @@ namespace Gravelight.Game
                 parent.SetParent(root, false);
                 var chests = new LockedChest[layout.Chests.Length];
                 for (int i = 0; i < chests.Length; i++)
-                    chests[i] = ArenaBuilder.BuildChest(parent, "LockedChest" + i, layout.Chests[i], m);
+                    chests[i] = ArenaBuilder.BuildChest(parent, "LockedChest" + i, layout.Chests[i], m, c.Props);
 
                 var exits = new ExitPoint[layout.Exits.Length];
                 for (int i = 0; i < exits.Length; i++)
                 {
                     ManorOpening e = layout.Exits[i];
                     var pos = new Vector3(e.Position.x, 0f, e.Position.y);
-                    exits[i] = ArenaBuilder.BuildExit(parent, e.Name, pos, InwardYaw(layout, e.Position), e.Width, m,
+                    exits[i] = ArenaBuilder.BuildExit(parent, e.Name, pos, InwardYaw(layout, e.Position), layout.WidthOf(e), m,
                         c.Raid.ExitColor, layout.ClosedExitColor);
+                    // A lantern on the floor beside each exit.
+                    if (c.Atmosphere != null && c.Props != null && c.Props.Lantern != null)
+                        ManorLighting.BuildLantern(parent, pos + Quaternion.Euler(0f, InwardYaw(layout, e.Position), 0f)
+                            * new Vector3(layout.WidthOf(e) * 0.5f + 0.45f, 0f, 0.7f), c.Atmosphere, c.Props, m, i);
                 }
                 refs.Raid = ArenaBuilder.BuildRaidSession(root, c, refs, chests, exits, refs.Navigator);
+                refs.Raid.SetFreeLoot(barrels.ToArray(), BuildTreasures(parent, layout, c.Raid, m));
 
                 if (c.Loot != null && layout.LootSpots != null && layout.LootSpots.Length > 0)
                 {
@@ -92,8 +99,8 @@ namespace Gravelight.Game
                         }
                     var lootParent = new GameObject("Loot").transform;
                     lootParent.SetParent(root, false);
-                    Loot.LootBuilder.Result loot = Loot.LootBuilder.Build(lootParent, layout.LootSpots, c.Loot, sleepers,
-                        layout.PortcullisDoor, layout.PortcullisWidth, true);
+                    Loot.LootBuilder.Result loot = Loot.LootBuilder.Build(lootParent, OnCladWalls(layout, c.Props), c.Loot, sleepers,
+                        layout.PortcullisDoor, layout.PortcullisOpening, true);
                     refs.Raid.SetLoot(c.Loot, loot.Loot.ToArray(), loot.Clues.ToArray());
                 }
 
@@ -101,7 +108,7 @@ namespace Gravelight.Game
                 if (layout.PosternDoors != null && layout.PosternDoors.Length > 0)
                 {
                     var doors = new LockedDoor[layout.PosternDoors.Length];
-                    for (int i = 0; i < doors.Length; i++) doors[i] = BuildPostern(parent, layout.PosternDoors[i], layout, m);
+                    for (int i = 0; i < doors.Length; i++) doors[i] = BuildPostern(parent, layout.PosternDoors[i], layout, m, c.Props);
                     refs.Raid.SetDoors(doors);
                 }
 
@@ -114,7 +121,7 @@ namespace Gravelight.Game
                     var hunters = new Enemies.BanditAI[layout.HunterSpawns.Length];
                     for (int i = 0; i < hunters.Length; i++)
                     {
-                        hunters[i] = ArenaBuilder.SpawnBandit(hunterType, c.Arena, refs.Player, layout.HunterSpawns[i], hunterParent,
+                        hunters[i] = ArenaBuilder.SpawnBandit(hunterType, c.Arena, refs.Player, ClearOfStructure(layout.HunterSpawns[i], layout, refs.Navigator), hunterParent,
                             m.Bandit, m.Sword, false, refs.Navigator);
                         hunters[i].name = "Hunter" + i;
                     }
@@ -128,8 +135,152 @@ namespace Gravelight.Game
         }
 
         // A heavy wooden door with iron bands in the doorway, hinged on one side, locked.
-        private static LockedDoor BuildPostern(Transform parent, ManorOpening o, ManorConfig layout, ArenaMaterials m)
+        // A structure made of modular kit pieces (walls and floors come with their own colliders).
+        // A tile without a prefab (tests, or the kit not imported) gets a plain floor so it can be walked.
+        private static void BuildKitTiles(Transform structure, ManorConfig layout, ArenaMaterials m)
         {
+            foreach (KitTile tile in layout.KitTiles)
+            {
+                if (tile.Prefab != null)
+                {
+                    // A holder carries the place and turn, so the squeeze below is across the tunnel whatever
+                    // the piece's own axes are.
+                    var holder = new GameObject(tile.Prefab.name).transform;
+                    holder.SetParent(structure, false);
+                    holder.localRotation = Quaternion.Euler(0f, tile.Yaw, 0f);
+                    holder.localPosition = tile.Position;
+                    Object.Instantiate(tile.Prefab, holder).name = "Piece";
+                    if (tile.Hall)
+                    {
+                        // Tunnel and room pieces overlap at a doorway and share surfaces there: offset the tunnel's.
+                        holder.localPosition += Vector3.up * layout.KitHallLift;
+                        if (tile.Shape == Gravelight.Core.PieceShape.Straight) holder.localScale = layout.KitHallSeamScale;
+                    }
+                    continue;
+                }
+                float size = UndercityLayout.Cell;
+                ArenaBuilder.Primitive(PrimitiveType.Cube, "TileFloor", structure, tile.Position + new Vector3(0f, -0.25f, 0f),
+                    new Vector3(size, 0.5f, size), m.Floor, true);
+            }
+        }
+
+        // On a kit map the rooms have pillars the layout does not know about: move a spawn that is in or
+        // against one to the nearest clear spot in the same room.
+        private static Vector3 ClearOfStructure(Vector3 at, ManorConfig layout, ManorNavigator nav)
+        {
+            if (layout.KitTiles == null || layout.KitTiles.Length == 0) return at;
+            float r = layout.KitSpawnClearance;
+            string room = nav.RoomName(at);
+            for (float ring = 0f; ring <= 4.01f; ring += 0.4f)
+            {
+                int steps = ring <= 0f ? 1 : 16;
+                for (int i = 0; i < steps; i++)
+                {
+                    float a = i * Mathf.PI * 2f / steps;
+                    Vector3 p = at + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * ring;
+                    if (nav.RoomName(p) != room) continue;
+                    if (!Physics.CheckCapsule(p + Vector3.up * (r + 0.3f), p + Vector3.up * (r + 0.7f), r, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        return p;
+                }
+            }
+            Debug.LogWarning($"[Gravelight] No clear spot near {at} in {room}.");
+            return at;
+        }
+
+        // Barrels and crates. Every barrel can be searched; with no prop models they are greybox shapes.
+        private static List<LootBarrel> BuildDressing(Transform root, ManorConfig layout, PropModels props, ArenaMaterials m)
+        {
+            var barrels = new List<LootBarrel>();
+            if (layout.Dressing == null) return barrels;
+            var parent = new GameObject("Dressing").transform;
+            parent.SetParent(root, false);
+            foreach (DressingSpot spot in layout.Dressing)
+            {
+                bool barrel = spot.Kind == DressingKind.Barrel;
+                GameObject prefab = props == null ? null : barrel ? props.Barrels : props.Crate;
+                float size = barrel ? (props != null ? props.BarrelHeight : 0.95f) : (props != null ? props.CrateWidth : 0.95f);
+                var go = new GameObject(barrel ? "Barrel" : "Crate");
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = spot.Position;
+                go.transform.localRotation = Quaternion.Euler(0f, spot.Yaw, 0f);
+                if (prefab != null)
+                {
+                    GameObject model = barrel
+                        ? ModelFit.Place(prefab, go.transform, ModelFit.Measure.Height, size, 0f, keepOnly: props.BarrelPart)
+                        : ModelFit.Place(prefab, go.transform, ModelFit.Measure.Width, size, 0f);
+                    Bounds b = ModelFit.LocalBounds(go.transform, model);
+                    var box = go.AddComponent<BoxCollider>();
+                    box.center = b.center;
+                    box.size = b.size;
+                }
+                else if (barrel)
+                    ArenaBuilder.Primitive(PrimitiveType.Cylinder, "Body", go.transform, new Vector3(0f, size * 0.5f, 0f), new Vector3(0.6f, size * 0.5f, 0.6f), m.Chest, true);
+                else
+                    ArenaBuilder.Primitive(PrimitiveType.Cube, "Body", go.transform, new Vector3(0f, size * 0.5f, 0f), Vector3.one * size, m.Chest, true);
+                if (!barrel) continue;
+                var loot = go.AddComponent<LootBarrel>();
+                loot.Configure(size);
+                barrels.Add(loot);
+            }
+            return barrels;
+        }
+
+        // Treasure lying in the open: each rests on whatever is under its spot (a crate top, the floor).
+        private static TreasurePickup[] BuildTreasures(Transform parent, ManorConfig layout, RaidConfig raid, ArenaMaterials m)
+        {
+            if (layout.TreasureSpots == null || layout.TreasureSpots.Length == 0) return new TreasurePickup[0];
+            Physics.SyncTransforms();
+            var holder = new GameObject("LooseTreasure").transform;
+            holder.SetParent(parent, false);
+            var pickups = new List<TreasurePickup>();
+            foreach (TreasureSpot spot in layout.TreasureSpots)
+            {
+                TreasureItem? found = raid.LooseTreasure(spot.ItemId);
+                if (found == null) continue;
+                TreasureItem item = found.Value;
+                Vector3 at = spot.Position;
+                if (Physics.Raycast(new Vector3(at.x, 2.2f, at.z), Vector3.down, out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Ignore))
+                    at.y = hit.point.y;
+                var go = new GameObject("Treasure_" + item.ItemId);
+                go.transform.SetParent(holder, false);
+                go.transform.position = at;
+                go.transform.rotation = Quaternion.Euler(0f, spot.Yaw, 0f);
+                float h = Mathf.Max(0.02f, item.Height);
+                if (item.Model != null)
+                    ModelFit.Place(item.Model, go.transform, ModelFit.Measure.Height, h, 0f);
+                else
+                {
+                    // Greybox stand-in: no collider, so it never trips the player or an enemy.
+                    bool tall = item.Greybox == PrimitiveType.Cylinder || item.Greybox == PrimitiveType.Capsule;
+                    float w = item.Greybox == PrimitiveType.Cube ? Mathf.Max(h * 2.2f, 0.08f) : Mathf.Max(h * 0.55f, 0.06f);
+                    Vector3 scale = tall ? new Vector3(w, h * 0.5f, w) : item.Greybox == PrimitiveType.Sphere ? Vector3.one * Mathf.Max(h, 0.08f) : new Vector3(w, h, w * 0.75f);
+                    float lift = item.Greybox == PrimitiveType.Sphere ? Mathf.Max(h, 0.08f) * 0.5f : h * 0.5f;
+                    ArenaBuilder.Primitive(item.Greybox, "Body", go.transform, new Vector3(0f, lift, 0f), scale, m.Gold, false);
+                }
+                if (raid.TreasureGlintLumens > 0f)
+                {
+                    var glintGo = new GameObject("Glint");
+                    glintGo.transform.SetParent(go.transform, false);
+                    glintGo.transform.localPosition = new Vector3(0.15f, h + 0.3f, 0.15f);
+                    var glint = glintGo.AddComponent<Light>();
+                    glint.type = LightType.Point;
+                    glint.lightUnit = UnityEngine.Rendering.LightUnit.Lumen;
+                    glint.intensity = raid.TreasureGlintLumens;
+                    glint.color = raid.TreasureGlintColor;
+                    glint.range = 1.6f;
+                    glint.shadows = LightShadows.None;
+                    glintGo.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>().volumetricDimmer = 0f;
+                }
+                var pickup = go.AddComponent<TreasurePickup>();
+                pickup.Configure(item.ItemId, string.IsNullOrEmpty(item.DisplayName) ? item.ItemId.Replace('_', ' ') : item.DisplayName);
+                pickups.Add(pickup);
+            }
+            return pickups.ToArray();
+        }
+
+        private static LockedDoor BuildPostern(Transform parent, ManorOpening o, ManorConfig layout, ArenaMaterials m, PropModels props = null)
+        {
+            o.Width = layout.WidthOf(o);
             bool alongX = IsOnXWall(layout, o.Position);
             var go = new GameObject(o.Name);
             go.transform.SetParent(parent, false);
@@ -140,13 +291,25 @@ namespace Gravelight.Game
             hinge.SetParent(go.transform, false);
             hinge.localPosition = new Vector3(-o.Width * 0.5f, 0f, 0f);
             float height = Mathf.Min(2.4f, layout.WallHeight - 0.2f);
-            ArenaBuilder.Primitive(PrimitiveType.Cube, "Panel", hinge, new Vector3(o.Width * 0.5f, height * 0.5f, 0f),
+            GameObject panel = ArenaBuilder.Primitive(PrimitiveType.Cube, "Panel", hinge, new Vector3(o.Width * 0.5f, height * 0.5f, 0f),
                 new Vector3(o.Width, height, 0.14f), m.Roof != null ? m.Roof : m.Chest, true);
-            for (int i = 0; i < 3; i++)
-                ArenaBuilder.Primitive(PrimitiveType.Cube, "Band" + i, hinge, new Vector3(o.Width * 0.5f, 0.35f + i * (height - 0.7f) * 0.5f, 0f),
-                    new Vector3(o.Width, 0.08f, 0.18f), m.Iron != null ? m.Iron : m.Sword, false);
-            ArenaBuilder.Primitive(PrimitiveType.Cube, "Lock", hinge, new Vector3(o.Width - 0.2f, 1.1f, 0f),
-                new Vector3(0.14f, 0.2f, 0.22f), m.Gold, false);
+            if (props != null && props.Door != null)
+            {
+                // The real door: the box stays as the collider that blocks the doorway.
+                panel.GetComponent<Renderer>().enabled = false;
+                var holder = new GameObject("DoorModel").transform;
+                holder.SetParent(hinge, false);
+                holder.localPosition = new Vector3(o.Width * 0.5f, 0f, 0f);
+                ModelFit.Place(props.Door, holder, ModelFit.Measure.Width, o.Width, props.DoorYaw);
+            }
+            else
+            {
+                for (int i = 0; i < 3; i++)
+                    ArenaBuilder.Primitive(PrimitiveType.Cube, "Band" + i, hinge, new Vector3(o.Width * 0.5f, 0.35f + i * (height - 0.7f) * 0.5f, 0f),
+                        new Vector3(o.Width, 0.08f, 0.18f), m.Iron != null ? m.Iron : m.Sword, false);
+                ArenaBuilder.Primitive(PrimitiveType.Cube, "Lock", hinge, new Vector3(o.Width - 0.2f, 1.1f, 0f),
+                    new Vector3(0.14f, 0.2f, 0.22f), m.Gold, false);
+            }
 
             var door = go.AddComponent<LockedDoor>();
             door.Configure(hinge, layout.PosternTier, "Postern door");
@@ -186,7 +349,7 @@ namespace Gravelight.Game
             var cuts = new Dictionary<(bool, int), List<(float, float)>>();
             void Cut(ManorOpening o)
             {
-                float half = o.Width * 0.5f;
+                float half = layout.WidthOf(o) * 0.5f;
                 foreach (KeyValuePair<(bool, int), List<(float, float)>> line in lines)
                 {
                     (bool alongZ, int key) = line.Key;
@@ -258,10 +421,15 @@ namespace Gravelight.Game
             return merged;
         }
 
-        private static void BuildStructure(Transform root, ManorConfig layout, ArenaMaterials m)
+        private static void BuildStructure(Transform root, ManorConfig layout, ArenaMaterials m, PropModels props, AtmosphereConfig atmosphere)
         {
             var structure = new GameObject("Structure").transform;
             structure.SetParent(root, false);
+            if (layout.KitTiles != null && layout.KitTiles.Length > 0)
+            {
+                BuildKitTiles(structure, layout, m);
+                return;
+            }
 
             // One floor slab under every room (no seams between rooms).
             float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
@@ -273,9 +441,15 @@ namespace Gravelight.Game
                 maxZ = Mathf.Max(maxZ, r.Center.y + r.Size.y * 0.5f);
             }
             const float margin = 3f;
-            ArenaBuilder.Primitive(PrimitiveType.Cube, "Floor", structure,
+            GameObject slab = ArenaBuilder.Primitive(PrimitiveType.Cube, "Floor", structure,
                 new Vector3((minX + maxX) * 0.5f, -0.25f, (minZ + maxZ) * 0.5f),
                 new Vector3(maxX - minX + margin * 2f, 0.5f, maxZ - minZ + margin * 2f), m.Floor, true);
+            if (props != null && props.KitWall != null)
+            {
+                // The slab and the plain walls below stay as what you walk on and bump into; the kit is what you see.
+                if (props.KitFloor != null) slab.GetComponent<Renderer>().enabled = false;
+                BuildCladding(structure, layout, props, atmosphere);
+            }
 
             float h = layout.WallHeight, t = layout.WallThickness;
             int n = 0;
@@ -295,6 +469,101 @@ namespace Gravelight.Game
                 ArenaBuilder.Primitive(PrimitiveType.Cube, "Pillar" + i, structure,
                     new Vector3(p.x, layout.PillarSize.y * 0.5f, p.y), layout.PillarSize, m.Pillar, true);
             }
+        }
+
+        // Kit modules on the inside of every room: a floor of square modules, and along each wall a
+        // doorway module at every door or exit with wall modules filling the runs between, squeezed
+        // along their length to fit. They stand just in front of the plain walls, which show only as
+        // the sides of each doorway.
+        private static void BuildCladding(Transform structure, ManorConfig layout, PropModels kit, AtmosphereConfig atmosphere)
+        {
+            var parent = new GameObject("Cladding").transform;
+            parent.SetParent(structure, false);
+            float module = kit.KitModule;
+            float inset = layout.WallThickness * 0.5f + kit.KitWallGap + kit.KitWallBack;
+            var openings = new List<ManorOpening>(layout.AllDoors());
+            openings.AddRange(layout.Exits);
+
+            foreach (ManorRoom room in layout.Rooms)
+            {
+                bool open = atmosphere != null && atmosphere.OpenRooms != null && System.Array.IndexOf(atmosphere.OpenRooms, room.Name) >= 0;
+                GameObject floor = open && kit.KitOpenFloor != null ? kit.KitOpenFloor : kit.KitFloor;
+                if (floor != null)
+                {
+                    int nx = Count(room.Size.x, module), nz = Count(room.Size.y, module);
+                    float stepX = room.Size.x / nx, stepZ = room.Size.y / nz;
+                    Vector2 min = room.Center - room.Size * 0.5f;
+                    for (int i = 0; i < nx; i++)
+                        for (int j = 0; j < nz; j++)
+                            Clad(floor, parent, new Vector3(min.x + (i + 0.5f) * stepX, 0f, min.y + (j + 0.5f) * stepZ), 0f,
+                                new Vector3(stepX / module, 1f, stepZ / module));
+                }
+
+                var centre = new Vector3(room.Center.x, 0f, room.Center.y);
+                for (int side = 0; side < 4; side++)
+                {
+                    float yaw = side * 90f;
+                    Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+                    Vector3 outward = turn * Vector3.forward, along = turn * Vector3.right;
+                    bool northSouth = side % 2 == 0;
+                    float half = (northSouth ? room.Size.x : room.Size.y) * 0.5f;
+                    Vector3 edge = centre + outward * ((northSouth ? room.Size.y : room.Size.x) * 0.5f);
+
+                    var doorways = new List<float>();
+                    foreach (ManorOpening o in openings)
+                    {
+                        Vector3 d = new Vector3(o.Position.x, 0f, o.Position.y) - edge;
+                        if (Mathf.Abs(Vector3.Dot(d, outward)) < 0.3f && Mathf.Abs(Vector3.Dot(d, along)) <= half) doorways.Add(Vector3.Dot(d, along));
+                    }
+                    doorways.Sort();
+
+                    Vector3 line = edge - outward * inset;
+                    float cursor = -half;
+                    foreach (float at in doorways)
+                    {
+                        Fill(kit.KitWall, parent, line, along, yaw, cursor, at - module * 0.5f, module);
+                        Clad(kit.KitDoorway != null ? kit.KitDoorway : kit.KitWall, parent, line + along * at, yaw, Vector3.one);
+                        cursor = at + module * 0.5f;
+                    }
+                    Fill(kit.KitWall, parent, line, along, yaw, cursor, half, module);
+                }
+            }
+        }
+
+        // The loot spots, with the ones that hang on a wall moved out to the face of the kit's bricks.
+        private static LootSpot[] OnCladWalls(ManorConfig layout, PropModels kit)
+        {
+            bool clad = kit != null && kit.KitWall != null && (layout.KitTiles == null || layout.KitTiles.Length == 0);
+            if (!clad) return layout.LootSpots;
+            var spots = (LootSpot[])layout.LootSpots.Clone();
+            for (int i = 0; i < spots.Length; i++)
+                if (spots[i].Kind == LootKind.HiddenMechanism || spots[i].Kind == LootKind.AlchemistSeal)
+                    spots[i].Position += Quaternion.Euler(0f, spots[i].Yaw, 0f) * Vector3.forward * (kit.KitWallGap + kit.KitWallRelief);
+            return spots;
+        }
+
+        // Wall modules side by side from one point on a wall line to another, squeezed to fit exactly.
+        private static void Fill(GameObject wall, Transform parent, Vector3 line, Vector3 along, float yaw, float from, float to, float module)
+        {
+            float length = to - from;
+            if (length < 0.05f) return;
+            int n = Count(length, module);
+            float step = length / n;
+            for (int i = 0; i < n; i++)
+                Clad(wall, parent, line + along * (from + (i + 0.5f) * step), yaw, new Vector3(step / module, 1f, 1f));
+        }
+
+        // How many modules cover a length without stretching any of them.
+        private static int Count(float length, float module) => Mathf.Max(1, Mathf.CeilToInt(length / module - 0.01f));
+
+        private static void Clad(GameObject prefab, Transform parent, Vector3 at, float yaw, Vector3 scale)
+        {
+            GameObject piece = Object.Instantiate(prefab, parent);
+            piece.name = prefab.name;
+            piece.transform.localPosition = at;
+            piece.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            piece.transform.localScale = scale;
+            foreach (Collider c in piece.GetComponentsInChildren<Collider>()) c.enabled = false;
         }
 
         // Yaw that points an exit's local +Z into the room it belongs to.

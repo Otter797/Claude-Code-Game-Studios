@@ -44,6 +44,8 @@ namespace Gravelight.Game
         public AudioConfig Audio;
         /// <summary>The shop and unlock prices (step 7). Null = no shop, everything unlocked.</summary>
         public ShopConfig Shop;
+        /// <summary>Real models for props (sword, chests, torches...). Null or empty slots keep the greybox shapes.</summary>
+        public PropModels Props;
     }
 
     /// <summary>Greybox materials. Any may be null (the primitive's default material is kept).</summary>
@@ -113,7 +115,7 @@ namespace Gravelight.Game
                 var parent = new GameObject("Raid").transform;
                 parent.SetParent(root, false);
                 var chests = new LockedChest[c.Raid.Chests.Length];
-                for (int i = 0; i < chests.Length; i++) chests[i] = BuildChest(parent, "LockedChest" + i, c.Raid.Chests[i], m);
+                for (int i = 0; i < chests.Length; i++) chests[i] = BuildChest(parent, "LockedChest" + i, c.Raid.Chests[i], m, c.Props);
                 ExitPoint exit = BuildExit(parent, "Exit", c.Raid.ExitPosition, c.Raid.ExitYaw, 2.2f, m, c.Raid.ExitColor, c.Raid.ExitColor);
                 refs.Raid = BuildRaidSession(root, c, refs, chests, new[] { exit }, null);
             }
@@ -155,12 +157,35 @@ namespace Gravelight.Game
         }
 
         /// <summary>A greybox chest with a hinged lid and hidden treasure. The lock faces local +Z.</summary>
-        internal static LockedChest BuildChest(Transform parent, string name, ChestSpot spot, ArenaMaterials m)
+        internal static LockedChest BuildChest(Transform parent, string name, ChestSpot spot, ArenaMaterials m, PropModels props = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.position = spot.Position;
             go.transform.rotation = Quaternion.Euler(0f, spot.Yaw, 0f);
+            if (props != null && props.Chest != null)
+            {
+                // The real chest: an invisible box keeps the collider; the model's own clip opens the lid.
+                GameObject box = Primitive(PrimitiveType.Cube, "Body", go.transform, new Vector3(0f, 0.3f, 0f), new Vector3(1.1f, 0.6f, 0.7f), m.Chest, true);
+                box.GetComponent<Renderer>().enabled = false;
+                GameObject model = ModelFit.Place(props.Chest, go.transform, ModelFit.Measure.Width, props.ChestWidth, props.ChestYaw,
+                    measurePart: props.ChestBodyPart, keepAnimation: true);
+                var treasure = new List<GameObject>();
+                string[] hidden = (props.ChestTreasureParts ?? "").Split(',');
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+                    foreach (string h in hidden)
+                        if (h.Length > 0 && r.name.IndexOf(h.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            r.gameObject.SetActive(false);
+                            treasure.Add(r.gameObject);
+                        }
+                var clip = model.GetComponentInChildren<Animation>();
+                if (clip != null) clip.playAutomatically = false;
+                var modelChest = go.AddComponent<LockedChest>();
+                modelChest.Configure(null, null);
+                modelChest.SetModel(clip, treasure.ToArray());
+                return modelChest;
+            }
             Primitive(PrimitiveType.Cube, "Body", go.transform, new Vector3(0f, 0.3f, 0f), new Vector3(1.1f, 0.6f, 0.7f), m.Chest, true);
             // The lid hinges along the back edge (local -Z).
             var hinge = new GameObject("LidHinge").transform;
@@ -263,9 +288,25 @@ namespace Gravelight.Game
                 arm.localPosition = new Vector3(0.42f, 1.3f, 0.1f);
                 if (config.Staff)
                     Primitive(PrimitiveType.Cube, "Staff", arm, new Vector3(0f, 0.2f, 0.2f), new Vector3(0.06f, 0.06f, 1.5f), steelMaterial);
+                else if (config.Kind != EnemyKind.Ghoul && config.WeaponModel != null)
+                {
+                    GameObject blade = Object.Instantiate(config.WeaponModel, arm);
+                    blade.name = "BladeModel";
+                    blade.transform.localPosition = new Vector3(0f, 0f, 0.1f);
+                    blade.transform.localRotation = Quaternion.Euler(config.WeaponModelEuler);
+                    blade.transform.localScale = Vector3.one * config.WeaponModelScale;
+                    foreach (Animation anim in blade.GetComponentsInChildren<Animation>()) Object.DestroyImmediate(anim);
+                }
                 else if (config.Kind != EnemyKind.Ghoul)
                     Primitive(PrimitiveType.Cube, "Blade", arm, new Vector3(0f, 0f, 0.5f), new Vector3(0.05f, 0.05f, 0.9f), steelMaterial);
-                if (config.Shield)
+                if (config.Shield && config.ShieldModel != null)
+                {
+                    var holder = new GameObject("Shield").transform;
+                    holder.SetParent(go.transform, false);
+                    holder.localPosition = new Vector3(-0.42f, 0.62f, 0.3f);
+                    ModelFit.Place(config.ShieldModel, holder, ModelFit.Measure.Height, config.ShieldModelHeight, config.ShieldModelYaw);
+                }
+                else if (config.Shield)
                     Primitive(PrimitiveType.Cube, "Shield", go.transform, new Vector3(-0.45f, 1.1f, 0.25f), new Vector3(0.08f, 0.7f, 0.55f), steelMaterial);
             }
 
@@ -359,9 +400,21 @@ namespace Gravelight.Game
             viewModel.SetParent(camGo.transform, false);
             viewModel.localPosition = new Vector3(0.32f, -0.38f, 0.55f);
             viewModel.localRotation = Quaternion.Euler(35f, 0f, -15f);
-            ViewModelPart("Grip", viewModel, new Vector3(0f, -0.08f, 0f), new Vector3(0.035f, 0.2f, 0.035f), m.Sword);
-            ViewModelPart("Crossguard", viewModel, new Vector3(0f, 0.04f, 0f), new Vector3(0.24f, 0.035f, 0.05f), m.Sword);
-            ViewModelPart("Blade", viewModel, new Vector3(0f, 0.6f, 0f), new Vector3(0.055f, 1.05f, 0.012f), m.Sword);
+            if (c.Props != null && c.Props.Longsword != null)
+            {
+                GameObject swordModel = Object.Instantiate(c.Props.Longsword, viewModel);
+                swordModel.name = "LongswordModel";
+                swordModel.transform.localPosition = c.Props.LongswordOffset;
+                swordModel.transform.localRotation = Quaternion.Euler(c.Props.LongswordEuler);
+                swordModel.transform.localScale = Vector3.one * c.Props.LongswordScale;
+                foreach (Animation anim in swordModel.GetComponentsInChildren<Animation>()) Object.DestroyImmediate(anim);
+            }
+            else
+            {
+                ViewModelPart("Grip", viewModel, new Vector3(0f, -0.08f, 0f), new Vector3(0.035f, 0.2f, 0.035f), m.Sword);
+                ViewModelPart("Crossguard", viewModel, new Vector3(0f, 0.04f, 0f), new Vector3(0.24f, 0.035f, 0.05f), m.Sword);
+                ViewModelPart("Blade", viewModel, new Vector3(0f, 0.6f, 0f), new Vector3(0.055f, 1.05f, 0.012f), m.Sword);
+            }
 
             var sword = go.AddComponent<LongswordAttack>();
             var fighter = go.AddComponent<FighterController>();

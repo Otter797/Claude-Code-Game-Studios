@@ -18,6 +18,43 @@ namespace Gravelight.Config
         }
     }
 
+    /// <summary>One treasure item that can lie in the open: its id, its name and what it looks like.</summary>
+    [Serializable]
+    public struct TreasureItem
+    {
+        public string ItemId;
+        public string DisplayName;
+        [Tooltip("The real model. Empty = a small gold greybox shape.")]
+        public GameObject Model;
+        [Tooltip("Height the model (or greybox shape) is fitted to, metres.")]
+        [Min(0.02f)] public float Height;
+        [Tooltip("Greybox shape used until the model arrives.")]
+        public PrimitiveType Greybox;
+
+        public TreasureItem(string itemId, string displayName, float height, PrimitiveType greybox)
+        {
+            ItemId = itemId;
+            DisplayName = displayName;
+            Model = null;
+            Height = height;
+            Greybox = greybox;
+        }
+    }
+
+    /// <summary>A map the player can raid: its scene and the name shown on the stash screen.</summary>
+    [Serializable]
+    public struct MapEntry
+    {
+        public string SceneName;
+        public string DisplayName;
+
+        public MapEntry(string sceneName, string displayName)
+        {
+            SceneName = sceneName;
+            DisplayName = displayName;
+        }
+    }
+
     /// <summary>A locked chest's place in the room.</summary>
     [Serializable]
     public struct ChestSpot
@@ -69,11 +106,55 @@ namespace Gravelight.Config
         [Range(0f, 1f)] public float TreasureChance = 0.35f;
         public string[] TreasureItems = { "silver_chalice", "jeweled_ring", "gold_candlestick" };
 
+        [Header("Free loot: barrels and loose treasure (designer, 2026-12-03)")]
+        [Tooltip("Gold in a barrel that is not empty (min, max inclusive). Kept very low on purpose.")]
+        public Vector2Int BarrelGold = new Vector2Int(1, 6);
+        [Tooltip("Chance a barrel holds nothing.")]
+        [Range(0f, 1f)] public float BarrelEmptyChance = 0.35f;
+        [Tooltip("How many loose treasure spots hold their item each raid. 0 = all of them.")]
+        [Min(0)] public int ActiveLooseTreasures = 4;
+        [Tooltip("A faint glint on each loose treasure so it can be found in the dark, lumens. 0 = none.")]
+        [Min(0f)] public float TreasureGlintLumens = 30f;
+        public Color TreasureGlintColor = new Color(1f, 0.86f, 0.55f);
+        [Tooltip("Every treasure item that can lie in the open. Sale prices are in ShopConfig.")]
+        public TreasureItem[] LooseTreasures =
+        {
+            new TreasureItem("bone_dice", "Bone dice", 0.05f, PrimitiveType.Cube),
+            new TreasureItem("pewter_tankard", "Pewter tankard", 0.16f, PrimitiveType.Cylinder),
+            new TreasureItem("bronze_bell", "Bronze bell", 0.14f, PrimitiveType.Sphere),
+            new TreasureItem("ancient_coin", "Ancient coin", 0.03f, PrimitiveType.Cylinder),
+            new TreasureItem("silver_goblet", "Silver goblet", 0.18f, PrimitiveType.Cylinder),
+            new TreasureItem("silver_chalice", "Silver chalice", 0.22f, PrimitiveType.Cylinder),
+            new TreasureItem("illuminated_book", "Illuminated book", 0.08f, PrimitiveType.Cube),
+            new TreasureItem("gold_candlestick", "Gold candlestick", 0.3f, PrimitiveType.Cylinder),
+            new TreasureItem("jeweled_ring", "Jeweled ring", 0.03f, PrimitiveType.Sphere),
+            new TreasureItem("pearl_necklace", "Pearl necklace", 0.04f, PrimitiveType.Sphere),
+            new TreasureItem("ruby_brooch", "Ruby brooch", 0.04f, PrimitiveType.Sphere),
+            new TreasureItem("golden_idol", "Golden idol", 0.26f, PrimitiveType.Capsule),
+        };
+
+        /// <summary>The loose treasure entry for an item id, or null when it is not in the list.</summary>
+        public TreasureItem? LooseTreasure(string itemId)
+        {
+            if (LooseTreasures != null)
+                foreach (TreasureItem t in LooseTreasures)
+                    if (t.ItemId == itemId) return t;
+            return null;
+        }
+
         [Header("Exit")]
         public Vector3 ExitPosition = new Vector3(0f, 0f, 11.4f);
         public float ExitYaw = 180f;
         [Tooltip("How many exits are open each raid, picked at random (the brief: two of four).")]
         [Min(1)] public int OpenExitCount = 2;
+
+        [Header("Maps")]
+        [Tooltip("Scenes the stash screen can travel between (each must be in Build Settings).")]
+        public MapEntry[] Maps =
+        {
+            new MapEntry("AshfordManorGreybox", "Ashford Manor"),
+            new MapEntry("UndercityGreybox", "The Undercity"),
+        };
 
         [Header("Randomized raids (build step 7)")]
         [Tooltip("How many chest spots hold a chest each raid. 0 = all of them.")]

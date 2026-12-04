@@ -12,6 +12,30 @@ namespace Gravelight.Game
     /// </summary>
     public static class ManorLighting
     {
+        // The prop models for the build in progress (set by Build; builders run on the main thread only).
+        private static PropModels _props;
+
+        /// <summary>A lantern on the floor with a small warm light (exits).</summary>
+        public static void BuildLantern(Transform parent, Vector3 position, AtmosphereConfig a, PropModels props, ArenaMaterials m, int index)
+        {
+            var go = new GameObject("Lantern" + index);
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(position.x, 0f, position.z);
+            ModelFit.Place(props.Lantern, go.transform, ModelFit.Measure.Height, props.LanternHeight, index * 37f);
+            var lightGo = new GameObject("Light");
+            lightGo.transform.SetParent(go.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, props.LanternHeight * 0.45f, 0f);
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.lightUnit = LightUnit.Lumen;
+            light.intensity = props.LanternLumens;
+            light.color = a.CandleColor;
+            light.range = 5f;
+            light.shadows = LightShadows.None;
+            HdData(light).volumetricDimmer = a.TorchFogDimmer;
+            lightGo.AddComponent<TorchFlicker>().Configure(props.LanternLumens, a.FlickerAmount * 0.5f, a.FlickerSpeed, 500f + index * 3.1f);
+        }
+
         /// <summary>A torch spot on a wall: where it hangs and which way the room is.</summary>
         public readonly struct TorchSpot
         {
@@ -26,8 +50,9 @@ namespace Gravelight.Game
         }
 
         /// <summary>Builds the volume, moon, roofs and torches under <paramref name="root"/>.</summary>
-        public static void Build(Transform root, ManorConfig layout, AtmosphereConfig a, ArenaMaterials m)
+        public static void Build(Transform root, ManorConfig layout, AtmosphereConfig a, ArenaMaterials m, PropModels props = null)
         {
+            _props = props;
             var parent = new GameObject("Lighting").transform;
             parent.SetParent(root, false);
 
@@ -54,6 +79,7 @@ namespace Gravelight.Game
             foreach (ManorRoom room in layout.Rooms)
             {
                 if (System.Array.IndexOf(a.OpenRooms, room.Name) >= 0) continue;   // moonlit, no torches
+                if (layout.UnlitRooms != null && System.Array.IndexOf(layout.UnlitRooms, room.Name) >= 0) continue;   // tunnels
                 List<TorchSpot> spots = TorchSpots(layout, room, a);
                 for (int i = 0; i < spots.Count; i++)
                     BuildTorch(parent, $"Torch_{room.Name}_{i}", spots[i], a, m, i < a.ShadowedTorchesPerRoom, index++);
@@ -74,26 +100,37 @@ namespace Gravelight.Game
                 go.transform.SetParent(parent, false);
                 go.transform.position = new Vector3(at.x, 0f, at.z);
 
-                var stick = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                stick.name = "Wax";
-                Object.DestroyImmediate(stick.GetComponent<Collider>());
-                stick.transform.SetParent(go.transform, false);
-                stick.transform.localPosition = new Vector3(0f, 0.12f, 0f);
-                stick.transform.localScale = new Vector3(0.07f, 0.12f, 0.07f);
-                stick.AddComponent<GreyboxTint>().SetColor(new Color(0.85f, 0.8f, 0.68f));
+                float top = 0.24f;
+                if (_props != null && _props.Candlestick != null)
+                {
+                    // A real candlestick (dense mesh: hidden when far away).
+                    ModelFit.Place(_props.Candlestick, go.transform, ModelFit.Measure.Height, _props.CandlestickHeight, index * 53f);
+                    go.AddComponent<DistanceCull>().Configure(_props.DenseCullDistance);
+                    top = _props.CandlestickHeight;
+                }
+                else
+                {
+                    var stick = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    stick.name = "Wax";
+                    Object.DestroyImmediate(stick.GetComponent<Collider>());
+                    stick.transform.SetParent(go.transform, false);
+                    stick.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+                    stick.transform.localScale = new Vector3(0.07f, 0.12f, 0.07f);
+                    stick.AddComponent<GreyboxTint>().SetColor(new Color(0.85f, 0.8f, 0.68f));
+                }
 
                 var flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 flame.name = "Flame";
                 Object.DestroyImmediate(flame.GetComponent<Collider>());
                 flame.transform.SetParent(go.transform, false);
-                flame.transform.localPosition = new Vector3(0f, 0.28f, 0f);
+                flame.transform.localPosition = new Vector3(0f, top + 0.04f, 0f);
                 flame.transform.localScale = new Vector3(0.035f, 0.07f, 0.035f);
                 flame.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
                 if (m.Flame != null) flame.GetComponent<Renderer>().sharedMaterial = m.Flame;
 
                 var lightGo = new GameObject("Light");
                 lightGo.transform.SetParent(go.transform, false);
-                lightGo.transform.localPosition = new Vector3(0f, 0.4f, 0f);
+                lightGo.transform.localPosition = new Vector3(0f, top + 0.16f, 0f);
                 var light = lightGo.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.lightUnit = LightUnit.Lumen;
@@ -154,9 +191,9 @@ namespace Gravelight.Game
         private static bool Blocked(ManorConfig layout, Vector2 point, float clearance)
         {
             foreach (ManorOpening d in layout.AllDoors())
-                if (Vector2.Distance(point, d.Position) < d.Width * 0.5f + clearance) return true;
+                if (Vector2.Distance(point, d.Position) < layout.WidthOf(d) * 0.5f + clearance) return true;
             foreach (ManorOpening e in layout.Exits)
-                if (Vector2.Distance(point, e.Position) < e.Width * 0.5f + clearance) return true;
+                if (Vector2.Distance(point, e.Position) < layout.WidthOf(e) * 0.5f + clearance) return true;
             if (layout.LootSpots != null)
                 foreach (LootSpot s in layout.LootSpots)
                     if (s.Position != Vector3.zero && Vector2.Distance(point, new Vector2(s.Position.x, s.Position.z)) < 1.4f) return true;
@@ -169,6 +206,18 @@ namespace Gravelight.Game
             go.transform.SetParent(parent, false);
             go.transform.localPosition = spot.Position;
             go.transform.localRotation = Quaternion.LookRotation(spot.Inward);
+
+            bool modelled = _props != null && _props.WallTorch != null;
+            Vector3 flameAt = modelled ? _props.WallTorchFlame : new Vector3(0f, 0.25f, 0.24f);
+            if (modelled)
+            {
+                // Mount the torch against the wall; the flame sits on its head (the top, out from the wall).
+                GameObject torchModel = ModelFit.Place(_props.WallTorch, go.transform, ModelFit.Measure.Height, _props.WallTorchHeight, _props.WallTorchYaw);
+                Bounds tb = ModelFit.LocalBounds(go.transform, torchModel);
+                torchModel.transform.localPosition += new Vector3(0f, 0f, -0.1f - tb.min.z);
+                tb = ModelFit.LocalBounds(go.transform, torchModel);
+                flameAt = new Vector3(tb.center.x, tb.max.y + 0.05f, tb.max.z - 0.07f) + _props.WallTorchFlame;
+            }
 
             var bracket = GameObject.CreatePrimitive(PrimitiveType.Cube);
             bracket.name = "Bracket";
@@ -186,12 +235,17 @@ namespace Gravelight.Game
             handle.transform.localPosition = new Vector3(0f, 0.02f, 0.24f);
             handle.transform.localScale = new Vector3(0.06f, 0.16f, 0.06f);
             if (m.Roof != null) handle.GetComponent<Renderer>().sharedMaterial = m.Roof;
+            if (modelled)
+            {
+                Object.DestroyImmediate(bracket);
+                Object.DestroyImmediate(handle);
+            }
 
             var flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             flame.name = "Flame";
             Object.DestroyImmediate(flame.GetComponent<Collider>());
             flame.transform.SetParent(go.transform, false);
-            flame.transform.localPosition = new Vector3(0f, 0.25f, 0.24f);
+            flame.transform.localPosition = flameAt;
             flame.transform.localScale = new Vector3(0.1f, 0.2f, 0.1f);
             var flameRenderer = flame.GetComponent<Renderer>();
             flameRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -199,7 +253,7 @@ namespace Gravelight.Game
 
             var lightGo = new GameObject("Light");
             lightGo.transform.SetParent(go.transform, false);
-            lightGo.transform.localPosition = new Vector3(0f, 0.3f, 0.45f);
+            lightGo.transform.localPosition = flameAt + new Vector3(0f, 0.05f, 0.21f);
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Point;
             light.lightUnit = LightUnit.Lumen;

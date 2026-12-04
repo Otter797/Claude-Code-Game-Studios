@@ -14,6 +14,9 @@ namespace Gravelight.Raid
         [SerializeField] private int _gold;
         [SerializeField] private string _itemId;
 
+        [SerializeField] private Animation _animation;
+        [SerializeField] private GameObject[] _treasureParts = new GameObject[0];
+
         private float _lidAngle;
 
         /// <summary>True once the lock has been picked.</summary>
@@ -33,6 +36,13 @@ namespace Gravelight.Raid
             _lid = lid;
             _treasure = treasure;
             if (_treasure != null) _treasure.SetActive(false);
+        }
+
+        /// <summary>A real chest model: its opening clip, and the parts (gold) shown only once it is open.</summary>
+        public void SetModel(Animation animation, GameObject[] treasureParts)
+        {
+            _animation = animation;
+            _treasureParts = treasureParts ?? new GameObject[0];
         }
 
         /// <summary>Fills the chest. The raid rolls contents when it starts, so each raid differs.</summary>
@@ -61,6 +71,13 @@ namespace Gravelight.Raid
                 if (!string.IsNullOrEmpty(_itemId)) carry.LootItems.Add(_itemId);
             }
             if (_treasure != null) _treasure.SetActive(true);
+            foreach (GameObject part in _treasureParts)
+                if (part != null) part.SetActive(true);
+            if (_animation != null)
+            {
+                foreach (AnimationState s in _animation) s.wrapMode = WrapMode.ClampForever;
+                _animation.Play();
+            }
         }
 
         private void Update()

@@ -1,0 +1,417 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3402ed4db60dae48b164e47d8892821, type: 3}
+  m_Name: UndercityLayout
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ManorConfig
+  WallHeight: 6
+  WallThickness: 0.7
+  Rooms:
+  - Name: Ossuary
+    Center: {x: -24, y: 24}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: -12, y: 24}
+    Size: {x: 12, y: 12}
+  - Name: Cistern
+    Center: {x: 0, y: 24}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: 12, y: 24}
+    Size: {x: 12, y: 12}
+  - Name: Smugglers' Cache
+    Center: {x: 24, y: 24}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: -24, y: 12}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: 0, y: 12}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: 24, y: 12}
+    Size: {x: 12, y: 12}
+  - Name: Old Cells
+    Center: {x: -24, y: 0}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: -12, y: 0}
+    Size: {x: 12, y: 12}
+  - Name: Undercroft
+    Center: {x: 0, y: 0}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: 12, y: 0}
+    Size: {x: 12, y: 12}
+  - Name: Flooded Vault
+    Center: {x: 24, y: 0}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: 36, y: 0}
+    Size: {x: 12, y: 12}
+  - Name: Catacombs
+    Center: {x: 48, y: 0}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: 0, y: -12}
+    Size: {x: 12, y: 12}
+  - Name: Tunnels
+    Center: {x: 48, y: -12}
+    Size: {x: 12, y: 12}
+  - Name: Sewer Gate
+    Center: {x: 0, y: -24}
+    Size: {x: 12, y: 12}
+  - Name: Reliquary
+    Center: {x: 48, y: -24}
+    Size: {x: 12, y: 12}
+  UniformOpeningWidth: 0
+  Doors:
+  - Name: Ossuary east
+    Position: {x: -18, y: 24}
+    Width: 4
+  - Name: Ossuary south
+    Position: {x: -24, y: 18}
+    Width: 4
+  - Name: Tunnels east
+    Position: {x: -6, y: 24}
+    Width: 4
+  - Name: Cistern east
+    Position: {x: 6, y: 24}
+    Width: 4
+  - Name: Cistern south
+    Position: {x: 0, y: 18}
+    Width: 4
+  - Name: Tunnels east
+    Position: {x: 18, y: 24}
+    Width: 4
+  - Name: Smugglers' Cache south
+    Position: {x: 24, y: 18}
+    Width: 4
+  - Name: Tunnels south
+    Position: {x: -24, y: 6}
+    Width: 4
+  - Name: Tunnels south
+    Position: {x: 0, y: 6}
+    Width: 4
+  - Name: Tunnels south
+    Position: {x: 24, y: 6}
+    Width: 4
+  - Name: Old Cells east
+    Position: {x: -18, y: 0}
+    Width: 4
+  - Name: Tunnels east
+    Position: {x: -6, y: 0}
+    Width: 4
+  - Name: Undercroft east
+    Position: {x: 6, y: 0}
+    Width: 4
+  - Name: Undercroft south
+    Position: {x: 0, y: -6}
+    Width: 4
+  - Name: Tunnels east
+    Position: {x: 18, y: 0}
+    Width: 4
+  - Name: Flooded Vault east
+    Position: {x: 30, y: 0}
+    Width: 4
+  - Name: Tunnels east
+    Position: {x: 42, y: 0}
+    Width: 4
+  - Name: Catacombs south
+    Position: {x: 48, y: -6}
+    Width: 4
+  - Name: Tunnels south
+    Position: {x: 0, y: -18}
+    Width: 4
+  - Name: Tunnels south
+    Position: {x: 48, y: -18}
+    Width: 4
+  Exits:
+  - Name: Smugglers' Hatch
+    Position: {x: 30, y: 24}
+    Width: 4
+  - Name: Cell Drain
+    Position: {x: -24, y: -6}
+    Width: 4
+  - Name: Collapsed Stair
+    Position: {x: 48, y: 6}
+    Width: 4
+  - Name: Reliquary Steps
+    Position: {x: 42, y: -24}
+    Width: 4
+  KitTiles:
+  - Prefab: {fileID: 7968745958456864650, guid: 30490d68ce0e352429450ec327f4989f, type: 3}
+    Position: {x: -24, y: 0, z: 24}
+    Yaw: 90
+    Hall: 0
+    Shape: 2
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: -12, y: 0, z: 24}
+    Yaw: 90
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
+    Position: {x: 0, y: 0, z: 24}
+    Yaw: 90
+    Hall: 0
+    Shape: 3
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: 12, y: 0, z: 24}
+    Yaw: 90
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
+    Position: {x: 24, y: 0, z: 24}
+    Yaw: 90
+    Hall: 0
+    Shape: 3
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: -24, y: 0, z: 12}
+    Yaw: 0
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: 0, y: 0, z: 12}
+    Yaw: 0
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: 24, y: 0, z: 12}
+    Yaw: 0
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
+    Position: {x: -24, y: 0, z: 0}
+    Yaw: 0
+    Hall: 0
+    Shape: 3
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: -12, y: 0, z: 0}
+    Yaw: 90
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 5706659753541835061, guid: 8160b76ace98ddf438ed425c22c53197, type: 3}
+    Position: {x: 0, y: 0, z: 0}
+    Yaw: 0
+    Hall: 0
+    Shape: 4
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: 12, y: 0, z: 0}
+    Yaw: 90
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
+    Position: {x: 24, y: 0, z: 0}
+    Yaw: 270
+    Hall: 0
+    Shape: 3
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: 36, y: 0, z: 0}
+    Yaw: 90
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
+    Position: {x: 48, y: 0, z: 0}
+    Yaw: 180
+    Hall: 0
+    Shape: 3
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: 0, y: 0, z: -12}
+    Yaw: 0
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
+    Position: {x: 48, y: 0, z: -12}
+    Yaw: 0
+    Hall: 1
+    Shape: 1
+  - Prefab: {fileID: 371379600830416631, guid: 7bc226e9e0e39db40821d0464f90e043, type: 3}
+    Position: {x: 0, y: 0, z: -24}
+    Yaw: 180
+    Hall: 0
+    Shape: 0
+  - Prefab: {fileID: 7968745958456864650, guid: 30490d68ce0e352429450ec327f4989f, type: 3}
+    Position: {x: 48, y: 0, z: -24}
+    Yaw: 270
+    Hall: 0
+    Shape: 2
+  KitHallSeamScale: {x: 1, y: 1, z: 1}
+  KitHallLift: 0
+  KitSpawnClearance: 0.9
+  UnlitRooms:
+  - Tunnels
+  Pillars: []
+  PillarSize: {x: 1.2, y: 4.5, z: 1.2}
+  Chests:
+  - Position: {x: -28, y: 0, z: 29}
+    Yaw: 180
+  - Position: {x: 4, y: 0, z: 29}
+    Yaw: 180
+  - Position: {x: 20, y: 0, z: 29}
+    Yaw: 180
+  - Position: {x: -29, y: 0, z: 4}
+    Yaw: 90
+  - Position: {x: -4.5, y: 0, z: 5}
+    Yaw: 180
+  - Position: {x: 28, y: 0, z: -5}
+    Yaw: 0
+  - Position: {x: 53, y: 0, z: -4}
+    Yaw: -90
+  - Position: {x: 53, y: 0, z: -24}
+    Yaw: -90
+  Bandits:
+  - {x: -3, y: 0, z: 2}
+  - {x: 3, y: 0, z: 1}
+  - {x: -26, y: 0, z: 22}
+  - {x: -22, y: 0, z: 25}
+  - {x: 0, y: 0, z: 26}
+  - {x: 26, y: 0, z: 26}
+  - {x: 22, y: 0, z: 23}
+  - {x: -26, y: 0, z: 0}
+  - {x: -22, y: 0, z: -2}
+  - {x: 24, y: 0, z: 0}
+  - {x: 46, y: 0, z: 2}
+  - {x: 50, y: 0, z: -2}
+  - {x: 48, y: 0, z: -24}
+  LootSpots:
+  - Kind: 0
+    Name: Smugglers' strongbox
+    Position: {x: 28, y: 0, z: 29}
+    Yaw: 180
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 1
+    Name: Sleeping smuggler
+    Position: {x: 0, y: 0, z: 0}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 2
+    Name: Trapped coffer
+    Position: {x: -29, y: 0, z: -4}
+    Yaw: 90
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 3
+    Name: Loose stones
+    Position: {x: 20, y: 0, z: -5.25}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 3
+    Name: Old tapestry
+    Position: {x: 4.5, y: 0, z: 5.25}
+    Yaw: 180
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 4
+    Name: Alchemist's seal
+    Position: {x: -4, y: 0, z: 29.25}
+    Yaw: 180
+    Nailed: 0
+    CluePosition: {x: 3, y: 0, z: 21}
+  - Kind: 5
+    Name: Ritual skulls
+    Position: {x: -29.05, y: 0, z: 24}
+    Yaw: 90
+    Nailed: 0
+    CluePosition: {x: -21, y: 0, z: 27}
+  - Kind: 6
+    Name: Puzzle box
+    Position: {x: 45, y: 0, z: -3}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 9
+    Name: Cursed relic
+    Position: {x: -20.5, y: 0, z: 28.45}
+    Yaw: 180
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 8
+    Name: Warded vault
+    Position: {x: 48, y: 0, z: -29.05}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  SleepingBandits: 05000000
+  PortcullisDoor: {x: 20, y: 0, z: -2}
+  PortcullisWidth: 2.5
+  TreasureSpots:
+  - ItemId: pewter_tankard
+    Position: {x: -4.6, y: 0, z: -28.6}
+    Yaw: 0
+  - ItemId: silver_goblet
+    Position: {x: 28.6, y: 0, z: 19.4}
+    Yaw: 20
+  - ItemId: pearl_necklace
+    Position: {x: 27.5, y: 0, z: 19.3}
+    Yaw: 0
+  - ItemId: golden_idol
+    Position: {x: 43.4, y: 0, z: -19.4}
+    Yaw: 0
+  - ItemId: bone_dice
+    Position: {x: -28.4, y: 0, z: -4.6}
+    Yaw: 0
+  - ItemId: ancient_coin
+    Position: {x: -27, y: 0, z: 19.2}
+    Yaw: 0
+  - ItemId: bronze_bell
+    Position: {x: 52.6, y: 0, z: 4.6}
+    Yaw: 0
+  - ItemId: silver_chalice
+    Position: {x: 28.5, y: 0, z: 4.5}
+    Yaw: 0
+  Dressing:
+  - Kind: 0
+    Position: {x: 4.6, y: 0, z: -28.6}
+    Yaw: 0
+  - Kind: 1
+    Position: {x: -4.6, y: 0, z: -28.6}
+    Yaw: 15
+  - Kind: 0
+    Position: {x: 4.8, y: 0, z: -4.8}
+    Yaw: 30
+  - Kind: 1
+    Position: {x: 28.6, y: 0, z: 19.4}
+    Yaw: -10
+  - Kind: 1
+    Position: {x: 27.5, y: 0, z: 19.3}
+    Yaw: 60
+  - Kind: 0
+    Position: {x: 4.7, y: 0, z: 19.3}
+    Yaw: 0
+  - Kind: 0
+    Position: {x: -19.3, y: 0, z: 4.7}
+    Yaw: 45
+  - Kind: 0
+    Position: {x: 43.3, y: 0, z: -4.7}
+    Yaw: 0
+  - Kind: 1
+    Position: {x: 43.4, y: 0, z: -19.4}
+    Yaw: 20
+  PosternDoors: []
+  PosternTier: 4
+  BanditKinds: 00000000000000000200000002000000030000000000000000000000010000000000000004000000020000000100000005000000
+  HunterSpawns:
+  - {x: -3, y: 0, z: -27.5}
+  - {x: 3, y: 0, z: -27.5}
+  HunterKind: 4
+  PlayerSpawn: {x: 0, y: 0, z: -26}
+  PlayerYaw: 0
+  ExtraBanditSpawns:
+  - {x: -3, y: 0, z: -3}
+  - {x: 3, y: 0, z: -3}
+  DoorPassThroughDistance: 1.2
+  DoorExitDepth: 2
+  FloorColor: {r: 0.3, g: 0.29, b: 0.28, a: 1}
+  WallColor: {r: 0.45, g: 0.44, b: 0.42, a: 1}
+  ClosedExitColor: {r: 0.25, g: 0.25, b: 0.27, a: 1}

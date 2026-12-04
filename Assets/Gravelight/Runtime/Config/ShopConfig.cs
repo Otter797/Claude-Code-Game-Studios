@@ -96,6 +96,13 @@ namespace Gravelight.Config
             new TreasurePrice("jeweled_ring", 90),
             new TreasurePrice("ruby_brooch", 110),
             new TreasurePrice("ancient_coin", 50),
+            new TreasurePrice("bone_dice", 8),
+            new TreasurePrice("pewter_tankard", 15),
+            new TreasurePrice("bronze_bell", 30),
+            new TreasurePrice("silver_goblet", 40),
+            new TreasurePrice("illuminated_book", 70),
+            new TreasurePrice("pearl_necklace", 95),
+            new TreasurePrice("golden_idol", 140),
         };
 
         [Header("Unlocks")]

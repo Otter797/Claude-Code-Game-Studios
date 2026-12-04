@@ -5,39 +5,67 @@ namespace Gravelight.Game
     /// <summary>
     /// Places an imported model under a parent at a chosen size: scales it uniformly so one measure
     /// of its bounds matches, then centres it and stands it on the parent's ground (y = 0).
+    /// Can keep only some named parts of a model (a gate's grate, one barrel of a set) and measure
+    /// by one part (a chest's body, not the gold card inside it).
     /// <example><code>
     /// GameObject safe = ModelFit.Place(prefab, visual, ModelFit.Measure.Height, 1.1f, 180f);
+    /// GameObject grate = ModelFit.Place(gate, bars, ModelFit.Measure.Height, 3.2f, 90f, keepOnly: "GrateGate");
     /// </code></example>
     /// </summary>
     public static class ModelFit
     {
         /// <summary>Which size of the model's bounds to match.</summary>
-        public enum Measure { Height, LongestHorizontal }
+        public enum Measure { Height, LongestHorizontal, Width }
 
-        /// <summary>Instantiates <paramref name="prefab"/> under <paramref name="parent"/>, turned by <paramref name="yaw"/> and fitted.</summary>
-        public static GameObject Place(GameObject prefab, Transform parent, Measure measure, float size, float yaw)
+        /// <summary>
+        /// Instantiates <paramref name="prefab"/> under <paramref name="parent"/>, turned by
+        /// <paramref name="yaw"/> and fitted.
+        /// </summary>
+        /// <param name="keepOnly">Comma-separated name fragments: renderers matching none are switched off. Null keeps all.</param>
+        /// <param name="measurePart">Name fragment of the part(s) to measure and centre on. Null measures everything kept.</param>
+        /// <param name="keepAnimation">True to keep the model's Animation component (the caller then drives it).</param>
+        public static GameObject Place(GameObject prefab, Transform parent, Measure measure, float size, float yaw,
+            string keepOnly = null, string measurePart = null, bool keepAnimation = false)
         {
-            GameObject model = Object.Instantiate(prefab, parent);
-            model.name = "Model";
+            // A wrapper carries the turn, size and position, so the model keeps whatever rotation
+            // and scale its own top-level object was exported with (many files stand upright only
+            // because of that).
+            var model = new GameObject("Model");
+            model.transform.SetParent(parent, false);
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             model.transform.localScale = Vector3.one;
-            Bounds b = LocalBounds(parent, model);
-            float current = measure == Measure.Height ? b.size.y : Mathf.Max(b.size.x, b.size.z);
+            GameObject instance = Object.Instantiate(prefab, model.transform);
+            instance.name = prefab.name;
+            // Imported clips play on their own (a gate would open itself): drop them unless wanted.
+            if (!keepAnimation)
+                foreach (Animation a in instance.GetComponentsInChildren<Animation>()) Object.DestroyImmediate(a);
+            if (!string.IsNullOrEmpty(keepOnly))
+            {
+                string[] keep = keepOnly.Split(',');
+                foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+                    if (!Matches(r.name, keep)) r.gameObject.SetActive(false);
+            }
+            Bounds b = LocalBounds(parent, model, measurePart);
+            float current = measure == Measure.Height ? b.size.y : measure == Measure.Width ? b.size.x : Mathf.Max(b.size.x, b.size.z);
             if (current <= 0.0001f) return model;
             model.transform.localScale = Vector3.one * (size / current);
-            b = LocalBounds(parent, model);
+            b = LocalBounds(parent, model, measurePart);
             model.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
             return model;
         }
 
-        /// <summary>The bounds of every renderer under <paramref name="model"/>, in <paramref name="space"/>'s local space.</summary>
-        public static Bounds LocalBounds(Transform space, GameObject model)
+        /// <summary>
+        /// The bounds of the active renderers under <paramref name="model"/> (only those whose name
+        /// contains <paramref name="part"/>, when given), in <paramref name="space"/>'s local space.
+        /// </summary>
+        public static Bounds LocalBounds(Transform space, GameObject model, string part = null)
         {
             bool any = false;
             var b = new Bounds();
             foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
             {
+                if (!string.IsNullOrEmpty(part) && r.name.IndexOf(part, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
                 Bounds w = r.bounds;
                 for (int i = 0; i < 8; i++)
                 {
@@ -49,6 +77,13 @@ namespace Gravelight.Game
                 }
             }
             return b;
+        }
+
+        private static bool Matches(string name, string[] fragments)
+        {
+            foreach (string f in fragments)
+                if (f.Length > 0 && name.IndexOf(f.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
         }
     }
 }

@@ -25,7 +25,14 @@ namespace Gravelight.EditorTools
 
         /// <summary>Creates the manor config (if missing) and builds the manor scene.</summary>
         [MenuItem("Gravelight/Build Greybox Manor")]
-        public static void BuildManor()
+        public static void BuildManor() => BuildMap(ScenePath, "ManorConfig", "AtmosphereConfig", 0, null);
+
+        /// <summary>
+        /// Builds a raid map scene from a layout asset: the manor, or any other map that uses the
+        /// same builder (the undercity). <paramref name="prepare"/> may fill the layout before building.
+        /// </summary>
+        internal static void BuildMap(string scenePath, string layoutAsset, string atmosphereAsset, int buildIndex,
+            System.Action<ManorConfig, AtmosphereConfig> prepare)
         {
             Step1GreyboxMenu.EnsureFolder("Assets/Gravelight/Config");
             Step1GreyboxMenu.EnsureFolder("Assets/Gravelight/Materials");
@@ -44,17 +51,28 @@ namespace Gravelight.EditorTools
                 Hud = Step1GreyboxMenu.LoadOrCreate<HudConfig>("HudConfig"),
                 Raid = Step1GreyboxMenu.LoadOrCreate<RaidConfig>("RaidConfig"),
                 Lockpick = Step1GreyboxMenu.LoadOrCreate<LockpickConfig>("LockpickConfig"),
-                Manor = Step1GreyboxMenu.LoadOrCreate<ManorConfig>("ManorConfig"),
+                Manor = Step1GreyboxMenu.LoadOrCreate<ManorConfig>(layoutAsset),
                 Loot = Step1GreyboxMenu.LoadOrCreate<LootConfig>("LootConfig"),
-                Atmosphere = Step1GreyboxMenu.LoadOrCreate<AtmosphereConfig>("AtmosphereConfig"),
+                Atmosphere = Step1GreyboxMenu.LoadOrCreate<AtmosphereConfig>(atmosphereAsset),
                 Audio = ManorArt.AudioAsset(),
                 Shop = Step1GreyboxMenu.LoadOrCreate<ShopConfig>("ShopConfig"),
             };
+            if (prepare != null)
+            {
+                prepare(configs.Manor, configs.Atmosphere);
+                EditorUtility.SetDirty(configs.Manor);
+                EditorUtility.SetDirty(configs.Atmosphere);
+            }
             AssetDatabase.SaveAssets();
             ClassAssets.Fill(ref configs);
             EnemyAssets.Fill(ref configs);
             ModelAssets.Fill(configs.Enemies != null ? configs.Enemies.For(EnemyKind.Hound) : null);
             ModelAssets.FillCompanion(configs.RangerSkills);
+            ModelAssets.FillProps(ref configs);
+            // A map whose walls are clad with the kit gets the kit doorway's one width for every opening.
+            bool clad = configs.Props != null && configs.Props.KitWall != null && (configs.Manor.KitTiles == null || configs.Manor.KitTiles.Length == 0);
+            configs.Manor.UniformOpeningWidth = clad ? configs.Props.KitDoorwayWidth : 0f;
+            EditorUtility.SetDirty(configs.Manor);
             if (configs.Loot.SafeModel == null) configs.Loot.SafeModel = ModelAssets.Safe();
             EditorUtility.SetDirty(configs.Loot);
 
@@ -75,13 +93,14 @@ namespace Gravelight.EditorTools
                 Flame = ManorArt.FlameMaterial(configs.Atmosphere),
             };
             ManorArt.ApplySurfaces(materials);
+            if (clad) ManorArt.MatchKit(materials.Pillar, configs.Props.KitWall);
 
             ManorBuilder.Build(configs, materials);
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            Step1GreyboxMenu.AddSceneToBuildSettings(ScenePath, 0);
+            EditorSceneManager.SaveScene(scene, scenePath);
+            Step1GreyboxMenu.AddSceneToBuildSettings(scenePath, buildIndex);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Gravelight] Built {ScenePath} (first in Build Settings).");
+            Debug.Log($"[Gravelight] Built {scenePath} (Build Settings index {buildIndex}).");
         }
 
         /// <summary>Opens the manor (building it if missing) and plays the scripted tour.</summary>
@@ -119,6 +138,21 @@ namespace Gravelight.EditorTools
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             EditorPrefs.SetString(MinigameShotsDirector.EditorRequestKey, Step1Session.EvidenceDirectory);
             EditorPrefs.SetBool(MinigameShotsDirector.EditorExitKey, exitWhenDone);
+            EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+        }
+
+        [MenuItem("Gravelight/Play Prop Shots (Capture Evidence)")]
+        public static void PlayPropShots() => StartPropShots(false);
+
+        /// <summary>For -executeMethod: build if needed, take the prop model shots, quit the editor when done.</summary>
+        public static void RunPropShotsFromCommandLine() => StartPropShots(true);
+
+        private static void StartPropShots(bool exitWhenDone)
+        {
+            if (!File.Exists(ScenePath)) BuildManor();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorPrefs.SetString(PropShotsDirector.EditorRequestKey, Step1Session.EvidenceDirectory);
+            EditorPrefs.SetBool(PropShotsDirector.EditorExitKey, exitWhenDone);
             EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
         }
 

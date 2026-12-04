@@ -118,8 +118,15 @@ namespace Gravelight.DebugTools
                 Vector3 front = skeleton.transform.position + skeleton.transform.forward * 2f;
                 LookFrom(front, skeleton.transform.position + Vector3.up * 1.1f);
                 int blocks = 0, attempts = 0;
-                while (blocks == 0 && attempts < 12)
+                while (blocks == 0 && attempts < 12 && !skeleton.IsDead)
                 {
+                    // A shield is only raised outside a swing or a stagger, so wait for one (up to 3 s).
+                    float waited = 0f;
+                    while (waited < 3f && !CanRaiseShield(skeleton.CurrentState))
+                    {
+                        waited += Time.deltaTime;
+                        yield return null;
+                    }
                     skeleton.transform.rotation = Quaternion.LookRotation(front - skeleton.transform.position);
                     skeleton.ReceiveHit(new Hit(20f, front, _fighter.gameObject));
                     attempts++;
@@ -216,6 +223,10 @@ namespace Gravelight.DebugTools
         }
 
         // Only this enemy keeps acting; the rest are put away so the shot shows one thing.
+        private static bool CanRaiseShield(BanditAI.State s) =>
+            s != BanditAI.State.WindUp && s != BanditAI.State.Strike && s != BanditAI.State.Stagger
+            && s != BanditAI.State.Lunge && s != BanditAI.State.Grab;
+
         private void Isolate(BanditAI keep)
         {
             foreach (BanditAI b in _all)

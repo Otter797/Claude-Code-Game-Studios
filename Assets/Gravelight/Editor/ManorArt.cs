@@ -28,10 +28,71 @@ namespace Gravelight.EditorTools
             Step1GreyboxMenu.EnsureFolder(Dir);
             Apply(m.Floor, Surface.Flagstone, 1f, 1.2f);
             Apply(m.Wall, Surface.Ashlar, 1f, 1.1f);
-            Apply(m.Pillar, Surface.Ashlar, 1f, 1.1f);
+            Apply(m.Pillar, Surface.Ashlar, 2f, 1.1f);   // half-size blocks, close to the kit's bricks
             Apply(m.Roof, Surface.Wood, 1f, 1f);
             Apply(m.Chest, Surface.Wood, 4f, 0.8f);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Tints the pillar's stone to the average colour of the kit wall's bricks, so free-standing
+        /// pillars sit with the clad walls. (The kit's texture is an unwrapped atlas, not a tiling
+        /// pattern, so it cannot be wrapped round a box itself.) Leaves the material as it is when the
+        /// kit or its texture is missing.
+        /// </summary>
+        public static void MatchKit(Material pillar, GameObject kitWall)
+        {
+            if (pillar == null || kitWall == null) return;
+            Renderer renderer = kitWall.GetComponentInChildren<Renderer>();
+            Material source = renderer != null ? renderer.sharedMaterial : null;
+            Texture albedo = source != null ? FindTexture(source, "basecolor", "maintex", "albedo") : null;
+            if (albedo == null)
+            {
+                Debug.LogWarning("[Gravelight] Pillars keep their own colour: no kit wall texture found.");
+                return;
+            }
+            Color tint = AverageColour(albedo);
+            if (source.HasProperty("baseColorFactor")) tint *= source.GetColor("baseColorFactor");
+            tint.a = 1f;
+            // The stone texture is mid-grey on average; lift the tint so the product lands on the kit's colour.
+            Color stone = AverageColour(pillar.GetTexture("_BaseColorMap"));
+            var lift = new Color(tint.r / Mathf.Max(0.05f, stone.r), tint.g / Mathf.Max(0.05f, stone.g), tint.b / Mathf.Max(0.05f, stone.b), 1f);
+            pillar.SetColor("_BaseColor", lift);
+            HDMaterial.ValidateMaterial(pillar);
+            EditorUtility.SetDirty(pillar);
+            Debug.Log($"[Gravelight] Pillars tinted to the kit bricks' average colour {tint} (stone average {stone}, tint {lift}).");
+        }
+
+        private static Texture FindTexture(Material m, params string[] keys)
+        {
+            foreach (string name in m.GetTexturePropertyNames())
+            {
+                string lower = name.ToLowerInvariant();
+                foreach (string key in keys)
+                    if (lower.Contains(key) && m.GetTexture(name) != null) return m.GetTexture(name);
+            }
+            return null;
+        }
+
+        /// <summary>Average colour of a texture (sRGB values), read through a small render texture so it need not be readable.</summary>
+        private static Color AverageColour(Texture texture)
+        {
+            if (texture == null) return Color.white;
+            const int size = 64;
+            RenderTexture rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            RenderTexture previous = RenderTexture.active;
+            Graphics.Blit(texture, rt);
+            RenderTexture.active = rt;
+            var read = new Texture2D(size, size, TextureFormat.RGBA32, false, false);
+            read.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+            read.Apply();
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            Color sum = Color.clear;
+            Color[] pixels = read.GetPixels();
+            foreach (Color c in pixels) sum += c;
+            Object.DestroyImmediate(read);
+            return sum / pixels.Length;
         }
 
         /// <summary>

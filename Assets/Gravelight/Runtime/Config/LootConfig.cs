@@ -53,6 +53,17 @@ namespace Gravelight.Config
         public GameObject SafeModel;
         [Tooltip("Turns the safe model so its door faces out of the wall, degrees.")]
         public float SafeModelYaw;
+        [Tooltip("The alchemist's table under the seal.")]
+        public GameObject AlchemyTableModel;
+        public float AlchemyTableYaw = 90f;
+        [Tooltip("A skull for the ritual skulls (four are placed).")]
+        public GameObject SkullModel;
+        public float SkullYaw = 180f;
+        [Tooltip("A gate model with a grate and a winch: the grate becomes the portcullis, the winch the fighter's winch.")]
+        public GameObject GateModel;
+        public string GateGratePart = "GrateGate";
+        public string GateWinchPart = "Winch1";
+        public float GateGrateYaw = 90f;
 
         [Header("Items")]
         public string DisarmKitId = "disarm_kit";

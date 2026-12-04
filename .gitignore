@@ -173,3 +173,24 @@ $RECYCLE.BIN/
 # the project root. Anchored so a reports/ folder elsewhere stays tracked.
 /reports/
 /test-results/
+
+# === Gravelight: files whose licence does not allow sharing them ===
+# "Medieval Civilian 3" (Sketchfab Standard licence) and the raw Mixamo animation files, plus the
+# bandit prefab and clips built from them. Without them the bandit shows its greybox shapes.
+# See CREDITS.md and Assets/Gravelight/Editor/BanditModel.cs.
+/Assets/Gravelight/Models/MedievalCivilian/
+/Assets/Gravelight/Models/MedievalCivilian.meta
+/Assets/Gravelight/Prefabs/Enemies/
+/Assets/Gravelight/Prefabs/Enemies.meta
+
+# The two dungeon kits (CC-BY, 210 MB and 94 MB) are too big for normal git, and GitHub refuses
+# Git LFS uploads to a public fork. Download them from the links in CREDITS.md into these folders.
+# Their .meta files stay tracked, so prefabs and scenes reconnect to the same asset ids.
+/Assets/Gravelight/Models/ModularDungeon/ModularDungeon.glb
+/Assets/Gravelight/Models/UndergroundDungeonKit/UndergroundDungeonKit.glb
+
+# Unity leftovers: scenes the test runner creates and the editor's crash-recovery copies.
+/Assets/InitTestScene*.unity
+/Assets/InitTestScene*.unity.meta
+/Assets/_Recovery/
+/Assets/_Recovery.meta

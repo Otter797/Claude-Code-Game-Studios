@@ -1,0 +1,58 @@
+fileFormatVersion: 2
+guid: 19fab13e4857544428b56714a52c5688
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 715df9372183c47e389bb6e19fbc3b52, type: 3}
+  editorImportSettings:
+    generateSecondaryUVSet: 0
+  importSettings:
+    nodeNameMethod: 1
+    animationMethod: 1
+    generateMipMaps: 1
+    texturesReadable: 0
+    defaultMinFilterMode: 9987
+    defaultMagFilterMode: 9729
+    anisotropicFilterLevel: 8
+  instantiationSettings:
+    mask: -1
+    layer: 0
+    skinUpdateWhenOffscreen: 1
+    lightIntensityFactor: 1
+    sceneObjectCreation: 2
+  assetDependencies:
+  - type: 0
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\wooden_barrels_01.bin
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\wooden_barrels_01.bin
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel01_nor_gl_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel01_nor_gl_4k.jpg
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel01_diff_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel01_diff_4k.jpg
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel01_arm_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel01_arm_4k.jpg
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel02_nor_gl_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel02_nor_gl_4k.jpg
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel02_diff_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel02_diff_4k.jpg
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel02_arm_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_barrel02_arm_4k.jpg
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_pieces_nor_gl_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_pieces_nor_gl_4k.jpg
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_pieces_diff_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_pieces_diff_4k.jpg
+  - type: 1
+    originalUri: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_pieces_arm_4k.jpg
+    assetPath: Assets\Gravelight\Models\WoodenBarrels\textures\wooden_barrels_01_pieces_arm_4k.jpg
+  reportItems: []

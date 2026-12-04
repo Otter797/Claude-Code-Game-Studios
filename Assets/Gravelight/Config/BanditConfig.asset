@@ -12,8 +12,59 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65537c471c72c0d43a09189033ab745b, type: 3}
   m_Name: BanditConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.BanditConfig
+  Kind: 0
+  DisplayName: Bandit cutthroat
+  BodyColor: {r: 0, g: 0, b: 0, a: 0}
+  BodyScale: 1
+  BodyHeight: 1.8
+  Quadruped: 0
+  Shield: 0
+  Staff: 0
+  WeaponModel: {fileID: -6689036041284674117, guid: b07c8cb0f7eeedf45b86c50cc3d0a11a, type: 3}
+  WeaponModelScale: 0.78
+  WeaponModelEuler: {x: 0, y: 90, z: 0}
+  ShieldModel: {fileID: 0}
+  ShieldModelHeight: 0.95
+  ShieldModelYaw: -90
+  Model: {fileID: 9215285558425823944, guid: 5fe803daff52b2b4aa8c8726289438cb, type: 3}
+  ModelLength: 1.7915572
+  ModelYaw: -0
+  ModelMeasurePart: Body_
+  IdleClip: Bandit_Idle
+  WalkClip: Bandit_Walk
+  RunClip: Bandit_Run
+  AttackClip: Bandit_Attack
+  HitClip: Bandit_Hit
+  DeathClip: Bandit_Death
+  BlockChance: 0
+  BlockArcHalfAngle: 70
+  ArmorDamageTaken: 1
+  FireDamageTaken: 1
+  MinDamageToStagger: 0
+  SenseInvisibleRadius: 0
+  VanishGuessDistance: {x: 2.5, y: 4.5}
+  VanishSearchSeconds: 4
+  Ranged: 0
+  RangedRange: 15
+  RangedPreferredDistance: 8
+  BoltSpeed: 13
+  BoltDamage: 14
+  BoltColor: {r: 0.7, g: 0.3, b: 0.9, a: 1}
+  Lunges: 0
+  LungeRange: 5.5
+  LungeSpeed: 11
+  GrabSeconds: 2.5
+  GrabDamagePerSecond: 12
+  GrabPressesToBreak: 5
   MaxHealth: 70
   DetectionRadius: 16
+  AllyAlertRadius: 8
+  RequireLineOfSight: 1
+  SightCheckInterval: 0.2
+  EyeHeight: 1.6
+  LoseInterestTime: 8
+  SearchStopDistance: 1.8
+  ReturnSpeedFactor: 0.6
   EngageRadius: 7
   MoveSpeed: 3.4
   CircleSpeed: 1.7

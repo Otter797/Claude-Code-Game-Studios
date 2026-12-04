@@ -39,6 +39,7 @@ MonoBehaviour:
   - Name: Treasury
     Center: {x: 20, y: 6}
     Size: {x: 16, y: 16}
+  UniformOpeningWidth: 2
   Doors:
   - Name: Gatehouse - Great Hall
     Position: {x: 0, y: -30}
@@ -77,6 +78,11 @@ MonoBehaviour:
   - Name: Gallery Window
     Position: {x: 32, y: -22}
     Width: 2.2
+  KitTiles: []
+  KitHallSeamScale: {x: 0.985, y: 0.992, z: 1}
+  KitHallLift: 0.004
+  KitSpawnClearance: 0.9
+  UnlitRooms: []
   Pillars:
   - {x: -6, y: -22}
   - {x: 6, y: -22}
@@ -119,6 +125,157 @@ MonoBehaviour:
   - {x: 17, y: 0, z: 8}
   - {x: 21, y: 0, z: 10}
   - {x: 25, y: 0, z: 6}
+  LootSpots:
+  - Kind: 0
+    Name: Strongbox
+    Position: {x: -31.3, y: 0, z: -16.5}
+    Yaw: 90
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 1
+    Name: Sleeping servant
+    Position: {x: 0, y: 0, z: 0}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 2
+    Name: Trapped coffer
+    Position: {x: 14, y: 0, z: -17.3}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 3
+    Name: Portrait
+    Position: {x: 17, y: 0, z: -25.6}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 3
+    Name: Nailed portrait
+    Position: {x: 23, y: 0, z: -25.6}
+    Yaw: 0
+    Nailed: 1
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 3
+    Name: Bookshelf
+    Position: {x: 31.6, y: 0, z: -10}
+    Yaw: -90
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 4
+    Name: Alchemist's seal
+    Position: {x: -28, y: 0, z: 1.6}
+    Yaw: 180
+    Nailed: 0
+    CluePosition: {x: -15, y: 0, z: -12}
+  - Kind: 5
+    Name: Ritual skulls
+    Position: {x: -24, y: 0, z: -13.4}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: -30, y: 0, z: -2}
+  - Kind: 6
+    Name: Puzzle box
+    Position: {x: -9, y: 0, z: -8}
+    Yaw: 0
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 7
+    Name: Winch
+    Position: {x: 23.5, y: 0, z: -3.2}
+    Yaw: 180
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 8
+    Name: Warded vault
+    Position: {x: 20, y: 0, z: 13.4}
+    Yaw: 180
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  - Kind: 9
+    Name: Cursed relic
+    Position: {x: -4, y: 0, z: 8.6}
+    Yaw: 180
+    Nailed: 0
+    CluePosition: {x: 0, y: 0, z: 0}
+  SleepingBandits: 06000000
+  PortcullisDoor: {x: 20, y: 0, z: -2}
+  PortcullisWidth: 2.5
+  TreasureSpots:
+  - ItemId: gold_candlestick
+    Position: {x: -5, y: 0, z: -31}
+    Yaw: 0
+  - ItemId: silver_goblet
+    Position: {x: 10.6, y: 0, z: -7.2}
+    Yaw: 30
+  - ItemId: pewter_tankard
+    Position: {x: -30.6, y: 0, z: -24.9}
+    Yaw: 0
+  - ItemId: illuminated_book
+    Position: {x: 13.2, y: 0, z: -16.8}
+    Yaw: 25
+  - ItemId: golden_idol
+    Position: {x: 13, y: 0, z: 12.9}
+    Yaw: 0
+  - ItemId: pearl_necklace
+    Position: {x: 13.2, y: 0, z: 11.6}
+    Yaw: 0
+  Dressing:
+  - Kind: 0
+    Position: {x: 5, y: 0, z: -41}
+    Yaw: 0
+  - Kind: 0
+    Position: {x: 4.1, y: 0, z: -41.2}
+    Yaw: 40
+  - Kind: 1
+    Position: {x: -5, y: 0, z: -31}
+    Yaw: 15
+  - Kind: 0
+    Position: {x: -10.9, y: 0, z: -7.1}
+    Yaw: 0
+  - Kind: 0
+    Position: {x: -10, y: 0, z: -7}
+    Yaw: 70
+  - Kind: 1
+    Position: {x: 10.6, y: 0, z: -7.2}
+    Yaw: 20
+  - Kind: 0
+    Position: {x: -13, y: 0, z: -15}
+    Yaw: 0
+  - Kind: 1
+    Position: {x: -30.6, y: 0, z: -24.9}
+    Yaw: -10
+  - Kind: 1
+    Position: {x: 13.2, y: 0, z: -16.8}
+    Yaw: 10
+  - Kind: 0
+    Position: {x: 30.8, y: 0, z: -16.9}
+    Yaw: 0
+  - Kind: 0
+    Position: {x: -13, y: 0, z: -12.8}
+    Yaw: 30
+  - Kind: 0
+    Position: {x: -7, y: 0, z: 9}
+    Yaw: 0
+  - Kind: 1
+    Position: {x: 13, y: 0, z: 12.9}
+    Yaw: 5
+  - Kind: 1
+    Position: {x: 13.2, y: 0, z: 11.6}
+    Yaw: 80
+  - Kind: 0
+    Position: {x: 26.9, y: 0, z: -0.9}
+    Yaw: 0
+  PosternDoors:
+  - Name: Library - Treasury postern
+    Position: {x: 14.5, y: -2}
+    Width: 1.6
+  PosternTier: 4
+  BanditKinds: 04000000000000000000000001000000000000000100000000000000000000000000000003000000020000000100000002000000050000000600000006000000
+  HunterSpawns:
+  - {x: -3, y: 0, z: -38}
+  - {x: 3, y: 0, z: -38}
+  HunterKind: 4
   PlayerSpawn: {x: 0, y: 0, z: -40}
   PlayerYaw: 0
   ExtraBanditSpawns:
