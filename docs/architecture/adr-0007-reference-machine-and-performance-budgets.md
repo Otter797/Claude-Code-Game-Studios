@@ -15,6 +15,8 @@ Accepted
 
 > **Amended 2026-12-03, designer approved, pre-production gate fix** (gate concern 1, review A3). The Creature AI navigation row's grounding `SampleNav` ceiling is lowered from ≤ 0.01 ms to ≤ 0.005 ms each, matching ADR-0011 D4: 6 × 0.05 + 26 × 0.005 = 0.43 ms now fits inside the 0.5 ms p95 (it summed to 0.56 ms). N2's IL2CPP `SamplePosition` p95 was 0.0005 ms. No other budget changed. The ADR stays Accepted.
 
+> **Note 2026-12-05 (designer approved, control-manifest follow-up).** The Migration Plan names the `project.yaml` keys `target_fps` and `reference_machine`. The project uses `performance.target_framerate: 60` and `performance.frame_budget_ms: 16.6`, and has no `reference_machine` block: this ADR's Reference Machine table is the record (`project.yaml` quotes it in a comment). No budget changed.
+
 ## Date
 2026-11-30
 

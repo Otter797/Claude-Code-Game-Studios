@@ -60,8 +60,9 @@ specialists:
 
 naming:
   classes: PascalCase
-  variables: camelCase
-  constants: SCREAMING_SNAKE   # UNVERIFIED — not sourceable from docs/engine-reference/unity/; confirm before relying on it
+  # Settled 2026-12-05 by the designer: Microsoft's C# conventions, which Unity's C# code follows.
+  variables: "PascalCase public fields and properties; _camelCase private fields; camelCase locals and parameters"
+  constants: PascalCase
   signals: PascalCase On<Event>
   files: PascalCase
   scenes: PascalCase

@@ -7,6 +7,8 @@ Accepted
 
 > **Snapshot spike run 2026-11-30** (ADR-0007's freeze precondition (b)): a 2,000-piece `home` copied into pooled flat buffers takes p95 0.088 ms (IL2CPP development), 0.072 ms (IL2CPP release), 0.17 ms (Mono), with 0 bytes allocated; allocating new objects per snapshot is p95 0.55–1.19 ms and exceeds 1 ms at p99. The in-memory snapshot **must** use pooled flat buffers; the saved `home` layout needs no change. Evidence: `docs/architecture/spikes/2026-11-30-engine-spikes.md`. Freeze precondition (a), the generator name, is still open.
 
+> **Note 2026-12-05 (designer approved, control-manifest follow-up).** Freeze precondition (a) is met: ADR-0005 (Accepted) names the generator **`pcg32/1`**, with a two-word state layout, so `clock.generator.algorithm` is `"pcg32/1"`. Both freeze preconditions are met. Decision item 3's "not decided here" and the matching Risk are kept as history.
+
 ## Date
 2026-11-30
 

@@ -5,6 +5,8 @@ Accepted
 
 > **Amended by ADR-0013** (Accepted 2026-11-30): the save format version 1 field list, number rules and the three items approved on 2026-11-30. This ADR stays Accepted; see ADR-0013's "What this changes in ADR-0003" for the clauses it amends.
 
+> **Note 2026-12-05 (designer approved, control-manifest follow-up).** Two passages below are superseded and left as written. (1) Decision 8 and the Implementation Guidelines say the play-time note holds only a note format version, the profile id and the clock: ADR-0013 adds `onRun` and `launchClockMs` and more write triggers, and its note table governs. (2) The guideline that how pieces are sent "is decided at the first Building story and recorded as an amendment to ADR-0001" is settled by ADR-0014 (Accepted): pieces are published data in one replicated collection, never `NetworkObject`s (ADR-0014 D2, D4).
+
 ## Date
 2026-11-27
 

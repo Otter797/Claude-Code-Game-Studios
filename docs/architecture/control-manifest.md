@@ -1,8 +1,8 @@
 # Control Manifest
 
 > **Engine**: Unity 6.3 LTS (editor 6000.3.29f1), URP 17.3.0, C#, Netcode for GameObjects 2.14.0, Input System 1.20.1, AI Navigation 2.0.16; target player Windows x64 IL2CPP
-> **Last Updated**: 2026-12-03
-> **Manifest Version**: 2026-12-03
+> **Last Updated**: 2026-12-05
+> **Manifest Version**: 2026-12-05
 > **ADRs Covered**: ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015 (all 15 Accepted; amendments and dated Status notes through 2026-12-03 applied)
 > **Status**: Active — regenerate with `/create-control-manifest update` when ADRs change
 
@@ -435,14 +435,16 @@ Constraints. Each layer is split by the system or concern a rule governs.
 | Element | Convention | Example | Source |
 |---------|-----------|---------|--------|
 | Classes | PascalCase | `PlayerController` | `naming.classes` in project.yaml |
-| Variables | camelCase | `moveSpeed` | `naming.variables` in project.yaml (see note 1) |
+| Public fields and properties | PascalCase | `MoveSpeed` | `naming.variables` in project.yaml (see note 1) |
+| Private fields | `_camelCase` | `_moveSpeed` | `naming.variables` in project.yaml |
+| Locals and parameters | camelCase | `moveSpeed` | `naming.variables` in project.yaml |
 | Signals/Events | PascalCase `On<Event>` | `OnOreMined` | `naming.signals` in project.yaml |
 | Files | PascalCase, matching the class | `PlayerController.cs` | `naming.files` in project.yaml |
 | Scenes | PascalCase | `Bootstrap.unity` | `naming.scenes` in project.yaml |
-| Constants | **UNVERIFIED — not enforced** (project.yaml records `SCREAMING_SNAKE`, marked UNVERIFIED; technical-preferences.md says "PascalCase or UPPER_SNAKE_CASE") | — | `naming.constants` in project.yaml (see note 2) |
+| Constants | PascalCase | `MaxPieces` | `naming.constants` in project.yaml (see note 2) |
 
-1. **Variables:** project.yaml (primary) says camelCase; `technical-preferences.md` (fallback) says public fields/properties PascalCase and private fields `_camelCase`. project.yaml governs; the designer should reconcile the two.
-2. **Constants:** no convention is mandated until the designer confirms one. ADR-defined names that already exist (`PhysicsLayers` members, string ids such as `"pcg32/1"`, tuning keys such as `tick_rate_hz`) keep the form their ADR gives.
+1. **Variables:** settled by the designer on 2026-12-05 to Microsoft's C# conventions, which Unity's C# code follows; project.yaml and `technical-preferences.md` now agree.
+2. **Constants:** PascalCase, settled 2026-12-05. ADR-defined names that already exist (`PhysicsLayers` members, string ids such as `"pcg32/1"`, tuning keys such as `tick_rate_hz`) keep the form their ADR gives.
 - **Rules-data ids and files:** dot-separated lower-case ids (`tuning.oxygen`, `ore.cobalt`); owner folders in snake_case (`ore_and_item_economy/`); file name = record id — source: ADR-0004 D1, ADR-0002
 
 ### Performance Budgets

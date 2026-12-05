@@ -21,20 +21,20 @@
 <!-- to scope interaction specs, test helpers, and implementation to the correct input methods. -->
 
 - **Target Platforms**: PC (Steam / Epic)
-- **Input Methods**: Keyboard/Mouse, Gamepad
+- **Input Methods**: Keyboard/Mouse
 - **Primary Input**: Keyboard/Mouse
-- **Gamepad Support**: Partial
+- **Gamepad Support**: None in the MVP (ADR-0006 R10: a connected gamepad reaches neither the game nor the UI); a later decision
 - **Touch Support**: None
-- **Platform Notes**: First-person game. All UI must work fully with mouse and keyboard; gamepad is a secondary input.
+- **Platform Notes**: First-person game. All UI must work fully with mouse and keyboard; there is no gamepad input in the MVP.
 
 ## Naming Conventions
 
 - **Classes**: PascalCase (e.g., `PlayerController`)
-- **Variables**: public fields/properties PascalCase (e.g., `MoveSpeed`); private fields _camelCase (e.g., `_moveSpeed`); methods PascalCase (e.g., `TakeDamage()`)
+- **Variables**: public fields/properties PascalCase (e.g., `MoveSpeed`); private fields _camelCase (e.g., `_moveSpeed`); locals and parameters camelCase (e.g., `moveSpeed`); methods PascalCase (e.g., `TakeDamage()`)
 - **Signals/Events**: PascalCase `On<Event>` (e.g., `OnOreMined`)
 - **Files**: PascalCase matching class (e.g., `PlayerController.cs`)
 - **Scenes/Prefabs**: PascalCase
-- **Constants**: PascalCase or UPPER_SNAKE_CASE (project.yaml records SCREAMING_SNAKE, unverified)
+- **Constants**: PascalCase (e.g., `MaxPieces`); settled 2026-12-05
 
 ## Performance Budgets
 
