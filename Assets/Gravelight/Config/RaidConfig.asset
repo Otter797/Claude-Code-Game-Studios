@@ -39,8 +39,205 @@ MonoBehaviour:
   - silver_chalice
   - jeweled_ring
   - gold_candlestick
+  BarrelGold: {x: 1, y: 6}
+  BarrelEmptyChance: 0.35
+  ActiveLooseTreasures: 4
+  TreasureGlintLumens: 30
+  TreasureGlintColor: {r: 1, g: 0.86, b: 0.55, a: 1}
+  LooseTreasures:
+  - ItemId: bone_dice
+    DisplayName: Bone dice
+    Model: {fileID: -6689036041284674117, guid: a773baf0d9ba2c743aa3fedda42336ca, type: 3}
+    Height: 0.022
+    Greybox: 3
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 0
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: 360da37bfa5ffc24b80c6ce6d9cbd6cb, type: 3}
+  - ItemId: pewter_tankard
+    DisplayName: Pewter tankard
+    Model: {fileID: -6689036041284674117, guid: 8c9e5ec91cfb1d74088102be858fc37c, type: 3}
+    Height: 0.16
+    Greybox: 2
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 0
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: a6e771111e87d6447be00ed9e32e8dfe, type: 3}
+  - ItemId: bronze_bell
+    DisplayName: Bronze bell
+    Model: {fileID: 8128668236925612103, guid: 7d15c7da4294d1c4b9c1bafd77b574d6, type: 3}
+    Height: 0.14
+    Greybox: 0
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 0
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: 845bf8627296e744998075f9b796cbe4, type: 3}
+  - ItemId: ancient_coin
+    DisplayName: Ancient coin
+    Model: {fileID: -6689036041284674117, guid: 06c4081cdb75b9045a2ebaf79101b57f, type: 3}
+    Height: 0.12
+    Greybox: 2
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 1
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: 65c745676114b1443b2a68d60da0fee9, type: 3}
+  - ItemId: silver_goblet
+    DisplayName: Silver goblet
+    Model: {fileID: -6689036041284674117, guid: c55e20dfe73cfd84d87600be4e9202b0, type: 3}
+    Height: 0.18
+    Greybox: 2
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 0
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: 12f1eced734ef13458ebe47dda82fa3e, type: 3}
+  - ItemId: silver_chalice
+    DisplayName: Silver chalice
+    Model: {fileID: -6689036041284674117, guid: 3a91b7aeebea95847b5dcb9c9736bece, type: 3}
+    Height: 0.22
+    Greybox: 2
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 0
+    ModelTint: {r: 0.78, g: 0.8, b: 0.84, a: 1}
+    Icon: {fileID: 21300000, guid: 431066b67fe7cf447b27089d191df4fc, type: 3}
+  - ItemId: illuminated_book
+    DisplayName: Illuminated book
+    Model: {fileID: -6689036041284674117, guid: d0bcdba9b6134b34db71d761c8d36b59, type: 3}
+    Height: 0.28
+    Greybox: 3
+    ModelTilt: {x: -90, y: 0, z: 0}
+    FitLongestSide: 1
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: f62e3087a98c8de498eef94fec0fe1bc, type: 3}
+  - ItemId: gold_candlestick
+    DisplayName: Gold candlestick
+    Model: {fileID: -6689036041284674117, guid: 0abc53dcabf83714396410f74b2865e0, type: 3}
+    Height: 0.3
+    Greybox: 2
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 0
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: aba8a917a4df41841b247a9b977265ba, type: 3}
+  - ItemId: jeweled_ring
+    DisplayName: Jeweled ring
+    Model: {fileID: -6689036041284674117, guid: f20de6defce87474f8b5c5c9fdd568b0, type: 3}
+    Height: 0.03
+    Greybox: 0
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 0
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: 3cc982ce26b184649ba67e4e98165cf5, type: 3}
+  - ItemId: pearl_necklace
+    DisplayName: Pearl necklace
+    Model: {fileID: -6689036041284674117, guid: e8862e7006aa0f643ace8d54e94bac76, type: 3}
+    Height: 0.2
+    Greybox: 0
+    ModelTilt: {x: 90, y: 0, z: 0}
+    FitLongestSide: 1
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: 1917c65f3670db847a59cb7b0ebd1b84, type: 3}
+  - ItemId: ruby_brooch
+    DisplayName: Sapphire brooch
+    Model: {fileID: -6689036041284674117, guid: 4fe2710599040f24ebf35321fff98999, type: 3}
+    Height: 0.06
+    Greybox: 0
+    ModelTilt: {x: 90, y: 0, z: 0}
+    FitLongestSide: 1
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: 64b173bed59f2634782524a6e0519256, type: 3}
+  - ItemId: golden_idol
+    DisplayName: Golden idol
+    Model: {fileID: -6689036041284674117, guid: 70ecaafa9ba99f44eab13659c2d9bc97, type: 3}
+    Height: 0.26
+    Greybox: 1
+    ModelTilt: {x: 0, y: 0, z: 0}
+    FitLongestSide: 0
+    ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Icon: {fileID: 21300000, guid: 427a4c92b31d4dd40b2f1d88c2dbaa75, type: 3}
+  ItemIcons:
+  - ItemId: arrows
+    Icon: {fileID: 21300000, guid: 163f981d8857613469427801507db861, type: 3}
+    Model: {fileID: -6689036041284674117, guid: 416bcd80730944c448f4f3b40133ed65, type: 3}
+  - ItemId: cursed_relic
+    Icon: {fileID: 21300000, guid: 953c6240c2e233246b48ddb6a088a1b4, type: 3}
+    Model: {fileID: -6689036041284674117, guid: dfb2464d1612470419de8fd6039ecd1a, type: 3}
+  - ItemId: daggers
+    Icon: {fileID: 21300000, guid: ee9ddd2985abbf848b6c74b1175e286b, type: 3}
+    Model: {fileID: -6689036041284674117, guid: b7f37882159b18e44821e9b534006ffe, type: 3}
+  - ItemId: disarm_kit
+    Icon: {fileID: 21300000, guid: 02d5f37511b159c49a9e6fdc0db000d5, type: 3}
+    Model: {fileID: -6689036041284674117, guid: ddac2fe783e663242bd616ff4a40ddd4, type: 3}
+  - ItemId: holy_water
+    Icon: {fileID: 21300000, guid: ab70e65d25a02e746be9110ca4ba5a9e, type: 3}
+    Model: {fileID: -6689036041284674117, guid: b21541ed3720a764ca1f9a006180d28b, type: 3}
+  - ItemId: legendary_relic
+    Icon: {fileID: 21300000, guid: a2549c1ab3b13534299db06ba9cdb643, type: 3}
+    Model: {fileID: -6689036041284674117, guid: af539352f5b7eaa45892541bc80af2c4, type: 3}
+  - ItemId: lockpick
+    Icon: {fileID: 21300000, guid: 651ca6ba0ab481248b1bc06ac2f6eaa4, type: 3}
+    Model: {fileID: -6689036041284674117, guid: 87e911f97abe78f4d878e3ba82d860ed, type: 3}
+  - ItemId: longbow
+    Icon: {fileID: 21300000, guid: 4ac3482ff508cee4ba5876dbf9e4755a, type: 3}
+    Model: {fileID: -6689036041284674117, guid: 5f8f0e976eb51b84b93e7c8a113ab0d1, type: 3}
+  - ItemId: longsword
+    Icon: {fileID: 21300000, guid: c87e8c9f5d57fe24a9f7fe45053a791a, type: 3}
+    Model: {fileID: -6689036041284674117, guid: b07c8cb0f7eeedf45b86c50cc3d0a11a, type: 3}
+  - ItemId: pry_bar
+    Icon: {fileID: 21300000, guid: 2358834a214e4c145a86a2abe2e5653c, type: 3}
+    Model: {fileID: -6689036041284674117, guid: 8075b8033cbeae74f96942f9e0be4f29, type: 3}
+  - ItemId: reagents
+    Icon: {fileID: 21300000, guid: c32a393d227b67b4b8cd4957acfd31e1, type: 3}
+    Model: {fileID: -6689036041284674117, guid: fc6ee3d312f4b12489122400387a8336, type: 3}
+  - ItemId: ritual_candles
+    Icon: {fileID: 21300000, guid: 0e8db8027ef275a4e96efb0027757956, type: 3}
+    Model: {fileID: -6689036041284674117, guid: 9deadf109d9dd7d4c8649d20718be2a3, type: 3}
+  - ItemId: staff
+    Icon: {fileID: 21300000, guid: 379779fa78745034abe89c6720ded778, type: 3}
+    Model: {fileID: -6689036041284674117, guid: 83dca75376d6a334299f4d437670d6cb, type: 3}
+  ItemSizes:
+  - ItemId: longsword
+    Width: 4
+    Height: 1
+  - ItemId: staff
+    Width: 4
+    Height: 1
+  - ItemId: longbow
+    Width: 4
+    Height: 1
+  - ItemId: arrows
+    Width: 3
+    Height: 1
+  - ItemId: pry_bar
+    Width: 3
+    Height: 1
+  - ItemId: daggers
+    Width: 2
+    Height: 1
+  - ItemId: disarm_kit
+    Width: 2
+    Height: 1
+  - ItemId: lockpick
+    Width: 2
+    Height: 1
+  - ItemId: illuminated_book
+    Width: 2
+    Height: 2
+  BagColumns: 9
+  BagRows: 5
+  StashColumns: 12
+  StashRows: 8
   ExitPosition: {x: 0, y: 0, z: 11.4}
   ExitYaw: 180
+  OpenExitCount: 2
+  Maps:
+  - SceneName: AshfordManorGreybox
+    DisplayName: Ashford Manor
+  - SceneName: UndercityGreybox
+    DisplayName: The Undercity
+  ActiveChests: 6
+  EnemyChance: 0.75
+  MinEnemiesPerRoom: 1
+  EnemyJitter: 1.5
+  BellTime: 900
   ExtractHoldTime: 3
   InteractRange: 2.4
   InteractMaxAngle: 35

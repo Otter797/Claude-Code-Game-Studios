@@ -44,6 +44,20 @@ namespace Gravelight.Config
             Tint = new Color(0.75f, 0.76f, 0.8f),
         };
 
+        [Header("First-person model")]
+        [Tooltip("The model held in first person. Null = the prop longsword (PropModels), or the greybox shape above.")]
+        public GameObject HeldModel;
+        [Tooltip("Name fragments of the model's parts to show (comma-separated); empty shows all. The lobby showcase shows the same parts.")]
+        public string HeldParts = "";
+        [Tooltip("Name fragment of the part held in the fist (the handle).")]
+        public string HeldGripPart = "handle";
+        [Tooltip("Name fragment of the part that points away from the fist (the blade).")]
+        public string HeldTipPart = "blade";
+        [Tooltip("The held model's whole length, metres.")]
+        [Min(0.05f)] public float HeldLength = 0.32f;
+        [Tooltip("Where the butt of the handle sits on the view model (y runs up the blade).")]
+        public Vector3 HeldOffset = new Vector3(0f, -0.12f, 0f);
+
         [Tooltip("A bow class shoots instead of swinging: LMB draws, RMB aims (no block). Null = melee.")]
         public BowConfig Bow;
         [Tooltip("Gear this class also takes into a raid (arrows).")]

@@ -114,13 +114,16 @@ namespace Gravelight.EditorTools
             a.BoltCast = a.BoltCast != null ? a.BoltCast : Clip("bolt_cast");
             a.Coins = a.Coins != null ? a.Coins : Clip("coins");
             a.LockOpen = a.LockOpen != null ? a.LockOpen : Clip("lock_open");
-            a.Wind = a.Wind != null ? a.Wind : Clip("ambience_wind");
+            a.HubMusic = a.HubMusic != null ? a.HubMusic : Clip("Music/the_old_tower_inn_loop");
             a.TorchCrackle = a.TorchCrackle != null ? a.TorchCrackle : Clip("torch_crackle");
             a.Drip = a.Drip != null ? a.Drip : Clip("drip");
             a.Bell = a.Bell != null ? a.Bell : Clip("bell_toll");
             a.LockClick = a.LockClick != null ? a.LockClick : Clip("lock_click");
             a.PickStrain = a.PickStrain != null ? a.PickStrain : Clip("pick_strain");
             a.PickSnap = a.PickSnap != null ? a.PickSnap : Clip("pick_snap");
+            a.DialTick = a.DialTick != null ? a.DialTick : Clip("dial_tick");
+            a.DialClick = a.DialClick != null ? a.DialClick : Clip("dial_click");
+            a.DialReset = a.DialReset != null ? a.DialReset : Clip("dial_reset");
             EditorUtility.SetDirty(a);
             return a;
         }

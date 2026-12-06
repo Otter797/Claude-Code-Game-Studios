@@ -59,6 +59,8 @@ namespace Gravelight.Core
         public int Length => _combination.Length;
         /// <summary>The number under the marker.</summary>
         public int Current => Mod((int)Math.Round(_dial), DialSize);
+        /// <summary>Where the dial is, in numbers and fractions of a number (0 up to DialSize), for drawing it turning.</summary>
+        public float Position => _dial;
         /// <summary>True when the marker sits on the next number (the "click").</summary>
         public bool OnTarget => State == PuzzleState.Working && Current == _combination[Step];
         public PuzzleState State { get; private set; }

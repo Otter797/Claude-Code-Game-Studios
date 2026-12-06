@@ -26,6 +26,12 @@ MonoBehaviour:
     GripLength: 0.35
     Crossguard: 0
     Tint: {r: 0.36, g: 0.26, b: 0.17, a: 1}
+  HeldModel: {fileID: 0}
+  HeldParts: 
+  HeldGripPart: handle
+  HeldTipPart: blade
+  HeldLength: 0.32
+  HeldOffset: {x: 0, y: -0.12, z: 0}
   Bow: {fileID: 0}
   ExtraLoadout: []
   StarterExtras: []

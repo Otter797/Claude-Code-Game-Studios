@@ -1,16 +1,18 @@
-Chest LockedChest3: Apprentice lock, sweet spot 148 degrees.
-Off the sweet spot: turn 0.73, straining True, pick health 0.99.
+Chest LockedChest3: Adept lock, sweet spot 30 degrees.
+Off the sweet spot: turn 0.50, straining True, pick health 0.99.
 Screenshot lockpick-01-straining.png
-On the sweet spot: turn 0.61.
+On the sweet spot: turn 0.60.
 Screenshot lockpick-02-turning.png
 Chest open: True.
 Skulls note: The note reads: "Of the 4 skulls, only one speaks true."
-Riddle answer: skull 3.
+Riddle answer: skull 4.
 Screenshot skulls-01-riddle.png
 Skulls done: True.
 Wolf companion summoned beside the dire hound.
 Screenshot wolf-companion-vs-hound.png
 Damage arcs showing: 2.
 Screenshot hud-damage-direction.png
+Vanished view (edge tint).
+Screenshot hud-vanish-edges.png
 Pause menu open: True, time scale 0.
 Screenshot pause-01-settings.png

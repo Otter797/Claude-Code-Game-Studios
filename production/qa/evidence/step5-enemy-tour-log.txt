@@ -1,26 +1,22 @@
-Enemy tour started 2026-11-30 15:23:13, Unity 6000.3.29f1
-Manor enemies: Skeleton 2, Cultist 3, Bandit 6, Hound 1, GraveKnight 1, Ghoul 1, 
-Bandit cutthroat: health 70, scale 1.00, room spawn (5.00, 0.00, -16.00).
+Enemy tour started 2026-12-04 19:57:13, Unity 6000.3.29f1
+Manor enemies: Hound 1, Skeleton 2, GraveKnight 1, Cultist 1, Bandit 6, 
+Bandit cutthroat: health 70, scale 1.00, room spawn (-26.17, 0.00, -22.32).
 Screenshot step5-01-bandit.png
-Gravelight cultist: health 55, scale 1.00, room spawn (-3.00, 0.00, 4.00).
+Gravelight cultist: health 55, scale 1.00, room spawn (22.65, 0.00, -8.61).
 Screenshot step5-02-cultist.png
-Crypt skeleton: health 80, scale 1.00, room spawn (3.00, 0.00, 4.00).
+Crypt skeleton: health 80, scale 1.00, room spawn (-17.87, 0.00, -2.71).
 Screenshot step5-03-skeleton.png
-Ghoul: health 65, scale 1.00, room spawn (-22.00, 0.00, -6.00).
-Screenshot step5-04-ghoul.png
-Dire hound: health 45, scale 1.00, room spawn (2.00, 0.00, -33.00).
-Screenshot step5-05-hound.png
+No Ghoul in the manor.
+Dire hound: health 45, scale 1.00, room spawn (0.99, 0.00, -33.95).
+Screenshot step5-04-hound.png
 The Grave Knight: health 420, scale 1.25, room spawn (17.00, 0.00, 8.00).
-Screenshot step5-06-graveknight.png
-Skeleton: 1 block(s) in 1 front hit(s); health 80/80.
+Screenshot step5-05-graveknight.png
+Skeleton: 1 block(s) in 2 front hit(s); health 60/80.
 Screenshot step5-07-skeleton-block.png
 Skeleton hit from behind: took 20.
-Cultist cast a bolt after 1.7 s from 8.1 m.
+Cultist cast a bolt after 1.7 s from 8.2 m.
 Screenshot step5-08-cultist-bolt.png
-Player took 12 from the bolt.
-Ghoul lunged and grabbed after 0.6 s.
-Screenshot step5-09-ghoul-grab.png
-Broke free after 5 presses; grabbed now False.
+Player took 14 from the bolt.
 Vanished player 4 m from a Dire hound: sensed True.
 Screenshot step5-10-hound-scents-vanished.png
 Vanished player 4 m from a Gravelight cultist: sensed True.

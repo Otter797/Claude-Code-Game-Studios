@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: VanishConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.VanishConfig
   Cooldown: 20
-  ScreenTint: {r: 0.25, g: 0.35, b: 0.6, a: 0.45}
+  ScreenTint: {r: 0.25, g: 0.35, b: 0.6, a: 0.7}
+  ScreenTintClear: 0.55

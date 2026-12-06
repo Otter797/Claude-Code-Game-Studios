@@ -55,7 +55,7 @@ namespace Gravelight.DebugTools
             {
                 var stash = new StashModel();
                 stash.AddGold(620);
-                foreach ((string id, int n) in new[] { ("longsword", 1), ("lockpick", 6), ("holy_water", 2), ("jeweled_ring", 2), ("silver_chalice", 1), ("ruby_brooch", 1) })
+                foreach ((string id, int n) in new[] { ("reagents", 3), ("bone_dice", 3), ("pry_bar", 1), ("daggers", 1), ("longsword", 1), ("lockpick", 6), ("holy_water", 2), ("jeweled_ring", 2), ("silver_chalice", 1), ("ruby_brooch", 1) })
                     stash.Items.Add(id, n);
                 raid.UseEphemeralStash(stash);
             }
@@ -85,7 +85,31 @@ namespace Gravelight.DebugTools
             raid.SelectClass(PlayerClass.Fighter);
             yield return new WaitForSecondsRealtime(0.3f);
             Log($"Stash: {raid.Stash.Gold} gold. Charge unlocked: {raid.IsUnlocked(raid.ChosenClass, SkillId.Charge)}; slotting it: {raid.ToggleSkill(SkillId.Charge)}.");
+            raid.ShowTab(HubTab.Character);
+            yield return new WaitForSecondsRealtime(0.3f);
             yield return Shot("step7-01-stash-locked-skills");
+            raid.ShowTab(HubTab.Lobby);
+            yield return new WaitForSecondsRealtime(1.2f);   // the weapon turns a little first
+            yield return Shot("menu-01-lobby");
+            raid.ShowTab(HubTab.Stash);
+            Log($"Packed reagents: {raid.PackAdd("reagents")}; put a lockpick back: {raid.PackRemove("lockpick")}.");
+            Log($"Free placement: reagents to the bag's bottom right {raid.MoveInBag("reagents", 8, 4)}; holy water to the stash's bottom right {raid.MoveInStash("holy_water", 11, 7)}.");
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Shot("menu-02-stash");
+            raid.ShowTab(HubTab.Character);
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Shot("menu-03-character");
+            raid.ShowTab(HubTab.Trader);
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Shot("menu-04-trader");
+            string[] merchantShots = { "menu-05-apothecary", "menu-06-fence", "menu-07-trainer", "menu-08-watch" };
+            for (int i = 0; i < merchantShots.Length; i++)
+            {
+                raid.SelectMerchant(i + 1);
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Shot(merchantShots[i]);
+            }
+            raid.SelectMerchant(0);
 
             raid.OpenShop();
             yield return new WaitForSecondsRealtime(0.3f);
@@ -96,7 +120,7 @@ namespace Gravelight.DebugTools
             Log($"Sold treasure for {sold}; unlock Charge: {unlock}; lockpicks: {picks}; gold now {raid.Stash.Gold}.");
             yield return new WaitForSecondsRealtime(0.3f);
             yield return Shot("step7-03-shop-after-buying");
-            raid.CloseShop();
+            raid.ShowTab(HubTab.Character);
             Log($"Slot Charge now: {raid.ToggleSkill(SkillId.Charge)}; skills {string.Join(", ", raid.ChosenSkills)}.");
             yield return new WaitForSecondsRealtime(0.3f);
             yield return Shot("step7-04-stash-charge-slotted");

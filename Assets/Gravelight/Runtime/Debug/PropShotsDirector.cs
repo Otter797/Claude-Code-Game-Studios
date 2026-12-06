@@ -109,6 +109,40 @@ namespace Gravelight.DebugTools
             BanditAI bandit = enemies.FirstOrDefault(b => b.Config != null && b.Config.Kind == EnemyKind.Bandit && !b.IsAsleep);
             if (bandit != null) yield return View("props-12-bandit-sword", bandit.transform, bandit.transform.forward * 2.4f + bandit.transform.right * 0.9f, 1.2f);
 
+            // Every loose treasure, close up with a narrow lens (the small ones are 3 cm).
+            Camera cam = Camera.main;
+            float fov = cam != null ? cam.fieldOfView : 60f;
+            Transform[] treasures = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(t => t.name.StartsWith("Treasure_")).OrderBy(t => t.name).ToArray();
+            Log($"Loose treasure spots: {treasures.Length}.");
+            int n = 16;
+            foreach (Transform t in treasures)
+            {
+                t.gameObject.SetActive(true);
+                string id = t.name.Substring("Treasure_".Length);
+                Renderer[] rs = t.GetComponentsInChildren<Renderer>();
+                if (rs.Length == 0) continue;
+                Bounds b = rs[0].bounds;
+                foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+                float h = Mathf.Max(b.size.y, Mathf.Max(b.size.x, b.size.z) * 0.6f);
+                MeshFilter mf = rs[0].GetComponent<MeshFilter>();
+                if (cam != null) cam.fieldOfView = Mathf.Clamp(h * 140f, 6f, 30f);
+                Log($"{id}: {rs.Length} renderer(s), first mesh {(mf != null && mf.sharedMesh != null ? mf.sharedMesh.name : "?")}, size {b.size.x:0.000} x {b.size.y:0.000} x {b.size.z:0.000} m");
+                // The first of eight directions with a clear line from the eyes to the item.
+                Vector3 away = t.forward * 1.1f;
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector3 o = Quaternion.Euler(0f, k * 45f + 20f, 0f) * (t.forward * 1.1f);
+                    Vector3 eye = new Vector3(t.position.x + o.x, 1.6f, t.position.z + o.z);
+                    Vector3 toItem = b.center - eye;
+                    if (!Physics.Raycast(eye, toItem.normalized, toItem.magnitude - 0.15f, ~0, QueryTriggerInteraction.Ignore)
+                        && !Physics.CheckSphere(new Vector3(eye.x, 0.9f, eye.z), 0.3f, ~0, QueryTriggerInteraction.Ignore))
+                    { away = o; break; }
+                }
+                yield return View($"props-{n++}-treasure-{id.Replace('_', '-')}", t, away, b.center.y - t.position.y);
+            }
+            if (cam != null) cam.fieldOfView = fov;
+
             // The chest's own opening clip.
             Time.timeScale = 1f;
             LookFrom(chest.transform.position + chest.transform.forward * 2.0f + chest.transform.right * 0.6f, chest.transform.position + Vector3.up * 0.35f);

@@ -306,8 +306,50 @@ namespace Gravelight.Loot
         {
             Done = true;
             if (_glint != null) _glint.enabled = false;
-            if (_visual != null && (_kind == LootKind.HiddenMechanism || _kind == LootKind.Safe || _kind == LootKind.RuneVault))
+            if (_visual == null) return;
+            if (_kind == LootKind.Safe)
+                SwingSafeDoor(_visual);   // the safe stays put; only its door opens (playtest 2026-12-04)
+            else if (_kind == LootKind.HiddenMechanism || _kind == LootKind.RuneVault)
                 _visual.localRotation = Quaternion.Euler(0f, -100f, 0f);   // swings open
+        }
+
+        /// <summary>
+        /// Opens the safe model's "Door" part 100 degrees about its "Hinge", outward (the way that
+        /// takes the door away from the safe's middle). A safe without those parts does not move.
+        /// </summary>
+        public static void SwingSafeDoor(Transform visual)
+        {
+            Transform door = null, hinge = null;
+            foreach (Transform t in visual.GetComponentsInChildren<Transform>())
+            {
+                if (door == null && t.name == "Door") door = t;
+                else if (hinge == null && t.name == "Hinge") hinge = t;
+            }
+            if (door == null || hinge == null) return;
+            Vector3 pivot = Centre(hinge);
+            Vector3 middle = visual.position;
+            Vector3 before = door.position;
+            Quaternion rotBefore = door.rotation;
+            float best = float.MinValue, angle = 100f;
+            foreach (float a in new[] { 100f, -100f })
+            {
+                door.SetPositionAndRotation(before, rotBefore);
+                door.RotateAround(pivot, Vector3.up, a);
+                Vector3 c = Centre(door) - middle;
+                float away = new Vector2(c.x, c.z).sqrMagnitude;
+                if (away > best) { best = away; angle = a; }
+            }
+            door.SetPositionAndRotation(before, rotBefore);
+            door.RotateAround(pivot, Vector3.up, angle);
+        }
+
+        private static Vector3 Centre(Transform t)
+        {
+            Renderer[] rs = t.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return t.position;
+            Bounds b = rs[0].bounds;
+            foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+            return b.center;
         }
 
         private void Update()

@@ -18,12 +18,12 @@ MonoBehaviour:
   BodyScale: 1.25
   BodyHeight: 1.8
   Quadruped: 0
-  Shield: 0
+  Shield: 1
   Staff: 0
   WeaponModel: {fileID: -6689036041284674117, guid: b07c8cb0f7eeedf45b86c50cc3d0a11a, type: 3}
   WeaponModelScale: 0.78
   WeaponModelEuler: {x: 0, y: 90, z: 0}
-  ShieldModel: {fileID: 0}
+  ShieldModel: {fileID: -6689036041284674117, guid: f14bafd8b0951504483af61a793c39c8, type: 3}
   ShieldModelHeight: 0.95
   ShieldModelYaw: -90
   Model: {fileID: 0}

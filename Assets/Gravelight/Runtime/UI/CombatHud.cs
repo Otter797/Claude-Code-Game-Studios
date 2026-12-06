@@ -8,10 +8,10 @@ using UnityEngine.UI;
 namespace Gravelight.UI
 {
     /// <summary>
-    /// Minimal step-1 HUD, built in code at runtime: health and stamina bars,
-    /// engaged-enemy count, a pulsing Overwhelmed indicator, a hit flash,
-    /// a crosshair and the death message. Uses a Screen Space Overlay canvas,
-    /// which ScreenCapture includes in screenshots.
+    /// The raid HUD, built in code at runtime in the steel-and-brass look of <see cref="UiSkin"/>:
+    /// health, stamina and mana bars in brass-capped troughs, the engaged-enemy count, a pulsing
+    /// Overwhelmed indicator, a hit flash, a ring crosshair, skill plaques with a brass key cap and
+    /// the death message. Uses a Screen Space Overlay canvas, which ScreenCapture includes in screenshots.
     /// </summary>
     public sealed class CombatHud : MonoBehaviour
     {
@@ -85,7 +85,7 @@ namespace Gravelight.UI
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
             var root = (RectTransform)canvasGo.transform;
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = UiKit.DefaultFont;
 
             _flash = MakeImage(root, "HitFlash", new Color(0.6f, 0f, 0f, 0f));
             Stretch(_flash.rectTransform);
@@ -97,11 +97,12 @@ namespace Gravelight.UI
             _healthFill = MakeBar(root, "Health", new Vector2(m.x, m.y + size.y + _config.BarSpacing), size, _config.HealthColor, out _);
 
             _manaFill = MakeBar(root, "Mana", new Vector2(m.x, m.y + (size.y + _config.BarSpacing) * 2f), size, new Color(0.3f, 0.45f, 0.95f), out _);
-            _manaBar = (RectTransform)_manaFill.parent;
+            _manaBar = (RectTransform)_manaFill.parent.parent;
             _manaBar.gameObject.SetActive(false);
 
-            _engaged = MakeText(root, "Engaged", font, _config.SmallFontSize, TextAnchor.LowerLeft, Color.white);
-            Anchor(_engaged.rectTransform, Vector2.zero, new Vector2(m.x, m.y + (size.y + _config.BarSpacing) * 3f), new Vector2(400f, 30f), Vector2.zero);
+            _engaged = MakeText(root, "Engaged", font, _config.SmallFontSize, TextAnchor.LowerLeft, UiSkin.Ivory);
+            Anchor(_engaged.rectTransform, Vector2.zero, new Vector2(m.x + 4f, m.y + (size.y + _config.BarSpacing) * 3f), new Vector2(400f, 30f), Vector2.zero);
+            Shade(_engaged);
 
             _overwhelmed = MakeText(root, "Overwhelmed", font, _config.OverwhelmedFontSize, TextAnchor.MiddleCenter, _config.OverwhelmedColor);
             _overwhelmed.text = _config.OverwhelmedText;
@@ -117,8 +118,9 @@ namespace Gravelight.UI
             Anchor(_death.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 200f), new Vector2(0.5f, 0.5f));
             _death.enabled = false;
 
-            var cross = MakeImage(root, "Crosshair", new Color(1f, 1f, 1f, 0.6f));
-            Anchor(cross.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4f, 4f), new Vector2(0.5f, 0.5f));
+            var cross = MakeImage(root, "Crosshair", new Color(1f, 0.97f, 0.88f, 0.7f));
+            cross.sprite = UiSkin.Reticle;
+            Anchor(cross.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f), new Vector2(0.5f, 0.5f));
 
             BuildSkillUi(root, font);
             BuildDamageIndicators(root);
@@ -133,12 +135,13 @@ namespace Gravelight.UI
             _hudRoot = root;
             Vector2 m = _config.ScreenMargin;
             _wardLabel = MakeText(root, "Ward", font, _config.SmallFontSize, TextAnchor.LowerLeft, new Color(0.6f, 0.8f, 1f));
+            Shade(_wardLabel);
             Anchor(_wardLabel.rectTransform, Vector2.zero, new Vector2(m.x + _config.BarSize.x + 12f, m.y + _config.BarSize.y + _config.BarSpacing), new Vector2(260f, 30f), Vector2.zero);
             _wardLabel.enabled = false;
 
             _bow = _fighter.GetComponent<RangedAttack>();
             _drawFill = MakeBar(root, "Draw", Vector2.zero, new Vector2(160f, 8f), new Color(0.95f, 0.85f, 0.55f), out _);
-            _drawBar = (RectTransform)_drawFill.parent;
+            _drawBar = (RectTransform)_drawFill.parent.parent;
             Anchor(_drawBar, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(160f, 8f), new Vector2(0.5f, 0.5f));
             _drawBar.gameObject.SetActive(false);
 
@@ -148,22 +151,38 @@ namespace Gravelight.UI
             _vanishLabel = MakeText(root, "Vanished", font, _config.SmallFontSize + 6, TextAnchor.MiddleCenter, new Color(0.7f, 0.8f, 1f));
             Anchor(_vanishLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -215f), new Vector2(700f, 40f), new Vector2(0.5f, 1f));
             _vanishLabel.enabled = false;
+            Shade(_vanishLabel);
 
             _blinkFlash = MakeImage(root, "BlinkFlash", new Color(0f, 0f, 0f, 0f));
             Stretch(_blinkFlash.rectTransform);
 
             for (int i = 0; i < _slotViews.Length; i++)
             {
-                var bg = MakeImage(root, "Skill" + i, new Color(0f, 0f, 0f, 0.6f));
-                Anchor(bg.rectTransform, new Vector2(0.5f, 0f), new Vector2(i == 0 ? -140f : 140f, 36f), new Vector2(260f, 56f), new Vector2(0.5f, 0f));
-                var fill = MakeImage(bg.rectTransform, "Cooldown", new Color(0.35f, 0.35f, 0.4f, 0.8f));
+                // An iron-bound plaque: a brass key cap on the left, the skill's name, and a
+                // cooldown that drains across the floor of the plaque.
+                var bg = UiSkin.Apply(MakeImage(root, "Skill" + i, Color.white), UiSkin.Panel);
+                Anchor(bg.rectTransform, new Vector2(0.5f, 0f), new Vector2(i == 0 ? -160f : 160f, 30f), new Vector2(300f, 66f), new Vector2(0.5f, 0f));
+                var floor = new GameObject("Floor", typeof(RectTransform)).GetComponent<RectTransform>();
+                floor.SetParent(bg.rectTransform, false);
+                Stretch(floor);
+                floor.offsetMin = new Vector2(11f, 11f);
+                floor.offsetMax = new Vector2(-11f, -11f);
+                var fill = MakeImage(floor, "Cooldown", new Color(0.42f, 0.36f, 0.26f, 0.55f));
                 fill.rectTransform.anchorMin = Vector2.zero;
                 fill.rectTransform.anchorMax = new Vector2(0f, 1f);
                 fill.rectTransform.offsetMin = Vector2.zero;
                 fill.rectTransform.offsetMax = Vector2.zero;
-                var label = MakeText(bg.rectTransform, "Label", font, _config.SmallFontSize + 2, TextAnchor.MiddleCenter, Color.white);
+                var cap = UiSkin.Apply(MakeImage(bg.rectTransform, "KeyCap", UiSkin.Brass), UiSkin.Plate);
+                Anchor(cap.rectTransform, new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(36f, 36f), new Vector2(0f, 0.5f));
+                var key = MakeText(cap.rectTransform, "Key", font, _config.SmallFontSize, TextAnchor.MiddleCenter, new Color(0.14f, 0.1f, 0.04f));
+                Stretch(key.rectTransform);
+                key.fontStyle = FontStyle.Bold;
+                key.text = i == 0 ? "Q" : "E";
+                var label = MakeText(bg.rectTransform, "Label", font, _config.SmallFontSize, TextAnchor.MiddleLeft, UiSkin.Ivory);
                 Stretch(label.rectTransform);
+                label.rectTransform.offsetMin = new Vector2(62f, 0f);
                 label.supportRichText = true;
+                Shade(label);
                 _slotViews[i] = new SkillSlotView { Root = bg.gameObject, CooldownFill = fill, Label = label };
                 bg.gameObject.SetActive(false);
             }
@@ -183,19 +202,20 @@ namespace Gravelight.UI
                 SkillSlotView view = _slotViews[i];
                 view.Root.SetActive(skill != null && !_fighter.IsDead);
                 if (skill == null) continue;
-                string key = i == 0 ? "Q" : "E";
                 CooldownTimer cd = skill.Cooldown;
                 float remaining = cd != null ? cd.Remaining : 0f;
                 string state = skill.IsActive ? "<color=#9FB8FF>active</color>"
                     : remaining > 0f ? $"{Mathf.CeilToInt(remaining)}s"
                     : mana != null && mana.Current < skill.ManaCost ? "<color=#8899CC>no mana</color>" : "ready";
-                view.Label.text = $"[{key}] {skill.DisplayName}  <size={_config.SmallFontSize - 2}>{state}</size>";
+                view.Label.text = $"{skill.DisplayName}  <size={_config.SmallFontSize - 4}><color=#A89E88>{state}</color></size>";
                 view.CooldownFill.rectTransform.anchorMax = new Vector2(cd != null ? cd.Normalized : 0f, 1f);
             }
 
             bool hidden = _fighter.IsHidden && !_fighter.IsDead;
             VanishSkill vanish = _caster != null ? _caster.Find<VanishSkill>() : null;
-            Color tint = vanish != null && vanish.Config != null ? vanish.Config.ScreenTint : new Color(0.25f, 0.35f, 0.6f, 0.45f);
+            bool configured = vanish != null && vanish.Config != null;
+            Color tint = configured ? vanish.Config.ScreenTint : new Color(0.25f, 0.35f, 0.6f, 0.7f);
+            if (hidden) _vanishTint.sprite = UiShapes.EdgeGlowSprite(configured ? vanish.Config.ScreenTintClear : 0.55f);   // edges only
             _vanishTint.color = hidden ? tint : new Color(0f, 0f, 0f, 0f);
             if (_wasHidden && !hidden) _revealTimer = 1.5f;
             _wasHidden = hidden;
@@ -373,13 +393,23 @@ namespace Gravelight.UI
 
             int threshold = _fighter.Overwhelmed.Threshold;
             _engaged.text = $"Engaged: {_fighter.EngagedCount} / {threshold - 1} fair";
-            _engaged.color = overwhelmed ? _config.OverwhelmedColor : Color.white;
+            _engaged.color = overwhelmed ? _config.OverwhelmedColor : UiSkin.Ivory;
 
             UpdateSkillUi();
 
             _flashTimer -= Time.deltaTime;
             float a = _config.HitFlashDuration > 0f ? Mathf.Clamp01(_flashTimer / _config.HitFlashDuration) * 0.35f : 0f;
             _flash.color = new Color(0.6f, 0f, 0f, a);
+        }
+
+        private const float CapWidth = 9f;
+
+        // A dark edge round HUD text, so it reads over bright stone.
+        private static void Shade(Text text)
+        {
+            var outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
         }
 
         private static void SetFill(RectTransform fill, float normalized)
@@ -389,14 +419,30 @@ namespace Gravelight.UI
 
         private static RectTransform MakeBar(RectTransform parent, string name, Vector2 position, Vector2 size, Color color, out Image fillImage)
         {
-            var bg = MakeImage(parent, name + "Bar", new Color(0f, 0f, 0f, 0.6f));
+            // A recessed trough with a brass cap at each end; the fill carries a soft shine.
+            var bg = UiSkin.Apply(MakeImage(parent, name + "Bar", Color.white), UiSkin.Trough);
             Anchor(bg.rectTransform, Vector2.zero, position, size, Vector2.zero);
-            fillImage = MakeImage(bg.rectTransform, name + "Fill", color);
+            var inner = new GameObject("Inner", typeof(RectTransform)).GetComponent<RectTransform>();
+            inner.SetParent(bg.rectTransform, false);
+            Stretch(inner);
+            inner.offsetMin = new Vector2(CapWidth + 1f, 3f);
+            inner.offsetMax = new Vector2(-CapWidth - 1f, -3f);
+            fillImage = MakeImage(inner, name + "Fill", color);
+            fillImage.sprite = UiSkin.Fill;
             var fill = fillImage.rectTransform;
             fill.anchorMin = Vector2.zero;
             fill.anchorMax = Vector2.one;
-            fill.offsetMin = new Vector2(2f, 2f);
-            fill.offsetMax = new Vector2(-2f, -2f);
+            fill.offsetMin = Vector2.zero;
+            fill.offsetMax = Vector2.zero;
+            for (int side = 0; side < 2; side++)
+            {
+                var cap = UiSkin.Apply(MakeImage(bg.rectTransform, side == 0 ? "CapLeft" : "CapRight", UiSkin.Brass), UiSkin.Plate);
+                cap.rectTransform.anchorMin = new Vector2(side, 0f);
+                cap.rectTransform.anchorMax = new Vector2(side, 1f);
+                cap.rectTransform.pivot = new Vector2(side, 0.5f);
+                cap.rectTransform.sizeDelta = new Vector2(CapWidth, size.y < 16f ? 0f : 4f);
+                cap.rectTransform.anchoredPosition = Vector2.zero;
+            }
             return fill;
         }
 

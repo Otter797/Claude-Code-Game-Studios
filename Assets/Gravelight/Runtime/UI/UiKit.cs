@@ -9,8 +9,8 @@ namespace Gravelight.UI
     /// </summary>
     public static class UiKit
     {
-        /// <summary>The built-in UI font.</summary>
-        public static Font DefaultFont => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        /// <summary>The UI font (see <see cref="UiSkin.Font"/>).</summary>
+        public static Font DefaultFont => UiSkin.Font;
 
         /// <summary>Creates a scaled screen-space overlay canvas and returns its root.</summary>
         public static RectTransform MakeCanvas(Transform parent, string name, int sortingOrder)
@@ -80,14 +80,15 @@ namespace Gravelight.UI
         /// <summary>A horizontal bar; returns the fill, whose width is set with <see cref="SetFill"/>.</summary>
         public static Image MakeBar(RectTransform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, Color fill)
         {
-            Image bg = MakeImage(parent, name + "Bar", new Color(0f, 0f, 0f, 0.65f));
+            Image bg = UiSkin.Apply(MakeImage(parent, name + "Bar", Color.white), UiSkin.Trough);
             Anchor(bg.rectTransform, anchor, position, size, new Vector2(0.5f, 0.5f));
             Image f = MakeImage(bg.rectTransform, name + "Fill", fill);
+            f.sprite = UiSkin.Fill;
             RectTransform rt = f.rectTransform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(2f, 2f);
-            rt.offsetMax = new Vector2(-2f, -2f);
+            rt.offsetMin = new Vector2(3f, 3f);
+            rt.offsetMax = new Vector2(-3f, -3f);
             return f;
         }
 
@@ -103,6 +104,7 @@ namespace Gravelight.UI
             var image = go.GetComponent<Image>();
             image.color = Color.white;
             image.raycastTarget = true;
+            UiSkin.Apply(image, UiSkin.Plate);
             Anchor((RectTransform)go.transform, anchor, position, size, new Vector2(0.5f, 0.5f));
             var button = go.GetComponent<Button>();
             ColorBlock colors = button.colors;
@@ -113,7 +115,7 @@ namespace Gravelight.UI
             colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 1f);
             colors.colorMultiplier = 1.2f;
             button.colors = colors;
-            label = MakeText((RectTransform)go.transform, "Label", fontSize, TextAnchor.MiddleCenter, Color.white);
+            label = MakeText((RectTransform)go.transform, "Label", fontSize, TextAnchor.MiddleCenter, UiSkin.Ivory);
             var rt = label.rectTransform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
@@ -121,6 +123,26 @@ namespace Gravelight.UI
             rt.offsetMax = new Vector2(-8f, -4f);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             return button;
+        }
+
+        /// <summary>A full-screen oak backdrop that blocks clicks: the floor of a menu screen.</summary>
+        public static Image MakeBackdrop(RectTransform parent, string name)
+        {
+            Image bg = MakeImage(parent, name, Color.white);
+            bg.sprite = UiSkin.Backdrop;
+            Stretch(bg.rectTransform);
+            bg.raycastTarget = true;
+            return bg;
+        }
+
+        /// <summary>A screen title in ivory with a brass rule under it.</summary>
+        public static Text MakeTitle(RectTransform parent, string text, float y, int size = 52)
+        {
+            Text title = MakeText(parent, "Title", size, TextAnchor.MiddleCenter, UiSkin.Ivory);
+            title.text = text;
+            Anchor(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(1400f, 70f), new Vector2(0.5f, 0.5f));
+            UiSkin.Rule(parent, new Vector2(0f, y - size * 0.72f), 560f);
+            return title;
         }
 
         /// <summary>Sets a bar fill from 0 to 1.</summary>

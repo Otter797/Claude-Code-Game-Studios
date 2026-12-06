@@ -1,0 +1,13 @@
+12 loose treasures
+bone_dice: 0.02 x 0.02 x 0.02
+pewter_tankard: 0.19 x 0.16 x 0.14
+bronze_bell: 0.07 x 0.14 x 0.07
+ancient_coin: 0.12 x 0.00 x 0.08
+silver_goblet: 0.18 x 0.18 x 0.18
+silver_chalice: 0.17 x 0.22 x 0.17
+illuminated_book: 0.21 x 0.04 x 0.28
+gold_candlestick: 0.27 x 0.30 x 0.27
+jeweled_ring: 0.03 x 0.03 x 0.01
+pearl_necklace: 0.20 x 0.01 x 0.20
+ruby_brooch: 0.06 x 0.01 x 0.06
+golden_idol: 0.12 x 0.26 x 0.18

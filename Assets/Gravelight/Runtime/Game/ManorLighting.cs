@@ -33,7 +33,7 @@ namespace Gravelight.Game
             light.range = 5f;
             light.shadows = LightShadows.None;
             HdData(light).volumetricDimmer = a.TorchFogDimmer;
-            lightGo.AddComponent<TorchFlicker>().Configure(props.LanternLumens, a.FlickerAmount * 0.5f, a.FlickerSpeed, 500f + index * 3.1f);
+            lightGo.AddComponent<TorchFlicker>().Configure(props.LanternLumens, a.FlickerAmount * 0.5f, a.FlickerSpeed, 500f + index * 3.1f, crackles: false);
         }
 
         /// <summary>A torch spot on a wall: where it hangs and which way the room is.</summary>
@@ -139,7 +139,7 @@ namespace Gravelight.Game
                 light.range = a.CandleRange;
                 light.shadows = LightShadows.None;
                 HdData(light).volumetricDimmer = a.TorchFogDimmer;
-                lightGo.AddComponent<TorchFlicker>().Configure(a.CandleLumens, a.FlickerAmount * 0.6f, a.FlickerSpeed * 1.3f, index++ * 2.3f);
+                lightGo.AddComponent<TorchFlicker>().Configure(a.CandleLumens, a.FlickerAmount * 0.6f, a.FlickerSpeed * 1.3f, index++ * 2.3f, crackles: false);
             }
         }
 
@@ -262,7 +262,7 @@ namespace Gravelight.Game
             light.range = a.TorchRange;
             light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
             HdData(light).volumetricDimmer = a.TorchFogDimmer;
-            lightGo.AddComponent<TorchFlicker>().Configure(a.TorchLumens, a.FlickerAmount, a.FlickerSpeed, index * 3.7f);
+            lightGo.AddComponent<TorchFlicker>().Configure(a.TorchLumens, a.FlickerAmount, a.FlickerSpeed, index * 3.7f, crackles: false);   // silent (playtest 2026-12-04)
         }
     }
 }

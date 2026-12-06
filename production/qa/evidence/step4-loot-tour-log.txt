@@ -1,24 +1,25 @@
-Loot tour started 2026-12-03 20:27:59, Unity 6000.3.29f1
+Loot tour started 2026-12-05 13:03:19, Unity 6000.3.29f1
 Strongbox as Rogue: target Strongbox
 Screenshot step4-01-strongbox-prompt.png
 Screenshot step4-02-safe-dial.png
-Strongbox: done, carrying 90 gold
+Strongbox: done, carrying 156 gold
+Screenshot step4-02c-safe-opened.png
 Puzzle box as Rogue: target Puzzle box
 Screenshot step4-02b-wrong-class.png
 Rogue tries the puzzle box: opened False
 Pickpocket: victim asleep True, offered True
 Screenshot step4-12-pickpocket-prompt.png
-Pickpocket: done, carrying 120 gold; victim still asleep True
+Pickpocket: done, carrying 180 gold; victim still asleep True
 Trapped coffer as Ranger: target Trapped coffer
 Screenshot step4-03-trapped-coffer.png
-Trapped coffer: done, carrying 192 gold
+Trapped coffer: done, carrying 260 gold
 Portrait as Ranger: target Portrait
 Screenshot step4-04-portrait-latch.png
-Portrait: done, carrying 289 gold
-Alchemist's clue: The note reads: "Mix Mercury, then Salt, then Ember."
+Portrait: done, carrying 314 gold
+Alchemist's clue: The note reads: "Mix Salt, then Ember, then Wormwood."
 Alchemist's seal as Wizard: target Alchemist's seal
 Screenshot step4-05-alchemist-seal.png
-Alchemist's seal: done, carrying 393 gold
+Alchemist's seal: done, carrying 385 gold
 Puzzle box as Fighter: target Puzzle box
 Screenshot step4-06-puzzle-box-prompt.png
 Screenshot step4-07-puzzle-box.png
@@ -28,8 +29,10 @@ Winch: portcullis open True
 Screenshot step4-09-portcullis-open.png
 Warded vault as Rogue: target Warded vault
 Screenshot step4-10-rune-vault.png
-Rune vault: done, carrying 722 gold; legendary relics left 0
+Rune vault: done, carrying 683 gold; legendary relics left 0
 Cursed relic as Rogue: target Cursed relic
 Screenshot step4-11-cursed-relic.png
-Cursed relic: done, carrying 873 gold; health 100 -> 88
-Carrying 873 gold, 4 treasures.
+Cursed relic: done, carrying 839 gold; health 100 -> 88
+Carrying 839 gold, 4 treasures.
+Inventory opened: True; worth 1425 gold
+Screenshot inventory-01.png

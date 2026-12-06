@@ -30,6 +30,14 @@ namespace Gravelight.Config
         [Min(0.02f)] public float Height;
         [Tooltip("Greybox shape used until the model arrives.")]
         public PrimitiveType Greybox;
+        [Tooltip("Turns the model before fitting, degrees (x 90 lays an upright book or necklace flat).")]
+        public Vector3 ModelTilt;
+        [Tooltip("Fit the longest side (not the height) to Height: for things that lie flat.")]
+        public bool FitLongestSide;
+        [Tooltip("Replaces the model's base colour (its colour texture), keeping its shape detail and shine. Alpha 0 = as imported.")]
+        public Color ModelTint;
+        [Tooltip("The picture shown in the inventory. Empty = the item's first letters.")]
+        public Sprite Icon;
 
         public TreasureItem(string itemId, string displayName, float height, PrimitiveType greybox)
         {
@@ -38,6 +46,36 @@ namespace Gravelight.Config
             Model = null;
             Height = height;
             Greybox = greybox;
+            ModelTilt = Vector3.zero;
+            FitLongestSide = false;
+            ModelTint = new Color(0f, 0f, 0f, 0f);
+            Icon = null;
+        }
+    }
+
+    /// <summary>The inventory picture of an item that is not a loose treasure (gear, relics): a photo of its model.</summary>
+    [Serializable]
+    public struct ItemIcon
+    {
+        public string ItemId;
+        public Sprite Icon;
+        [Tooltip("The item's model, shown turning in the lobby. Empty = no showcase for it.")]
+        public GameObject Model;
+    }
+
+    /// <summary>How many inventory cells an item takes, across and down. Items not listed take one.</summary>
+    [Serializable]
+    public struct ItemSize
+    {
+        public string ItemId;
+        [Min(1)] public int Width;
+        [Min(1)] public int Height;
+
+        public ItemSize(string itemId, int width, int height)
+        {
+            ItemId = itemId;
+            Width = width;
+            Height = height;
         }
     }
 
@@ -129,7 +167,7 @@ namespace Gravelight.Config
             new TreasureItem("gold_candlestick", "Gold candlestick", 0.3f, PrimitiveType.Cylinder),
             new TreasureItem("jeweled_ring", "Jeweled ring", 0.03f, PrimitiveType.Sphere),
             new TreasureItem("pearl_necklace", "Pearl necklace", 0.04f, PrimitiveType.Sphere),
-            new TreasureItem("ruby_brooch", "Ruby brooch", 0.04f, PrimitiveType.Sphere),
+            new TreasureItem("ruby_brooch", "Sapphire brooch", 0.04f, PrimitiveType.Sphere),
             new TreasureItem("golden_idol", "Golden idol", 0.26f, PrimitiveType.Capsule),
         };
 
@@ -139,6 +177,66 @@ namespace Gravelight.Config
             if (LooseTreasures != null)
                 foreach (TreasureItem t in LooseTreasures)
                     if (t.ItemId == itemId) return t;
+            return null;
+        }
+
+        [Tooltip("Inventory pictures of gear and relics, by item id. Filled from Icons/Items by Gravelight > Models > Fill Empty Slots.")]
+        public ItemIcon[] ItemIcons = { };
+
+        [Header("Inventory grids")]
+        [Tooltip("Cells each item takes in the bag and the stash (one block per item, whatever the count). Unlisted items take 1 x 1.")]
+        public ItemSize[] ItemSizes =
+        {
+            new ItemSize("longsword", 4, 1),
+            new ItemSize("staff", 4, 1),
+            new ItemSize("longbow", 4, 1),
+            new ItemSize("arrows", 3, 1),
+            new ItemSize("pry_bar", 3, 1),
+            new ItemSize("daggers", 2, 1),
+            new ItemSize("disarm_kit", 2, 1),
+            new ItemSize("lockpick", 2, 1),
+            new ItemSize("illuminated_book", 2, 2),
+        };
+        [Tooltip("The bag taken into a raid, in cells. A new kind of item is refused when its block no longer fits.")]
+        [Min(1)] public int BagColumns = 9;
+        [Min(1)] public int BagRows = 5;
+        [Tooltip("The stash grid on screen, in cells. It never refuses loot; what does not fit is listed under it.")]
+        [Min(1)] public int StashColumns = 12;
+        [Min(1)] public int StashRows = 8;
+
+        /// <summary>The cells an item's block takes (1 x 1 when it is not listed).</summary>
+        public void SizeOf(string itemId, out int width, out int height)
+        {
+            width = height = 1;
+            if (ItemSizes == null || string.IsNullOrEmpty(itemId)) return;
+            foreach (ItemSize s in ItemSizes)
+            {
+                if (s.ItemId != itemId) continue;
+                width = Mathf.Max(1, s.Width);
+                height = Mathf.Max(1, s.Height);
+                return;
+            }
+        }
+
+        /// <summary>The model of a gear item (for the lobby showcase), or null.</summary>
+        public GameObject ModelFor(string itemId)
+        {
+            if (ItemIcons != null && !string.IsNullOrEmpty(itemId))
+                foreach (ItemIcon i in ItemIcons)
+                    if (i.ItemId == itemId && i.Model != null) return i.Model;
+            return null;
+        }
+
+        /// <summary>The inventory picture for an item id (a treasure's own, else from <see cref="ItemIcons"/>), or null.</summary>
+        public Sprite IconFor(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return null;
+            if (LooseTreasures != null)
+                foreach (TreasureItem t in LooseTreasures)
+                    if (t.ItemId == itemId && t.Icon != null) return t.Icon;
+            if (ItemIcons != null)
+                foreach (ItemIcon i in ItemIcons)
+                    if (i.ItemId == itemId && i.Icon != null) return i.Icon;
             return null;
         }
 

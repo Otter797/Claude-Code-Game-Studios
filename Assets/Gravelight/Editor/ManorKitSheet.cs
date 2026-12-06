@@ -24,25 +24,7 @@ namespace Gravelight.EditorTools
             string[] args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-previewDir") dir = args[i + 1];
             Directory.CreateDirectory(dir);
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-            var volumeGo = new GameObject("SheetVolume");
-            var volume = volumeGo.AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.priority = 100f;
-            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            // Daylight numbers: the project's default sky still lights the scene, so expose for it.
-            Exposure exposure = profile.Add<Exposure>(true);
-            exposure.mode.value = ExposureMode.Fixed;
-            exposure.fixedExposure.value = 13.2f;
-            volume.sharedProfile = profile;
-
-            var lights = new List<GameObject>
-            {
-                MakeLight(new Vector3(40f, -35f, 0f), 60000f),
-                MakeLight(new Vector3(25f, 150f, 0f), 15000f),
-                MakeLight(new Vector3(80f, 60f, 0f), 10000f),
-            };
+            SetUpStage();
 
             var log = new System.Text.StringBuilder();
             // Kit A: 4 m wall, floor and door modules (the manor's rectangular rooms).
@@ -68,6 +50,146 @@ namespace Gravelight.EditorTools
 
             File.WriteAllText(Path.Combine(dir, "sizes.txt"), log.ToString());
             EditorApplication.Exit(0);
+        }
+
+        /// <summary>
+        /// Renders every loose treasure as the game fits it (its Height, tilt and fit from RaidConfig),
+        /// one PNG each, to production/qa/evidence/treasures (or -previewDir). Then quits the editor.
+        /// </summary>
+        public static void RenderTreasuresFromCommandLine()
+        {
+            string dir = "production/qa/evidence/treasures";
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-previewDir") dir = args[i + 1];
+            Directory.CreateDirectory(dir);
+            SetUpStage();   // first: a new scene unloads assets loaded before it
+            var raid = AssetDatabase.LoadAssetAtPath<Gravelight.Config.RaidConfig>("Assets/Gravelight/Config/RaidConfig.asset");
+            var log = new System.Text.StringBuilder();
+            if (raid == null)
+            {
+                Object main = AssetDatabase.LoadMainAssetAtPath("Assets/Gravelight/Config/RaidConfig.asset");
+                log.AppendLine($"RaidConfig.asset not loaded as RaidConfig; main asset is {(main != null ? main.GetType().FullName : "null")}");
+            }
+            else log.AppendLine($"{raid.LooseTreasures?.Length ?? 0} loose treasures");
+            if (raid != null && raid.LooseTreasures != null)
+                foreach (Gravelight.Config.TreasureItem t in raid.LooseTreasures)
+                {
+                    if (t.Model == null) { log.AppendLine($"{t.ItemId}: no model"); continue; }
+                    var holder = new GameObject(t.ItemId);
+                    GameObject fitted = Gravelight.Game.ModelFit.Place(t.Model, holder.transform,
+                        t.FitLongestSide ? Gravelight.Game.ModelFit.Measure.Longest : Gravelight.Game.ModelFit.Measure.Height,
+                        t.Height, 0f, tilt: t.ModelTilt);
+                    if (t.ModelTint.a > 0f) Gravelight.Game.ModelFit.ApplyColor(fitted, t.ModelTint);
+                    Shoot(holder, fitted.GetComponentsInChildren<Renderer>(), dir, t.ItemId, log);
+                    Object.DestroyImmediate(holder);
+                }
+            File.WriteAllText(Path.Combine(dir, "sizes.txt"), log.ToString());
+            EditorApplication.Exit(0);
+        }
+
+        // How each gear model is turned for its picture, degrees. Others are shot as imported.
+        private static readonly Dictionary<string, Vector3> ItemTilts = new Dictionary<string, Vector3>
+        {
+            { "longbow", new Vector3(0f, 0f, -40f) },      // long thin things lie across the picture
+            { "staff", new Vector3(0f, 0f, -40f) },
+            { "arrows", new Vector3(0f, 70f, -25f) },      // the quiver's broad side
+            { "cursed_relic", new Vector3(0f, 180f, 0f) }, // the skull's face, not the back of its head
+        };
+
+        // Models whose picture shows only some of their parts (named by the part's node). The arrows
+        // model is a quiver on a strap with twelve arrows inside it and three loose beside it; laid flat
+        // the quiver read as a brown plank with a wire over it, so the picture is the three loose arrows.
+        private static readonly Dictionary<string, string[]> ItemOnlyParts = new Dictionary<string, string[]>
+        {
+            { "arrows", new[] { "Box001", "Box009", "Box013" } },
+            // The knife without its sheath: what the rogue holds (ClassConfig.HeldParts "_knife").
+            { "daggers", new[] { "blade_Low", "handle_Low" } },
+        };
+
+        // Hides every part the picture leaves out and returns the parts it keeps.
+        private static Renderer[] OnlyParts(string itemId, Renderer[] parts)
+        {
+            if (!ItemOnlyParts.TryGetValue(itemId, out string[] keep)) return parts;
+            var kept = new List<Renderer>();
+            foreach (Renderer r in parts)
+            {
+                bool wanted = System.Array.IndexOf(keep, r.name) >= 0
+                    || (r.transform.parent != null && System.Array.IndexOf(keep, r.transform.parent.name) >= 0);
+                r.enabled = wanted;
+                if (wanted) kept.Add(r);
+            }
+            return kept.Count > 0 ? kept.ToArray() : parts;
+        }
+
+        // Base colours for the picture: bare white models, and modern red grips that do not belong in a manor.
+        private static readonly Dictionary<string, Color> ItemTints = new Dictionary<string, Color>
+        {
+            { "legendary_relic", new Color(0.83f, 0.62f, 0.2f) },
+            { "disarm_kit", new Color(0.2f, 0.19f, 0.18f) },
+            { "pry_bar", new Color(0.2f, 0.19f, 0.18f) },
+        };
+
+        /// <summary>
+        /// Renders every gear and relic model (Models/Items/&lt;item_id&gt;.glb, and the longsword) for its
+        /// inventory picture, one PNG each, to production/qa/evidence/items (or -previewDir). Then quits.
+        /// </summary>
+        public static void RenderItemsFromCommandLine()
+        {
+            string dir = "production/qa/evidence/items";
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-previewDir") dir = args[i + 1];
+            Directory.CreateDirectory(dir);
+            SetUpStage();   // first: a new scene unloads assets loaded before it
+            var raid = AssetDatabase.LoadAssetAtPath<Gravelight.Config.RaidConfig>("Assets/Gravelight/Config/RaidConfig.asset");
+            var log = new System.Text.StringBuilder();
+            log.AppendLine(raid != null ? $"{raid.ItemSizes?.Length ?? 0} item sizes" : "RaidConfig.asset not loaded");
+            var models = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("longsword", Models + "Longsword/Longsword.glb") };
+            foreach (string guid in AssetDatabase.FindAssets("t:GameObject", new[] { Models + "Items" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                models.Add(new KeyValuePair<string, string>(Path.GetFileNameWithoutExtension(path), path));
+            }
+            foreach (KeyValuePair<string, string> m in models)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(m.Value);
+                if (prefab == null) { log.AppendLine($"{m.Key}: no model at {m.Value}"); continue; }
+                var holder = new GameObject(m.Key);
+                int w = 1, h = 1;
+                if (raid != null) raid.SizeOf(m.Key, out w, out h);
+                bool laid = w != h;
+                Vector3 tilt = Vector3.zero;
+                if (!laid) ItemTilts.TryGetValue(m.Key, out tilt);
+                GameObject fitted = Gravelight.Game.ModelFit.Place(prefab, holder.transform, Gravelight.Game.ModelFit.Measure.Longest, 1f, 0f, tilt: tilt);
+                if (ItemTints.TryGetValue(m.Key, out Color tint)) Gravelight.Game.ModelFit.ApplyColor(fitted, tint);
+                Renderer[] parts = OnlyParts(m.Key, fitted.GetComponentsInChildren<Renderer>());
+                // A long block: lay the item's longest side along the picture and its broad side to the lens.
+                Vector3 from = laid ? LaidView : PhotoView;
+                if (laid) LayAlong(holder.transform, parts, from, w > h);
+                Shoot(holder, parts, dir, m.Key, log, fill: true, width: CellPixels * w, height: CellPixels * h, from: from);
+                Object.DestroyImmediate(holder);
+            }
+            File.WriteAllText(Path.Combine(dir, "sizes.txt"), log.ToString());
+            EditorApplication.Exit(0);
+        }
+
+        private static void SetUpStage()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var volumeGo = new GameObject("SheetVolume");
+            var volume = volumeGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 100f;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            // Daylight numbers: the project's default sky still lights the scene, so expose for it.
+            Exposure exposure = profile.Add<Exposure>(true);
+            exposure.mode.value = ExposureMode.Fixed;
+            exposure.fixedExposure.value = 13.2f;
+            volume.sharedProfile = profile;
+
+            MakeLight(new Vector3(40f, -35f, 0f), 60000f);
+            MakeLight(new Vector3(25f, 150f, 0f), 15000f);
+            MakeLight(new Vector3(80f, 60f, 0f), 10000f);
         }
 
         private static GameObject MakeLight(Vector3 euler, float lux)
@@ -118,7 +240,32 @@ namespace Gravelight.EditorTools
             Object.DestroyImmediate(model);
         }
 
-        private static void Shoot(GameObject model, Renderer[] renderers, string dir, string name, System.Text.StringBuilder log)
+        // fill: frame the model's own outline (a flat, straight-on lens) so thin things fill the picture.
+        // Pixels per inventory cell in an item photo.
+        private const int CellPixels = 256;
+        // Where the lens looks from: a three-quarter view, and a nearly straight-on one for long items laid flat.
+        private static readonly Vector3 PhotoView = new Vector3(0.75f, 0.62f, -1f), LaidView = new Vector3(0.22f, 0.3f, -1f);
+
+        // Turns the holder so the parts' longest side runs across the lens (down it when !across)
+        // and their second-longest side runs up it, so the broad face looks at the lens.
+        private static void LayAlong(Transform holder, Renderer[] parts, Vector3 from, bool across)
+        {
+            if (parts.Length == 0) return;
+            Bounds b = parts[0].bounds;
+            foreach (Renderer r in parts) b.Encapsulate(r.bounds);
+            Vector3[] axes = { Vector3.right, Vector3.up, Vector3.forward };
+            float[] lengths = { b.size.x, b.size.y, b.size.z };
+            System.Array.Sort(lengths, axes);                  // shortest first
+            Vector3 longest = axes[2], second = axes[1];
+            Quaternion seen = Quaternion.LookRotation(-from.normalized, Vector3.up);
+            Quaternion own = Quaternion.LookRotation(Vector3.Cross(longest, second), second);   // right = longest, up = second
+            Quaternion turn = seen * Quaternion.Inverse(own);
+            if (!across) turn = seen * Quaternion.Euler(0f, 0f, 90f) * Quaternion.Inverse(own);
+            holder.rotation = turn * holder.rotation;
+        }
+
+        private static void Shoot(GameObject model, Renderer[] renderers, string dir, string name, System.Text.StringBuilder log, bool fill = false,
+            int width = 640, int height = 480, Vector3? from = null)
         {
             if (renderers.Length == 0) return;
             Bounds b = renderers[0].bounds;
@@ -133,19 +280,40 @@ namespace Gravelight.EditorTools
             hd.backgroundColorHDR = new Color(0.05f, 0.055f, 0.065f);
             hd.volumeLayerMask = ~0;
             float radius = Mathf.Max(b.extents.magnitude, 0.01f);
-            Vector3 from = new Vector3(0.75f, 0.62f, -1f).normalized;
+            Vector3 view = (from ?? PhotoView).normalized;
             float distance = radius / Mathf.Sin(15f * Mathf.Deg2Rad) * 1.05f;
-            camGo.transform.position = b.center + from * distance;
-            camGo.transform.rotation = Quaternion.LookRotation(-from, Vector3.up);
+            camGo.transform.position = b.center + view * distance;
+            camGo.transform.rotation = Quaternion.LookRotation(-view, Vector3.up);
             cam.nearClipPlane = Mathf.Max(0.01f, distance - radius * 1.5f);
             cam.farClipPlane = distance + radius * 2f;
-            var rt = new RenderTexture(640, 480, 24);
+            if (fill)
+            {
+                // The model's corners as the camera sees them: centre on them and fit the wider of the two sides.
+                Vector2 min = Vector2.one * float.MaxValue, max = Vector2.one * float.MinValue;
+                foreach (Renderer r in renderers)
+                {
+                    // Each part's own box, turned with it: tighter than the upright box around a tilted bow.
+                    Bounds own = r.localBounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Vector3 corner = own.center + Vector3.Scale(own.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                        Vector3 seen = camGo.transform.InverseTransformPoint(r.transform.TransformPoint(corner));
+                        min = Vector2.Min(min, seen);
+                        max = Vector2.Max(max, seen);
+                    }
+                }
+                Vector2 middle = (min + max) * 0.5f, size = max - min;
+                camGo.transform.position += camGo.transform.right * middle.x + camGo.transform.up * middle.y;
+                cam.orthographic = true;
+                cam.orthographicSize = Mathf.Max(size.y, size.x * height / width) * 0.5f * 1.12f;
+            }
+            var rt = new RenderTexture(width, height, 24);
             cam.targetTexture = rt;
             cam.Render();
             cam.Render();
             RenderTexture.active = rt;
-            var tex = new Texture2D(640, 480, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, 640, 480), 0, 0);
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             tex.Apply();
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
             RenderTexture.active = null;

@@ -38,14 +38,28 @@ namespace Gravelight.Config
         public AudioClip PickSnap;
         [Range(0f, 1f)] public float LockpickVolume = 0.6f;
 
+        [Header("Safe dial")]
+        [Tooltip("Each number the dial passes.")]
+        public AudioClip DialTick;
+        [Tooltip("The dial landing on the number the lock wants.")]
+        public AudioClip DialClick;
+        [Tooltip("A wrong number: the bolts drop back.")]
+        public AudioClip DialReset;
+        [Range(0f, 1f)] public float DialVolume = 0.7f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;
         [Range(0f, 1f)] public float BellVolume = 0.8f;
 
+        [Header("Music")]
+        [Tooltip("Loops on the hub screens (lobby, stash, trader); fades out in a raid. CC0, see CREDITS.md.")]
+        public AudioClip HubMusic;
+        [Range(0f, 1f)] public float MusicVolume = 0.35f;
+        [Tooltip("Seconds to fade the hub music in or out.")]
+        [Min(0.05f)] public float MusicFadeSeconds = 1.5f;
+
         [Header("Ambience")]
-        public AudioClip Wind;
-        [Range(0f, 1f)] public float WindVolume = 0.18f;
         public AudioClip TorchCrackle;
         [Range(0f, 1f)] public float TorchVolume = 0.35f;
         [Min(0.5f)] public float TorchHearingRange = 7f;

@@ -34,10 +34,15 @@ MonoBehaviour:
   PickStrain: {fileID: 8300000, guid: ae685d37cfb914048b16ba21a891dbb0, type: 3}
   PickSnap: {fileID: 8300000, guid: cf42e477a00bcf94fb1e2c148d21e6ba, type: 3}
   LockpickVolume: 0.6
+  DialTick: {fileID: 8300000, guid: 29494a771d77fed4aa35db0daa1df9b3, type: 3}
+  DialClick: {fileID: 8300000, guid: 3eba4ebebfd46544086a44b6aabf830a, type: 3}
+  DialReset: {fileID: 8300000, guid: 528b31d6d461f6b4bb133da2670c5d82, type: 3}
+  DialVolume: 0.7
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
-  Wind: {fileID: 8300000, guid: 4eec6cd6a30fbf742a92d01888d2dbf5, type: 3}
-  WindVolume: 0.18
+  HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}
+  MusicVolume: 0.35
+  MusicFadeSeconds: 1.5
   TorchCrackle: {fileID: 8300000, guid: 87037a3bb92a5cb45bbfd2cde9486cd2, type: 3}
   TorchVolume: 0.35
   TorchHearingRange: 7

@@ -84,6 +84,56 @@ namespace Gravelight.Tests.PlayMode
             return caster;
         }
 
+        // A stand-in knife exported sideways: blade along -X with its flat side up, handle at +X, plus a sheath.
+        private static GameObject SidewaysKnife()
+        {
+            var root = new GameObject("TestKnife");
+            root.transform.position = new Vector3(500f, 500f, 500f);
+            void Part(string name, Vector3 pos, Vector3 scale)
+            {
+                GameObject p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                p.name = name;
+                p.transform.SetParent(root.transform, false);
+                p.transform.localPosition = pos;
+                p.transform.localScale = scale;
+            }
+            Part("blade_knife", new Vector3(-0.3f, 0f, 0f), new Vector3(1f, 0.02f, 0.15f));
+            Part("handle_knife", new Vector3(0.45f, 0f, 0f), new Vector3(0.5f, 0.06f, 0.06f));
+            Part("sheath_case", new Vector3(0f, 0f, 1f), new Vector3(1.2f, 0.1f, 0.2f));
+            return root;
+        }
+
+        [UnityTest]
+        public IEnumerator ClassWithItsOwnModel_HoldsIt_BladeUpFlatSideOn_AndTheSwordIsHidden()
+        {
+            GameObject knife = SidewaysKnife();
+            _rogue.HeldModel = knife;
+            _rogue.HeldParts = "_knife";
+            _rogue.HeldLength = 0.32f;
+            SkillCaster caster = Build(Vector3.zero, new[] { new Vector3(0f, 0f, 10f) }, _rogue);
+            yield return null;
+
+            Transform held = caster.HeldModel;
+            Assert.IsNotNull(held, "the rogue holds its own model");
+            Transform viewModel = held.parent;
+            Assert.IsFalse(viewModel.Find("Blade").gameObject.activeSelf, "the shared sword is hidden");
+            Bounds blade = HeldModel.Measure(viewModel, held.gameObject, "blade");
+            Bounds handle = HeldModel.Measure(viewModel, held.gameObject, "handle");
+            Bounds all = HeldModel.Measure(viewModel, held.gameObject);
+            Assert.Greater(blade.center.y, handle.center.y + 0.05f, "the blade points up the view model from the handle");
+            Assert.Less(blade.size.z, blade.size.x, "the flat of the blade faces the sides");
+            Assert.AreEqual(0.32f, all.size.y, 0.01f, "sized to the held length");
+            Assert.AreEqual(_rogue.HeldOffset.y, all.min.y, 0.01f, "the butt of the handle sits at the offset");
+            foreach (Renderer r in held.GetComponentsInChildren<Renderer>(true))
+                if (r.name.Contains("sheath")) Assert.IsFalse(r.gameObject.activeInHierarchy, "the sheath is left out");
+
+            caster.ApplyClass(_wizard);
+            yield return null;
+            Assert.IsNull(caster.HeldModel, "a class without a model drops it");
+            Assert.IsTrue(viewModel.Find("Blade").gameObject.activeSelf, "and shows the shared sword again");
+            Object.Destroy(knife);
+        }
+
         [UnityTest]
         public IEnumerator Vanish_EngagedBandits_LoseThePlayer_AttackReveals()
         {

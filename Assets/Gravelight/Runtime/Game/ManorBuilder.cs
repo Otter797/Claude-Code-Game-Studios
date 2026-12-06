@@ -247,7 +247,8 @@ namespace Gravelight.Game
                 go.transform.rotation = Quaternion.Euler(0f, spot.Yaw, 0f);
                 float h = Mathf.Max(0.02f, item.Height);
                 if (item.Model != null)
-                    ModelFit.Place(item.Model, go.transform, ModelFit.Measure.Height, h, 0f);
+                    ModelFit.Recolor(ModelFit.Place(item.Model, go.transform, item.FitLongestSide ? ModelFit.Measure.Longest : ModelFit.Measure.Height, h, 0f,
+                        tilt: item.ModelTilt), item.ModelTint);
                 else
                 {
                     // Greybox stand-in: no collider, so it never trips the player or an enemy.

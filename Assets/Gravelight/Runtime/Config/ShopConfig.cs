@@ -68,6 +68,73 @@ namespace Gravelight.Config
     /// treasure sells for, and the cost of unlocking a skill or perk. Rationale for every number:
     /// design/balance/economy.md.
     /// </summary>
+    /// <summary>A job the trader offers: bring items, get paid. Done once.</summary>
+    [Serializable]
+    public struct QuestOffer
+    {
+        public string Id;
+        [Tooltip("Shown as the quest's name.")]
+        public string Title;
+        [Tooltip("One line from the trader about why they want it.")]
+        public string Pitch;
+        public string ItemId;
+        [Min(1)] public int Count;
+        [Tooltip("Gold paid. Rule of thumb: about twice what the items sell for, so a quest beats selling.")]
+        [Min(0)] public int Reward;
+
+        public QuestOffer(string id, string title, string pitch, string itemId, int count, int reward)
+        {
+            Id = id;
+            Title = title;
+            Pitch = pitch;
+            ItemId = itemId;
+            Count = count;
+            Reward = reward;
+        }
+
+        /// <summary>The quest as the rules see it.</summary>
+        public QuestDef ToDef() => new QuestDef(Id, ItemId, Count, Reward);
+    }
+
+    /// <summary>What a merchant deals in.</summary>
+    public enum MerchantKind
+    {
+        /// <summary>Sells the items listed on the merchant.</summary>
+        Wares,
+        /// <summary>Buys treasure.</summary>
+        Fence,
+        /// <summary>Teaches the chosen class's skills and perks.</summary>
+        Trainer,
+        /// <summary>Gives out the quests.</summary>
+        Quests,
+    }
+
+    /// <summary>One merchant between raids: who they are, what they deal in, and the item on their sign.</summary>
+    [Serializable]
+    public struct Merchant
+    {
+        public string Name;
+        [Tooltip("What they are, under the name (\"Quartermaster\").")]
+        public string Title;
+        [Tooltip("One line they greet you with.")]
+        public string Greeting;
+        public MerchantKind Kind;
+        [Tooltip("The item whose picture is on their card.")]
+        public string SignItemId;
+        [Tooltip("Wares only: the item ids they sell, from Items above. Items no merchant lists go to the first Wares merchant.")]
+        public string[] ItemIds;
+
+        public Merchant(string name, string title, string greeting, MerchantKind kind, string signItemId, params string[] itemIds)
+        {
+            Name = name;
+            Title = title;
+            Greeting = greeting;
+            Kind = kind;
+            SignItemId = signItemId;
+            ItemIds = itemIds;
+        }
+    }
+
     [CreateAssetMenu(menuName = "Gravelight/Shop Config", fileName = "ShopConfig")]
     public sealed class ShopConfig : ScriptableObject
     {
@@ -88,6 +155,42 @@ namespace Gravelight.Config
             new ItemOffer("longbow", 90),
         };
 
+        [Header("Merchants (in the order their cards are shown)")]
+        public Merchant[] Merchants =
+        {
+            new Merchant("Hale", "Quartermaster", "Steel and tools. Bring them back if you can.", MerchantKind.Wares, "longsword",
+                "longsword", "daggers", "staff", "longbow", "arrows", "lockpick", "pry_bar", "disarm_kit"),
+            new Merchant("Sister Ilse", "Apothecary", "Water from the chapel font, and what the dead fear.", MerchantKind.Wares, "holy_water",
+                "holy_water", "reagents", "ritual_candles", "legendary_relic"),
+            new Merchant("Mott", "Fence", "No questions about where it came from.", MerchantKind.Fence, "golden_idol"),
+            new Merchant("Old Brannoc", "Trainer", "Gold first. Then I show you.", MerchantKind.Trainer, "staff"),
+            new Merchant("Captain Wendt", "The Watch", "The town has work, if you have the nerve.", MerchantKind.Quests, "cursed_relic"),
+        };
+
+        /// <summary>
+        /// The item offers a Wares merchant sells, in their listed order; the first Wares merchant also
+        /// gets every item no merchant lists.
+        /// </summary>
+        public List<ItemOffer> WaresOf(int merchant)
+        {
+            var wares = new List<ItemOffer>();
+            if (Merchants == null || merchant < 0 || merchant >= Merchants.Length || Merchants[merchant].Kind != MerchantKind.Wares) return wares;
+            if (Merchants[merchant].ItemIds != null)
+                foreach (string id in Merchants[merchant].ItemIds)
+                    if (TryGetItem(id, out ItemOffer offer)) wares.Add(offer);
+            int firstWares = Array.FindIndex(Merchants, m => m.Kind == MerchantKind.Wares);
+            if (merchant != firstWares || Items == null) return wares;
+            foreach (ItemOffer o in Items)
+            {
+                if (string.IsNullOrEmpty(o.ItemId)) continue;
+                bool listed = false;
+                foreach (Merchant m in Merchants)
+                    if (m.Kind == MerchantKind.Wares && m.ItemIds != null && Array.IndexOf(m.ItemIds, o.ItemId) >= 0) listed = true;
+                if (!listed) wares.Add(o);
+            }
+            return wares;
+        }
+
         [Header("Treasure the shop buys")]
         public TreasurePrice[] Treasures =
         {
@@ -104,6 +207,20 @@ namespace Gravelight.Config
             new TreasurePrice("pearl_necklace", 95),
             new TreasurePrice("golden_idol", 140),
         };
+
+        [Header("Quests (offered in this order, a few at a time)")]
+        [Tooltip("Rewards are about twice the items' sale price (see Treasures above).")]
+        public QuestOffer[] Quests =
+        {
+            new QuestOffer("garrison_dice", "Dice for the garrison", "The night watch lost theirs down a well.", "bone_dice", 3, 50),
+            new QuestOffer("chaplain_cup", "A cup for the chaplain", "He will not say mass from a tankard.", "silver_chalice", 1, 120),
+            new QuestOffer("watch_bells", "Bells for the watch", "Two, so the gates can answer each other.", "bronze_bell", 2, 120),
+            new QuestOffer("collector_coins", "The collector's coins", "An old man pays well for older money.", "ancient_coin", 2, 200),
+            new QuestOffer("baroness_gift", "A gift for the baroness", "Pearls smooth over a great many debts.", "pearl_necklace", 1, 190),
+            new QuestOffer("the_idol", "The idol", "Do not ask who wants it. Just bring it.", "golden_idol", 1, 280),
+        };
+        [Tooltip("How many unfinished quests the trader shows at once.")]
+        [Min(1)] public int QuestsShown = 3;
 
         [Header("Unlocks")]
         [Tooltip("Price of a skill not listed below.")]

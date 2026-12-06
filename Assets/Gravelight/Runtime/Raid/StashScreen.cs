@@ -29,7 +29,7 @@ namespace Gravelight.Raid
     }
 
     /// <summary>
-    /// The stash screen's buttons (display only): it raises click events and the raid session
+    /// The character screen's buttons (display only; it was the whole stash screen before the main menu had tabs): it raises click events and the raid session
     /// decides what changes, then calls <see cref="Show"/> again. Mouse, keyboard and gamepad
     /// (through the EventSystem) all work.
     /// </summary>
@@ -40,7 +40,7 @@ namespace Gravelight.Raid
         private static readonly Color UnavailableColor = new Color(0.09f, 0.09f, 0.11f, 1f);
         private const int Columns = 5;
         // The skill and perk rows sit right of centre, leaving the left column for the stash contents.
-        private const float GridCentre = 120f;
+        private const float GridCentre = 0f;
 
         private readonly Text _contents;
         private readonly Button[] _classes = new Button[4];
@@ -84,10 +84,8 @@ namespace Gravelight.Raid
         public StashScreen(RectTransform panel)
         {
             Vector2 c = new Vector2(0.5f, 0.5f);
-            Text title = UiKit.MakeText(panel, "Title", 60, TextAnchor.MiddleCenter, Color.white);
-            title.text = "STASH";
+            Text title = UiKit.MakeTitle(panel, "STASH", 425f);
             _title = title;
-            UiKit.Anchor(title.rectTransform, c, new Vector2(0f, 450f), new Vector2(600f, 80f), c);
 
             _contents = UiKit.MakeText(panel, "Contents", 21, TextAnchor.UpperLeft, Color.white);
             // Left column, clear of the skill and perk rows (they start at x = -522 after the shift below).
@@ -100,14 +98,14 @@ namespace Gravelight.Raid
                 _classes[i] = UiKit.MakeButton(panel, "Class" + i, c, new Vector2(-360f + 240f * i, 285f), new Vector2(220f, 56f), 24, out _classLabels[i]);
                 _classes[i].onClick.AddListener(() => ClassClicked?.Invoke(index));
             }
-            _summary = UiKit.MakeText(panel, "Summary", 20, TextAnchor.MiddleCenter, new Color(0.85f, 0.85f, 0.85f));
+            _summary = UiKit.MakeText(panel, "Summary", 20, TextAnchor.MiddleCenter, UiSkin.Ivory);
             UiKit.Anchor(_summary.rectTransform, c, new Vector2(0f, 232f), new Vector2(1300f, 30f), c);
 
             _skillHeader = Header(panel, "SKILLS", 180f, GridCentre);
             for (int i = 0; i < Columns; i++)
             {
                 int index = i;
-                _skills[i] = UiKit.MakeButton(panel, "Skill" + i, c, new Vector2(-400f + 260f * i, 110f), new Vector2(245f, 100f), 21, out _skillLabels[i]);
+                _skills[i] = UiKit.MakeButton(panel, "Skill" + i, c, new Vector2(-520f + 260f * i, 110f), new Vector2(245f, 100f), 21, out _skillLabels[i]);
                 _skills[i].onClick.AddListener(() => SkillClicked?.Invoke(index));
             }
 
@@ -115,7 +113,7 @@ namespace Gravelight.Raid
             for (int i = 0; i < Columns; i++)
             {
                 int index = i;
-                _perks[i] = UiKit.MakeButton(panel, "Perk" + i, c, new Vector2(-400f + 260f * i, -45f), new Vector2(245f, 100f), 21, out _perkLabels[i]);
+                _perks[i] = UiKit.MakeButton(panel, "Perk" + i, c, new Vector2(-520f + 260f * i, -45f), new Vector2(245f, 100f), 21, out _perkLabels[i]);
                 _perks[i].onClick.AddListener(() => PerkClicked?.Invoke(index));
             }
 
@@ -137,21 +135,27 @@ namespace Gravelight.Raid
             resetLabel.text = "Reset the stash to the starter kit";
             reset.onClick.AddListener(() => ResetClicked?.Invoke());
 
-            Text keys = UiKit.MakeText(panel, "Keys", 18, TextAnchor.MiddleCenter, new Color(0.6f, 0.6f, 0.65f));
-            keys.text = "Click to choose  ·  Keys: 1-4 class, Enter start, M shop, T travel, N reset, Esc settings";
-            UiKit.Anchor(keys.rectTransform, c, new Vector2(0f, -390f), new Vector2(1000f, 30f), c);
+            Text keys = UiKit.MakeText(panel, "Keys", 18, TextAnchor.MiddleCenter, UiSkin.Dim);
+            keys.text = "Click to choose  ·  Keys: 1-4 class, Tab next screen  ·  Locked skills and perks are sold by the trader";
+            UiKit.Anchor(keys.rectTransform, c, new Vector2(0f, -420f), new Vector2(1400f, 30f), c);
+
+            // This screen is the main menu's Character tab: the map and the start button are in the
+            // lobby, the stash's contents on the stash tab, the shop on the trader tab.
+            title.text = "CHARACTER";
+            UiKit.Anchor(title.rectTransform, c, new Vector2(0f, 425f), new Vector2(600f, 70f), c);
+            title.fontSize = 52;
+            foreach (Component gone in new Component[] { _contents, _start, _shop, _map, reset, _loadout })
+                gone.gameObject.SetActive(false);
         }
 
         /// <summary>Shows where the raid will be and, when there is another map, the button to travel there.</summary>
         public void SetMap(string current, string next)
         {
-            _title.text = string.IsNullOrEmpty(current) ? "STASH" : $"STASH  <size=28><color=#D9C9A0>raiding {current}</color></size>";
-            _map.gameObject.SetActive(!string.IsNullOrEmpty(next));
-            if (!string.IsNullOrEmpty(next)) _mapLabel.text = $"Travel to {next}  [T]";
+            // The map is chosen in the lobby now; nothing to show here.
         }
 
         /// <summary>Shows or hides the shop button (hidden when there is no shop).</summary>
-        public void SetShopVisible(bool visible) => _shop.gameObject.SetActive(visible);
+        public void SetShopVisible(bool visible) { }
 
         /// <summary>Updates every label and colour.</summary>
         public void Show(StashView v)
@@ -188,7 +192,7 @@ namespace Gravelight.Raid
 
         private static Text Header(RectTransform panel, string text, float y, float x = 0f)
         {
-            Text t = UiKit.MakeText(panel, text + "Header", 24, TextAnchor.MiddleCenter, new Color(0.9f, 0.85f, 0.7f));
+            Text t = UiKit.MakeText(panel, text + "Header", 24, TextAnchor.MiddleCenter, UiSkin.Brass);
             t.text = text;
             UiKit.Anchor(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(1000f, 32f), new Vector2(0.5f, 0.5f));
             return t;

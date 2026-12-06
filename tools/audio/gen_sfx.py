@@ -193,22 +193,36 @@ def main():
                 bell[start + i] += s
     write("bell_toll", bell, 0.8)
 
-    # Loops.
+    # Loops. (The wind loop is gone: in game it read as static. Designer, 2026-12-05.)
     c = n(10.25)
-    gust = [500 + 350 * (0.5 + 0.5 * math.sin(2 * math.pi * (0.13 * i / RATE)) * math.sin(2 * math.pi * 0.31 * i / RATE)) for i in range(c)]
-    wind = lowpass(lowpass(noise(c, rng), gust), 1200)
-    write("ambience_wind", loop_fade(wind), 0.5)
+    noise(c, rng)   # keep the random stream where the wind used to draw from it, so the clips after it stay the same
 
     c = n(6.25)
-    crackle = [0.0] * c
-    for _ in range(140):
-        at = rng.randrange(0, c - n(0.02))
-        size = n(rng.uniform(0.002, 0.012))
-        amp = rng.uniform(0.2, 1.0)
+    # A soft flame: a low breathing rush with a few rounded pops (playtest 2026-12-04: the old
+    # 140 sharp high-passed bursts read as clicking).
+    breath = [0.6 + 0.4 * math.sin(2 * math.pi * 0.23 * i / RATE + 1.3 * math.sin(2 * math.pi * 0.07 * i / RATE)) for i in range(c)]
+    rush = mul(bandpass(noise(c, rng), 120, 900), breath)
+    pops = [0.0] * c
+    for _ in range(22):
+        at = rng.randrange(0, c - n(0.05))
+        size = n(rng.uniform(0.012, 0.035))
+        amp = rng.uniform(0.15, 0.5) ** 1.5
         for i in range(size):
-            crackle[at + i] += amp * rng.uniform(-1, 1) * (1 - i / size)
-    hiss = [s * 0.08 for s in bandpass(noise(c, rng), 300, 2500)]
-    write("torch_crackle", loop_fade(add(highpass(crackle, 400), hiss)), 0.5)
+            pops[at + i] += amp * rng.uniform(-1, 1) * (1 - i / size) ** 2
+    write("torch_crackle", loop_fade(add(rush, [s * 0.9 for s in bandpass(pops, 250, 1800)])), 0.5)
+
+    # The safe's dial (added last so the sounds above keep their random numbers).
+    # A number passing: a tiny dry tick. The right number: a lower, fuller click as the wheel's gate takes the fence.
+    c = n(0.03)
+    write("dial_tick", mul(bandpass(noise(c, rng), 3500, 9000), env_ad(c, 0.0005, 10.0)), 0.22)
+    c = n(0.14)
+    catch = add(mul(sine(310, c), env_ad(c, 0.001, 7.0)),
+                [s * 0.8 for s in mul(bandpass(noise(c, rng), 900, 4200), env_ad(c, 0.0008, 9.0))])
+    write("dial_click", catch, 0.6)
+    c = n(0.3)
+    drop = add(mul(chirp(160, 90, c), env_ad(c, 0.002, 3.5)),
+               [s * 0.6 for s in mul(bandpass(noise(c, rng), 500, 2600), env_ad(c, 0.001, 6.0))])
+    write("dial_reset", drop, 0.55)
 
     print("Wrote", len(os.listdir(OUT)), "files to", OUT)
 

@@ -156,6 +156,14 @@ namespace Gravelight.DebugTools
             yield return Shot("hud-damage-direction");
             yield return new WaitForSeconds(1.2f);
 
+            // Vanished: the blue tint only at the screen's edges (playtest 2026-12-04).
+            fighter.IsHidden = true;
+            yield return new WaitForSeconds(0.3f);
+            Log("Vanished view (edge tint).");
+            yield return Shot("hud-vanish-edges");
+            fighter.IsHidden = false;
+            yield return new WaitForSeconds(0.2f);
+
             // The pause menu.
             var pause = FindFirstObjectByType<UI.PauseMenu>();
             if (pause != null)

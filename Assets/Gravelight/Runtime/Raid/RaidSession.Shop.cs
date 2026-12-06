@@ -14,7 +14,19 @@ namespace Gravelight.Raid
         private ShopScreen _shopScreen;
         private readonly List<ItemOffer> _shownItems = new List<ItemOffer>();
         private readonly List<ShopOffer> _shownUnlocks = new List<ShopOffer>();
-        private readonly List<string> _shownSell = new List<string>();
+        private readonly List<string> _shownSell = new List<string>();   // the stash as shown on the merchants screen
+        private int _merchant;
+
+        /// <summary>The merchant being dealt with (index into the shop config's merchants).</summary>
+        public int CurrentMerchant => _merchant;
+
+        /// <summary>Deals with the merchant at <paramref name="index"/> (index into the shop config's merchants).</summary>
+        public void SelectMerchant(int index)
+        {
+            if (_shopConfig == null || _shopConfig.Merchants == null || index < 0 || index >= _shopConfig.Merchants.Length) return;
+            _merchant = index;
+            RefreshShopIfOpen();
+        }
 
         /// <summary>
         /// Uses <paramref name="stash"/> (or a fresh starter stash) in memory, never saved: for tests
@@ -49,9 +61,12 @@ namespace Gravelight.Raid
         public void OpenShop()
         {
             if (_shopConfig == null || _shopScreen == null || CurrentPhase != Phase.Stash) return;
-            _shopScreen.SetOpen(true);
-            if (_stashPanel != null) _stashPanel.gameObject.SetActive(false);
-            RefreshShop();
+            if (!_built)
+            {
+                _shopScreen.SetOpen(true);
+                return;
+            }
+            ShowTab(HubTab.Trader);
         }
 
         /// <summary>Closes the shop and returns to the stash.</summary>
@@ -59,7 +74,8 @@ namespace Gravelight.Raid
         {
             if (_shopScreen == null) return;
             _shopScreen.SetOpen(false);
-            if (_built) RefreshStashPanel();
+            if (_tab == HubTab.Trader) _tab = _tabBeforeTrader;
+            if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
         }
 
         /// <summary>Buys one stack of <paramref name="itemId"/> (tests and the shop screen).</summary>
@@ -121,12 +137,31 @@ namespace Gravelight.Raid
 
         private void BuildShopUi(UnityEngine.RectTransform root)
         {
-            _shopScreen = new ShopScreen(root);
+            _shopScreen = new ShopScreen(root, _config.StashColumns, _config.StashRows);
+            _shopScreen.MerchantClicked += SelectMerchant;
             _shopScreen.BuyItemClicked += i => { if (i < _shownItems.Count) BuyItem(_shownItems[i].ItemId); };
             _shopScreen.BuyUnlockClicked += HandleUnlockClicked;
-            _shopScreen.SellClicked += HandleSellClicked;
+            _shopScreen.SellClicked += i => HandleSellClicked(i, 1);
+            _shopScreen.SellStackDropped += i => HandleSellClicked(i, int.MaxValue);
             _shopScreen.SellAllClicked += () => SellAllTreasure();
-            _shopScreen.CloseClicked += CloseShop;
+            _shopScreen.StashMoved += (i, c, r) => { if (i < _shownSell.Count && !MoveInStash(_shownSell[i], c, r)) Toast("No room there."); };
+            _shopScreen.QuestClicked += i => { if (i < _shownQuests.Count) TurnInQuest(_shownQuests[i].Id); };
+        }
+
+        /// <summary>Sells up to <paramref name="count"/> of a treasure from the stash; returns the gold earned.</summary>
+        public int SellTreasure(string itemId, int count)
+        {
+            if (_shopConfig == null || Stash == null || count <= 0) return 0;
+            if (!_shopConfig.TreasurePrices().TryGetValue(itemId, out int price)) return 0;
+            int sold = 0;
+            while (sold < count && Shop.TrySell(Stash, itemId, price)) sold++;
+            if (sold > 0)
+            {
+                Save();
+                Toast(sold == 1 ? $"Sold a {Pretty(itemId)} for {price} gold." : $"Sold {sold} {Pretty(itemId)} for {sold * price} gold.");
+            }
+            RefreshShopIfOpen();
+            return sold * price;
         }
 
         private void HandleUnlockClicked(int i)
@@ -137,18 +172,15 @@ namespace Gravelight.Raid
             else if (id.StartsWith("perk:") && System.Enum.TryParse(id.Substring(5), out PerkId p)) BuyUnlock(p);
         }
 
-        private void HandleSellClicked(int i)
+        private void HandleSellClicked(int i, int count)
         {
-            if (_shopConfig == null || i >= _shownSell.Count) return;
-            string id = _shownSell[i];
-            _shopConfig.TreasurePrices().TryGetValue(id, out int price);
-            if (Shop.TrySell(Stash, id, price))
-            {
-                Save();
-                Toast($"Sold a {Pretty(id)} for {price} gold.");
-            }
-            RefreshShopIfOpen();
+            if (i >= _shownSell.Count || CurrentMerchantKind() != MerchantKind.Fence) return;
+            SellTreasure(_shownSell[i], count);
         }
+
+        private MerchantKind CurrentMerchantKind() =>
+            _shopConfig != null && _shopConfig.Merchants != null && _merchant < _shopConfig.Merchants.Length
+                ? _shopConfig.Merchants[_merchant].Kind : MerchantKind.Wares;
 
         // Stash-phase keys for the shop: M opens it, Esc closes it.
         private bool HandleShopKeys(Keyboard kb)
@@ -157,6 +189,9 @@ namespace Gravelight.Raid
             if (IsShopOpen)
             {
                 if (kb.escapeKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame) CloseShop();
+                Key[] digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
+                for (int i = 0; i < digits.Length; i++)
+                    if (kb[digits[i]].wasPressedThisFrame) SelectMerchant(i);
                 return true;   // the stash's own keys wait while the shop is open
             }
             if (kb.mKey.wasPressedThisFrame)
@@ -176,23 +211,41 @@ namespace Gravelight.Raid
         private void RefreshShop()
         {
             if (_shopScreen == null || _shopConfig == null) return;
-            var view = new ShopView { Header = $"SHOP  ·  <color=#FFD15A>{Stash.Gold} gold</color>" };
+            Merchant[] merchants = _shopConfig.Merchants ?? new Merchant[0];
+            if (_merchant >= merchants.Length) _merchant = 0;
+            var view = new ShopView { Merchants = new MerchantCard[Mathf.Min(merchants.Length, ShopScreen.MaxMerchants)] };
+            for (int i = 0; i < view.Merchants.Length; i++)
+                view.Merchants[i] = new MerchantCard
+                {
+                    Name = merchants[i].Name, Title = merchants[i].Title, Selected = i == _merchant,
+                    Sign = string.IsNullOrEmpty(merchants[i].SignItemId) ? null : ItemIcon(merchants[i].SignItemId),
+                };
+            MerchantKind kind = merchants.Length > 0 ? merchants[_merchant].Kind : MerchantKind.Wares;
+            view.Kind = kind;
+            if (merchants.Length > 0)
+            {
+                view.Header = $"{merchants[_merchant].Name.ToUpperInvariant()}  ·  {merchants[_merchant].Title}";
+                view.Greeting = $"\u201C{merchants[_merchant].Greeting}\u201D";
+            }
 
+            // Wares: what this merchant sells, the price in the corner.
             _shownItems.Clear();
-            var items = new List<ShopRow>();
-            foreach (ItemOffer o in _shopConfig.Items)
+            var wares = new List<PackSlot>();
+            foreach (ItemOffer o in merchants.Length > 0 ? _shopConfig.WaresOf(_merchant) : new List<ItemOffer>(_shopConfig.Items))
             {
                 if (string.IsNullOrEmpty(o.ItemId)) continue;
                 _shownItems.Add(o);
-                string count = o.Count > 1 ? $"{o.Count} x " : "";
-                items.Add(new ShopRow
-                {
-                    Text = $"{count}{Pretty(o.ItemId)}  ·  {o.Price} gold  <size=15>(have {Stash.Items.Count(o.ItemId)})</size>",
-                    Enabled = Stash.Gold >= o.Price,
-                });
+                bool afford = Stash.Gold >= o.Price;
+                PackSlot slot = GridSlot(o.ItemId, o.Count);
+                slot.Enabled = afford;
+                slot.Corner = $"{o.Price}g";
+                slot.Note = $"<color={(afford ? "#FFD15A" : "#D23A2A")}>{o.Price} gold</color> for {(o.Count > 1 ? $"{o.Count}" : "one")}  ·  you have {Stash.Items.Count(o.ItemId)}";
+                slot.Tip = afford ? "Click, or drag it to your stash, to buy." : "Not enough gold.";
+                wares.Add(slot);
             }
-            view.Items = items.ToArray();
+            view.Wares = wares.ToArray();
 
+            // The trainer: the chosen class's skills and perks still to learn.
             _shownUnlocks.Clear();
             var unlocks = new List<ShopRow>();
             ClassConfig cls = ChosenClass;
@@ -219,27 +272,55 @@ namespace Gravelight.Raid
                     });
                 }
                 if (unlocks.Count == 0)
-                    unlocks.Add(new ShopRow { Text = $"Every {cls.DisplayName} skill and perk is unlocked", Enabled = false });
+                    unlocks.Add(new ShopRow { Text = $"Every {cls.DisplayName} skill and perk is learned", Enabled = false });
             }
             view.Unlocks = unlocks.ToArray();
+            view.Quests = QuestRows();
 
+            // The stash, and at the fence what each treasure fetches.
+            Dictionary<string, int> prices = _shopConfig.TreasurePrices();
+            bool fence = kind == MerchantKind.Fence;
+            var ids = new List<string>(Stash.Items.Counts.Keys);
+            ids.Sort((a, b) => string.CompareOrdinal(ItemName(a), ItemName(b)));
             _shownSell.Clear();
-            var sell = new List<ShopRow>();
+            var stash = new List<PackSlot>();
             int total = 0;
+            foreach (string id in ids)
+            {
+                int have = Stash.Items.Count(id);
+                if (have <= 0) continue;
+                _shownSell.Add(id);
+                PackSlot slot = GridSlot(id, have);
+                bool sellable = prices.TryGetValue(id, out int price);
+                if (sellable) total += have * price;
+                slot.Enabled = !fence || sellable;
+                if (fence && sellable)
+                {
+                    slot.Corner = $"{price}g";
+                    slot.Note = $"<color=#FFD15A>{price} gold</color> each";
+                    slot.Tip = $"Click: sell one.  Drag to {merchants[_merchant].Name}'s board: sell them all.";
+                }
+                stash.Add(slot);
+            }
+            PlaceSlots(StashLayout(), _config.StashColumns, _config.StashRows, _shownSell, stash, record: false);
+            view.Stash = stash.ToArray();
+            view.StashHeader = $"YOUR STASH  ·  <color=#FFD15A>{Stash.Gold}</color> gold";
+
+            _sb.Clear();
+            _sb.Append("<color=#C79A3D>WHAT I PAY</color>\n");
             foreach (TreasurePrice t in _shopConfig.Treasures)
             {
                 int have = Stash.Items.Count(t.ItemId);
-                if (have <= 0) continue;
-                _shownSell.Add(t.ItemId);
-                total += have * t.Price;
-                sell.Add(new ShopRow { Text = $"{Pretty(t.ItemId)} x{have}  ·  {t.Price} gold each", Enabled = true });
+                _sb.Append(ItemName(t.ItemId)).Append("  <color=#FFD15A>").Append(t.Price).Append("g</color>");
+                if (have > 0) _sb.Append("  <color=#A89E88>(you have ").Append(have).Append(")</color>");
+                _sb.Append('\n');
             }
-            if (sell.Count == 0) sell.Add(new ShopRow { Text = "No treasure to sell yet", Enabled = false });
-            view.Sell = sell.ToArray();
+            view.PriceList = _sb.ToString();
             view.CanSellAll = total > 0;
-            view.SellAllText = total > 0 ? $"Sell all treasure  ·  {total} gold" : "Sell all treasure";
+            view.SellAllText = total > 0 ? $"Sell all treasure  ·  {total} gold" : "No treasure to sell yet";
 
             _shopScreen.Show(view);
+            if (_hubBar != null) _hubBar.Show(true, _tab, Stash.Gold);
         }
     }
 }

@@ -151,7 +151,9 @@ namespace Gravelight.Game
             var raid = sessionGo.AddComponent<RaidSession>();
             raid.Configure(c.Raid, c.Lockpick, refs.Player, refs.Hud, refs.Session, chests, exits);
             raid.SetShop(c.Shop);
-            sessionGo.AddComponent<UI.PauseMenu>().Configure(refs.Player, raid, refs.Session);
+            var pause = sessionGo.AddComponent<UI.PauseMenu>();
+            pause.Configure(refs.Player, raid, refs.Session);
+            sessionGo.AddComponent<UI.InventoryScreen>().Configure(refs.Player, raid, c.Raid, c.Shop, pause);
             raid.SetNavigator(navigator);
             return raid;
         }

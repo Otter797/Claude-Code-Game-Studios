@@ -35,6 +35,9 @@ namespace Gravelight.Skills
 
         private readonly PlayerSkill[] _slots = new PlayerSkill[LoadoutRules.MaxSkills];
         private MaterialPropertyBlock _block;
+        private Transform _held;
+        // The shared sword on the view model (ArenaBuilder): the prop longsword, or the greybox parts.
+        private static readonly string[] SwordParts = { "LongswordModel", "Grip", "Crossguard", "Blade" };
 
         /// <summary>The class in use, or null before one is applied.</summary>
         public ClassConfig CurrentClass { get; private set; }
@@ -184,6 +187,7 @@ namespace Gravelight.Skills
             if (_fighter.Sword != null) _fighter.Sword.enabled = !bow;
             _fighter.BlockAllowed = !bow;
             ApplyVisual(config.Visual);
+            ApplyHeldModel(config);
 
             _equippedPerks.Clear();
             _equippedPerks.AddRange(EquipPerks(config.Class, perks ?? config.DefaultPerks));
@@ -297,6 +301,30 @@ namespace Gravelight.Skills
             if (!_slots[slot].TryCast()) return false;
             OnSkillCast?.Invoke(_slots[slot]);
             return true;
+        }
+
+        /// <summary>The class's own first-person model when it has one (the rogue's knife), else null.</summary>
+        public Transform HeldModel => _held;
+
+        // A class with its own model holds it; the shared longsword and greybox parts are hidden meanwhile.
+        private void ApplyHeldModel(ClassConfig config)
+        {
+            if (_viewModel == null) return;
+            if (_held != null)
+            {
+                _held.gameObject.SetActive(false);
+                Destroy(_held.gameObject);
+                _held = null;
+            }
+            bool own = config.HeldModel != null;
+            foreach (string part in SwordParts)
+            {
+                Transform t = _viewModel.Find(part);
+                if (t != null) t.gameObject.SetActive(!own);
+            }
+            if (own)
+                _held = Game.HeldModel.Attach(config.HeldModel, _viewModel, config.HeldParts, config.HeldGripPart, config.HeldTipPart,
+                    config.HeldLength, config.HeldOffset);
         }
 
         private void ApplyVisual(WeaponVisual v)

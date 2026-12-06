@@ -93,6 +93,8 @@ namespace Gravelight.DebugTools
             yield return Visit(LootKind.Safe, PlayerClass.Rogue, "step4-01-strongbox-prompt");
             yield return OpenShot("step4-02-safe-dial", 1.2f);
             yield return SolveSafe();
+            yield return new WaitForSeconds(0.4f);
+            yield return Shot("step4-02c-safe-opened");   // the body stays put, the door swings (playtest 2026-12-04)
 
             // 2. The wrong class: a rogue at the fighter's puzzle box (no glint, a refusal).
             yield return Visit(LootKind.PuzzleBox, PlayerClass.Rogue, "step4-02b-wrong-class");
@@ -214,6 +216,18 @@ namespace Gravelight.DebugTools
             Log($"Cursed relic: {Outcome(LootKind.CursedRelic)}; health {hp:0} -> {_fighter.Health.Current:0}");
 
             Log($"Carrying {_raid.Carry.LootGold} gold, {_raid.Carry.LootItems.TotalCount} treasures.");
+            var inventory = FindFirstObjectByType<UI.InventoryScreen>();
+            if (inventory != null)
+            {
+                // A fuller satchel for the picture: one of everything that lies loose in the manor.
+                foreach (string id in new[] { "golden_idol", "pearl_necklace", "illuminated_book", "bone_dice", "bone_dice", "ancient_coin" }) _raid.Carry.LootItems.Add(id);
+                foreach (string id in UI.ItemArt.Known)
+                    if (id != "cursed_relic" && _raid.Carry.Gear.Count(id) == 0) _raid.Carry.Gear.Add(id);
+                Log($"Inventory opened: {inventory.Open()}; worth {inventory.WorthShown} gold");
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Shot("inventory-01");
+                inventory.Close();
+            }
             File.WriteAllText(Path.Combine(_dir, "step4-loot-tour-log.txt"), _log.ToString());
             Debug.Log("[Gravelight] Loot tour finished.\n" + _log);
             yield return new WaitForSecondsRealtime(0.5f);

@@ -24,7 +24,14 @@ namespace Gravelight.Loot
         public ILootGame Game => _game;
 
         /// <summary>Builds the panel under <paramref name="root"/>.</summary>
-        public void Configure(RectTransform root) => _view = new MinigameView(root);
+        public void Configure(RectTransform root)
+        {
+            _view = new MinigameView(root);
+            _view.SoundRequested += sound => SoundRequested?.Invoke(sound);
+        }
+
+        /// <summary>Raised when the open minigame asks for a sound.</summary>
+        public event Action<MinigameSound> SoundRequested;
 
         /// <summary>Replaces the input source (tour, tests).</summary>
         public void SetInput(IMinigameInput input) => _input = input ?? new MouseMinigameInput();

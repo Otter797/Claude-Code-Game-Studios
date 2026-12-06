@@ -74,6 +74,8 @@ namespace Gravelight.EditorTools
             configs.Manor.UniformOpeningWidth = clad ? configs.Props.KitDoorwayWidth : 0f;
             EditorUtility.SetDirty(configs.Manor);
             if (configs.Loot.SafeModel == null) configs.Loot.SafeModel = ModelAssets.Safe();
+            // The safe model's door faces its +z, so 0 turns it to the room; 180 (the old value) faced the wall.
+            if (Mathf.Approximately(configs.Loot.SafeModelYaw, 180f)) configs.Loot.SafeModelYaw = 0f;
             EditorUtility.SetDirty(configs.Loot);
 
             ArenaConfig a = configs.Arena;

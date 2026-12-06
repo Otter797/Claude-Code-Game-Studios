@@ -98,7 +98,15 @@ namespace Gravelight.EditorTools
                 c.MinDamageToStagger = 18f;
                 c.DetectionRadius = 10f;
                 c.LoseInterestTime = 30f;
+                c.Shield = true;
             });
+            // Knights carry the shield (playtest 2026-12-04); an older asset made before that gets it here.
+            // Looks only: BlockChance stays 0, its armour already halves damage.
+            if (!knight.Shield)
+            {
+                knight.Shield = true;
+                EditorUtility.SetDirty(knight);
+            }
 
             EnemyRoster roster = AssetDatabase.LoadAssetAtPath<EnemyRoster>($"{Dir}/EnemyRoster.asset");
             if (roster == null)

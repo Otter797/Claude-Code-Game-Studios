@@ -43,38 +43,57 @@ namespace Gravelight.Loot
         void Tick(float deltaTime, MinigameInputFrame input, LootContext ctx, MinigameView view);
     }
 
-    /// <summary>Safe cracking (rogue).</summary>
+    /// <summary>
+    /// Safe cracking (rogue): a combination lock drawn full screen. The dial ticks past each number
+    /// and catches (a heavier click, a jolt) on the one it wants; LMB sets it.
+    /// </summary>
     public sealed class SafeGame : ILootGame
     {
         private readonly SafeDialModel _model;
         private readonly float _perPixel;
-        private readonly StringBuilder _sb = new StringBuilder();
+        private SafeLockView _picture;
+        private int _lastNumber;
 
         public SafeGame(SafeDialModel model, float numbersPerPixel)
         {
             _model = model;
             _perPixel = numbersPerPixel;
+            _lastNumber = model.Current;
         }
 
         public SafeDialModel Model => _model;
+        /// <summary>The lock's picture, once the first frame has drawn it (for tests).</summary>
+        public SafeLockView Picture => _picture;
         public string Title => "SAFE";
-        public string Help => "Mouse: turn the dial   LMB: set the number on a click   RMB: leave";
+        public string Help => "Mouse: turn the dial, and feel for the click   LMB: set the number   RMB: leave";
         public PuzzleState State => _model.State;
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
-            if (Mathf.Abs(input.Pointer.x) > 0f && _model.Turn(input.Pointer.x * _perPixel)) view.Flash("*click*", 0.5f);
+            if (_picture == null) _picture = new SafeLockView(view.UseStage(), _model.DialSize, _model.Length);
+
+            bool caught = Mathf.Abs(input.Pointer.x) > 0f && _model.Turn(input.Pointer.x * _perPixel);
+            if (_model.Current != _lastNumber)
+            {
+                _lastNumber = _model.Current;
+                view.Sound(caught ? MinigameSound.DialClick : MinigameSound.DialTick);
+            }
+            if (caught) _picture.Kick();
+
             if (input.Primary)
             {
-                if (_model.Confirm()) view.Flash(_model.State == PuzzleState.Solved ? "The door swings open." : "The tumbler drops into place.");
-                else view.Flash("Wrong number. The tumblers reset.");
+                if (_model.Confirm())
+                {
+                    view.Sound(MinigameSound.Set);
+                    view.Flash(_model.State == PuzzleState.Solved ? "The door swings open." : "A pin pushes out.");
+                }
+                else
+                {
+                    view.Sound(MinigameSound.Reset);
+                    view.Flash("Wrong number. The pins drop back.");
+                }
             }
-            _sb.Clear();
-            _sb.Append("<size=64>").Append(_model.Current.ToString("00")).Append("</size>\n");
-            for (int i = 0; i < _model.Length; i++) _sb.Append(i < _model.Step ? "<color=#FFD15A>[X]</color> " : "[  ] ");
-            _sb.Append("\n<size=18>Feel for the click, then set the number.</size>");
-            view.Body(_sb.ToString());
-            view.Track(_model.Current / (float)_model.DialSize, 0f, 0f, Color.clear);
+            _picture.Draw(_model.Position, _model.Step, dt);
         }
     }
 

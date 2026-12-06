@@ -64,6 +64,7 @@ namespace Gravelight.Raid
         private RectTransform _summaryPanel;
         private Text _summaryText;
         private Text _carryText;
+        private Image _carryPlaque;
         private Text _prompt;
         private Image _extractFill;
         private Text _toastText;
@@ -189,10 +190,10 @@ namespace Gravelight.Raid
         }
 
         /// <summary>
-        /// The gear taken into a raid: RaidConfig.Loadout without any class weapon, plus the
-        /// chosen class's weapon.
+        /// The usual kit for the chosen class: RaidConfig.Loadout without any class weapon, plus the
+        /// chosen class's weapon and tools, as far as the stash has them.
         /// </summary>
-        public Dictionary<string, int> CurrentLoadout()
+        public Dictionary<string, int> DefaultLoadout()
         {
             Dictionary<string, int> loadout = _config.LoadoutDictionary();
             ClassRoster roster = _caster != null ? _caster.Roster : null;
@@ -246,7 +247,7 @@ namespace Gravelight.Raid
             if (cls == null || CurrentPhase != Phase.Stash) return false;
             if (ClassKits.Owns(cls.Class, skill) && !IsUnlocked(cls, skill))
             {
-                Toast($"{ClassKits.DisplayName(skill)} is locked: unlock it at the shop [M].");
+                Toast($"{ClassKits.DisplayName(skill)} is locked: unlock it at the trader.");
                 return false;
             }
             bool changed = SkillPicks(cls).Toggle(skill, s => ClassKits.Owns(cls.Class, s) && SkillCaster.IsBuilt(s) && IsUnlocked(cls, s));
@@ -261,7 +262,7 @@ namespace Gravelight.Raid
             if (cls == null || CurrentPhase != Phase.Stash) return false;
             if (ClassKits.Owns(cls.Class, perk) && !IsUnlocked(cls, perk))
             {
-                Toast($"{ClassKits.DisplayName(perk)} is locked: unlock it at the shop [M].");
+                Toast($"{ClassKits.DisplayName(perk)} is locked: unlock it at the trader.");
                 return false;
             }
             bool changed = PerkPicks(cls).Toggle(perk, p => ClassKits.Owns(cls.Class, p) && SkillCaster.IsBuilt(p) && IsUnlocked(cls, p));
@@ -331,6 +332,7 @@ namespace Gravelight.Raid
                 string[] parts = line.Split('|');
                 if (parts.Length == 3 && System.Enum.TryParse(parts[0], out PlayerClass c) && !done.Contains(c)) lines.Add(line);
             }
+            AddPackLines(lines);
             return lines;
         }
 
@@ -388,7 +390,7 @@ namespace Gravelight.Raid
             Time.timeScale = 1f;
             SetMenuCursor(false);
             RestorePlayerInput();
-            if (_stashPanel != null) _stashPanel.gameObject.SetActive(false);   // null when started before Start built the UI
+            HideHub();   // does nothing when started before Start built the UI
             return true;
         }
 
@@ -612,11 +614,12 @@ namespace Gravelight.Raid
             switch (CurrentPhase)
             {
                 case Phase.Stash:
+                    HandleHubKeys(kb, pad);
                     if (HandleShopKeys(kb)) break;
-                    if (confirm && !BeginRaid()) Toast("Not enough gear in the stash for the loadout.");
+                    if (confirm && !BeginRaid()) Toast("No weapon in the stash for this class.");
                     if (kb != null && kb.nKey.wasPressedThisFrame) ResetStash();
                     if (kb != null && kb.tKey.wasPressedThisFrame) TravelToNextMap();
-                    if (kb != null) HandleClassKeys(kb);
+                    if (kb != null && _tab == HubTab.Character) HandleClassKeys(kb);
                     break;
 
                 case Phase.Raid:
@@ -764,8 +767,11 @@ namespace Gravelight.Raid
         /// <summary>True when the pause menu may open: in the stash (shop closed) or mid-raid with no lock or minigame up.</summary>
         public bool CanPause =>
             (CurrentPhase == Phase.Stash && !IsShopOpen)
-            || (CurrentPhase == Phase.Raid && _minigame != null && !_minigame.IsActive && (_lootHost == null || !_lootHost.IsActive)
+            || (CurrentPhase == Phase.Raid && !InventoryOpen && _minigame != null && !_minigame.IsActive && (_lootHost == null || !_lootHost.IsActive)
                 && _player != null && !_player.IsDead);
+
+        /// <summary>Set by the inventory screen while it is open, so nothing else opens over it.</summary>
+        public bool InventoryOpen { get; set; }
 
         private bool _abandoned;
 
@@ -858,6 +864,9 @@ namespace Gravelight.Raid
         private void ResetStash()
         {
             Stash = StashStore.CreateStarter(_config, _caster != null ? _caster.Roster : null);
+            _packs.Clear();
+            _savedLoadouts.RemoveAll(line => line.StartsWith(PackLinePrefix + "|"));
+            ForgetLayouts();
             Save();
             RefreshStashPanel();
             Toast("Stash reset to the starter kit.");
@@ -938,7 +947,7 @@ namespace Gravelight.Raid
                     {
                         Title = (slot == 0 ? "[Q] " : slot == 1 ? "[E] " : "") + ClassKits.DisplayName(skill),
                         Detail = !built ? "Coming in a later build"
-                            : open ? KitText.Describe(skill) : $"LOCKED  ·  unlock at the shop ({_shopConfig.PriceOf(skill)} gold)",
+                            : open ? KitText.Describe(skill) : $"LOCKED  ·  unlock at the trader ({_shopConfig.PriceOf(skill)} gold)",
                         Selected = slot >= 0,
                         Available = built && open,
                     };
@@ -957,7 +966,7 @@ namespace Gravelight.Raid
                     {
                         Title = ClassKits.DisplayName(perk),
                         Detail = !built ? "Coming in a later build"
-                            : open ? KitText.Describe(perk) : $"LOCKED  ·  unlock at the shop ({_shopConfig.PriceOf(perk)} gold)",
+                            : open ? KitText.Describe(perk) : $"LOCKED  ·  unlock at the trader ({_shopConfig.PriceOf(perk)} gold)",
                         Selected = IndexOf(chosenPerks, perk) >= 0,
                         Available = built && open,
                     };
@@ -981,7 +990,7 @@ namespace Gravelight.Raid
             view.CanStart = enough;
 
             _stashScreen.Show(view);
-            _stashPanel.gameObject.SetActive(true);
+            ShowHub();
         }
 
         private static int IndexOf<T>(IReadOnlyList<T> list, T item)
@@ -1014,10 +1023,10 @@ namespace Gravelight.Raid
         {
             if (CurrentPhase != Phase.Raid || Carry == null)
             {
-                _carryText.enabled = false;
+                _carryText.enabled = _carryPlaque.enabled = false;
                 return;
             }
-            _carryText.enabled = true;
+            _carryText.enabled = _carryPlaque.enabled = true;
             _sb.Clear();
             _sb.Append("Carrying  <color=#FFD15A>").Append(Carry.LootGold).Append(" gold</color>");
             int treasures = Carry.LootItems.TotalCount;
@@ -1035,6 +1044,8 @@ namespace Gravelight.Raid
                 }
             }
             _carryText.text = _sb.ToString();
+            // The plaque is as wide as its line.
+            _carryPlaque.rectTransform.sizeDelta = new Vector2(_carryText.preferredWidth + 64f, 60f);
         }
 
         private static string Pretty(string itemId)
@@ -1048,8 +1059,12 @@ namespace Gravelight.Raid
         {
             RectTransform root = UiKit.MakeCanvas(transform, "RaidCanvas", 110);
 
-            _carryText = UiKit.MakeText(root, "Carry", 24, TextAnchor.UpperRight, Color.white);
-            UiKit.Anchor(_carryText.rectTransform, new Vector2(1f, 1f), new Vector2(-32f, -28f), new Vector2(900f, 36f), new Vector2(1f, 1f));
+            // The raid's tally, on an iron-bound plaque in the top right corner.
+            Image carryPlaque = UiSkin.Apply(UiKit.MakeImage(root, "CarryPlaque", Color.white), UiSkin.Panel);
+            UiKit.Anchor(carryPlaque.rectTransform, new Vector2(1f, 1f), new Vector2(-20f, -16f), new Vector2(790f, 60f), new Vector2(1f, 1f));
+            _carryPlaque = carryPlaque;
+            _carryText = UiKit.MakeText(carryPlaque.rectTransform, "Carry", 23, TextAnchor.MiddleCenter, UiSkin.Ivory);
+            UiKit.Stretch(_carryText.rectTransform);
 
             _prompt = UiKit.MakeText(root, "Prompt", 28, TextAnchor.MiddleCenter, Color.white);
             UiKit.Anchor(_prompt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(800f, 40f), new Vector2(0.5f, 0.5f));
@@ -1062,14 +1077,11 @@ namespace Gravelight.Raid
             UiKit.Anchor(_toastText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1000f, 40f), new Vector2(0.5f, 0.5f));
             _toastText.enabled = false;
 
-            _roomText = UiKit.MakeText(root, "RoomName", 40, TextAnchor.MiddleCenter, new Color(0.9f, 0.88f, 0.8f));
+            _roomText = UiKit.MakeText(root, "RoomName", 40, TextAnchor.MiddleCenter, UiSkin.Ivory);
             UiKit.Anchor(_roomText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(900f, 60f), new Vector2(0.5f, 0.5f));
             _roomText.enabled = false;
 
-            Image stash = UiKit.MakeImage(root, "StashPanel", new Color(0.03f, 0.03f, 0.05f, 0.88f));
-            _stashPanel = stash.rectTransform;
-            UiKit.Stretch(_stashPanel);
-            stash.raycastTarget = true;
+            _stashPanel = UiKit.MakeBackdrop(root, "StashPanel").rectTransform;
             _stashScreen = new StashScreen(_stashPanel);
             _stashScreen.ClassClicked += HandleStashClass;
             _stashScreen.SkillClicked += HandleStashSkill;
@@ -1080,6 +1092,7 @@ namespace Gravelight.Raid
             _stashScreen.MapClicked += () => TravelToNextMap();
             _stashScreen.SetShopVisible(_shopConfig != null);
             BuildShopUi(root);
+            BuildHubUi(root);
             _stashPanel.gameObject.SetActive(false);
 
             if (EventSystem.current == null && FindFirstObjectByType<EventSystem>() == null)

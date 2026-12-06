@@ -24,6 +24,8 @@ namespace Gravelight.EditorTools
         private const float FrameRate = 30f;
         /// <summary>Bandit height in metres, and the sword's length and grip as fractions of the model's height.</summary>
         private const float Height = 1.8f, SwordLength = 0.58f, GripAlongSword = 0.1f, PalmFromWrist = 0.05f;
+        // Where a closed fist holds the grip, as fractions of body height: past and under the knuckle bones.
+        private const float GripPastKnuckles = 0.012f, GripUnderKnuckles = 0.014f;
 
         private static readonly (string file, string clip)[] Clips =
         {
@@ -171,6 +173,7 @@ namespace Gravelight.EditorTools
             var rotation = keys.ToDictionary(k => k, k => new[] { new AnimationCurve(), new AnimationCurve(), new AnimationCurve(), new AnimationCurve() });
             var hips = new[] { new AnimationCurve(), new AnimationCurve(), new AnimationCurve() };
             var last = new Dictionary<string, Quaternion>();
+            Dictionary<string, Quaternion> fist = FistPose(to);   // the sword hand stays closed
             Transform hipsParent = to.Bones["Hips"].parent;
             for (int f = 0; f < frames; f++)
             {
@@ -180,7 +183,8 @@ namespace Gravelight.EditorTools
                 {
                     Quaternion turn = Quaternion.Inverse(rig.Local(k)) * rig.Bones[k].localRotation;             // in the source bone's axes
                     Quaternion inModel = align * (rig.World(k) * turn * Quaternion.Inverse(rig.World(k))) * Quaternion.Inverse(align);
-                    Quaternion q = to.Local(k) * (Quaternion.Inverse(to.World(k)) * inModel * to.World(k));
+                    Quaternion q = fist.TryGetValue(k, out Quaternion closed) ? closed
+                        : to.Local(k) * (Quaternion.Inverse(to.World(k)) * inModel * to.World(k));
                     if (last.TryGetValue(k, out Quaternion before) && Quaternion.Dot(before, q) < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w);
                     last[k] = q;
                     for (int i = 0; i < 4; i++) rotation[k][i].AddKey(t, q[i]);
@@ -208,6 +212,81 @@ namespace Gravelight.EditorTools
             return clip;
         }
 
+        private static readonly string[] Knuckles = { "RightHandIndex1", "RightHandMiddle1", "RightHandRing1", "RightHandPinky1" };
+        private static readonly string[] Fingers = { "Index", "Middle", "Ring", "Pinky" };
+        // How far each finger joint bends to close the sword hand, degrees (base, middle, tip).
+        private static readonly float[] FistCurl = { 75f, 95f, 60f };
+        // A fingertip's last segment, as a fraction of the one before it.
+        private const float TipFromLastJoint = 0.9f;
+
+        /// <summary>
+        /// The right hand in the T-pose: the knuckles' centre, the way the fingers point, the way
+        /// across the knuckles from little finger to index, and the palm side. False without finger bones.
+        /// </summary>
+        private static bool RightHandFrame(Rig rig, out Vector3 knuckles, out Vector3 fingers, out Vector3 across, out Vector3 palm)
+        {
+            knuckles = fingers = across = palm = Vector3.zero;
+            if (!rig.Rest.ContainsKey("RightHand") || !System.Array.TrueForAll(Knuckles, rig.Rest.ContainsKey)) return false;
+            foreach (string k in Knuckles) knuckles += rig.Position(k) / Knuckles.Length;
+            fingers = (rig.Position("RightHandMiddle1") - rig.Position("RightHand")).normalized;
+            across = Vector3.ProjectOnPlane(rig.Position("RightHandIndex1") - rig.Position("RightHandPinky1"), fingers).normalized;
+            palm = Vector3.Cross(fingers, across).normalized;   // the side the fingers curl toward (right hand)
+            return true;
+        }
+
+        /// <summary>
+        /// Local rotations that close the right hand's four fingers into a fist around the sword grip
+        /// (the thumb is left to the animation). Empty without finger bones. Used in place of the
+        /// clips' finger keys, which keep the hand half open (playtest 2026-12-04: grip outside the fingers).
+        /// </summary>
+        private static Dictionary<string, Quaternion> FistPose(Rig rig)
+        {
+            var pose = new Dictionary<string, Quaternion>();
+            if (!RightHandFrame(rig, out _, out Vector3 fingers, out _, out Vector3 palm)) return pose;
+            Vector3 axis = Vector3.Cross(fingers, palm);   // turning about this swings the fingers toward the palm
+            foreach (string finger in Fingers)
+                for (int joint = 1; joint <= FistCurl.Length; joint++)
+                {
+                    string k = "RightHand" + finger + joint;
+                    if (!rig.Rest.ContainsKey(k)) continue;
+                    Quaternion bend = Quaternion.AngleAxis(FistCurl[joint - 1], axis);
+                    pose[k] = rig.Local(k) * (Quaternion.Inverse(rig.World(k)) * bend * rig.World(k));
+                }
+            return pose;
+        }
+
+        /// <summary>
+        /// The centre of the ring each finger makes when closed by <see cref="FistPose"/> (knuckle,
+        /// middle joints and tip, averaged over the four fingers), in T-pose space: where the grip
+        /// goes. Null when a finger has no tip bone.
+        /// </summary>
+        private static Vector3? FistHole(Rig rig, Vector3 fingers, Vector3 palm, out int joints)
+        {
+            joints = 0;
+            Vector3 axis = Vector3.Cross(fingers, palm);
+            Vector3 sum = Vector3.zero;
+            foreach (string finger in Fingers)
+            {
+                string Key(int j) => "RightHand" + finger + j;
+                if (!rig.Rest.ContainsKey(Key(1)) || !rig.Rest.ContainsKey(Key(2)) || !rig.Rest.ContainsKey(Key(3))) { joints = 0; return null; }
+                // The tip bones of this rig carry no bind pose, so the tip is the last segment carried on.
+                Vector3[] rest = { rig.Position(Key(1)), rig.Position(Key(2)), rig.Position(Key(3)), Vector3.zero };
+                rest[3] = rest[2] + (rest[2] - rest[1]) * TipFromLastJoint;
+                Vector3 at = rest[0];
+                Quaternion bent = Quaternion.identity;
+                sum += at;
+                joints++;
+                for (int j = 0; j < FistCurl.Length; j++)
+                {
+                    bent = bent * Quaternion.AngleAxis(FistCurl[j], axis);
+                    at += bent * (rest[j + 1] - rest[j]);
+                    sum += at;
+                    joints++;
+                }
+            }
+            return sum / joints;
+        }
+
         /// <summary>Puts the longsword in the right fist: grip in the palm, blade the way the character faces in the T-pose.</summary>
         private static void AttachSword(GameObject body, Rig rig, System.Text.StringBuilder report)
         {
@@ -217,9 +296,27 @@ namespace Gravelight.EditorTools
             float height = ModelFit(body).size.y;
             Vector3 wrist = rig.Position("RightHand");
             Vector3 fingers = (wrist - rig.Position("RightForeArm")).normalized;
+            Vector3 gripAt = wrist + fingers * height * PalmFromWrist;
+            Quaternion gripTurn = Quaternion.LookRotation(rig.Forward(), Vector3.up);
+
+            if (RightHandFrame(rig, out Vector3 knuckles, out Vector3 handFingers, out Vector3 across, out Vector3 palm))
+            {
+                // Playtest 2026-12-04: a fixed distance from the wrist left the grip outside the fingers.
+                // The grip of a closed fist runs across the palm just under the knuckles, from the
+                // little-finger side out past the index finger, so place it from the finger bones.
+                gripAt = FistHole(rig, handFingers, palm, out int joints) is Vector3 hole ? hole
+                    : knuckles + handFingers * height * GripPastKnuckles + palm * height * GripUnderKnuckles;
+                gripTurn = Quaternion.LookRotation(across, -palm);
+                Vector3 off = (gripAt - knuckles) / height;
+                report.AppendLine($"   grip: {(joints > 0 ? $"inside the fist ({joints} finger joints)" : "fixed offset from the knuckles")}, " +
+                    $"from the knuckles {Vector3.Dot(off, handFingers):0.000} along the fingers, {Vector3.Dot(off, palm):0.000} to the palm, {Vector3.Dot(off, across):0.000} across (body heights)");
+                foreach (string f in Fingers)
+                    report.AppendLine($"     {f}: " + string.Join(" ", Enumerable.Range(1, 4).Select(j => "RightHand" + f + j)
+                        .Where(rig.Rest.ContainsKey).Select(k => ((rig.Position(k) - knuckles) / height).ToString("F3"))));
+            }
 
             var holder = new GameObject("Sword").transform;
-            holder.SetPositionAndRotation(wrist + fingers * height * PalmFromWrist, Quaternion.LookRotation(rig.Forward(), Vector3.up));
+            holder.SetPositionAndRotation(gripAt, gripTurn);
             GameObject blade = Object.Instantiate(sword, holder);
             blade.name = "BladeModel";
             foreach (Animation a in blade.GetComponentsInChildren<Animation>(true)) Object.DestroyImmediate(a);
@@ -304,6 +401,9 @@ namespace Gravelight.EditorTools
             var rt = new RenderTexture(Size, Size, 24);
             cam.targetTexture = rt;
             var sheet = new Texture2D(Size * Shots, Size, TextureFormat.RGB24, false);
+            var hands = new Texture2D(Size * Shots, Size, TextureFormat.RGB24, false);
+            Vector3 wholeBody = camGo.transform.position;
+            Quaternion wholeBodyTurn = camGo.transform.rotation;
             for (int warm = 0; warm < 8; warm++) cam.Render();   // lets the exposure settle
             foreach ((string name, float length) in clips)
             {
@@ -318,14 +418,27 @@ namespace Gravelight.EditorTools
                     state.wrapMode = WrapMode.ClampForever;
                     state.time = length * i / (Shots - 1);
                     animation.Sample();
+                    camGo.transform.SetPositionAndRotation(wholeBody, wholeBodyTurn);
                     cam.Render();
                     RenderTexture.active = rt;
                     sheet.ReadPixels(new Rect(0, 0, Size, Size), Size * i, 0);
+
+                    // Close-up of the sword hand, to check the grip sits in the fist.
+                    Vector3 hand = new Rig(model).Bones["RightHand"].position;
+                    camGo.transform.position = hand + from * size * 0.45f + Vector3.up * size * 0.05f;
+                    camGo.transform.LookAt(hand);
+                    cam.Render();
+                    hands.ReadPixels(new Rect(0, 0, Size, Size), Size * i, 0);
                     Object.DestroyImmediate(model);
                 }
                 sheet.Apply();
-                File.WriteAllBytes(Path.Combine(dir, "bandit-model-" + name.Replace("Bandit_", "").ToLowerInvariant() + ".png"), sheet.EncodeToPNG());
+                hands.Apply();
+                string clipName = name.Replace("Bandit_", "").ToLowerInvariant();
+                File.WriteAllBytes(Path.Combine(dir, "bandit-model-" + clipName + ".png"), sheet.EncodeToPNG());
+                File.WriteAllBytes(Path.Combine(dir, "bandit-hand-" + clipName + ".png"), hands.EncodeToPNG());
             }
+            camGo.transform.SetPositionAndRotation(wholeBody, wholeBodyTurn);
+            Object.DestroyImmediate(hands);
             RenderTexture.active = null;
             Object.DestroyImmediate(camGo);
             Object.DestroyImmediate(lightGo);

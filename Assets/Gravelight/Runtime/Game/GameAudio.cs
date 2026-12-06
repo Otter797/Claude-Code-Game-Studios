@@ -12,7 +12,8 @@ namespace Gravelight.Game
     /// <summary>
     /// Build step 6 sound: plays the <see cref="AudioConfig"/> clips for what happens in a raid
     /// (swings, hits, blocks, dodges, footsteps, enemies noticing the player, cultist bolts, ghoul
-    /// grabs, loot, chests) and runs the ambience (wind, torch crackle, distant drips).
+    /// grabs, loot, chests), runs the ambience (torch crackle, distant drips) and fades the hub's
+    /// tavern music in on the stash screens and out in a raid.
     /// One-shots come from a fixed pool of 3D sources, so nothing is allocated per frame.
     /// </summary>
     public sealed class GameAudio : MonoBehaviour
@@ -36,11 +37,16 @@ namespace Gravelight.Game
         private LongswordAttack _sword;
         private RaidSession _raid;
         private LockpickMinigame _lockpick;
+        private AudioSource _music;
 
         /// <summary>One-shots played so far (for tests).</summary>
         public int Played { get; private set; }
         /// <summary>The last clip played (for tests).</summary>
         public AudioClip LastClip { get; private set; }
+        /// <summary>The hub music's looping source, or null when the config has no music.</summary>
+        public AudioSource Music => _music;
+        /// <summary>True while the hub screens are up (the stash phase): the music fades in.</summary>
+        public bool InHub => _raid != null && _raid.CurrentPhase == RaidSession.Phase.Stash;
 
         /// <summary>Sets the clips and the player to listen to; call before Start.</summary>
         public void Configure(AudioConfig config, FighterController player)
@@ -91,13 +97,17 @@ namespace Gravelight.Game
                 _lockpick.PickSnapped += HandlePickSnap;
             }
 
+            if (_raid != null && _raid.LootHost != null) _raid.LootHost.SoundRequested += HandleMinigameSound;
+
             _chests = FindObjectsByType<LockedChest>(FindObjectsSortMode.None);
             _chestOpen = new bool[_chests.Length];
             for (int i = 0; i < _chests.Length; i++) _chestOpen[i] = _chests[i].IsOpen;
 
-            Loop("Wind", _config.Wind, _config.WindVolume, transform, 0f, 1f);
+            _music = Loop("Music", _config.HubMusic, 0f, transform, 0f, 1f);
+            if (_music != null) _music.ignoreListenerPause = true;   // keeps playing under the pause menu
             foreach (TorchFlicker torch in FindObjectsByType<TorchFlicker>(FindObjectsSortMode.None))
             {
+                if (!torch.Crackles) continue;   // candles and lanterns flicker silently
                 AudioSource crackle = Loop("Crackle", _config.TorchCrackle, _config.TorchVolume, torch.transform, 1f, _config.TorchHearingRange);
                 if (crackle != null) crackle.time = Random.value * crackle.clip.length;   // out of step
             }
@@ -108,6 +118,7 @@ namespace Gravelight.Game
         {
             EnemyBolt.Launched -= HandleBolt;
             if (_raid != null) _raid.BellsTolled -= HandleBells;
+            if (_raid != null && _raid.LootHost != null) _raid.LootHost.SoundRequested -= HandleMinigameSound;
             if (_lockpick != null)
             {
                 _lockpick.TensionStarted -= HandleLockClick;
@@ -128,6 +139,13 @@ namespace Gravelight.Game
 
         private void Update()
         {
+            if (_music != null)
+            {
+                float target = InHub ? _config.MusicVolume : 0f;
+                float rate = _config.MusicVolume / Mathf.Max(0.05f, _config.MusicFadeSeconds);
+                _music.volume = Mathf.MoveTowards(_music.volume, target, rate * Time.unscaledDeltaTime);
+            }
+
             Vector3 p = _player.transform.position;
             Vector3 moved = p - _lastPosition;
             moved.y = 0f;
@@ -192,6 +210,18 @@ namespace Gravelight.Game
         private void HandleLockClick() => Play(_config.LockClick, LockPoint, _config.LockpickVolume, Random.Range(0.95f, 1.05f));
         private void HandlePickStrain() => Play(_config.PickStrain, LockPoint, _config.LockpickVolume * 0.8f, Random.Range(0.9f, 1.1f));
         private void HandlePickSnap() => Play(_config.PickSnap, LockPoint, _config.LockpickVolume);
+
+        // A loot minigame's sounds, also right in front of the player.
+        private void HandleMinigameSound(Gravelight.Loot.MinigameSound sound)
+        {
+            switch (sound)
+            {
+                case Gravelight.Loot.MinigameSound.DialTick: Play(_config.DialTick, LockPoint, _config.DialVolume * 0.5f, Random.Range(0.94f, 1.06f)); break;
+                case Gravelight.Loot.MinigameSound.DialClick: Play(_config.DialClick, LockPoint, _config.DialVolume, Random.Range(0.97f, 1.03f)); break;
+                case Gravelight.Loot.MinigameSound.Set: Play(_config.LockOpen, LockPoint, _config.DialVolume); break;
+                case Gravelight.Loot.MinigameSound.Reset: Play(_config.DialReset, LockPoint, _config.DialVolume); break;
+            }
+        }
 
         // The bells sound everywhere (2D), not from one spot.
         private void HandleBells()

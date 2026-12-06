@@ -4,10 +4,24 @@ using UnityEngine.UI;
 
 namespace Gravelight.Loot
 {
+    /// <summary>Sounds a minigame can ask for; the audio system decides what each one is.</summary>
+    public enum MinigameSound
+    {
+        /// <summary>A dial passing a number.</summary>
+        DialTick,
+        /// <summary>A dial landing on the number it wants.</summary>
+        DialClick,
+        /// <summary>A part of the lock set in place.</summary>
+        Set,
+        /// <summary>A mistake that undoes progress.</summary>
+        Reset,
+    }
+
     /// <summary>
     /// The shared loot minigame panel (display only): a title, a help line, a rich-text body, an
     /// optional track with a marker and a window, an optional progress bar and a flash message.
-    /// Each minigame fills it every frame.
+    /// Each minigame fills it every frame. A minigame with its own picture (the safe's dial) asks
+    /// for the <see cref="UseStage"/> instead: a full-screen area behind the help line.
     /// </summary>
     public sealed class MinigameView
     {
@@ -23,12 +37,24 @@ namespace Gravelight.Loot
         private readonly GameObject _progressRoot;
         private readonly Text _message;
         private float _messageTimer;
+        private readonly RectTransform _stage;
+        private readonly Image _panelImage;
+
+        /// <summary>Raised when a minigame asks for a sound.</summary>
+        public event System.Action<MinigameSound> SoundRequested;
         private const float TrackWidth = 640f;
 
         /// <summary>Builds the (hidden) panel under <paramref name="root"/>.</summary>
         public MinigameView(RectTransform root)
         {
+            var stage = new GameObject("LootStage", typeof(RectTransform));
+            stage.transform.SetParent(root, false);
+            _stage = (RectTransform)stage.transform;
+            UiKit.Stretch(_stage);
+            stage.SetActive(false);
+
             Image panel = UiKit.MakeImage(root, "LootPanel", new Color(0.05f, 0.05f, 0.07f, 0.86f));
+            _panelImage = panel;
             _panel = panel.rectTransform;
             _home = new Vector2(0f, -150f);
             UiKit.Anchor(_panel, new Vector2(0.5f, 0.5f), _home, new Vector2(780f, 380f), new Vector2(0.5f, 0.5f));
@@ -66,12 +92,45 @@ namespace Gravelight.Loot
         public void SetVisible(bool visible)
         {
             _panel.gameObject.SetActive(visible);
-            if (!visible) _messageTimer = 0f;
+            if (!visible)
+            {
+                _messageTimer = 0f;
+                ClearStage();
+            }
+        }
+
+        /// <summary>
+        /// Switches to a minigame's own full-screen picture: hides the panel's box, title and body
+        /// (the help line and flash message stay) and returns the empty area to build in. It is
+        /// cleared when the minigame closes.
+        /// </summary>
+        public RectTransform UseStage()
+        {
+            _stage.gameObject.SetActive(true);
+            _panelImage.enabled = false;
+            _title.enabled = false;
+            _body.enabled = false;
+            _message.rectTransform.anchoredPosition = new Vector2(0f, -392f);   // under the picture and the help line
+            return _stage;
+        }
+
+        /// <summary>Asks for a sound (played by the audio system, if any is listening).</summary>
+        public void Sound(MinigameSound sound) => SoundRequested?.Invoke(sound);
+
+        private void ClearStage()
+        {
+            for (int i = _stage.childCount - 1; i >= 0; i--) Object.Destroy(_stage.GetChild(i).gameObject);
+            _stage.gameObject.SetActive(false);
+            _panelImage.enabled = true;
+            _title.enabled = true;
+            _body.enabled = true;
+            _message.rectTransform.anchoredPosition = new Vector2(0f, 26f);
         }
 
         /// <summary>Clears the optional parts before a minigame draws.</summary>
         public void Begin(string title, string help)
         {
+            ClearStage();
             _title.text = title;
             _help.text = help;
             _body.text = "";

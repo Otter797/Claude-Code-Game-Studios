@@ -10,6 +10,7 @@ using Gravelight.Raid;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Image = UnityEngine.UI.Image;
 
 namespace Gravelight.Tests.PlayMode
 {
@@ -116,6 +117,31 @@ namespace Gravelight.Tests.PlayMode
             Assert.AreEqual(1000 - shop.PriceOf(SkillId.WhirlwindCleave), raid.Stash.Gold);
             Assert.AreEqual(Shop.Result.Ok, raid.BuyUnlock(PerkId.Bulwark));
             Assert.AreEqual(1000 - shop.PriceOf(SkillId.WhirlwindCleave) - shop.PriceOf(PerkId.Bulwark), raid.Stash.Gold);
+        }
+
+        [UnityTest]
+        public IEnumerator HubMusic_PlaysOnTheHubScreens_AndFadesOutInARaid()
+        {
+            AudioConfig audio = ScriptableObject.CreateInstance<AudioConfig>();
+            audio.HubMusic = AudioClip.Create("tavern", 44100, 1, 44100, false);
+            audio.MusicVolume = 0.4f;
+            audio.MusicFadeSeconds = 0.2f;
+            audio.DripInterval = new Vector2(1000f, 1000f);
+            _configs.Audio = audio;
+            _owned = _owned.Append(audio).Append(audio.HubMusic).ToArray();
+
+            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            GameAudio sound = _manor.Root.GetComponentInChildren<GameAudio>();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsNotNull(sound.Music, "the hub music has a looping source");
+            Assert.IsTrue(sound.Music.isPlaying && sound.Music.loop);
+            Assert.AreEqual(0f, sound.Music.spatialBlend, "it plays everywhere, not from a spot");
+            Assert.AreEqual(0.4f, sound.Music.volume, 0.001f, "faded up on the hub screens");
+            Assert.IsNull(sound.transform.Find("Wind"), "no wind (static) loop any more");
+
+            Assert.IsTrue(raid.BeginRaid());
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(0f, sound.Music.volume, 0.001f, "faded out in the raid");
         }
 
         [UnityTest]
@@ -392,6 +418,366 @@ namespace Gravelight.Tests.PlayMode
             // Assert
             Assert.IsTrue(barrel.IsSearched);
             Assert.AreEqual(barrel.Gold, raid.Carry.LootGold);
+        }
+        [UnityTest]
+        public IEnumerator Inventory_ShowsGearAndLoot_AndWhatTheHaulIsWorth()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("lockpick", 3)));
+            yield return null;
+            raid.SelectClass(PlayerClass.Fighter);
+            Assert.IsTrue(raid.BeginRaid());
+            yield return null;
+            var inventory = raid.GetComponent<UI.InventoryScreen>();
+            const int goldFound = 25;
+            raid.Carry.AddLootGold(goldFound);
+            raid.Carry.LootItems.Add("bone_dice", 2);
+            raid.Carry.LootItems.Add("golden_idol");
+            Dictionary<string, int> prices = _configs.Shop.TreasurePrices();
+
+            Assert.IsTrue(inventory.Open());
+
+            CollectionAssert.AreEqual(new[] { "Lockpick", "Longsword" }, inventory.GearShown.ToList());
+            CollectionAssert.AreEqual(new[] { "Golden idol", "Bone dice" }, inventory.LootShown.ToList(), "the most valuable first");
+            Assert.AreEqual(goldFound + 2 * prices["bone_dice"] + prices["golden_idol"], inventory.WorthShown);
+            Assert.AreEqual(1f, Time.timeScale, "the world does not stop");
+        }
+
+        [UnityTest]
+        public IEnumerator Inventory_HoldsThePlayerStill_BlocksThePauseMenu_AndClosesOnABlow()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            yield return null;
+            raid.SelectClass(PlayerClass.Fighter);
+            Assert.IsTrue(raid.BeginRaid());
+            yield return null;
+            var inventory = raid.GetComponent<UI.InventoryScreen>();
+            IFighterInput mine = _manor.Player.CurrentInput;
+
+            Assert.IsTrue(inventory.Open());
+            Assert.AreNotSame(mine, _manor.Player.CurrentInput, "the player's controls are set aside");
+            Assert.IsFalse(raid.CanPause, "nothing else opens over it");
+
+            _manor.Player.ReceiveHit(new Gravelight.Combat.Hit(5f, _manor.Player.transform.position + Vector3.forward, null));
+            yield return null;
+
+            Assert.IsFalse(inventory.IsOpen, "a blow closes it");
+            Assert.AreSame(mine, _manor.Player.CurrentInput);
+            Assert.IsTrue(raid.CanPause);
+        }
+
+        [UnityTest]
+        public IEnumerator Inventory_DoesNotOpen_OutsideARaid()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            yield return null;
+
+            Assert.IsFalse(raid.GetComponent<UI.InventoryScreen>().Open());
+        }
+        [UnityTest]
+        public IEnumerator MainMenu_HasFourScreens_AndTheTraderIsTheShop()
+        {
+            RaidSession raid = Build(Stash(100, ("longsword", 1)));
+            yield return null;
+
+            Assert.AreEqual(HubTab.Lobby, raid.CurrentTab, "the menu opens on the lobby");
+            foreach (HubTab tab in new[] { HubTab.Stash, HubTab.Character, HubTab.Trader, HubTab.Lobby })
+            {
+                raid.ShowTab(tab);
+                Assert.AreEqual(tab, raid.CurrentTab);
+                Assert.AreEqual(tab == HubTab.Trader, raid.IsShopOpen);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Merchants_ShowWaresAndTreasureAsBlocks_WithTheirPictures()
+        {
+            // A photo for the quartermaster's first ware and for the bone dice, as the real configs carry.
+            var tex = new Texture2D(4, 4);
+            Sprite warePhoto = Sprite.Create(tex, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+            Sprite dicePhoto = Sprite.Create(tex, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+            string firstWare = _configs.Shop.WaresOf(0)[0].ItemId;
+            _configs.Raid.ItemIcons = new[] { new ItemIcon { ItemId = firstWare, Icon = warePhoto } };
+            for (int i = 0; i < _configs.Raid.LooseTreasures.Length; i++)
+                if (_configs.Raid.LooseTreasures[i].ItemId == "bone_dice") _configs.Raid.LooseTreasures[i].Icon = dicePhoto;
+            RaidSession raid = Build(Stash(100, ("longsword", 1), ("bone_dice", 3)));
+            yield return null;
+
+            raid.ShowTab(HubTab.Trader);
+            yield return null;
+            Image ware = Square("WareSlot0");
+            Assert.IsTrue(ware.enabled, "the first ware shows a picture");
+            Assert.AreSame(warePhoto, ware.sprite);
+
+            int fence = System.Array.FindIndex(_configs.Shop.Merchants, m => m.Kind == MerchantKind.Fence);
+            raid.SelectMerchant(fence);
+            yield return null;
+            Image dice = Square("ShopStashSlot0");      // the stash is in name order: Bone dice first
+            Assert.IsTrue(dice.enabled, "the bone dice show a picture");
+            Assert.AreSame(dicePhoto, dice.sprite);
+            StringAssert.Contains("g", GameObject.Find("ShopStashSlot0").transform.Find("Corner").GetComponent<UnityEngine.UI.Text>().text,
+                "the fence shows what the dice fetch");
+        }
+
+        [UnityTest]
+        public IEnumerator Fence_DraggedStack_SellsThemAll_ClickSellsOne()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("bone_dice", 3)));
+            yield return null;
+            raid.ShowTab(HubTab.Trader);
+            raid.SelectMerchant(System.Array.FindIndex(_configs.Shop.Merchants, m => m.Kind == MerchantKind.Fence));
+            int each = _configs.Shop.TreasurePrices()["bone_dice"];
+
+            Assert.AreEqual(each, raid.SellTreasure("bone_dice", 1));
+            Assert.AreEqual(2 * each, raid.SellTreasure("bone_dice", int.MaxValue));
+            Assert.AreEqual(0, raid.Stash.Items.Count("bone_dice"));
+            Assert.AreEqual(3 * each, raid.Stash.Gold);
+        }
+
+        [UnityTest]
+        public IEnumerator Bag_WhenANewItemsBlockDoesNotFit_RefusesIt()
+        {
+            // A bag one row of four: the 4 x 1 longsword fills it.
+            _configs.Raid.BagColumns = 4;
+            _configs.Raid.BagRows = 1;
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+
+            Assert.IsFalse(raid.BagHasRoomFor("test_trinket"));
+            Assert.IsFalse(raid.PackAdd("test_trinket"));
+            Assert.IsFalse(raid.CurrentLoadout().ContainsKey("test_trinket"));
+        }
+
+        [UnityTest]
+        public IEnumerator Bag_WithRoom_TakesAWholeStackAtOnce()
+        {
+            _configs.Raid.BagColumns = 5;
+            _configs.Raid.BagRows = 1;
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+
+            Assert.AreEqual(2, raid.PackAdd("test_trinket", int.MaxValue));
+            Assert.AreEqual(2, raid.CurrentLoadout()["test_trinket"]);
+            Assert.AreEqual(2, raid.PackRemove("test_trinket", int.MaxValue));
+            Assert.IsFalse(raid.CurrentLoadout().ContainsKey("test_trinket"));
+        }
+
+        [UnityTest]
+        public IEnumerator StashScreen_LongswordBlock_TakesFourCellsAcross()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+            yield return null;
+
+            var block = (RectTransform)GameObject.Find("PackSlot0").transform;   // the bag: the weapon first
+            Assert.AreEqual(4f * PackScreen.Cell - 4f, block.sizeDelta.x, 0.01f);
+            Assert.AreEqual(PackScreen.Cell - 4f, block.sizeDelta.y, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator Bag_MovedItem_StaysWhereItWasPut()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+            Assert.IsTrue(raid.PackAdd("test_trinket"));
+
+            Assert.IsTrue(raid.MoveInBag("test_trinket", 8, 4), "the bottom-right cell is free");
+            raid.ShowTab(HubTab.Lobby);
+            raid.ShowTab(HubTab.Stash);
+            yield return null;
+
+            Assert.IsTrue(raid.ItemSpot(true, "test_trinket", out int c, out int r));
+            Assert.AreEqual(new Vector2Int(8, 4), new Vector2Int(c, r));
+            var block = (RectTransform)GameObject.Find("PackSlot1").transform;   // the weapon first, then the trinket
+            Assert.AreEqual(8f * PackScreen.Cell + 2f, block.anchoredPosition.x, 0.01f, "the block is drawn on its cell");
+            Assert.AreEqual(-4f * PackScreen.Cell - 2f, block.anchoredPosition.y, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator Bag_MoveOntoAnotherItem_IsRefused()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+            raid.PackAdd("test_trinket");
+            Assert.IsTrue(raid.ItemSpot(true, "longsword", out int sc, out int sr));
+
+            Assert.IsFalse(raid.MoveInBag("test_trinket", sc + 1, sr), "the longsword is there");
+            Assert.IsTrue(raid.ItemSpot(true, "test_trinket", out int c, out int r));
+            Assert.AreNotEqual(new Vector2Int(sc + 1, sr), new Vector2Int(c, r));
+        }
+
+        [UnityTest]
+        public IEnumerator DragIntoBag_LandsOnTheCellDroppedOn_OrIsRefusedWhenTaken()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2), ("other_trinket", 1)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+            Assert.IsTrue(raid.ItemSpot(true, "longsword", out int sc, out int sr));
+
+            Assert.AreEqual(0, raid.PackAddAt("test_trinket", sc, sr), "dropped on the longsword");
+            Assert.IsFalse(raid.CurrentLoadout().ContainsKey("test_trinket"));
+
+            Assert.AreEqual(2, raid.PackAddAt("test_trinket", 3, 2), "the whole stack goes in");
+            Assert.IsTrue(raid.ItemSpot(true, "test_trinket", out int c, out int r));
+            Assert.AreEqual(new Vector2Int(3, 2), new Vector2Int(c, r));
+        }
+
+        [UnityTest]
+        public IEnumerator DragBackToStash_LandsOnTheCellDroppedOn()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+            raid.PackAdd("test_trinket", int.MaxValue);
+
+            Assert.AreEqual(2, raid.PackRemoveAt("test_trinket", 10, 6));
+
+            Assert.IsTrue(raid.ItemSpot(false, "test_trinket", out int c, out int r));
+            Assert.AreEqual(new Vector2Int(10, 6), new Vector2Int(c, r));
+        }
+
+        [UnityTest]
+        public IEnumerator Bag_NewItem_IsRefused_WhenThePlacedItemsLeaveNoGapForIt()
+        {
+            // A 5 x 2 bag: the longsword takes row 0 columns 0-3; a trinket moved to the middle of
+            // row 1 leaves two cells either side of it, so the 3 x 1 pry bar has no gap, though
+            // ten cells less five taken would hold it if everything were repacked.
+            _configs.Raid.BagColumns = 5;
+            _configs.Raid.BagRows = 2;
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 1), ("pry_bar", 1)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+            raid.PackAdd("test_trinket");
+            Assert.IsTrue(raid.MoveInBag("test_trinket", 2, 1));
+
+            Assert.IsFalse(raid.BagHasRoomFor("pry_bar"));
+            Assert.IsFalse(raid.PackAdd("pry_bar"));
+            Assert.IsTrue(raid.MoveInBag("test_trinket", 4, 1), "moving the trinket to the end opens a gap");
+            Assert.IsTrue(raid.PackAdd("pry_bar"));
+        }
+
+        [UnityTest]
+        public IEnumerator MouseDrag_FromStashOntoABagCell_PacksTheStackOnThatCell()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+            yield return null;
+
+            // The only longsword is packed, so the stash shows just the trinket.
+            GameObject block = GameObject.Find("StashSlot0");
+            var bag = (RectTransform)GameObject.Find("PackGrid").transform;
+            Vector2 press = RectTransformUtility.WorldToScreenPoint(null, ((RectTransform)block.transform).TransformPoint(((RectTransform)block.transform).rect.center));
+            Vector2 cell = RectTransformUtility.WorldToScreenPoint(null, bag.TransformPoint(new Vector3(5.5f * PackScreen.Cell, -3.5f * PackScreen.Cell, 0f)));
+            var e = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+            {
+                position = press, pressPosition = press, button = UnityEngine.EventSystems.PointerEventData.InputButton.Left,
+            };
+
+            UnityEngine.EventSystems.ExecuteEvents.Execute(block, e, UnityEngine.EventSystems.ExecuteEvents.beginDragHandler);
+            e.pointerDrag = block;
+            e.position = cell;
+            UnityEngine.EventSystems.ExecuteEvents.Execute(bag.gameObject, e, UnityEngine.EventSystems.ExecuteEvents.dropHandler);
+            UnityEngine.EventSystems.ExecuteEvents.Execute(block, e, UnityEngine.EventSystems.ExecuteEvents.endDragHandler);
+
+            Assert.AreEqual(2, raid.CurrentLoadout()["test_trinket"], "the whole stack is packed");
+            Assert.IsTrue(raid.ItemSpot(true, "test_trinket", out int c, out int r));
+            Assert.AreEqual(new Vector2Int(5, 3), new Vector2Int(c, r));
+        }
+
+        // The picture inside an item block.
+        private static Image Square(string name)
+        {
+            GameObject slot = GameObject.Find(name);
+            Assert.IsNotNull(slot, name);
+            return slot.transform.Find("Icon").GetComponent<Image>();
+        }
+
+        [UnityTest]
+        public IEnumerator Stash_PackingAnItem_BringsItOnTheRaid_AndPuttingItBackLeavesItBehind()
+        {
+            // A second class in the roster, so its weapon counts as a class weapon.
+            var rogue = ScriptableObject.CreateInstance<ClassConfig>();
+            rogue.Class = PlayerClass.Rogue;
+            rogue.WeaponItemId = "daggers";
+            _configs.Roster.Classes = new[] { _fighter, rogue };
+            _owned = _owned.Append(rogue).ToArray();
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("lockpick", 3), ("reagents", 2), ("silver_chalice", 1), ("daggers", 1)));
+            yield return null;
+            raid.SelectClass(PlayerClass.Fighter);
+            Assert.IsFalse(raid.CurrentLoadout().ContainsKey("reagents"), "not in the usual kit");
+
+            Assert.IsTrue(raid.PackAdd("reagents"));
+            Assert.IsTrue(raid.PackAdd("reagents"));
+            Assert.IsFalse(raid.PackAdd("reagents"), "the stash has only two");
+            Assert.IsTrue(raid.PackRemove("lockpick"));
+            Assert.IsFalse(raid.PackRemove("longsword"), "the weapon always comes");
+            Assert.IsFalse(raid.PackAdd("silver_chalice"), "treasure stays home");
+            Assert.IsFalse(raid.PackAdd("daggers"), "another class's weapon");
+
+            Assert.IsTrue(raid.BeginRaid());
+            Assert.AreEqual(2, raid.Carry.Gear.Count("reagents"));
+            Assert.AreEqual(2, raid.Carry.Gear.Count("lockpick"));
+            Assert.AreEqual(1, raid.Carry.Gear.Count("longsword"));
+            Assert.AreEqual(1, raid.Stash.Items.Count("lockpick"), "the one put back stays in the stash");
+        }
+
+        [UnityTest]
+        public IEnumerator Stash_PackTheUsualKit_ForgetsThePlayersPacking()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("lockpick", 3), ("holy_water", 1)));
+            yield return null;
+            raid.SelectClass(PlayerClass.Fighter);
+            Dictionary<string, int> usual = raid.CurrentLoadout();
+            raid.PackAdd("holy_water");
+            Assert.IsTrue(raid.HasCustomPack);
+
+            raid.PackUsualKit();
+
+            Assert.IsFalse(raid.HasCustomPack);
+            CollectionAssert.AreEquivalent(usual, raid.CurrentLoadout());
+        }
+
+        [UnityTest]
+        public IEnumerator Trader_HandingInAQuest_TakesTheItems_Pays_AndOffersTheNextOne()
+        {
+            QuestOffer first = _configs.Shop.Quests[0];
+            RaidSession raid = Build(Stash(0, ("longsword", 1), (first.ItemId, first.Count)));
+            yield return null;
+            Assert.AreEqual(_configs.Shop.QuestsShown, raid.OpenQuests().Count);
+            Assert.AreEqual(first.Id, raid.OpenQuests()[0].Id);
+
+            Assert.IsTrue(raid.TurnInQuest(first.Id));
+
+            Assert.AreEqual(first.Reward, raid.Stash.Gold);
+            Assert.AreEqual(0, raid.Stash.Items.Count(first.ItemId));
+            Assert.IsFalse(raid.OpenQuests().Exists(q => q.Id == first.Id), "done quests are not offered again");
+            Assert.AreEqual(_configs.Shop.QuestsShown, raid.OpenQuests().Count, "the next one takes its place");
+            Assert.IsFalse(raid.TurnInQuest(first.Id));
+        }
+
+        [UnityTest]
+        public IEnumerator Trader_Quest_WithoutTheItems_IsRefused()
+        {
+            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            yield return null;
+
+            Assert.IsFalse(raid.TurnInQuest(_configs.Shop.Quests[0].Id));
+
+            Assert.AreEqual(0, raid.Stash.Gold);
+        }
+
+        [UnityTest]
+        public IEnumerator Quests_PayMoreThanSellingTheItems()
+        {
+            yield return null;
+            Dictionary<string, int> prices = _configs.Shop.TreasurePrices();
+            foreach (QuestOffer q in _configs.Shop.Quests)
+                Assert.Greater(q.Reward, q.Count * prices[q.ItemId], $"'{q.Id}' should beat selling");
         }
     }
 }

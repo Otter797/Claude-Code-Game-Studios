@@ -90,6 +90,9 @@ namespace Gravelight.EditorTools
             fighter.Weapon = longsword;
             ranger.Weapon = longsword;
             rogue.Weapon = daggers;
+            // The rogue holds the knife from the daggers model (its icon and lobby showcase show the same knife).
+            rogue.HeldModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/daggers.glb");
+            if (string.IsNullOrEmpty(rogue.HeldParts)) rogue.HeldParts = "_knife";
             wizard.Weapon = staff;
             EditorUtility.SetDirty(fighter);
             EditorUtility.SetDirty(ranger);

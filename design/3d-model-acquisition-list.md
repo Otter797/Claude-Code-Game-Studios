@@ -15,7 +15,7 @@ glTFast, like the wolf and the safe. Note each model's licence: CC-BY models nee
 - [x] Strongbox safe: "Old iron safe" by Kirilllucas, CC-BY (5.5)
 - [x] A spare grey wolf, "Grey Wolf Rebuilt" by kenchoo, CC-BY, in Downloads. It could become the ranger's Wolf Companion (3.7); not wired in yet.
 - [x] Longsword (2.1): in the game as the player's sword and the bandit, skeleton and Grave Knight blades
-- [x] Kite shield (2.5): on the skeleton
+- [x] Kite shield (2.5): on the skeleton and the Grave Knight
 - [x] Treasure chest (5.1): all lockable chests, with its own opening lid and gold
 - [x] Wall torch, lantern, candlestick (7.8): wall torches, exit lanterns, loot candles
 - [x] Postern door (5.3), portcullis and winch (5.11, from the city gate)
@@ -26,7 +26,7 @@ glTFast, like the wolf and the safe. Note each model's licence: CC-BY models nee
 ## Get next: on screen every raid
 
 - [x] Bandit cutthroat (3.1): in the game as "Medieval Civilian 3" by Leonardo Carvalho (Sketchfab Standard licence, already Mixamo-rigged) with six Mixamo sword-and-shield animations and the longsword in hand. The Viking was dropped: its bent right arm broke the Mixamo auto-rig.
-- [ ] First-person arms, armored, for the fighter (1.1)
+- [ ] First-person arms (1.1): downloaded 2026-12-04, A1-d for fighter and ranger, A1-c for rogue and wizard; not wired in yet
 - [ ] Modular stone interior: walls, floors, ceilings, pillars, arches (7.1)
 
 ## Get next: loose treasure items (in the game as gold greybox shapes)
@@ -35,18 +35,18 @@ Each lies in the open on a crate or the floor and is picked up with F. They are 
 so low-poly is fine: about 500 to 3,000 triangles each, one material. The model goes in
 the item's `Model` slot in `RaidConfig.LooseTreasures`; `Height` there sets its size.
 
-- [ ] Bone dice, a pair (about 5 cm)
-- [ ] Pewter tankard (16 cm)
-- [ ] Bronze hand bell (14 cm)
-- [ ] Ancient coin, or a small stack (3 cm)
-- [ ] Silver goblet (18 cm)
-- [ ] Silver chalice, wider and richer than the goblet (22 cm)
-- [ ] Illuminated book, closed, with clasps (8 cm thick)
-- [ ] Gold candlestick (30 cm). Not the wooden one already in the game.
-- [ ] Jeweled ring (3 cm)
-- [ ] Pearl necklace, lying coiled (4 cm high)
-- [ ] Ruby brooch (4 cm)
-- [ ] Golden idol, a small statue (26 cm)
+- [x] Bone dice, a pair (about 5 cm)
+- [x] Pewter tankard (16 cm)
+- [x] Bronze hand bell (14 cm)
+- [x] Ancient coin, or a small stack (3 cm)
+- [x] Silver goblet (18 cm)
+- [x] Silver chalice, wider and richer than the goblet (22 cm)
+- [x] Illuminated book, closed, with clasps (8 cm thick)
+- [x] Gold candlestick (30 cm). Not the wooden one already in the game.
+- [x] Jeweled ring (3 cm)
+- [x] Pearl necklace, lying coiled (4 cm high)
+- [x] Ruby brooch (4 cm): the model's stones are blue, so in game it is the "Sapphire brooch"
+- [x] Golden idol, a small statue (26 cm)
 
 Also for the searchable barrels:
 

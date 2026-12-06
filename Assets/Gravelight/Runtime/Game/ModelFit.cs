@@ -15,7 +15,7 @@ namespace Gravelight.Game
     public static class ModelFit
     {
         /// <summary>Which size of the model's bounds to match.</summary>
-        public enum Measure { Height, LongestHorizontal, Width }
+        public enum Measure { Height, LongestHorizontal, Width, Longest }
 
         /// <summary>
         /// Instantiates <paramref name="prefab"/> under <paramref name="parent"/>, turned by
@@ -24,8 +24,9 @@ namespace Gravelight.Game
         /// <param name="keepOnly">Comma-separated name fragments: renderers matching none are switched off. Null keeps all.</param>
         /// <param name="measurePart">Name fragment of the part(s) to measure and centre on. Null measures everything kept.</param>
         /// <param name="keepAnimation">True to keep the model's Animation component (the caller then drives it).</param>
+        /// <param name="tilt">Extra turn applied before the yaw, degrees (lays an upright model flat).</param>
         public static GameObject Place(GameObject prefab, Transform parent, Measure measure, float size, float yaw,
-            string keepOnly = null, string measurePart = null, bool keepAnimation = false)
+            string keepOnly = null, string measurePart = null, bool keepAnimation = false, Vector3 tilt = default)
         {
             // A wrapper carries the turn, size and position, so the model keeps whatever rotation
             // and scale its own top-level object was exported with (many files stand upright only
@@ -33,7 +34,7 @@ namespace Gravelight.Game
             var model = new GameObject("Model");
             model.transform.SetParent(parent, false);
             model.transform.localPosition = Vector3.zero;
-            model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(tilt);
             model.transform.localScale = Vector3.one;
             GameObject instance = Object.Instantiate(prefab, model.transform);
             instance.name = prefab.name;
@@ -47,12 +48,44 @@ namespace Gravelight.Game
                     if (!Matches(r.name, keep)) r.gameObject.SetActive(false);
             }
             Bounds b = LocalBounds(parent, model, measurePart);
-            float current = measure == Measure.Height ? b.size.y : measure == Measure.Width ? b.size.x : Mathf.Max(b.size.x, b.size.z);
+            float current = measure == Measure.Height ? b.size.y
+                : measure == Measure.Width ? b.size.x
+                : measure == Measure.Longest ? Mathf.Max(b.size.x, b.size.y, b.size.z)
+                : Mathf.Max(b.size.x, b.size.z);
             if (current <= 0.0001f) return model;
             model.transform.localScale = Vector3.one * (size / current);
             b = LocalBounds(parent, model, measurePart);
             model.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
             return model;
+        }
+
+        /// <summary>
+        /// Repaints every renderer under <paramref name="model"/> in one flat base colour (a gold cup
+        /// made silver), keeping normal and metal/smoothness maps. Uses property blocks, so the shared
+        /// imported materials are untouched. Alpha 0 does nothing. Property blocks are not saved with a
+        /// scene, so a <see cref="ModelRecolor"/> is added to repeat it whenever the model loads.
+        /// </summary>
+        public static void Recolor(GameObject model, Color color)
+        {
+            if (model == null || color.a <= 0f) return;
+            model.AddComponent<ModelRecolor>().Color = color;
+            ApplyColor(model, color);
+        }
+
+        /// <summary>Sets the flat base colour on every renderer under <paramref name="model"/> (see <see cref="Recolor"/>).</summary>
+        public static void ApplyColor(GameObject model, Color color)
+        {
+            var block = new MaterialPropertyBlock();
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+            {
+                r.GetPropertyBlock(block);
+                // HDRP Lit names, then glTFast's own shader names.
+                block.SetColor("_BaseColor", color);
+                block.SetTexture("_BaseColorMap", Texture2D.whiteTexture);
+                block.SetColor("baseColorFactor", color);
+                block.SetTexture("baseColorTexture", Texture2D.whiteTexture);
+                r.SetPropertyBlock(block);
+            }
         }
 
         /// <summary>

@@ -10,15 +10,20 @@ namespace Gravelight.Game
         [SerializeField] private float _amount = 0.22f;
         [SerializeField] private float _speed = 7f;
         [SerializeField] private float _seed;
+        [SerializeField] private bool _crackles = true;
         private Light _light;
 
-        /// <summary>Sets the steady intensity and how much and how fast it flickers.</summary>
-        public void Configure(float baseIntensity, float amount, float speed, float seed)
+        /// <summary>True for a burning torch, which plays the fire loop; candles and lanterns flicker silently.</summary>
+        public bool Crackles => _crackles;
+
+        /// <summary>Sets the steady intensity, how much and how fast it flickers, and whether it plays the fire loop.</summary>
+        public void Configure(float baseIntensity, float amount, float speed, float seed, bool crackles = true)
         {
             _baseIntensity = baseIntensity;
             _amount = amount;
             _speed = speed;
             _seed = seed;
+            _crackles = crackles;
         }
 
         private void Awake() => _light = GetComponent<Light>();

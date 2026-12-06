@@ -115,6 +115,9 @@ namespace Gravelight.Tests.PlayMode
         {
             RaidSession raid = StartRaid(PlayerClass.Rogue);
             yield return Open(raid, LootKind.Safe);
+            Transform visual = Find(raid, LootKind.Safe).transform.Find("Visual");
+            Quaternion turnBefore = visual.rotation;
+            Vector3 placeBefore = visual.position;
             var game = (SafeGame)raid.LootHost.Game;
             for (int n = 0; n < game.Model.Length; n++)
             {
@@ -125,6 +128,9 @@ namespace Gravelight.Tests.PlayMode
             Assert.IsFalse(raid.LootHost.IsActive);
             Assert.IsTrue(Find(raid, LootKind.Safe).Done);
             Assert.GreaterOrEqual(raid.Carry.LootGold, _configs.Loot.SafeGold.x);
+            // Playtest 2026-12-04: the safe itself stays put when it opens.
+            Assert.Less(Quaternion.Angle(turnBefore, visual.rotation), 0.01f, "the safe did not turn");
+            Assert.Less((visual.position - placeBefore).magnitude, 0.001f, "the safe did not move");
         }
 
         [UnityTest]

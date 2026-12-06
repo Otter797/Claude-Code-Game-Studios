@@ -127,22 +127,17 @@ namespace Gravelight.UI
         private void BuildUi()
         {
             RectTransform root = UiKit.MakeCanvas(transform, "PauseCanvas", 300);
-            Image bg = UiKit.MakeImage(root, "PausePanel", new Color(0.02f, 0.02f, 0.03f, 1f));
-            _panel = bg.rectTransform;
-            UiKit.Stretch(_panel);
-            bg.raycastTarget = true;
+            _panel = UiKit.MakeBackdrop(root, "PausePanel").rectTransform;
             Vector2 c = new Vector2(0.5f, 0.5f);
 
-            Text title = UiKit.MakeText(_panel, "Title", 56, TextAnchor.MiddleCenter, new Color(0.92f, 0.86f, 0.7f));
-            title.text = "PAUSED";
-            UiKit.Anchor(title.rectTransform, c, new Vector2(0f, 360f), new Vector2(600f, 80f), c);
+            UiKit.MakeTitle(_panel, "PAUSED", 370f, 56);
 
             _resume = UiKit.MakeButton(_panel, "Resume", c, new Vector2(0f, 260f), new Vector2(420f, 60f), 28, out Text resumeLabel);
             resumeLabel.text = "Resume  [Esc]";
             _resume.GetComponent<Image>().color = new Color(0.2f, 0.45f, 0.25f);
             _resume.onClick.AddListener(Close);
 
-            Text header = UiKit.MakeText(_panel, "SettingsHeader", 24, TextAnchor.MiddleCenter, new Color(0.9f, 0.85f, 0.7f));
+            Text header = UiKit.MakeText(_panel, "SettingsHeader", 24, TextAnchor.MiddleCenter, UiSkin.Brass);
             header.text = "SETTINGS";
             UiKit.Anchor(header.rectTransform, c, new Vector2(0f, 180f), new Vector2(600f, 32f), c);
 
@@ -173,7 +168,7 @@ namespace Gravelight.UI
             quit.GetComponent<Image>().color = ButtonColor;
             quit.onClick.AddListener(Quit);
 
-            Text keys = UiKit.MakeText(_panel, "Keys", 18, TextAnchor.MiddleCenter, new Color(0.6f, 0.6f, 0.65f));
+            Text keys = UiKit.MakeText(_panel, "Keys", 18, TextAnchor.MiddleCenter, UiSkin.Dim);
             keys.text = "Click the arrows, or use a gamepad: D-pad to move, A to press, Start to resume";
             UiKit.Anchor(keys.rectTransform, c, new Vector2(0f, -330f), new Vector2(1100f, 30f), c);
 
