@@ -31,6 +31,15 @@ namespace Gravelight.Tests.EditMode
         }
 
         [Test]
+        public void NeedsNativeSize_OnlyAStretchedFullscreen()
+        {
+            Assert.IsTrue(GameSettings.NeedsNativeSize(true, 1600, 900, 1920, 1080), "a saved 1600x900 stretched over a 1080p screen");
+            Assert.IsFalse(GameSettings.NeedsNativeSize(true, 1920, 1080, 1920, 1080), "already sharp");
+            Assert.IsFalse(GameSettings.NeedsNativeSize(false, 1600, 900, 1920, 1080), "a window keeps its size");
+            Assert.IsFalse(GameSettings.NeedsNativeSize(true, 1600, 900, 0, 0), "display size unknown");
+        }
+
+        [Test]
         public void CycleQuality_WrapsBothWays_FromTheProjectDefault()
         {
             Assert.AreEqual(2, GameSettings.CycleQuality(-1, 1, 3, +1), "default 1, next is 2");

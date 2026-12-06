@@ -60,6 +60,13 @@ namespace Gravelight.Game
                 QualitySettings.SetQualityLevel(s.Quality, true);
             if (!Application.isEditor && !Application.isBatchMode && Screen.fullScreen != s.Fullscreen)
                 Screen.fullScreenMode = s.Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+            if (!Application.isEditor && !Application.isBatchMode)
+            {
+                // A size saved from an earlier run (or a -screen-width launch) would otherwise be stretched to fill the screen.
+                DisplayInfo display = Screen.mainWindowDisplayInfo;
+                if (GameSettings.NeedsNativeSize(s.Fullscreen, Screen.width, Screen.height, display.width, display.height))
+                    Screen.SetResolution(display.width, display.height, FullScreenMode.FullScreenWindow);
+            }
             if (player == null) return;
             player.LookSensitivityScale = s.Sensitivity;
             player.SetFieldOfView(s.FieldOfView);

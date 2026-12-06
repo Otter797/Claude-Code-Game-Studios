@@ -54,6 +54,13 @@ namespace Gravelight.Core
             return ((from + Math.Sign(dir)) % levels + levels) % levels;
         }
 
+        /// <summary>
+        /// True when a fullscreen window is drawn at a size other than the display's own, so it
+        /// is being stretched and looks soft. A window, or an unknown display size, is left alone.
+        /// </summary>
+        public static bool NeedsNativeSize(bool fullscreen, int width, int height, int displayWidth, int displayHeight) =>
+            fullscreen && displayWidth > 0 && displayHeight > 0 && (width != displayWidth || height != displayHeight);
+
         private static float Clamp(float v, float min, float max, float fallback) =>
             float.IsNaN(v) || float.IsInfinity(v) ? fallback : Math.Max(min, Math.Min(max, v));
     }

@@ -58,6 +58,15 @@ namespace Gravelight.Tests.PlayMode
             Object.Destroy(_configs.Hud);
         }
 
+        [Test]
+        public void PlayerCamera_SmoothsItsEdges()
+        {
+            Camera cam = _arena.Root.GetComponentInChildren<Camera>();
+            var hd = cam.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+            Assert.IsNotNull(hd, "HDRP's camera data, without which there is no anti-aliasing");
+            Assert.AreEqual(UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing, hd.antialiasing);
+        }
+
         [UnityTest]
         public IEnumerator ThreeBandits_Engage_NotOverwhelmed()
         {

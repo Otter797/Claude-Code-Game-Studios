@@ -395,6 +395,10 @@ namespace Gravelight.Game
             var cam = camGo.AddComponent<Camera>();
             cam.nearClipPlane = 0.03f;
             cam.fieldOfView = 75f;
+            // Without this HDRP draws no anti-aliasing at all and every edge stair-steps.
+            var hd = camGo.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+            hd.antialiasing = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            hd.SMAAQuality = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.SMAAQualityLevel.High;
             camGo.AddComponent<AudioListener>();
 
             // Placeholder longsword until the P1 model arrives: grip, crossguard, blade.

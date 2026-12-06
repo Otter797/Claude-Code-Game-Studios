@@ -4,6 +4,7 @@
     "references": [
         "Gravelight.Core",
         "Gravelight.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
