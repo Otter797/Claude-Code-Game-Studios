@@ -134,6 +134,51 @@ namespace Gravelight.Tests.PlayMode
             Object.Destroy(knife);
         }
 
+        // A one-piece stand-in staff lying along +X with a knob at the -X end: no handle or blade parts.
+        private static GameObject OnePieceStaff()
+        {
+            var root = new GameObject("TestStaff");
+            root.transform.position = new Vector3(500f, 500f, 500f);
+            GameObject rod = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rod.name = "Staff_0";
+            rod.transform.SetParent(root.transform, false);
+            rod.transform.localScale = new Vector3(2f, 0.05f, 0.05f);
+            GameObject knob = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            knob.name = "Knob";
+            knob.transform.SetParent(root.transform, false);
+            knob.transform.localPosition = new Vector3(-0.95f, 0f, 0f);
+            knob.transform.localScale = new Vector3(0.1f, 0.2f, 0.2f);
+            return root;
+        }
+
+        [UnityTest]
+        public IEnumerator OnePieceModel_StandsUpLengthways_HeldAtItsGripPoint_FlipTurnsItEndOverEnd()
+        {
+            GameObject staff = OnePieceStaff();
+            _wizard.HeldModel = staff;
+            _wizard.HeldLength = 1.5f;
+            _wizard.HeldGripAt = 0.5f;
+            _wizard.HeldFlip = false;
+            SkillCaster caster = Build(Vector3.zero, new Vector3[0], _wizard);
+            yield return null;
+
+            Transform held = caster.HeldModel;
+            Assert.IsNotNull(held, "the wizard holds its own model");
+            Transform viewModel = held.parent;
+            Bounds all = HeldModel.Measure(viewModel, held.gameObject);
+            Assert.AreEqual(1.5f, all.size.y, 0.02f, "the long side stands up the view model, sized to the held length");
+            Assert.Less(all.size.x, 0.3f, "and it is thin across");
+            Assert.AreEqual(_wizard.HeldOffset.y, all.center.y, 0.02f, "gripped halfway up, its middle sits at the offset");
+            float knobUnflipped = HeldModel.Measure(viewModel, held.gameObject, "Knob").center.y;
+
+            _wizard.HeldFlip = true;
+            caster.ApplyClass(_wizard);
+            yield return null;
+            float knobFlipped = HeldModel.Measure(viewModel, caster.HeldModel.gameObject, "Knob").center.y;
+            Assert.Greater(Mathf.Abs(knobFlipped - knobUnflipped), 1f, "flipping turns the model end over end");
+            Object.Destroy(staff);
+        }
+
         [UnityTest]
         public IEnumerator Vanish_EngagedBandits_LoseThePlayer_AttackReveals()
         {

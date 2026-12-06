@@ -177,7 +177,7 @@ namespace Gravelight.Raid
 
             _fenceHint = UiKit.MakeText(_panel, "FenceHint", 18, TextAnchor.UpperCenter, UiSkin.Ivory);
             _fenceHint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _fenceHint.text = "Drag treasure here to sell the whole stack,\nor click one in your stash to sell one.";
+            _fenceHint.text = "Drag treasure here to sell it.";
             UiKit.Anchor(_fenceHint.rectTransform, c, new Vector2(DealBoard.x, 262f), new Vector2(DealBoardSize.x - 60f, 60f), new Vector2(0.5f, 1f));
             _priceList = UiKit.MakeText(_panel, "PriceList", 18, TextAnchor.UpperLeft, UiSkin.Ivory);
             UiKit.Anchor(_priceList.rectTransform, c, new Vector2(DealBoard.x - DealBoardSize.x * 0.5f + 50f, 180f), new Vector2(DealBoardSize.x - 100f, 380f), new Vector2(0f, 1f));
@@ -191,10 +191,6 @@ namespace Gravelight.Raid
             _stash.Clicked += i => SellClicked?.Invoke(i);
             _stash.Received += (from, i, col, row) => { if (from == _wares) BuyItemClicked?.Invoke(i); };
             _stash.Moved += (i, col, row) => StashMoved?.Invoke(i, col, row);
-
-            Text keys = UiKit.MakeText(_panel, "Keys", 18, TextAnchor.MiddleCenter, UiSkin.Dim);
-            keys.text = "Click a merchant to deal with them  ·  Click or drag a ware to buy it  ·  Keys: 1-5 merchant, Tab next screen, Esc back";
-            UiKit.Anchor(keys.rectTransform, c, new Vector2(0f, -440f), new Vector2(1700f, 30f), c);
             _panel.gameObject.SetActive(false);
         }
 

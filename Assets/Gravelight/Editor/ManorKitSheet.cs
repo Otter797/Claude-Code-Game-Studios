@@ -121,6 +121,9 @@ namespace Gravelight.EditorTools
             return kept.Count > 0 ? kept.ToArray() : parts;
         }
 
+        // Flat cases whose broad side is a closed lid: their picture looks into the open end instead.
+        private static readonly HashSet<string> OpenCases = new HashSet<string> { "lockpick" };
+
         // Base colours for the picture: bare white models, and modern red grips that do not belong in a manor.
         private static readonly Dictionary<string, Color> ItemTints = new Dictionary<string, Color>
         {
@@ -172,7 +175,213 @@ namespace Gravelight.EditorTools
             EditorApplication.Exit(0);
         }
 
-        private static void SetUpStage()
+        /// <summary>
+        /// Photographs every gear item, relic and loose treasure on a clear background, cropped close and
+        /// evened out in brightness, and saves each as its inventory picture (Icons/Items/&lt;id&gt;.png,
+        /// Icons/Treasures/&lt;id&gt;.png), replacing the file in place so every reference to it holds.
+        /// The picture is as many cells wide and high as the item's block in the grids. Then quits.
+        /// Unity.exe -batchmode -projectPath . -executeMethod Gravelight.EditorTools.ManorKitSheet.RenderIconsFromCommandLine
+        /// </summary>
+        public static void RenderIconsFromCommandLine()
+        {
+            SetUpStage(linear: true);   // first: a new scene unloads assets loaded before it
+            var raid = AssetDatabase.LoadAssetAtPath<Gravelight.Config.RaidConfig>("Assets/Gravelight/Config/RaidConfig.asset");
+            var log = new System.Text.StringBuilder();
+            var written = new List<string>();
+            var shots = new List<(string id, string model, string dir, Vector3 tilt, Color tint)>
+            {
+                ("longsword", Models + "Longsword/Longsword.glb", ModelAssets.ItemIconDir, Vector3.zero, Color.clear),
+            };
+            foreach (string guid in AssetDatabase.FindAssets("t:GameObject", new[] { Models + "Items" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string id = Path.GetFileNameWithoutExtension(path);
+                ItemTilts.TryGetValue(id, out Vector3 tilt);
+                ItemTints.TryGetValue(id, out Color tint);
+                shots.Add((id, path, ModelAssets.ItemIconDir, tilt, tint));
+            }
+            if (raid != null && raid.LooseTreasures != null)
+                foreach (Gravelight.Config.TreasureItem t in raid.LooseTreasures)
+                    if (t.Model != null)
+                        shots.Add((t.ItemId, AssetDatabase.GetAssetPath(t.Model), ModelAssets.TreasureIconDir, t.ModelTilt, t.ModelTint));
+
+            foreach (var s in shots)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(s.model);
+                if (prefab == null) { log.AppendLine($"{s.id}: no model at {s.model}"); continue; }
+                int w = 1, h = 1;
+                if (raid != null) raid.SizeOf(s.id, out w, out h);
+                bool laid = w != h;
+                var holder = new GameObject(s.id);
+                GameObject fitted = Gravelight.Game.ModelFit.Place(prefab, holder.transform, Gravelight.Game.ModelFit.Measure.Longest, 1f, 0f,
+                    tilt: laid ? Vector3.zero : s.tilt);
+                if (s.tint.a > 0f) Gravelight.Game.ModelFit.ApplyColor(fitted, s.tint);
+                Renderer[] parts = OnlyParts(s.id, fitted.GetComponentsInChildren<Renderer>());
+                Vector3 from = laid ? LaidView : PhotoView;
+                if (laid) LayAlong(holder.transform, parts, from, w > h);
+                if (OpenCases.Contains(s.id))
+                {
+                    // Tipped onto its back with the open end toward the lens, seen from above: the picks inside show.
+                    holder.transform.rotation = Quaternion.Euler(0f, 180f, 0f) * Quaternion.Euler(90f, 0f, 0f) * holder.transform.rotation;
+                    from = new Vector3(0.6f, 0.9f, -1f);
+                }
+                Texture2D icon = Photograph(parts, CellPixels * w, CellPixels * h, from, out string note);
+                string file = s.dir + s.id + ".png";
+                File.WriteAllBytes(file, icon.EncodeToPNG());
+                Object.DestroyImmediate(icon);
+                Object.DestroyImmediate(holder);
+                written.Add(file);
+                log.AppendLine($"{s.id}: {w}x{h} cells, {note}");
+            }
+
+            AssetDatabase.Refresh();
+            foreach (string file in written)
+            {
+                if (!(AssetImporter.GetAtPath(file) is TextureImporter importer)) continue;
+                if (importer.alphaIsTransparency && importer.textureType == TextureImporterType.Sprite) continue;
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            Debug.Log("[Gravelight] Item pictures:\n" + log);
+            EditorApplication.Exit(0);
+        }
+
+        // Rendered this many times larger, then averaged down: smooth edges without the camera's own smoothing.
+        private const int Supersample = 3;
+        // Each picture is brightened or darkened until its bright parts reach this (linear) level.
+        private const float TargetBright = 0.62f;
+        // The most a picture is brightened, and darkened (shiny metal catches the lights many times over).
+        private const float MaxGain = 3.5f, MinGain = 0.03f;
+
+        /// <summary>
+        /// Films <paramref name="renderers"/> straight-on (orthographic) from <paramref name="from"/>,
+        /// framed close, twice: over black and over white. Where the two differ the background shows
+        /// through, which gives each pixel's coverage, so the picture has a clear background with smooth
+        /// edges. Returns a width x height RGBA picture (sRGB).
+        /// </summary>
+        private static Texture2D Photograph(Renderer[] renderers, int width, int height, Vector3 from, out string note)
+        {
+            Bounds b = renderers[0].bounds;
+            foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+            var camGo = new GameObject("IconCamera");
+            var cam = camGo.AddComponent<Camera>();
+            var hd = camGo.AddComponent<HDAdditionalCameraData>();
+            hd.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color;
+            hd.volumeLayerMask = ~0;
+            hd.antialiasing = HDAdditionalCameraData.AntialiasingMode.None;
+            float radius = Mathf.Max(b.extents.magnitude, 0.01f);
+            Vector3 view = from.normalized;
+            float distance = radius * 4f;
+            camGo.transform.position = b.center + view * distance;
+            camGo.transform.rotation = Quaternion.LookRotation(-view, Vector3.up);
+            cam.nearClipPlane = Mathf.Max(0.01f, distance - radius * 1.5f);
+            cam.farClipPlane = distance + radius * 2f;
+            Vector2 min = Vector2.one * float.MaxValue, max = Vector2.one * float.MinValue;
+            foreach (Renderer r in renderers)
+            {
+                Bounds own = r.localBounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = own.center + Vector3.Scale(own.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                    Vector3 seen = camGo.transform.InverseTransformPoint(r.transform.TransformPoint(corner));
+                    min = Vector2.Min(min, seen);
+                    max = Vector2.Max(max, seen);
+                }
+            }
+            Vector2 middle = (min + max) * 0.5f, size = max - min;
+            camGo.transform.position += camGo.transform.right * middle.x + camGo.transform.up * middle.y;
+            cam.orthographic = true;
+            cam.orthographicSize = Mathf.Max(size.y, size.x * height / width) * 0.5f * 1.04f;
+
+            int sw = width * Supersample, sh = height * Supersample;
+            var rt = new RenderTexture(sw, sh, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+            cam.targetTexture = rt;
+            Color[] over = Capture(cam, hd, rt, Color.black);
+            // The clear colour is scaled by the exposure: find the white that comes out at about 1.
+            Color[] probe = Capture(cam, hd, rt, Color.white);
+            float seen1 = Mathf.Max(1e-6f, Background(probe, sw, sh));
+            Color[] white = Capture(cam, hd, rt, Color.white * (1f / seen1));
+            float bg = Mathf.Max(1e-6f, Background(white, sw, sh));
+            cam.targetTexture = null;
+            Object.DestroyImmediate(camGo);
+            Object.DestroyImmediate(rt);
+
+            // Down to size: average coverage and (pre-multiplied) colour over each block of samples.
+            var colour = new Color[width * height];
+            var alpha = new float[width * height];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    Color sum = Color.clear;
+                    float cover = 0f;
+                    for (int j = 0; j < Supersample; j++)
+                        for (int i = 0; i < Supersample; i++)
+                        {
+                            int at = (y * Supersample + j) * sw + x * Supersample + i;
+                            Color k = over[at], w = white[at];
+                            float through = ((w.r - k.r) + (w.g - k.g) + (w.b - k.b)) / (3f * bg);
+                            cover += Mathf.Clamp01(1f - through);
+                            sum += new Color(Mathf.Max(0f, k.r), Mathf.Max(0f, k.g), Mathf.Max(0f, k.b), 0f);
+                        }
+                    float n = Supersample * Supersample;
+                    alpha[y * width + x] = cover / n;
+                    colour[y * width + x] = sum / n;
+                }
+
+            // Even out the brightness: lift the picture until its bright parts (the 90th percentile) reach TargetBright.
+            var lums = new List<float>();
+            for (int i = 0; i < alpha.Length; i++)
+                if (alpha[i] > 0.5f) lums.Add(Luminance(colour[i] / alpha[i]));
+            lums.Sort();
+            float bright = lums.Count > 0 ? lums[(int)(lums.Count * 0.9f)] : TargetBright;
+            float gain = Mathf.Clamp(TargetBright / Mathf.Max(bright, 1e-4f), MinGain, MaxGain);
+            note = $"bright {bright:0.000}, scaled x{gain:0.00}, {lums.Count} solid pixels";
+
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var pixels = new Color32[width * height];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float a = alpha[i];
+                if (a < 1f / 255f) { pixels[i] = new Color32(0, 0, 0, 0); continue; }
+                Color c = colour[i] / a * gain;
+                pixels[i] = new Color32(Gamma(c.r), Gamma(c.g), Gamma(c.b), (byte)Mathf.RoundToInt(a * 255f));
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return tex;
+        }
+
+        private static byte Gamma(float linear) => (byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.LinearToGammaSpace(Mathf.Clamp01(linear))) * 255f);
+
+        private static float Luminance(Color c) => c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f;
+
+        // The background's level: the middle value of the four corners (the item rarely reaches them).
+        private static float Background(Color[] image, int w, int h)
+        {
+            float[] corners = { image[0].g, image[w - 1].g, image[(h - 1) * w].g, image[h * w - 1].g };
+            System.Array.Sort(corners);
+            return (corners[1] + corners[2]) * 0.5f;
+        }
+
+        private static Color[] Capture(Camera cam, HDAdditionalCameraData hd, RenderTexture rt, Color background)
+        {
+            hd.backgroundColorHDR = background;
+            cam.Render();
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBAHalf, false, true);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            Color[] pixels = tex.GetPixels();
+            Object.DestroyImmediate(tex);
+            return pixels;
+        }
+
+        private static void SetUpStage(bool linear = false)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -185,6 +394,16 @@ namespace Gravelight.EditorTools
             Exposure exposure = profile.Add<Exposure>(true);
             exposure.mode.value = ExposureMode.Fixed;
             exposure.fixedExposure.value = 13.2f;
+            if (linear)
+            {
+                // A straight (linear) picture, so the over-black and over-white films can be compared.
+                Tonemapping tone = profile.Add<Tonemapping>(true);
+                tone.mode.value = TonemappingMode.None;
+                Bloom bloom = profile.Add<Bloom>(true);
+                bloom.intensity.value = 0f;
+                Fog fog = profile.Add<Fog>(true);
+                fog.enabled.value = false;
+            }
             volume.sharedProfile = profile;
 
             MakeLight(new Vector3(40f, -35f, 0f), 60000f);

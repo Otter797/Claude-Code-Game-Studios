@@ -461,7 +461,7 @@ namespace Gravelight.UI
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var text = go.GetComponent<Text>();
-            text.font = font;
+            text.font = font == UiSkin.Font ? UiSkin.FontFor(size) : font;   // headings in small capitals
             text.fontSize = size;
             text.alignment = align;
             text.color = color;

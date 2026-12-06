@@ -6,10 +6,11 @@ using UnityEngine.UI;
 namespace Gravelight.UI
 {
     /// <summary>
-    /// The look shared by the HUD and every menu, painted at runtime (no art assets): brushed steel
-    /// plates for buttons, iron-bound dark panels, recessed bar troughs, an oak backdrop and a serif
-    /// font. The plate is pale so a button's own colour tints it. Each picture is painted once and
-    /// kept. Main thread only.
+    /// The look shared by the HUD and every menu: stone panels and carved buttons from the Flare packs
+    /// (<see cref="FlareArt"/>), and IM Fell English type (small capitals for headings); painted at
+    /// runtime where that art is missing: brushed steel plates, iron-bound dark panels, recessed bar
+    /// troughs, an oak backdrop and a system serif. Button art is pale so a button's own colour tints
+    /// it. Each picture is made once and kept. Main thread only.
     /// <example><code>
     /// UiSkin.Apply(panelImage, UiSkin.Panel);      // nine-sliced: any size keeps its border
     /// UiSkin.Rule(panel, new Vector2(0f, 380f), 520f);
@@ -27,31 +28,77 @@ namespace Gravelight.UI
         // Serif faces most Windows PCs have, best first; the built-in font when none is there.
         private static readonly string[] SerifFaces = { "Palatino Linotype", "Book Antiqua", "Constantia", "Georgia", "Times New Roman" };
 
-        private static readonly Dictionary<string, Sprite> Made = new Dictionary<string, Sprite>();
-        private static Font _font;
+        /// <summary>Text this size or larger is a heading, set in <see cref="HeadingFont"/>.</summary>
+        public const int HeadingSize = 22;
 
-        /// <summary>The UI font: a serif from the PC, else Unity's built-in one.</summary>
+        private static readonly Dictionary<string, Sprite> Made = new Dictionary<string, Sprite>();
+        private static Font _font, _heading, _plain;
+
+        /// <summary>The body font: IM Fell English (Resources/UI/Fonts), else <see cref="PlainFont"/>.</summary>
         public static Font Font
         {
             get
             {
                 if (_font != null) return _font;
+                _font = Resources.Load<Font>("UI/Fonts/IMFeENrm28P");
+                return _font != null ? _font : (_font = PlainFont);
+            }
+        }
+
+        /// <summary>
+        /// A plain serif from the PC (else Unity's built-in font), for small number badges: item counts
+        /// and prices, where IM Fell's old-style figures (0 like o) blur.
+        /// </summary>
+        public static Font PlainFont
+        {
+            get
+            {
+                if (_plain != null) return _plain;
                 var installed = new HashSet<string>(UnityEngine.Font.GetOSInstalledFontNames());
                 foreach (string face in SerifFaces)
                 {
                     if (!installed.Contains(face)) continue;
-                    _font = UnityEngine.Font.CreateDynamicFontFromOSFont(face, 24);
-                    if (_font != null) return _font;
+                    _plain = UnityEngine.Font.CreateDynamicFontFromOSFont(face, 24);
+                    if (_plain != null) return _plain;
                 }
-                return _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                return _plain = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
         }
 
-        /// <summary>Shows <paramref name="sprite"/> nine-sliced on <paramref name="image"/>, so its border keeps its width at any size.</summary>
+        /// <summary>The heading font: IM Fell English small capitals, else <see cref="Font"/>.</summary>
+        public static Font HeadingFont
+        {
+            get
+            {
+                if (_heading != null) return _heading;
+                _heading = Resources.Load<Font>("UI/Fonts/IMFeENsc28P");
+                return _heading != null ? _heading : Font;
+            }
+        }
+
+        /// <summary>The font for text of <paramref name="size"/>: headings (see <see cref="HeadingSize"/>) in small capitals.</summary>
+        public static Font FontFor(int size) => size >= HeadingSize ? HeadingFont : Font;
+
+        /// <summary>
+        /// The button art for a button of <paramref name="size"/>: the carved bar for a wide, low button, the
+        /// framed stone card for a tall one, the steel plate for a small one (or when the Flare art is missing).
+        /// </summary>
+        public static Sprite ButtonFor(Vector2 size)
+        {
+            if (size.x >= 160f && size.y <= 70f && FlareArt.Bar != null) return FlareArt.Bar;
+            if (size.x >= 160f && size.y > 70f && FlareArt.Card != null) return FlareArt.Card;
+            return Plate;
+        }
+
+        /// <summary>
+        /// Shows <paramref name="sprite"/> nine-sliced on <paramref name="image"/>, so its border keeps its width
+        /// at any size; the stone <see cref="Panel"/> is tiled instead, so its texture is never stretched.
+        /// </summary>
         public static Image Apply(Image image, Sprite sprite)
         {
             image.sprite = sprite;
-            image.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            if (sprite == null || sprite.border == Vector4.zero) image.type = Image.Type.Simple;
+            else image.type = FlareArt.IsTiled(sprite) ? Image.Type.Tiled : Image.Type.Sliced;
             return image;
         }
 
@@ -72,8 +119,14 @@ namespace Gravelight.UI
             });
         });
 
-        /// <summary>A dark panel bound in an iron band with a thin brass line inside it.</summary>
-        public static Sprite Panel => Cached("panel", () =>
+        /// <summary>
+        /// The panel: dark warm stone in a carved stone frame (<see cref="FlareArt.Panel"/>), or the painted
+        /// iron-bound panel when that art is missing.
+        /// </summary>
+        public static Sprite Panel => FlareArt.Panel != null ? FlareArt.Panel : PaintedPanel;
+
+        /// <summary>A dark panel bound in an iron band with a thin brass line inside it, painted (no art assets).</summary>
+        public static Sprite PaintedPanel => Cached("panel", () =>
         {
             const int size = 64;
             const float band = 9f;

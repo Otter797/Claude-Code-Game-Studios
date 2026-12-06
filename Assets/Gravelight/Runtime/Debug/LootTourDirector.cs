@@ -189,31 +189,38 @@ namespace Gravelight.DebugTools
             // 9. Anyone: the warded rune vault (with the legendary relic).
             yield return Visit(LootKind.RuneVault, PlayerClass.Rogue, null);
             yield return Open();
-            var vault = (RuneVaultGame)_raid.LootHost.Game;
-            yield return new WaitForSeconds(vault.Model.ShowSeconds * 1.3f);
-            yield return Shot("step4-10-rune-vault");
-            t0 = Time.time;
-            while (_raid.LootHost.IsActive && Time.time - t0 < 30f)
+            // A step that did not open (the vault's unlock price, say) is logged and skipped, so the tour still ends.
+            if (_raid.LootHost.IsActive && _raid.LootHost.Game is RuneVaultGame vault)
             {
-                if (!vault.Model.Showing) _mini.PressNumber(vault.Model.Sequence[vault.Model.Entered] + 1);
-                yield return null;
+                yield return new WaitForSeconds(vault.Model.ShowSeconds * 1.3f);
+                yield return Shot("step4-10-rune-vault");
+                t0 = Time.time;
+                while (_raid.LootHost.IsActive && Time.time - t0 < 30f)
+                {
+                    if (!vault.Model.Showing) _mini.PressNumber(vault.Model.Sequence[vault.Model.Entered] + 1);
+                    yield return null;
+                }
+                Log($"Rune vault: {Outcome(LootKind.RuneVault)}; legendary relics left {_raid.Carry.Gear.Count("legendary_relic")}");
             }
-            Log($"Rune vault: {Outcome(LootKind.RuneVault)}; legendary relics left {_raid.Carry.Gear.Count("legendary_relic")}");
+            else Log("Rune vault: skipped, it did not open");
 
             // 10. Anyone: the cursed relic.
             yield return Visit(LootKind.CursedRelic, PlayerClass.Rogue, null);
             yield return Open();
-            var relic = (RelicGame)_raid.LootHost.Game;
-            float hp = _fighter.Health.Current;
-            t0 = Time.time;
-            bool shot = false;
-            while (_raid.LootHost.IsActive && Time.time - t0 < 20f)
+            if (_raid.LootHost.IsActive && _raid.LootHost.Game is RelicGame relic)
             {
-                _mini.Pointer = new Vector2(-relic.Model.Mark / _raid.LootContext().Config.RelicPerPixel * 0.5f, 0f);
-                if (!shot && relic.Model.Progress > 0.4f) { yield return Shot("step4-11-cursed-relic"); shot = true; }
-                yield return null;
+                float hp = _fighter.Health.Current;
+                t0 = Time.time;
+                bool shot = false;
+                while (_raid.LootHost.IsActive && Time.time - t0 < 20f)
+                {
+                    _mini.Pointer = new Vector2(-relic.Model.Mark / _raid.LootContext().Config.RelicPerPixel * 0.5f, 0f);
+                    if (!shot && relic.Model.Progress > 0.4f) { yield return Shot("step4-11-cursed-relic"); shot = true; }
+                    yield return null;
+                }
+                Log($"Cursed relic: {Outcome(LootKind.CursedRelic)}; health {hp:0} -> {_fighter.Health.Current:0}");
             }
-            Log($"Cursed relic: {Outcome(LootKind.CursedRelic)}; health {hp:0} -> {_fighter.Health.Current:0}");
+            else Log("Cursed relic: skipped, it did not open");
 
             Log($"Carrying {_raid.Carry.LootGold} gold, {_raid.Carry.LootItems.TotalCount} treasures.");
             var inventory = FindFirstObjectByType<UI.InventoryScreen>();

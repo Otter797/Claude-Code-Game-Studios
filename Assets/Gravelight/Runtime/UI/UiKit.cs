@@ -44,7 +44,7 @@ namespace Gravelight.UI
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var text = go.GetComponent<Text>();
-            text.font = DefaultFont;
+            text.font = UiSkin.FontFor(size);
             text.fontSize = size;
             text.alignment = align;
             text.color = color;
@@ -94,7 +94,8 @@ namespace Gravelight.UI
 
         /// <summary>
         /// A clickable button with a label (rich text allowed). Gamepad and keyboard navigation work
-        /// through the EventSystem.
+        /// through the EventSystem. Its art suits its shape (<see cref="UiSkin.ButtonFor"/>); the carved
+        /// bar is scaled to the button's height, so its metal points keep their shape.
         /// </summary>
         public static Button MakeButton(RectTransform parent, string name, Vector2 anchor, Vector2 position, Vector2 size,
             int fontSize, out Text label)
@@ -104,7 +105,14 @@ namespace Gravelight.UI
             var image = go.GetComponent<Image>();
             image.color = Color.white;
             image.raycastTarget = true;
-            UiSkin.Apply(image, UiSkin.Plate);
+            UiSkin.Apply(image, UiSkin.ButtonFor(size));
+            bool bar = image.sprite == FlareArt.Bar && image.sprite != null;
+            float inset = 8f;
+            if (bar)
+            {
+                image.pixelsPerUnitMultiplier = FlareArt.BarHeight / Mathf.Max(1f, size.y);
+                inset = FlareArt.BarCap * size.y / FlareArt.BarHeight * 0.7f;   // keep the label off the points
+            }
             Anchor((RectTransform)go.transform, anchor, position, size, new Vector2(0.5f, 0.5f));
             var button = go.GetComponent<Button>();
             ColorBlock colors = button.colors;
@@ -119,8 +127,8 @@ namespace Gravelight.UI
             var rt = label.rectTransform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(8f, 4f);
-            rt.offsetMax = new Vector2(-8f, -4f);
+            rt.offsetMin = new Vector2(inset, 4f);
+            rt.offsetMax = new Vector2(-inset, -4f);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             return button;
         }

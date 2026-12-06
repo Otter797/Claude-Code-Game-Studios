@@ -31,6 +31,8 @@ MonoBehaviour:
   HeldGripPart: handle
   HeldTipPart: blade
   HeldLength: 0.32
+  HeldGripAt: 0
+  HeldFlip: 0
   HeldOffset: {x: 0, y: -0.12, z: 0}
   Bow: {fileID: 0}
   ExtraLoadout: []

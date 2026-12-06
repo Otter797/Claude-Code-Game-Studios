@@ -94,6 +94,24 @@ free for use in games, retargeted to the model by `Assets/Gravelight/Editor/Band
   The hub's tavern music: `Assets/Gravelight/Audio/Music/the_old_tower_inn_loop.wav`.
   Credit isn't required; it's given with thanks.
 
+## Interface art
+
+- **Flare windows** by Blarumyrran, from OpenGameArt (https://opengameart.org/content/flare-windows),
+  CC0 (public domain). Commissioned for the Flare RPG engine. Its stone window frame and stone texture
+  (recoloured from blue-grey to warm) make the menu and HUD panels:
+  `Assets/Gravelight/Resources/UI/Flare/` (`window.png`, `tekstuur.png`, `window_glow.png`).
+  Credit isn't required; it's given with thanks.
+- **Flare buttons** by Blarumyrran, from OpenGameArt (https://opengameart.org/content/flare-buttons),
+  CC0 (public domain). Turned grey so each button's colour tints it; the long buttons:
+  `Assets/Gravelight/Resources/UI/Flare/buttons.png`. Credit isn't required; it's given with thanks.
+
+## Fonts
+
+- **IM FELL English** (roman and small capitals) by Igino Marini (https://iginomarini.com), from
+  Google Fonts (https://github.com/google/fonts), SIL Open Font License 1.1, which ships with them:
+  `Assets/Gravelight/Resources/UI/Fonts/` (`IMFeENrm28P.ttf`, `IMFeENsc28P.ttf`, `IM_Fell_OFL.txt`).
+  "IM FELL" is a Reserved Font Name: the fonts are used unmodified.
+
 ## Placeholder audio
 
 Synthesized by `tools/audio/gen_sfx.py` (no third-party sources).

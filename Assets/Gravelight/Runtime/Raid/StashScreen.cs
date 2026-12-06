@@ -136,7 +136,7 @@ namespace Gravelight.Raid
             reset.onClick.AddListener(() => ResetClicked?.Invoke());
 
             Text keys = UiKit.MakeText(panel, "Keys", 18, TextAnchor.MiddleCenter, UiSkin.Dim);
-            keys.text = "Click to choose  ·  Keys: 1-4 class, Tab next screen  ·  Locked skills and perks are sold by the trader";
+            keys.text = "Locked skills and perks are sold by the trader.";
             UiKit.Anchor(keys.rectTransform, c, new Vector2(0f, -420f), new Vector2(1400f, 30f), c);
 
             // This screen is the main menu's Character tab: the map and the start button are in the

@@ -144,6 +144,8 @@ namespace Gravelight.DebugTools
             yield return Shot("step3-08-fighter-iron-stance");
 
             // 5b. Wizard: Frost Nova, then Chain Lightning through the frozen bandits.
+            // Iron Stance holds the block pose: let it end first, so the wizard's shots show the staff at rest.
+            for (float t = 0f; _fighter.IsIronStance && t < 6f; t += 0.1f) yield return Wait(0.1f);
             _caster.ApplyClass(_caster.Roster.Find(PlayerClass.Wizard), new[] { SkillId.FrostNova, SkillId.ChainLightning }, new[] { PerkId.ElementalAttunement, PerkId.ArcaneSight });
             yield return Wait(0.3f);
             _input.PressSkill(0);

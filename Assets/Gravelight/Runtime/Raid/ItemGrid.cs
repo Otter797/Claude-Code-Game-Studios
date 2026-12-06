@@ -258,7 +258,9 @@ namespace Gravelight.Raid
             b.Count.rectTransform.offsetMin = new Vector2(4f, 3f);
             b.Count.rectTransform.offsetMax = new Vector2(-6f, -3f);
             b.Count.fontStyle = FontStyle.Bold;
+            b.Count.font = UiSkin.PlainFont;           // number badges stay plain, to read at a glance
             b.Corner = UiKit.MakeText(rt, "Corner", 15, TextAnchor.UpperLeft, new Color(1f, 0.82f, 0.35f));
+            b.Corner.font = UiSkin.PlainFont;
             UiKit.Stretch(b.Corner.rectTransform);
             b.Corner.rectTransform.offsetMin = new Vector2(6f, 3f);
             b.Corner.rectTransform.offsetMax = new Vector2(-4f, -3f);

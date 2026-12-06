@@ -168,10 +168,6 @@ namespace Gravelight.UI
             quit.GetComponent<Image>().color = ButtonColor;
             quit.onClick.AddListener(Quit);
 
-            Text keys = UiKit.MakeText(_panel, "Keys", 18, TextAnchor.MiddleCenter, UiSkin.Dim);
-            keys.text = "Click the arrows, or use a gamepad: D-pad to move, A to press, Start to resume";
-            UiKit.Anchor(keys.rectTransform, c, new Vector2(0f, -330f), new Vector2(1100f, 30f), c);
-
             _panel.gameObject.SetActive(false);
         }
 

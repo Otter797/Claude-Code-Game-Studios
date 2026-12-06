@@ -94,6 +94,20 @@ namespace Gravelight.EditorTools
             rogue.HeldModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/daggers.glb");
             if (string.IsNullOrEmpty(rogue.HeldParts)) rogue.HeldParts = "_knife";
             wizard.Weapon = staff;
+            // The wizard holds the staff a third of the way up, the ranger the bow at its middle
+            // (one-piece models; sizes set once, tuned values are kept afterwards).
+            if (wizard.HeldModel == null)
+            {
+                wizard.HeldLength = 1.5f;
+                wizard.HeldGripAt = 0.3f;
+            }
+            wizard.HeldModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/staff.glb");
+            if (ranger.HeldModel == null)
+            {
+                ranger.HeldLength = 1.4f;
+                ranger.HeldGripAt = 0.5f;
+            }
+            ranger.HeldModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/longbow.glb");
             EditorUtility.SetDirty(fighter);
             EditorUtility.SetDirty(ranger);
             EditorUtility.SetDirty(rogue);

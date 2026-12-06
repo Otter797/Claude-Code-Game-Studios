@@ -505,7 +505,7 @@ namespace Gravelight.Raid
             if (cls != null) PlaceSlots(BagLayout(cls), _config.BagColumns, _config.BagRows, new List<string>(loadout.Keys), bag, record: false);
             view.Bag = bag.ToArray();
             view.Summary = enough
-                ? $"<color=#D9A39A>Everything in your bag is lost if you die.</color>\n<size=16><color=#A89E88>Change what you bring on the Stash screen{(HasCustomPack ? "" : " (now the usual kit)")}.</color></size>"
+                ? "<color=#D9A39A>Everything in your bag is lost if you die.</color>"
                 : "<color=#D23A2A>Something in your bag is no longer in the stash.</color>";
             view.CanStart = enough;
             _lobby.Show(view);
@@ -573,7 +573,6 @@ namespace Gravelight.Raid
                 for (int i = 0; i < ChosenSkills.Count; i++) _sb.Append(ClassKits.DisplayName(ChosenSkills[i])).Append('\n');
                 _sb.Append("\n<color=#C79A3D>PERKS</color>\n");
                 for (int i = 0; i < ChosenPerks.Count; i++) _sb.Append(ClassKits.DisplayName(ChosenPerks[i])).Append('\n');
-                _sb.Append("\n<size=15><color=#A89E88>Change them on the Character screen.</color></size>");
             }
             PlaceSlots(StashLayout(), _config.StashColumns, _config.StashRows, _shownStash, stash, record: true);
             if (cls != null) PlaceSlots(BagLayout(cls), _config.BagColumns, _config.BagRows, _shownPack, pack, record: true);

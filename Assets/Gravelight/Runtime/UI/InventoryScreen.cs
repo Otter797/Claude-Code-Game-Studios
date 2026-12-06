@@ -167,6 +167,7 @@ namespace Gravelight.UI
                 if (icon == null) icon = ItemArt.Icon(e.ItemId);
                 slot.Icon.enabled = icon != null;
                 slot.Icon.sprite = icon;
+                FitIcon(slot.Icon.rectTransform, icon, SlotSize - 12f);
                 slot.Letters.enabled = icon == null;
                 slot.Letters.text = name.Length > 1 ? name.Substring(0, 2) : name;
                 slot.Count.enabled = e.Count > 1;
@@ -174,6 +175,26 @@ namespace Gravelight.UI
                 slot.Caption.enabled = true;
                 slot.Caption.text = e.UnitValue > 0 ? $"{name}\n<color=#FFD15A>{e.TotalValue} gold</color>" : name;
             }
+        }
+
+        /// <summary>
+        /// Sizes a picture to a square slot <paramref name="box"/> wide. A long one (a sword's 4 x 1
+        /// picture) lies corner to corner, so it is drawn as large as the slot allows instead of as a thin
+        /// strip across its middle.
+        /// </summary>
+        public static void FitIcon(RectTransform icon, Sprite sprite, float box)
+        {
+            float aspect = sprite != null && sprite.rect.height > 0f ? sprite.rect.width / sprite.rect.height : 1f;
+            if (aspect < 1.6f)
+            {
+                icon.sizeDelta = new Vector2(box, box);
+                icon.localRotation = Quaternion.identity;
+                return;
+            }
+            // Turned 45 degrees, a length x height picture spans (length + height) / 1.41 each way.
+            float length = box * 1.41f / (1f + 1f / aspect);
+            icon.sizeDelta = new Vector2(length, length / aspect);
+            icon.localRotation = Quaternion.Euler(0f, 0f, 45f);
         }
 
         private string NameOf(string itemId)
@@ -192,8 +213,7 @@ namespace Gravelight.UI
             _panel = veil.rectTransform;
             UiKit.Stretch(_panel);
 
-            Image board = UiKit.MakeImage(_panel, "Board", Color.white);
-            board.sprite = InventoryArt.Board(width, height);
+            Image board = UiSkin.Apply(UiKit.MakeImage(_panel, "Board", Color.white), UiSkin.Panel);
             var centre = new Vector2(0.5f, 0.5f);
             UiKit.Anchor(board.rectTransform, centre, Vector2.zero, new Vector2(width, height), centre);
             RectTransform b = board.rectTransform;
@@ -202,9 +222,7 @@ namespace Gravelight.UI
             _gold = Label(b, "Gold", 24, TextAnchor.MiddleRight, Ivory, new Vector2(300f, 305f), 500f);
 
             Label(b, "GearTitle", 22, TextAnchor.MiddleLeft, Ivory, new Vector2(-550f, 245f), 500f, FontStyle.Bold).text = "GEAR";
-            Label(b, "GearNote", 16, TextAnchor.MiddleRight, Dim, new Vector2(-242f, 245f), 380f).text = "goes back to your stash if you get out";
             Label(b, "LootTitle", 22, TextAnchor.MiddleLeft, Ivory, new Vector2(50f, 245f), 500f, FontStyle.Bold).text = "LOOT";
-            Label(b, "LootNote", 16, TextAnchor.MiddleRight, Dim, new Vector2(360f, 245f), 380f).text = "found this raid";
             UiKit.Anchor(UiKit.MakeImage(b, "Divider", new Color(0f, 0f, 0f, 0.55f)).rectTransform, centre, new Vector2(0f, -30f), new Vector2(3f, 520f), centre);
 
             BuildGrid(b, -550f, _gearSlots, "Gear");
@@ -213,8 +231,7 @@ namespace Gravelight.UI
             _lootEmpty.text = "Nothing yet.";
 
             _worth = Label(b, "Worth", 24, TextAnchor.MiddleLeft, Ivory, new Vector2(-550f, -312f), 600f);
-            Label(b, "Risk", 18, TextAnchor.MiddleRight, new Color(0.85f, 0.45f, 0.38f), new Vector2(300f, -305f), 500f).text = "Die, and all of it is lost.";
-            Label(b, "Help", 15, TextAnchor.MiddleRight, Dim, new Vector2(300f, -330f), 500f).text = "[Tab] close";
+            Label(b, "Risk", 18, TextAnchor.MiddleRight, new Color(0.85f, 0.45f, 0.38f), new Vector2(300f, -312f), 500f).text = "Die, and all of it is lost.";
 
             _panel.gameObject.SetActive(false);
         }
@@ -239,6 +256,7 @@ namespace Gravelight.UI
                 UiKit.Stretch(slot.Letters.rectTransform);
                 slot.Letters.fontStyle = FontStyle.Bold;
                 slot.Count = UiKit.MakeText(frame.rectTransform, "Count", 20, TextAnchor.LowerRight, Ivory);
+                slot.Count.font = UiSkin.PlainFont;    // number badges stay plain, to read at a glance
                 UiKit.Stretch(slot.Count.rectTransform);
                 slot.Count.rectTransform.offsetMin = new Vector2(8f, 6f);
                 slot.Count.rectTransform.offsetMax = new Vector2(-9f, -6f);

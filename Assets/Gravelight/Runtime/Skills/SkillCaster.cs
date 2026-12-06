@@ -324,7 +324,7 @@ namespace Gravelight.Skills
             }
             if (own)
                 _held = Game.HeldModel.Attach(config.HeldModel, _viewModel, config.HeldParts, config.HeldGripPart, config.HeldTipPart,
-                    config.HeldLength, config.HeldOffset);
+                    config.HeldLength, config.HeldOffset, config.HeldGripAt, config.HeldFlip);
         }
 
         private void ApplyVisual(WeaponVisual v)

@@ -48,9 +48,6 @@ namespace Gravelight.Raid
             }
             _gold = UiKit.MakeText(_root, "Gold", 24, TextAnchor.MiddleRight, UiSkin.Ivory);
             UiKit.Anchor(_gold.rectTransform, new Vector2(1f, 0.5f), new Vector2(-44f, -4f), new Vector2(340f, 40f), new Vector2(1f, 0.5f));
-            Text keys = UiKit.MakeText(_root, "Keys", 16, TextAnchor.MiddleLeft, UiSkin.Dim);
-            keys.text = "[Tab] next screen";
-            UiKit.Anchor(keys.rectTransform, new Vector2(0f, 0.5f), new Vector2(44f, -4f), new Vector2(300f, 40f), new Vector2(0f, 0.5f));
             _root.gameObject.SetActive(false);
         }
 
@@ -181,7 +178,6 @@ namespace Gravelight.Raid
             _start = UiKit.MakeButton(_panel, "Start", c, new Vector2(BagBoard.x, -248f), new Vector2(BagBoardSize.x - 60f, 116f), 40, out _startLabel);
             _startLabel.fontStyle = FontStyle.Bold;
             _start.onClick.AddListener(() => StartClicked?.Invoke());
-            HubLayout.Keys(_panel, "Click a map to travel there  ·  Keys: Enter start, Tab next screen, N reset, Esc settings");
             _panel.gameObject.SetActive(false);
         }
 
@@ -341,8 +337,6 @@ namespace Gravelight.Raid
             _stash.Received += (from, i, col, row) => { if (from == _pack) PackDraggedToStash?.Invoke(i, col, row); };
             _pack.Moved += (i, col, row) => PackMoved?.Invoke(i, col, row);
             _stash.Moved += (i, col, row) => StashMoved?.Invoke(i, col, row);
-
-            HubLayout.Keys(_panel, "Click a stash item to pack one  ·  Click a bag item to put one back  ·  Drag an item to put it where you want it");
             _panel.gameObject.SetActive(false);
         }
 
@@ -387,13 +381,6 @@ namespace Gravelight.Raid
             t.text = text;
             UiKit.Anchor(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(width, 32f), new Vector2(0.5f, 0.5f));
             return t;
-        }
-
-        public static void Keys(RectTransform panel, string text)
-        {
-            Text keys = UiKit.MakeText(panel, "Keys", 18, TextAnchor.MiddleCenter, UiSkin.Dim);
-            keys.text = text;
-            UiKit.Anchor(keys.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -440f), new Vector2(1500f, 30f), new Vector2(0.5f, 0.5f));
         }
     }
 }

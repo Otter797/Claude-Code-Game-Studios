@@ -55,7 +55,11 @@ namespace Gravelight.Config
         public string HeldTipPart = "blade";
         [Tooltip("The held model's whole length, metres.")]
         [Min(0.05f)] public float HeldLength = 0.32f;
-        [Tooltip("Where the butt of the handle sits on the view model (y runs up the blade).")]
+        [Tooltip("How far up the model the hand holds it: 0 the butt (a knife), 0.5 the middle (a bow).")]
+        [Range(0f, 1f)] public float HeldGripAt = 0f;
+        [Tooltip("Turn the model end over end. For one-piece models (no grip or tip part), which stand up along their longest side whichever end the file puts first.")]
+        public bool HeldFlip;
+        [Tooltip("Where the grip point sits on the view model (y runs up the blade).")]
         public Vector3 HeldOffset = new Vector3(0f, -0.12f, 0f);
 
         [Tooltip("A bow class shoots instead of swinging: LMB draws, RMB aims (no block). Null = melee.")]
