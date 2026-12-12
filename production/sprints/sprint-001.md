@@ -2,7 +2,7 @@
 
 > **Milestone**: A — The Valley Home (`production/milestones/milestone-a-valley-home.md`)
 > **Review**: PR-SPRINT CONCERNS (2026-12-12) — taken under the designer's standing approval: T&D-005 up to Must Have and early, T&D-019 down to Should Have, GDT-087 on day 1, GDT-087 added to the dependent stories' files
-> **QA Plan**: none yet — run `/qa-plan sprint` before implementation begins (sprint-plan Phase 5, recommended option taken under the designer's standing approval)
+> **QA Plan**: `production/qa/qa-plan-sprint-001-2026-12-12.md` (written 2026-12-12)
 
 ## Sprint Goal
 The game's assemblies exist, and the determinism primitives (`pcg32/1`, `hash64/1`,
