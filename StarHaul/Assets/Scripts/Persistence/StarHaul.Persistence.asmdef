@@ -1,0 +1,14 @@
+{
+    "name": "StarHaul.Persistence",
+    "rootNamespace": "StarHaul.Persistence",
+    "references": ["StarHaul.Simulation", "StarHaul.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

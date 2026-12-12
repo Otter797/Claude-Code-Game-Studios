@@ -1,0 +1,14 @@
+{
+    "name": "StarHaul.Data.Editor",
+    "rootNamespace": "StarHaul.Data.Editor",
+    "references": ["StarHaul.Data", "StarHaul.Core", "StarHaul.Simulation"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,14 @@
+{
+    "name": "StarHaul.Data",
+    "rootNamespace": "StarHaul.Data",
+    "references": ["StarHaul.Core", "StarHaul.Simulation"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

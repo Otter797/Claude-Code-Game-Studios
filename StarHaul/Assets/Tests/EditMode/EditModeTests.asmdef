@@ -1,6 +1,6 @@
 {
     "name": "EditModeTests",
-    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "StarHaul.Core", "StarHaul.Simulation"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

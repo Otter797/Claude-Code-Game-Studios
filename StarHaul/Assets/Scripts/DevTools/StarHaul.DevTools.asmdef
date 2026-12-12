@@ -1,0 +1,14 @@
+{
+    "name": "StarHaul.DevTools",
+    "rootNamespace": "StarHaul.DevTools",
+    "references": ["StarHaul.Core", "StarHaul.Simulation", "StarHaul.Data", "StarHaul.Persistence", "StarHaul.Authority", "StarHaul.Presentation"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_EDITOR || DEVELOPMENT_BUILD"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

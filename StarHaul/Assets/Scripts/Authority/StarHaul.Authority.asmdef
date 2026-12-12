@@ -1,0 +1,14 @@
+{
+    "name": "StarHaul.Authority",
+    "rootNamespace": "StarHaul.Authority",
+    "references": ["StarHaul.Core", "StarHaul.Simulation", "StarHaul.Data", "StarHaul.Persistence", "Unity.Netcode.Runtime"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

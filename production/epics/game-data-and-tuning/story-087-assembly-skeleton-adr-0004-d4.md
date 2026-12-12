@@ -1,12 +1,12 @@
 # Story 087: The ADR-0004 D4 assemblies exist with exactly their allowed references and flags
 
 > **Epic**: Game Data & Tuning
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
 > **Manifest Version**: 2026-12-05
-> **Last Updated**: not started
+> **Last Updated**: 2026-12-12
 > **QL-STORY-READY**: GAPS fixed 2026-12-12 (missing-reference and GUID clauses added; DevTools references pinned)
 > **Added**: 2026-12-12 by `/sprint-plan` (goal prerequisite: every sprint 1 story compiles into a game assembly no story created; written under the designer's standing approval)
 
@@ -56,10 +56,17 @@ The test holds the D4 table as a constant fixture (copied from the ADR, not comp
 
 ## Files
 
-- `StarHaul/Assets/Scripts/<Name>/StarHaul.<Name>.asmdef` and `AssemblyInfo.cs` (nine assemblies)
-- `StarHaul/Assets/Tests/EditMode/Architecture/AssemblyGraphTests.cs`
-
----
+- `StarHaul/Assets/Scripts/Core/StarHaul.Core.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Scripts/Simulation/StarHaul.Simulation.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Scripts/Data/StarHaul.Data.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Scripts/Data.Editor/StarHaul.Data.Editor.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Scripts/Persistence/StarHaul.Persistence.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Scripts/Authority/StarHaul.Authority.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Scripts/Presentation/StarHaul.Presentation.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Scripts/DevTools/StarHaul.DevTools.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Scripts/DevTools.Editor/StarHaul.DevTools.Editor.asmdef`, `AssemblyInfo.cs`
+- `StarHaul/Assets/Tests/EditMode/EditModeTests.asmdef` (adds StarHaul.Core, StarHaul.Simulation)
+- `StarHaul/Assets/Tests/EditMode/Architecture/AssemblyGraphTests.cs` (14 tests, 22 cases)
 
 ## QA Test Cases
 
@@ -89,7 +96,7 @@ Test: The nine ADR-0004 D4 assembly definitions exist under StarHaul/Assets/Scri
 **Story Type**: Logic
 **Required evidence**: `StarHaul/Assets/Tests/EditMode/Architecture/AssemblyGraphTests.cs` — must exist and pass.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created 2026-12-12 — 22 cases pass headless (EditMode run, 27/27 suite)
 
 ---
 
