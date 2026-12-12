@@ -5,9 +5,9 @@ Engine: Unity 6.3 LTS (6000.3.29f1), URP 17.3
 
 | Epic | Layer | System | GDD | Stories | Status |
 |------|-------|--------|-----|---------|--------|
-| [Game Data & Tuning](game-data-and-tuning/EPIC.md) | Foundation | Game Data & Tuning | game-data-and-tuning.md | Not yet created | Ready |
-| [Tick & Determinism](tick-and-determinism/EPIC.md) | Foundation | Tick & Determinism | session-and-authority.md | Not yet created | Ready |
-| [Persistence store](persistence-store/EPIC.md) | Foundation | Persistence store | None | Not yet created | Ready |
+| [Game Data & Tuning](game-data-and-tuning/EPIC.md) | Foundation | Game Data & Tuning | game-data-and-tuning.md | 86 (84 Ready, 2 Blocked) | Ready |
+| [Tick & Determinism](tick-and-determinism/EPIC.md) | Foundation | Tick & Determinism | session-and-authority.md | 39 (35 Ready, 4 Complete) | Ready |
+| [Persistence store](persistence-store/EPIC.md) | Foundation | Persistence store | None | 55 Ready | Ready |
 | [Session & Authority](session-and-authority/EPIC.md) | Foundation | Session & Authority | session-and-authority.md | Not yet created | Ready |
 | [Network Session & Physics](network-session-and-physics/EPIC.md) | Foundation | Network Session & Physics | session-and-authority.md | Not yet created | Ready |
 | [Input](input/EPIC.md) | Foundation | Input | input.md | Not yet created | Ready |

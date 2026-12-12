@@ -4,7 +4,7 @@
 > **GDD**: None of its own (infrastructure); write-path rules in design/gdd/save-and-load.md
 > **Architecture Module**: Persistence store (infra)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories persistence-store`
+> **Stories**: 55 stories, listed in the Stories table below (stories 001 to 010 are the spike stories)
 > **Manifest Version**: 2026-12-05
 > **Milestone**: A (systems index: 1–15 are Milestone A, the valley home; 16–24 Milestone B, the asteroid run)
 
@@ -54,3 +54,63 @@ Dependencies: `game-data-and-tuning` (the `StrictJsonReader`, `JsonTokenWriter` 
 - Logic and Integration stories have passing tests in `StarHaul/Assets/Tests/EditMode/` or `/PlayMode/`
 - Visual/Feel and UI stories have retained screenshots in `production/qa/evidence/`
   (a lead sign-off too for Visual/Feel)
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Spike W1 — `File.Replace` swaps in one call on NTFS under IL2CPP and Mono | Integration | Ready | ADR-0015 |
+| 002 | Spike W2 — `FileStream.Flush(true)` reaches `FlushFileBuffers` under IL2CPP | Integration | Ready | ADR-0015 |
+| 003 | Spike W3 — `File.Move` and `Directory.Move` are a single rename; a held file blocks the folder move | Integration | Ready | ADR-0015 |
+| 004 | Spike W4 — a `FileShare.None` lock refuses a second process, dies with its process, and is released on Play Mode exit | Integration | Ready | ADR-0015 |
+| 005 | Spike W5 — `persistentDataPath` is the same in editor and player, writable without admin, and works with a non-ASCII user name | Integration | Ready | ADR-0015 |
+| 006 | Spike W6 — a background writer thread runs under IL2CPP, never holds the process open, and is joined on Play Mode exit | Integration | Ready | ADR-0015 |
+| 007 | Spike W7 — `wantsToQuit` holds a quit under IL2CPP, for `Application.Quit()` and for window close | Integration | Ready | ADR-0015 |
+| 008 | Spike W8 — a kill harness of at least 1,000 kills never loses the newest-or-previous complete snapshot | Integration | Ready | ADR-0015 |
+| 009 | Spike W9 — writer and reader give byte-identical files and identical values under `de-DE` and `tr-TR` | Integration | Ready | ADR-0015 |
+| 010 | Spike — a pooled 2,000-piece snapshot costs under 1 ms on the main thread | Integration | Ready | ADR-0007 |
+| 011 | `companyName` and `productName` equal committed constants, guarded by an EditMode test | Logic | Ready | ADR-0015 |
+| 012 | `StarHaul.Persistence` assembly, the `ISaveFiles` seam and an in-memory fake that can inject blocked operations | Logic | Ready | ADR-0015 |
+| 013 | Real `ISaveFiles` over `System.IO` on NTFS | Integration | Ready | ADR-0015 |
+| 014 | `ISaveWriter` and `ISavePartWriter<T>` in `StarHaul.Simulation`, with no double method and no reference to Persistence | Logic | Ready | ADR-0015 |
+| 015 | `JsonSaveWriter` writes every int64 as a plain integer literal by its own digit loop | Logic | Ready | ADR-0015 |
+| 016 | `JsonSaveWriter` output is UTF-8 without BOM, LF, two-space indented, with JSON string escaping | Logic | Ready | ADR-0015 |
+| 017 | The same snapshot always gives the same bytes: member order and ascending numeric keys | Logic | Ready | ADR-0015 |
+| 018 | `SaveDocument.TryGetInt64` and `TryGetInt32` read integers from token digits, never through a double | Logic | Ready | ADR-0015 |
+| 019 | An architecture test bans double, culture-aware number calls and JSON libraries from save code | Logic | Ready | ADR-0015 |
+| 020 | A pool of three snapshot buffer sets with single-owner hand-off and zero allocation per save point | Logic | Ready | ADR-0015 |
+| 021 | One dedicated background writer thread, owned by the store, with no static state | Logic | Ready | ADR-0003 |
+| 022 | The writer catches every error, fails every pending wait, reports on the main thread and stays alive | Logic | Ready | ADR-0003 |
+| 023 | The queue holds at most one pending snapshot and one pending note, newest wins within each kind | Logic | Ready | ADR-0003 |
+| 024 | `Request` returns at once and does no file or serialization work on the calling thread | Logic | Ready | ADR-0003 |
+| 025 | `RequestAndWait` completes with success, failure or timed-out, and refuses other requests until it does | Logic | Ready | ADR-0003 |
+| 026 | The store state machine: Closed, Loading, Idle, Writing, Failed write, Draining, Refused | Logic | Ready | ADR-0003 |
+| 027 | A save written through the real writer thread under `de-DE` holds `playTimeMs` as the exact plain integer (AC 44) | Logic | Ready | ADR-0015 |
+| 028 | Path, build version and fingerprint are captured on the main thread at open; the writer calls no engine API | Logic | Ready | ADR-0015 |
+| 029 | One retry budget per write: attempts, delays and a single reported failure (AC 22) | Logic | Ready | ADR-0015 |
+| 030 | The store takes its three tuning values as plain config and applies a change live | Logic | Ready | ADR-0004 |
+| 031 | The F4 constraint CI test: retry time stays under half the waited-write timeout (AC 23) | Logic | Ready | ADR-0003 |
+| 032 | A write serializes, writes `save.tmp`, flushes, closes and lands it by `File.Replace` into `bak0` | Logic | Ready | ADR-0015 |
+| 033 | After a failed `File.Replace` the writer decides from the files present, never from the error code | Logic | Ready | ADR-0015 |
+| 034 | Backups rotate once per successful landing, never on a retry or a failed write (AC 50, first part) | Logic | Ready | ADR-0015 |
+| 035 | The first write (no main file yet) lands by `File.Move` and no load ever finds nothing (AC 50, second part) | Logic | Ready | ADR-0015 |
+| 036 | A failed write is retried with the whole model by the next snapshot; a failed note never fails the store (AC 52) | Logic | Ready | ADR-0003 |
+| 037 | Reconcile finishes a pending rotation from wherever it stopped | Logic | Ready | ADR-0015 |
+| 038 | With no main file, reconcile promotes a complete `save.tmp` and deletes one that does not parse (AC 49) | Logic | Ready | ADR-0015 |
+| 039 | A valid main file loads and a stray `save.tmp` is deleted, never loaded (AC 36) | Logic | Ready | ADR-0015 |
+| 040 | Reconcile from every row of the crash table ends in one stable state and loads the expected snapshot | Logic | Ready | ADR-0015 |
+| 041 | The play-time note is written by temp, flush and replace (or move), with its own budget, and a failure is only logged | Logic | Ready | ADR-0015 |
+| 042 | Reconcile repairs the play-time note's files the same way, without backups | Logic | Ready | ADR-0015 |
+| 043 | `LoadAndWait` runs on the writer: lock, reconcile, read `save.json` then `bak1` to `bak3`, with no time-out | Logic | Ready | ADR-0003 |
+| 044 | A second process opening the store is refused as locked, writes nothing, and the first keeps saving (AC 35, first part) | Integration | Ready | ADR-0015 |
+| 045 | A killed process leaves no stale lock: the next instance loads normally (AC 35, second part) | Integration | Ready | ADR-0015 |
+| 046 | Only `LoadAndWait` opens the store; the title screen and a non-hosting process read nothing in `Saves/` | Logic | Ready | ADR-0015 |
+| 047 | Play Mode exit releases the lock and statics reset, so re-entering Play Mode is not Refused: locked (AC 51) | Integration | Ready | ADR-0015 |
+| 048 | On Play Mode exit and `Application.quitting` the writer is joined within `quit_drain_timeout_s` and then told to stop | Integration | Ready | ADR-0015 |
+| 049 | `Drain` writes what waits plus a final note, never blocks the main thread and never takes a new snapshot | Logic | Ready | ADR-0003 |
+| 050 | New game archives `current/` with one `Directory.Move` and starts from an empty `current/` (AC 18) | Integration | Ready | ADR-0015 |
+| 051 | A New game blocked by a held file changes nothing and leaves no partial archive (AC 19) | Integration | Ready | ADR-0015 |
+| 052 | New game twice in the same second gives two distinct, complete archive folders (AC 40) | Logic | Ready | ADR-0015 |
+| 053 | New game draws a new `profileSeed` from the injected random source (AC 45, New game clause) | Logic | Ready | ADR-0015 |
+| 054 | A generated 2,000-piece save is under 1,024 KB and its measured size is recorded against F3 (AC 21) | Logic | Ready | ADR-0007 |
+| 055 | `LoadAndWait` median is under 1,000 ms for a 2,000-piece save in a built player (AC 25) | Integration | Ready | ADR-0007 |

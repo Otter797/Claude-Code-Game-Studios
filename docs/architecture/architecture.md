@@ -213,6 +213,8 @@ The authoritative table is ADR-0004 D4; this is its summary.
 | `StarHaul.DevTools` / `.Editor` | live tuning panel, debug views (`UNITY_EDITOR || DEVELOPMENT_BUILD`); "keep" write-back (Editor only) | all, one way |
 | Tests | `StarHaul/Assets/Tests/EditMode`, `/PlayMode` | as needed |
 
+**Source folders** (decided 2026-12-12 under the designer's standing approval, when the first stories were written; no ADR fixed them): one folder per assembly at `StarHaul/Assets/Scripts/<Name>/`, holding the assembly definition `StarHaul.<Name>` (`Scripts/Core`, `Scripts/Simulation`, `Scripts/Data`, `Scripts/Data.Editor`, `Scripts/Persistence`, `Scripts/Authority`, `Scripts/Presentation`, `Scripts/DevTools`). Rules data stays in `StarHaul/Assets/Data/` (ADR-0004), tests in `StarHaul/Assets/Tests/`, throwaway spike code in `StarHaul/Assets/Spikes/`.
+
 ---
 
 ## Data Flow

@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/game-data-and-tuning.md
 > **Architecture Module**: Game Data & Tuning
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories game-data-and-tuning`
+> **Stories**: 86 stories (see Stories table below)
 > **Manifest Version**: 2026-12-05
 > **Milestone**: A (systems index: 1–15 are Milestone A, the valley home; 16–24 Milestone B, the asteroid run)
 
@@ -56,3 +56,94 @@ Dependencies: none upstream (it consumes authoring assets only). Every other epi
 - Logic and Integration stories have passing tests in `StarHaul/Assets/Tests/EditMode/` or `/PlayMode/`
 - Visual/Feel and UI stories have retained screenshots in `production/qa/evidence/`
   (a lead sign-off too for Visual/Feel)
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | Spike V6 — real Build Profile asset path (scene index 0, BuildReport result) | Integration | Ready | ADR-0004 |
+| 002 | Spike V10 — golden fingerprint and SHA-256 vectors through IHash256 in EditMode and an IL2CPP release player | Integration | Ready | ADR-0004 |
+| 003 | Strict JSON reader keeps number tokens; decimals() from the token | Logic | Ready | ADR-0004 |
+| 004 | Tuning value range boundaries (D1) | Logic | Ready | ADR-0004 |
+| 005 | Tuning value invalid-case table (D1, R5) | Logic | Ready | ADR-0004 |
+| 006 | Effective steps and pinned values (D1, R3) | Logic | Ready | ADR-0004 |
+| 007 | Unit table — every R5 unit accepted, `percent` and `ratio` refused | Logic | Ready | ADR-0004 |
+| 008 | Tuning record required fields (check 4) | Logic | Ready | ADR-0004 |
+| 009 | Tuning set keys match the owner's schema (check 6) | Logic | Ready | ADR-0004 |
+| 010 | Set constraints — checks 9a and 9b | Logic | Ready | ADR-0004 |
+| 011 | Provisional values fail check 10 in a release candidate only | Logic | Ready | ADR-0004 |
+| 012 | Id grammar, kinds and limits/layout ids (check 2) | Logic | Ready | ADR-0004 |
+| 013 | Duplicate ids across assets (check 2) | Logic | Ready | ADR-0004 |
+| 014 | Definition fields checked against the kind's schema (checks 4 and 5) | Logic | Ready | ADR-0004 |
+| 015 | References resolve to a defined id of the expected kind (check 5) | Logic | Ready | ADR-0004 |
+| 016 | Independent mistakes give one record each, with no cascade | Logic | Ready | ADR-0004 |
+| 017 | Field-limits records bound definition fields (checks 4, 6, 8) | Logic | Ready | ADR-0004 |
+| 018 | In-definition constraints and 9a/9b skip rules | Logic | Ready | ADR-0004 |
+| 019 | Limits fields' `apply` rules (check 4) | Logic | Ready | ADR-0004 |
+| 020 | Layout record numbers checked against `limits.layout` (checks 6 and 8) | Logic | Ready | ADR-0004 |
+| 021 | Unreadable tuning set asset gives check 1 and no check 6 | Logic | Ready | ADR-0004 |
+| 022 | Catalog loader — one unreadable asset fails the catalog without an exception | Logic | Ready | ADR-0004 |
+| 023 | Retired ids cannot be defined or referenced (checks 3 and 5) | Logic | Ready | ADR-0004 |
+| 024 | Check-3 record carries `retired_in` | Logic | Ready | ADR-0004 |
+| 025 | Catalog answers known, retired or unknown for a save's ids | Logic | Ready | ADR-0004 |
+| 026 | Released ids must be defined or retired (CI data check) | Integration | Ready | ADR-0004 |
+| 027 | CI script — retired list is append-only against git history | Integration | Ready | ADR-0004 |
+| 028 | The committed game data reports no validation record (runs on every push) | Integration | Ready | ADR-0004 |
+| 029 | `tuning.game_data` holds exactly one key | Config/Data | Ready | ADR-0004 |
+| 030 | D2 live tuning step — positions, clamping and ties | Logic | Ready | ADR-0004 |
+| 031 | D2 positions are computed, not accumulated | Logic | Ready | ADR-0004 |
+| 032 | `live_step_big_multiplier` sets the modifier-click step and is range-checked | Logic | Ready | ADR-0004 |
+| 033 | D3 — seconds in data become milliseconds as a double | Logic | Ready | ADR-0004 |
+| 034 | Golden fixture — canonical bytes and 16-character fingerprint (D4) | Logic | Ready | ADR-0004 |
+| 035 | Fingerprint changes for each rules edit (23b) | Logic | Ready | ADR-0004 |
+| 036 | Fingerprint is unchanged by order, display and metadata edits (23c) | Logic | Ready | ADR-0004 |
+| 037 | IL2CPP player parses text and matches the editor's fingerprint and decimals vectors | Integration | Ready | ADR-0004 |
+| 038 | Rules view carries no display field; display view returns it by id | Logic | Ready | ADR-0004 |
+| 039 | Revisions are immutable; a held revision still reads its old value | Logic | Ready | ADR-0004 |
+| 040 | Simulation architecture test — no catalog or engine types, constructor injection | Logic | Ready | ADR-0004 |
+| 041 | Each data asset is read exactly once; reset equals revision 1 | Logic | Ready | ADR-0004 |
+| 042 | `CatalogRegistry` hands values at Ready, at once after Ready, never after Failed | Logic | Ready | ADR-0004 |
+| 043 | Failed catalog is terminal; no session or save starts | Logic | Ready | ADR-0004 |
+| 044 | `StartSolo` and `LoadAndWait` see Ready; one start-up event carries the fingerprint | Logic | Ready | ADR-0004 |
+| 045 | `CatalogGuard` answers no outside Ready and names the caller | Logic | Ready | ADR-0004 |
+| 046 | Bootstrap scene survives domain-reload-off Play Mode, scene loads and double-load cases | Integration | Ready | ADR-0004 |
+| 047 | Data error screen and catalog work with Addressables failing | Integration | Ready | ADR-0004 |
+| 048 | Data error screen — title, fingerprint, count, problem line, three actions | UI | Ready | ADR-0004 |
+| 049 | CI manifest check — data asset list, no Addressables, bootstrap in every profile | Integration | Ready | ADR-0004 |
+| 050 | Release-candidate build fails before a player on a provisional value | Integration | Ready | ADR-0004 |
+| 051 | Release compile contains no live tuning assembly | Integration | Ready | ADR-0004 |
+| 052 | Panel does not open when the development-settings toggle is off | Integration | Ready | ADR-0004 |
+| 053 | Release player ignores a modified data file and opens no panel | Integration | Ready | ADR-0004 |
+| 054 | A data file saved above its max reports check 8 on import | Integration | Ready | ADR-0004 |
+| 055 | A live change is lost at Play Mode exit unless kept; "keep" writes the file | Integration | Ready | ADR-0004 |
+| 056 | "Keep" refuses a constraint-breaking value; "keep set" writes both | Integration | Ready | ADR-0004 |
+| 057 | A stepped request carries a scaled integer; "keep" writes its exact text | Logic | Ready | ADR-0004 |
+| 058 | Panel grid coarsens a very fine range (credits 0 to 1,000,000) | Logic | Ready | ADR-0004 |
+| 059 | Live requests above max or breaking a constraint are refused, revision unchanged | Logic | Ready | ADR-0004 |
+| 060 | A live change applies from the next tick and logs one structured event | Logic | Ready | ADR-0004 |
+| 061 | Batched requests in one tick — one revision, ordered checks | Logic | Ready | ADR-0004 |
+| 062 | `apply` modes — `next_run` held and re-checked, `restart` never applied | Logic | Ready | ADR-0004 |
+| 063 | A live definition field change (`ore.cobalt` toughness) applies next tick | Logic | Ready | ADR-0004 |
+| 064 | Definition structure is fixed — id, references, enums, list length, undeclared fields refused | Logic | Ready | ADR-0004 |
+| 065 | Definition field limits and list-item counts are checked live | Logic | Ready | ADR-0004 |
+| 066 | A live definition change breaking an in-definition constraint is refused | Logic | Ready | ADR-0004 |
+| 067 | Live requests naming a `limits.*` record are refused | Logic | Ready | ADR-0004 |
+| 068 | Live requests naming a layout or its spots are refused | Logic | Ready | ADR-0004 |
+| 069 | A `next_run` definition field changed live applies at the next run launch | Logic | Ready | ADR-0004 |
+| 070 | Two `next_run` requests are held, not refused, and apply together | Logic | Ready | ADR-0004 |
+| 071 | Reset of a set with mixed `live` and `next_run` keys is never refused | Logic | Ready | ADR-0004 |
+| 072 | Resetting a set raises the revision by exactly one | Logic | Ready | ADR-0004 |
+| 073 | After a full reset the fingerprint is "not modified" and equals revision 1's | Logic | Ready | ADR-0004 |
+| 074 | Reset follows each key's apply mode (`live`, `next_run`, `restart`) | Logic | Ready | ADR-0004 |
+| 075 | Reset a definition, then a whole kind, with no refusal | Logic | Ready | ADR-0004 |
+| 076 | A live change while paused shows "queued (paused)" and applies on unpause | Logic | Ready | ADR-0004 |
+| 077 | Live tuning is solo only; join and change ordering in one tick | Logic | Ready | ADR-0004 |
+| 078 | A save carries no tuning or revision; a differing `writtenBy` changes nothing | Logic | Ready | ADR-0002 |
+| 079 | An unkept live change is gone after a restart | Integration | Ready | ADR-0004 |
+| 080 | Live tuning panel shows keys, values, units, ranges, modes, markers, revision and fingerprint | UI | Ready | ADR-0004 |
+| 081 | Readers outside the Simulation pick up a new revision on their next update | Logic | Ready | ADR-0004 |
+| 082 | A live change sends no network message in a solo session | Logic | Blocked | ADR-0004 |
+| 083 | Storm interval draws convert seconds to ms within bounds, unrounded | Logic | Ready | ADR-0004 |
+| 084 | A live storm interval change leaves the scheduled storm alone | Logic | Ready | ADR-0004 |
+| 085 | A forecast storm arrives exactly as forecast despite live changes | Integration | Ready | ADR-0004 |
+| 086 | Catalog load median at most 0.5 s on the reference machine | Integration | Blocked | ADR-0004 |
