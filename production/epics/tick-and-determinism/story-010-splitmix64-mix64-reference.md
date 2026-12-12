@@ -80,5 +80,5 @@ Test: Hash64.Mix64 reproduces the reference splitmix64.c outputs for state 0 (th
 
 ## Dependencies
 
-- Depends on: None
+- Depends on: `production/epics/game-data-and-tuning/story-087-assembly-skeleton-adr-0004-d4.md` (the assemblies)
 - Unlocks: `production/epics/tick-and-determinism/story-011-hash64-two-round-mix.md`, `production/epics/tick-and-determinism/story-016-primitives-reference-vectors-il2cpp-release.md`

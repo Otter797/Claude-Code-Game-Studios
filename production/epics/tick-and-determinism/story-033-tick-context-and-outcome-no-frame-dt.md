@@ -90,5 +90,5 @@ Test: TickContext exposes TickIndex (long), TickRateHz (int), TickDtS (double, e
 
 ## Dependencies
 
-- Depends on: None
+- Depends on: `production/epics/game-data-and-tuning/story-087-assembly-skeleton-adr-0004-d4.md` (the assemblies)
 - Unlocks: `production/epics/tick-and-determinism/story-021-state-change-stops-remaining-ticks.md`, `production/epics/tick-and-determinism/story-034-run-tick-order-in-run.md`, `production/epics/tick-and-determinism/story-035-run-tick-order-home.md`

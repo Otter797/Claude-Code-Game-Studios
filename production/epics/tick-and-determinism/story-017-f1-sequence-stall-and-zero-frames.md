@@ -92,5 +92,5 @@ Test: GIVEN 30 Hz, max_frame_dt_s 0.25 and a frame sequence of 0.05, 0.04, 0.05 
 
 ## Dependencies
 
-- Depends on: None
+- Depends on: `production/epics/game-data-and-tuning/story-087-assembly-skeleton-adr-0004-d4.md` (the assemblies)
 - Unlocks: `production/epics/tick-and-determinism/story-018-f1-derived-cap.md`, `production/epics/tick-and-determinism/story-019-f1-acc-below-tick-dt-both-api-levels.md`, `production/epics/tick-and-determinism/story-020-f1-held-states-zero-acc.md`, `production/epics/tick-and-determinism/story-021-state-change-stops-remaining-ticks.md`, `production/epics/tick-and-determinism/story-022-f1-real-unscaled-time-timescale-half.md`

@@ -83,5 +83,5 @@ Test: `SpotJitter32(id)` = murmur3 `fmix32`(FNV-1a 32 of the id's UTF-8 bytes) m
 
 ## Dependencies
 
-- Depends on: None
+- Depends on: `production/epics/game-data-and-tuning/story-087-assembly-skeleton-adr-0004-d4.md` (the assemblies)
 - Unlocks: `production/epics/tick-and-determinism/story-016-primitives-reference-vectors-il2cpp-release.md`

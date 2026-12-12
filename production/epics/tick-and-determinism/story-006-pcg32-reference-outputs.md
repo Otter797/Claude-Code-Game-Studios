@@ -82,5 +82,5 @@ Test: Pcg32.Seed(42, 54) produces the first outputs listed in the reference pcg-
 
 ## Dependencies
 
-- Depends on: None
+- Depends on: `production/epics/game-data-and-tuning/story-087-assembly-skeleton-adr-0004-d4.md` (the assemblies)
 - Unlocks: `production/epics/tick-and-determinism/story-007-pcg32-next-below.md`, `production/epics/tick-and-determinism/story-008-pcg32-state-roundtrip-above-2-63.md`, `production/epics/tick-and-determinism/story-016-primitives-reference-vectors-il2cpp-release.md`

@@ -83,5 +83,5 @@ Test: GIVEN a player loop tree holding zero, one or three StarHaulFrame entries 
 
 ## Dependencies
 
-- Depends on: `production/epics/tick-and-determinism/story-001-spike-s1bis-editor-head-of-update.md`, `production/epics/tick-and-determinism/story-003-spike-installer-one-entry-three-play-mode-entries.md`
+- Depends on: `production/epics/tick-and-determinism/story-001-spike-s1bis-editor-head-of-update.md`, `production/epics/tick-and-determinism/story-003-spike-installer-one-entry-three-play-mode-entries.md`; `production/epics/game-data-and-tuning/story-087-assembly-skeleton-adr-0004-d4.md` (the assemblies)
 - Unlocks: `production/epics/tick-and-determinism/story-024-installer-checks-network-early-update.md`, `production/epics/tick-and-determinism/story-025-installer-exit-play-mode-removal.md`, `production/epics/tick-and-determinism/story-031-entry-runs-once-per-frame-playmode.md`, `production/epics/tick-and-determinism/story-037-init-order-and-start-guard.md`

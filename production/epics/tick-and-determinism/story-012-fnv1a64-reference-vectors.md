@@ -80,5 +80,5 @@ Test: Fnv1a64.Of("") equals 0xCBF29CE484222325, and Of("a") and Of("foobar") mat
 
 ## Dependencies
 
-- Depends on: None
+- Depends on: `production/epics/game-data-and-tuning/story-087-assembly-skeleton-adr-0004-d4.md` (the assemblies)
 - Unlocks: `production/epics/tick-and-determinism/story-016-primitives-reference-vectors-il2cpp-release.md`

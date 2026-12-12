@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/game-data-and-tuning.md
 > **Architecture Module**: Game Data & Tuning
 > **Status**: Ready
-> **Stories**: 86 stories (see Stories table below)
+> **Stories**: 87 stories (see Stories table below)
 > **Manifest Version**: 2026-12-05
 > **Milestone**: A (systems index: 1–15 are Milestone A, the valley home; 16–24 Milestone B, the asteroid run)
 
@@ -147,3 +147,4 @@ Dependencies: none upstream (it consumes authoring assets only). Every other epi
 | 084 | A live storm interval change leaves the scheduled storm alone | Logic | Ready | ADR-0004 |
 | 085 | A forecast storm arrives exactly as forecast despite live changes | Integration | Ready | ADR-0004 |
 | 086 | Catalog load median at most 0.5 s on the reference machine | Integration | Blocked | ADR-0004 |
+| 087 | The ADR-0004 D4 assemblies exist with exactly their allowed references and flags | Logic | Ready | ADR-0004 |

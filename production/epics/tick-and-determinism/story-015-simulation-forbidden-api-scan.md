@@ -82,5 +82,5 @@ Test: An EditMode architecture test fails when StarHaul.Simulation contains a ca
 
 ## Dependencies
 
-- Depends on: None
+- Depends on: `production/epics/game-data-and-tuning/story-087-assembly-skeleton-adr-0004-d4.md` (the assemblies)
 - Unlocks: None
