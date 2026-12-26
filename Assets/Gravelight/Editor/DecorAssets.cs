@@ -29,6 +29,9 @@ namespace Gravelight.EditorTools
 
         private static GameObject SfModel(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(Sf + name + ".glb");
 
+        /// <summary>The picture of the landscape in Poly Haven's gilt frame (CC0). It fills 0.032..0.969 of it across, and 0.18..0.875 up.</summary>
+        internal const string LandscapePath = Ph + "fancy_picture_frame_01/textures/fancy_picture_frame_01_canvas_diff_1k.jpg";
+
         private static GameObject PhModel(string name, string res = "1k") => AssetDatabase.LoadAssetAtPath<GameObject>($"{Ph}{name}/{name}_{res}.gltf");
 
         /// <summary>Writes the catalogue and puts it on <paramref name="props"/>.</summary>
@@ -59,8 +62,6 @@ namespace Gravelight.EditorTools
             Add("gothic_bed", PhModel("GothicBed_01"), H, 1.53f, true);
             Add("bookshelf_worn", PhModel("wooden_bookshelf_worn"), H, 2.1f, true, null, 180f);
             Add("frame_fancy", PhModel("fancy_picture_frame_01"), H, 0.9f);
-            Add("frame_tall", PhModel("hanging_picture_frame_01"), H, 1.2f);
-            Add("frame_wide", PhModel("hanging_picture_frame_02"), H, 0.8f);
             Add("bust", PhModel("marble_bust_01"), H, 0.6f);
             Add("statue", PhModel("gothic_statue"), H, 1.9f, true);
             Add("brass_pot", PhModel("brass_pot_01"), H, 0.26f);
@@ -108,7 +109,6 @@ namespace Gravelight.EditorTools
             Add("drawers_old", PhModel("vintage_wooden_drawer_01"), H, 0.85f, true);
             Add("gothic_table", PhModel("gothic_coffee_table"), H, 0.5f, true);
             Add("mirror", PhModel("ornate_mirror_01"), H, 1.1f);
-            Add("frame_small", PhModel("hanging_picture_frame_03"), H, 0.6f);
             Add("horse_statue", PhModel("horse_statue_01"), H, 0.45f);
             // The rock set's stones heaped up (see StoneHeap). Its stones are bedded under its own floor, so it is sunk by that much.
             GameObject stoneHeap = StoneHeap.Build();
@@ -204,6 +204,7 @@ namespace Gravelight.EditorTools
             foreach (string id in WallCloth.Ids) Made(id, WallCloth.Build(id), false);
             foreach (string id in HouseShield.Ids) Made(id, HouseShield.Build(id), false);
             Made(Firewood.Id, Firewood.Build(), true);
+            foreach (string id in PictureFrames.Decor) Made(id, PictureFrames.Build(id), false);   // the others hide something: see FillLoot
             // And what belongs under the city: bones stacked in the bays, a cell of the old prison, drains and a basin, the smugglers' wine.
             Made(BoneWall.Wall, BoneWall.Build(BoneWall.Wall), true);
             Made(BoneWall.Loose, BoneWall.Build(BoneWall.Loose), false);
@@ -211,8 +212,6 @@ namespace Gravelight.EditorTools
             foreach (string id in WaterWorks.Ids) Made(id, WaterWorks.Build(id), true);
             Made(CaskRack.Id, CaskRack.Build(), true);
 
-            // Picture frames whose pane of glass draws as a black slab get clear glass; the one whose
-            // canvas is the maker's blank placeholder card gets a painting (a cut of Poly Haven's CC0 landscape).
             void Swap(string id, string named, Material material)
             {
                 int i = list.FindIndex(x => x.Id == id);
@@ -224,26 +223,6 @@ namespace Gravelight.EditorTools
             }
             // The mirror's own maps leave blocks in its reflection: MirrorGlass makes it a clean pane.
             Swap("mirror", "ornate_mirror_01", MirrorGlass.Build());
-            // Black, so that it gives back no light but its shine: white, a pane hung beside a torch laid a mist over its painting.
-            Material glass = Glassware.Glass("Glass_Clear", null, new Color(0f, 0f, 0f, 0.03f), 0.92f);
-            foreach (string id in new[] { "frame_tall", "frame_wide", "frame_small" }) Swap(id, "_glass", glass);
-            // The tall frame's canvas uses u 0.165..0.835, v 0.002..0.998 of its picture; the landscape fills
-            // u 0.032..0.969, v 0.18..0.875 of its own. Cut: the left of it, the house among the trees.
-            const string landscape = Ph + "fancy_picture_frame_01/textures/fancy_picture_frame_01_canvas_diff_1k.jpg";
-            Swap("frame_tall", "_artwork", Painting("Painting_House", landscape,
-                new Rect(0.165f, 0.002f, 0.67f, 0.996f), new Rect(0.06f, 0.18f, 0.469f, 0.695f)));
-            // The wide frame came with a picture of a palace of a later age and the small one with a castle of
-            // another land: both get cuts of the same landscape. Wide (canvas 0.605 x 0.354 m): the road over the
-            // hill, right of the house. Small (0.256 x 0.354 m): the two walkers on the bridge.
-            // This one hangs nearest to the torches, and its sky burned white in them: it is brown with old varnish and soot.
-            Swap("frame_wide", "_artwork", Painting("Painting_Hill", landscape,
-                new Rect(0.007f, 0.199f, 0.986f, 0.578f), new Rect(0.40f, 0.33f, 0.569f, 0.333f), new Color(0.6f, 0.54f, 0.46f)));
-            Swap("frame_small", "_artwork", Painting("Painting_Bridge", landscape,
-                new Rect(0.144f, 0.003f, 0.713f, 0.991f), new Rect(0.38f, 0.292f, 0.30f, 0.415f)));
-            // The wide frame is painted white, like a frame of today: stained dark instead. Listed last: its
-            // name is also the start of its glass's and its picture's, which the swaps above have taken.
-            Swap("frame_wide", "hanging_picture_frame_02", Stained("Frame_DarkWood", PhModel("hanging_picture_frame_02"),
-                "hanging_picture_frame_02", new Color(0.36f, 0.23f, 0.13f)));
             // The plain chair is painted a clean white, the one piece of the painted set with no wear to it:
             // by torchlight it shone like a chair of today. Stained an oak brown, its paint's grain kept.
             Swap("chair_plain", "painted_wooden_chair_01", Stained("Chair_OakStain", PhModel("painted_wooden_chair_01"),
@@ -314,7 +293,11 @@ namespace Gravelight.EditorTools
         {
             if (l == null) return;
             l.BookshelfModel = l.BookshelfModel != null ? l.BookshelfModel : SfModel("bookcases");
+            // The mechanisms called portraits show one. (They showed a landscape.) Both are made anew when their recipe has changed.
+            GameObject lady = PictureFrames.Build(PictureFrames.Lady), praying = PictureFrames.Build(PictureFrames.AtPrayer);
+            if (lady != null && (l.PortraitModel == null || l.PortraitModel == PhModel("fancy_picture_frame_01"))) l.PortraitModel = lady;
             l.PortraitModel = l.PortraitModel != null ? l.PortraitModel : PhModel("fancy_picture_frame_01");
+            l.NailedPortraitModel = l.NailedPortraitModel != null ? l.NailedPortraitModel : praying;
             l.TapestryModel = l.TapestryModel != null ? l.TapestryModel : SfModel("carpet");
             // Loose stones are the made heap. (The brick scan stood in for it: a heap of pale bricks on its own patch of ground.)
             GameObject heap = StoneHeap.Build();
@@ -394,41 +377,6 @@ namespace Gravelight.EditorTools
 
         private const string DecorMaterials = "Assets/Gravelight/Materials/Decor";
 
-        private static Material LitMaterial(string name)
-        {
-            Shader lit = Shader.Find("HDRP/Lit");
-            if (lit == null) return null;
-            if (!AssetDatabase.IsValidFolder(DecorMaterials)) AssetDatabase.CreateFolder("Assets/Gravelight/Materials", "Decor");
-            string path = $"{DecorMaterials}/{name}.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(lit);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.shader = lit;
-            return mat;
-        }
-
-        // A matt picture: the part "cut" of the texture at "texturePath", shown on a canvas whose own mapping covers "canvas" (both in 0..1 of the picture, from its bottom left).
-        private static Material Painting(string name, string texturePath, Rect canvas, Rect cut, Color? varnish = null)
-        {
-            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-            Material mat = texture != null ? LitMaterial(name) : null;
-            if (mat == null) return null;
-            var scale = new Vector2(cut.width / canvas.width, cut.height / canvas.height);
-            mat.SetTexture("_BaseColorMap", texture);
-            mat.SetTextureScale("_BaseColorMap", scale);
-            mat.SetTextureOffset("_BaseColorMap", new Vector2(cut.x - canvas.x * scale.x, cut.y - canvas.y * scale.y));
-            mat.SetColor("_BaseColor", varnish ?? Color.white);
-            mat.SetFloat("_Metallic", 0f);
-            mat.SetFloat("_Smoothness", 0.2f);
-            mat.SetFloat("_DoubleSidedEnable", 1f);
-            HDMaterial.ValidateMaterial(mat);
-            EditorUtility.SetDirty(mat);
-            return mat;
-        }
-
         // A copy of the material called "named" in "model" with another base colour (a glTF material's colour
         // multiplies its picture: white paint times brown is stained wood, grain and all).
         private static Material Stained(string name, GameObject model, string named, Color colour)
@@ -490,6 +438,7 @@ namespace Gravelight.EditorTools
             Material mat = Flipbook(path, texturePath, true, 1f);
             if (mat == null) return null;
             mat.SetColor("_UnlitColor", Color.black);   // all its light is the emissive colour, which no exposure dims
+            HDMaterial.ValidateMaterial(mat);
             EditorUtility.SetDirty(mat);
             return mat;
         }

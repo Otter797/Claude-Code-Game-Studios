@@ -11,10 +11,10 @@ namespace Gravelight.EditorTools
     public static class DarkLook
     {
         /// <summary>Bump to rewrite the undercity's atmosphere on its next build.</summary>
-        public const int UndercityVersion = 4;
+        public const int UndercityVersion = 6;
 
         /// <summary>Bump to rewrite the manor's atmosphere on its next build.</summary>
-        public const int ManorVersion = 5;
+        public const int ManorVersion = 7;
 
         /// <summary>Poly Haven's "Rogland Moonlit Night" (CC0), a photographed moonlit sky.</summary>
         public const string NightSkyPath = "Assets/Gravelight/Textures/Sky/rogland_moonlit_night_2k.hdr";
@@ -76,6 +76,18 @@ namespace Gravelight.EditorTools
             return UnityEditor.AssetDatabase.LoadAssetAtPath<Cubemap>(NightSkyPath);
         }
 
+        // What burns here burns yellow, in a torch as in a candle or a lantern: redder, whatever was brown came out the colour of blood.
+        private static readonly Color Flame = new Color(1f, 0.72f, 0.45f);
+
+        /// <summary>The lanterns of the street and the yard: the same flames as indoors. Those that somebody gave another colour keep it.</summary>
+        public static void Street(CityConfig c)
+        {
+            if (c.LanternColor != new Color(1f, 0.62f, 0.32f)) return;   // the redder light they had until 2026-12-26
+            c.LanternColor = Flame;
+            c.LanternLumens *= 640f / 720f;   // as much less as the torches below
+            UnityEditor.EditorUtility.SetDirty(c);
+        }
+
         private static void Common(AtmosphereConfig a)
         {
             a.SkyIntensity = 0.25f;
@@ -88,10 +100,11 @@ namespace Gravelight.EditorTools
             a.RoofColor = new Color(0.08f, 0.08f, 0.08f);
             // A torch's light stands out in the room, not at its flame, where it burned the wall behind it white; from there
             // less of it does (compared side by side in 22 views of the manor, 2026-12-25: nearly as bright, an eighth as much burnt out).
-            a.TorchLumens = 720f;
+            // Yellow light looks brighter than red: 640 of this are a little more than 720 of the redder light were, and burn out half as much more (2026-12-26).
+            a.TorchLumens = 640f;
             a.TorchLightAhead = 1f;
             a.TorchLightRadius = 0.5f;
-            a.TorchColor = new Color(1f, 0.6f, 0.32f);
+            a.TorchColor = Flame;
             a.TorchRange = 8f;
             a.TorchFogDimmer = 0.55f;
             a.TorchesPerRoom = 3;

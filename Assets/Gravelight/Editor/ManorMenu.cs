@@ -60,6 +60,7 @@ namespace Gravelight.EditorTools
                 Shop = Step1GreyboxMenu.LoadOrCreate<ShopConfig>("ShopConfig"),
                 City = prepare == null ? Step1GreyboxMenu.LoadOrCreate<CityConfig>("CityConfig") : null,
             };
+            if (configs.City != null) DarkLook.Street(configs.City);
             if (look != null)
             {
                 look(configs.Atmosphere);

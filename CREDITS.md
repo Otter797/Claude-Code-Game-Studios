@@ -240,16 +240,12 @@ From Poly Haven (https://polyhaven.com), CC0 (public domain), glTF with 1K textu
 - **Wooden Table 03** by Gabriel Radić (https://polyhaven.com/a/WoodenTable_03).
 - **Brass Goblets** by Tina (https://polyhaven.com/a/brass_goblets).
 - **Jug 01** by Kuutti Siitonen (https://polyhaven.com/a/jug_01).
-- **Fancy Picture Frame 01** by Rob Tuytel, Rico Cilliers (https://polyhaven.com/a/fancy_picture_frame_01). Also the
-  loot portraits; cuts of its painting hang in all three Hanging Picture Frames (see the note under 02).
-- **Hanging Picture Frame 01** by James Ray Cock (https://polyhaven.com/a/hanging_picture_frame_01).
-- **Hanging Picture Frame 02** by James Ray Cock (https://polyhaven.com/a/hanging_picture_frame_02).
-  The three Hanging Picture Frames are shown with a clear pane in place of their dark glass.
-  **Changed (2026-12-25):** frame 01's own canvas is a blank card, 02 came with a picture of a palace of a later age
-  and 03 with a castle of another land, so each shows a different cut of Fancy Picture Frame 01's landscape instead
-  (`Painting_House.mat`, `Painting_Hill.mat` and `Painting_Bridge.mat` in `Assets/Gravelight/Materials/Decor/`). Frame
-  02's white paint is shown stained dark (`Frame_DarkWood.mat`, the frame's own material with a brown colour over its
-  picture). All made by `Assets/Gravelight/Editor/DecorAssets.cs`; the downloaded files themselves are unchanged.
+- **Fancy Picture Frame 01** by Rob Tuytel, Rico Cilliers (https://polyhaven.com/a/fancy_picture_frame_01). A part of its
+  landscape, the road over the hill, hangs in a frame of our own as well (`Painting_Hill.mat`; see Paintings).
+- **Hanging Picture Frame 01** by James Ray Cock (https://polyhaven.com/a/hanging_picture_frame_01),
+  **Hanging Picture Frame 02** by James Ray Cock (https://polyhaven.com/a/hanging_picture_frame_02) and
+  **Hanging Picture Frame 03** by James Ray Cock (https://polyhaven.com/a/hanging_picture_frame_03): in the project, but no
+  longer shown (frames of today, with glass; since 2026-12-26 the pictures hang in our own).
 - **Marble Bust 01** by Rico Cilliers (https://polyhaven.com/a/marble_bust_01).
 - **Gothic Statue** by Benny Weimer (https://polyhaven.com/a/gothic_statue).
 - **Gothic Cabinet 01** by Kirill Sannikov (https://polyhaven.com/a/GothicCabinet_01).
@@ -330,7 +326,6 @@ Added 2026-12-14 to fill out the manor and the Undercity (same source, licence a
   blocky reflection. `Assets/Gravelight/Editor/MirrorGlass.cs` writes cleaned copies (one smoothness and no tilt across
   the glass; the frame as it was) to `Assets/Gravelight/Models/Decor/Made/`, used by
   `Assets/Gravelight/Materials/Decor/Mirror_Old.mat`; the downloaded files themselves are unchanged.
-- **Hanging Picture Frame 03** by James Ray Cock (https://polyhaven.com/a/hanging_picture_frame_03).
 - **Horse Statue 01** by Rico Cilliers (https://polyhaven.com/a/horse_statue_01).
 - **Rock Moss Set 01** by Kless Gyzen (https://polyhaven.com/a/rock_moss_set_01).
   **Changed (2026-12-23):** the set is a row of rocks to pick from. The game's loose rocks are its rocks sized,
@@ -436,6 +431,29 @@ AO/roughness/metal maps in `Assets/Gravelight/Textures/Ceilings/`. Credit isn't 
   what the hewn oak of beams, frames and our own furniture is made from (`hewn_oak_*`, by `Assets/Gravelight/Editor/HewnOak.cs`).
 - **Castle Wall Slates** by Rob Tuytel (https://polyhaven.com/a/castle_wall_slates): the stone of the vaults and of the Catacombs, its odd bright
   stones evened out (`castle_wall_slates_even_*`, by `Assets/Gravelight/Editor/VaultSlates.cs`).
+
+## Paintings
+
+The portraits in the manor are paintings of the fifteenth and sixteenth centuries in the Metropolitan Museum of Art, New York.
+The painters died about five hundred years ago, so the paintings are in the public domain; the museum has released its photographs
+of four of them under CC0, and Wikimedia Commons lists that of the first as public domain. Downloaded from Wikimedia Commons on
+2026-12-26. Credit isn't required; it's given with thanks.
+
+- `red_hat.jpg`: **Dieric Bouts**, Portrait of a Man, about 1470 (14.40.644)
+  (https://commons.wikimedia.org/wiki/File:Dieric_Bouts_-_Portrait_of_a_Man,_ca._1470,_14.40.644,_DP-14975-001.jpg).
+- `lady.jpg`: **Antonio or Piero del Pollaiuolo**, Portrait of a Woman, about 1480 (50.135.3)
+  (https://commons.wikimedia.org/wiki/File:Portrait_of_a_Woman_MET_DT1381.jpg).
+- `old_man.jpg`: **Hans Memling**, Portrait of an Old Man, about 1475 (14.40.648)
+  (https://commons.wikimedia.org/wiki/File:Portrait_of_an_Old_Man_MET_DP336526.jpg).
+- `prayer_book.jpg`: **Quinten Massijs**, Portrait of a Woman, about 1520 (32.100.47)
+  (https://commons.wikimedia.org/wiki/File:Portrait_of_a_Woman_MET_DT1461.jpg).
+- `at_prayer.jpg`: **Hugo van der Goes**, Portrait of a Man, about 1475 (29.100.15)
+  (https://commons.wikimedia.org/wiki/File:Portrait_of_a_Man_MET_DP347299.jpg).
+
+**Changed (2026-12-26):** in `Assets/Gravelight/Textures/Portraits/` they are 1536 dots high and cut to the painted surface, without
+the bare edges of the panels and, of the lady, without the painted window frame round her. The last one is an oval panel: a dark
+board with a gilt ring is painted round it. The game shows them a little browner, as under old varnish, and larger than they are.
+Their frames are our own (`Assets/Gravelight/Editor/PictureFrames.cs`).
 
 ## Fonts
 

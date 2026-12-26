@@ -158,7 +158,7 @@ namespace Gravelight.DebugTools
             yield return Decor("decor-01-goblets", "goblets", 1.0f, 0.1f, 1.0f);
             yield return Decor("decor-02-brass-pot", "brass_pot", 1.0f, 0.1f, -1.0f);   // from the hall's side: the wall is on the other
             yield return Decor("decor-03-mirror", "mirror", 2.0f, 0.55f);
-            yield return Decor("decor-04-frame-tall", "frame_tall", 2.0f, 0.6f);
+            yield return Decor("decor-04-portrait", "frame_old_man", 1.6f, 0.55f);
             yield return Decor("decor-05-frame-wide", "frame_wide", 2.0f, 0.4f);
             yield return Decor("decor-06-broom", "broom", 2.2f, 0.7f);
             yield return Decor("decor-07-armour", "armour", 2.6f, 1.0f);

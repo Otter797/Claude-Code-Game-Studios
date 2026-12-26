@@ -13,7 +13,7 @@ namespace Gravelight.Config
     public static class ManorDecor
     {
         /// <summary>Raised whenever <see cref="Default"/> changes, so the map builder refreshes saved layouts.</summary>
-        public const int Version = 26;
+        public const int Version = 29;
 
         private static DecorSpot S(string id, float x, float z, float yaw, float y = 0f) => new DecorSpot(id, x, z, yaw, y);
         private static DecorSpot On(string id, float x, float z, float yaw) => new DecorSpot(id, x, z, yaw, 0f, true);
@@ -128,9 +128,13 @@ namespace Gravelight.Config
             // (Pictures hang 1.2 m or more from the wall torches, which stand at the quarter points of each wall:
             // x = 17 and 27 here, x = -6 and 6 on the Great Hall's north wall. DecorTests holds them to it.)
             S("carpet", 16.1f, -22f, 90f), S("carpet", 22f, -22f, 90f), S("carpet", 27.9f, -22f, 90f), S("chandelier", 22f, -22f, 0f, 3.15f),
-            S("frame_tall", 14.8f, -25.5f, 0f, 1.25f), S("frame_wide", 20f, -25.5f, 0f, 1.4f), S("frame_fancy", 23f, -25.5f, 0f, 1.3f),
-            S("frame_tall", 25f, -25.5f, 0f, 1.25f), S("frame_fancy", 14.9f, -18.5f, 180f, 1.4f), S("frame_wide", 23f, -18.5f, 180f, 1.4f),
-            S("frame_fancy", 28.6f, -18.5f, 180f, 1.4f),
+            // Those who lived here, with a fourth of them over the hole in the wall at x = 17; between them two landscapes and the arms
+            // of the house. No picture hangs here twice.
+            S("frame_old_man", 14.8f, -25.5f, 0f, 1.25f), S("frame_prayer_book", 20f, -25.5f, 0f, 1.25f), S("frame_wide", 23f, -25.5f, 0f, 1.4f),
+            S("cloth_green", 25.2f, -25.5f, 0f, 1.4f), S("frame_fancy", 14.9f, -18.5f, 180f, 1.4f), S("cloth_red", 23f, -18.5f, 180f, 1.4f),
+            S("frame_red_hat", 28.6f, -18.5f, 180f, 1.25f),
+            // By each of them candles to see them by.
+            S("candelabra", 15.6f, -25.1f, 0f), S("candelabra", 20.5f, -25.1f, 0f), S("candelabra", 29.1f, -18.9f, 0f),
             AtWall("bench", 16.5f, -18.9f, 180f), S("bench", 16.1f, -21.73f, 0f), S("bench", 16.1f, -22.27f, 180f), S("feast_bench", 27.9f, -22.1f, 0f),
             InCorner("pedestal", 13.2f, -19f, 0f), On("bust", 13.2f, -19f, 150f), S("statue", 30.35f, -19.65f, -135f),
             AtWall("pedestal", 29f, -25.1f, 0f), On("bust", 29f, -25.1f, -20f), AtWall("pedestal", 21.55f, -25.1f, 0f), On("vase_antique", 21.55f, -25.1f, 0f),
@@ -199,7 +203,7 @@ namespace Gravelight.Config
             S("candlestand", -2.3f, 6.7f, 20f), S("candlestand", 2.3f, 6.7f, -20f), S("candle_cluster", -5.35f, 9.0f, 0f), S("candle_cluster", -2.75f, 8.9f, 120f), S("candle_cluster", -7.2f, 6.9f, 50f),
             S("cloth_chapel", -2.6f, 9.5f, 180f, 1.5f), S("cloth_chapel", 2.6f, 9.5f, 180f, 1.5f), S("cloth_chapel", -7.5f, 1.1f, 90f, 1.5f), S("cloth_chapel", 7.5f, 0.1f, -90f, 1.5f),
             S("lectern", -6.6f, 5.4f, 150f), S("statue", 6.35f, -4.35f, -45f),
-            S("frame_tall", -7.5f, 4f, 90f, 1.6f), S("web_b", -7.4f, -5.4f, 45f, 3.3f),
+            S("cloth_chapel", -7.5f, 4f, 90f, 1.5f), S("web_b", -7.4f, -5.4f, 45f, 3.3f),
 
             // ---- Treasury: everything along its walls; whoever guards it needs the middle ----
             S("carpet", 20f, 6f, 0f), S("armour", 18.05f, 13.1f, 180f), S("armour", 21.95f, 13.1f, 180f),

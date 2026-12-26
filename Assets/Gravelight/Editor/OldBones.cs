@@ -270,8 +270,7 @@ namespace Gravelight.EditorTools
             Material ends = MadeSurface.Build(Materials + "Bone_Ends.mat", EndPictures, EndStamp, PaintEnd, 1024, 1024, Vector2.one * 0.64f, TextureWrapMode.Clamp);
             if (ends == null) return null;
             // Greyer than the skulls, which one is to see first.
-            ends.SetColor("_BaseColor", new Color(0.83f, 0.82f, 0.85f));
-            EditorUtility.SetDirty(ends);
+            ManorArt.Tint(ends, new Color(0.83f, 0.82f, 0.85f));
             return ends;
         }
 

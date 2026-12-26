@@ -38,10 +38,10 @@ MonoBehaviour:
   ReflectionStrength: 1
   ReflectionBlend: 1
   MaxReflections: 28
-  TorchLumens: 720
+  TorchLumens: 640
   TorchLightAhead: 1
   TorchLightRadius: 0.5
-  TorchColor: {r: 1, g: 0.6, b: 0.32, a: 1}
+  TorchColor: {r: 1, g: 0.72, b: 0.45, a: 1}
   TorchRange: 10
   TorchFogDimmer: 0.55
   TorchHeight: 2.4
@@ -67,4 +67,4 @@ MonoBehaviour:
   Bloom: 0.3
   FilmGrain: 0.22
   ContactShadows: 1
-  LookVersion: 5
+  LookVersion: 7

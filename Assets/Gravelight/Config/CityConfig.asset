@@ -17,7 +17,6 @@ MonoBehaviour:
   YardWallHeight: 3.2
   GateWidth: 3.6
   GateHeight: 3
-  BarSpacing: 0.16
   StreetWidth: 8
   StreetHalfLength: 48
   HouseWidth: {x: 5, y: 8}
@@ -31,9 +30,9 @@ MonoBehaviour:
   Thatched: 0.25
   BackRows: 2
   LanternSpacing: 11
-  LanternLumens: 500
+  LanternLumens: 444.44446
   LanternRange: 9
-  LanternColor: {r: 1, g: 0.62, b: 0.32, a: 1}
+  LanternColor: {r: 1, g: 0.72, b: 0.45, a: 1}
   WindowNits: 6
   WindowColor: {r: 1, g: 0.6, b: 0.28, a: 1}
   ChurchPosition: {x: 26, y: -78}

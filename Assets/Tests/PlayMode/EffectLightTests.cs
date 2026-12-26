@@ -168,21 +168,41 @@ namespace Gravelight.Tests.PlayMode
             return staff.transform;
         }
 
+        // Where a point of a thing was when the last frame was drawn. A test goes on in the middle of the next one, when the wizard may have
+        // moved on already: he settles on the floor by up to 8 cm in one frame, and the stroke then seemed to have left the staff.
+        private sealed class AsDrawn : MonoBehaviour
+        {
+            private Transform _thing;
+            private Vector3 _point;
+            public Vector3 At { get; private set; }
+
+            public static AsDrawn Watch(Transform thing, Vector3 point)
+            {
+                AsDrawn watch = thing.gameObject.AddComponent<AsDrawn>();
+                (watch._thing, watch._point) = (thing, point);
+                return watch;
+            }
+
+            private void LateUpdate() => At = _thing.TransformPoint(_point);
+        }
+
         [UnityTest]
         public IEnumerator Lightning_ComesOutOfTheStaffsHead_AndStaysOnIt()
         {
             Build(PlayerClass.Wizard, new[] { SkillId.ChainLightning }, new Vector3(0f, 0f, 4f));
             yield return null;
-            Transform eyes = Arena.Player.Eyes, staff = Staff();
+            Transform eyes = Arena.Player.Eyes;
+            AsDrawn staff = AsDrawn.Watch(Staff(), Vector3.up * 0.8f);
             Keys.PressSkill(0);
             GameObject stroke = null;
             for (float until = Time.time + 1f; Time.time < until && stroke == null; stroke = GameObject.Find("Lightning")) yield return null;
             Assert.IsNotNull(stroke, "it strikes");
+            yield return null;   // drawn once
             int seen = 0;
             for (float yaw = 0f; stroke != null; yaw += 6f)
             {
-                Vector3 head = staff.TransformPoint(Vector3.up * 0.8f);
-                Assert.Less(Points(stroke, null).Min(p => (p - head).magnitude), 0.06f, $"metres from the staff's head to where the stroke begins, {yaw} degrees on");
+                Vector3 head = staff.At;
+                Assert.Less(Points(stroke, null).Min(p => (p - head).magnitude), 0.01f, $"metres from the staff's head to where the stroke begins, {yaw} degrees on");
                 if (seen++ == 0)
                 {
                     Vector3 at = eyes.InverseTransformPoint(head);

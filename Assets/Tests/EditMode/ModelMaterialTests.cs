@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
 using Gravelight.Config;
 using Gravelight.EditorTools;
 using Gravelight.Enemies;
@@ -31,7 +33,7 @@ namespace Gravelight.Tests.EditMode
         // it, candle flames, cobwebs, glass, a cut gem.
         private static readonly string[] SeeThrough =
         {
-            "01_-_Default", "07_-_Default", "fire", "fire_Lit", "brass_candleholders_flame_Clear", "Candle_Flame", "Web1", "Web2", "Web6", "Glass_Clear", "Hourglass_Glass", "Lantern_Glass", "lambert2",
+            "01_-_Default", "07_-_Default", "fire", "fire_Lit", "brass_candleholders_flame_Clear", "Candle_Flame", "Web1", "Web2", "Web6", "Hourglass_Glass", "Lantern_Glass", "lambert2",
         };
 
         private readonly List<GameObject> _made = new List<GameObject>();
@@ -261,6 +263,34 @@ namespace Gravelight.Tests.EditMode
                 Shader.globalRenderPipeline = pipeline;
             }
         }
+
+        // Stone and wood tinted after HDRP had copied their colour were written with the old copy, and the next run mended their files:
+        // 36 of them changed on disk with every other run (2026-12-26). The editor mends a material as it loads it, so this reads the files.
+        [Test]
+        public void OurMaterialsFiles_HoldTheColourAndPictureTheyShow_TwiceTheSame()
+        {
+            var old = new List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/Gravelight/Materials", "Assets/Gravelight/Resources" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid), file = File.ReadAllText(path);
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                string shown = material.HasProperty("_BaseColor") ? "_BaseColor" : "_UnlitColor";
+                if (!material.HasProperty(shown) || !material.HasProperty("_Color")) continue;
+                if ((StoredColour(file, shown) - StoredColour(file, "_Color")).magnitude > 0.001f) old.Add($"{material.name}: colour");
+                if (material.HasProperty("_MainTex") && StoredPicture(file, shown + "Map") != StoredPicture(file, "_MainTex")) old.Add($"{material.name}: picture");
+            }
+            Assert.IsEmpty(old, "old copies:\n" + string.Join("\n", old));
+        }
+
+        private static Vector4 StoredColour(string file, string name)
+        {
+            Match m = Regex.Match(file, $@"- {name}: \{{r: ([^,]+), g: ([^,]+), b: ([^,]+), a: ([^}}]+)\}}");
+            Assert.IsTrue(m.Success, name + " is in the file");
+            float Part(int i) => float.Parse(m.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+            return new Vector4(Part(1), Part(2), Part(3), Part(4));
+        }
+
+        private static string StoredPicture(string file, string name) => Regex.Match(file, $@"- {name}:\s+m_Texture: (\{{[^}}]+\}})").Groups[1].Value;
 
         [Test]
         public void Validate_SwitchesTheCutOutOn_InARunThatHasDrawnNothingYet()

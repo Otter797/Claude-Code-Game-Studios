@@ -9,6 +9,7 @@ using Gravelight.Player;
 using Gravelight.Raid;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 
 namespace Gravelight.DebugTools
@@ -19,8 +20,9 @@ namespace Gravelight.DebugTools
     /// Starts only when asked: <c>--look-tour &lt;dir&gt;</c>, or "Gravelight > Play Look Tour (Capture Evidence)".
     /// <c>--look-map &lt;scene&gt;</c> goes to another map first, <c>--look-views "name:x,y,z,yaw,pitch;…"</c> (y is that of
     /// the eyes) takes these views in place of the manor's, without the player's hands and the display, and
-    /// <c>--torch-color r,g,b</c> shows them with another colour of torchlight, to compare. <c>--memory-list &lt;file&gt;</c> writes
-    /// down at the end what the graphics card is given to hold, the largest first.
+    /// <c>--torch-color r,g,b</c> shows them with another colour of torchlight, to compare; <c>--shadow-blur x</c>, with edges of
+    /// shadows that are at least so soft (0..1). <c>--memory-list &lt;file&gt;</c> writes down at the end what the graphics card is
+    /// given to hold, the largest first.
     /// </summary>
     public sealed class LookTourDirector : MonoBehaviour
     {
@@ -144,6 +146,9 @@ namespace Gravelight.DebugTools
             if (colour.Length == 3)
                 foreach (TorchFlicker fire in FindObjectsByType<TorchFlicker>(FindObjectsSortMode.None))
                     if (fire.transform.parent.name.StartsWith("Torch") && fire.TryGetComponent(out Light light)) light.color = new Color(colour[0], colour[1], colour[2]);
+            float[] blur = Numbers(Arg("--shadow-blur"));
+            if (blur.Length == 1)
+                foreach (HDAdditionalLightData light in FindObjectsByType<HDAdditionalLightData>(FindObjectsSortMode.None)) light.minFilterSize = blur[0];
             yield return new WaitForSeconds(1f);
             bool asked = !string.IsNullOrEmpty(Arg("--look-views"));
             if (asked)

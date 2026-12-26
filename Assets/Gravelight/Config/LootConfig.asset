@@ -26,7 +26,8 @@ MonoBehaviour:
   BookshelfModel: {fileID: -6689036041284674117, guid: 71bd8006a9f9fa840979d7d95a208782, type: 3}
   BookshelfPart: ^Victorian Bookcase Tall
   BookshelfYaw: 0
-  PortraitModel: {fileID: 8771091787928289351, guid: 2617deb0e888faf4283f67085697b5b3, type: 3}
+  PortraitModel: {fileID: 8070767891094340757, guid: 9e04671355b6b8744956a796d7940b4c, type: 3}
+  NailedPortraitModel: {fileID: 6712784861083169071, guid: b9c011b0bba10ab479905d5d2d93207e, type: 3}
   PortraitYaw: 0
   TapestryModel: {fileID: -6689036041284674117, guid: 31d69a0fa1de26a428551e3f8bdd7ace, type: 3}
   TapestryTilt: {x: 90, y: 0, z: 0}

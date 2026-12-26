@@ -71,6 +71,8 @@ namespace Gravelight.Config
         public float BookshelfYaw;
         [Tooltip("A framed picture for the hidden mechanisms called portraits.")]
         public GameObject PortraitModel;
+        [Tooltip("The one for a portrait that is nailed shut. Empty = the same as for the others.")]
+        public GameObject NailedPortraitModel;
         public float PortraitYaw;
         [Tooltip("A cloth for the hidden mechanisms called tapestries, hung flat on the wall. Empty = they show the picture.")]
         public GameObject TapestryModel;

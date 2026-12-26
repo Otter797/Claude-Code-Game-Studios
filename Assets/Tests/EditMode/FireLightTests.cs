@@ -174,6 +174,25 @@ namespace Gravelight.Tests.EditMode
             }
         }
 
+        // The lanterns in the yard and the street stayed as red as the torches had been when those became yellower (2026-12-26).
+        [Test]
+        public void TheLanternsOutside_BurnAsYellowAsTheTorchesIndoors()
+        {
+            Scene scene = EditorSceneManager.OpenScene("Assets/Gravelight/Scenes/AshfordManorGreybox.unity", OpenSceneMode.Additive);
+            try
+            {
+                Light[] lights = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Light>()).ToArray(), lanterns = lights.Where(l => l.name == "LanternLight").ToArray();
+                Color torch = lights.First(l => l.transform.parent != null && l.transform.parent.name.StartsWith(LitMap.Torch)).color;
+                Assert.GreaterOrEqual(lanterns.Length, 4, "lanterns outside");
+                foreach (Light lantern in lanterns)
+                    Assert.Less(((Vector4)(lantern.color - torch)).magnitude, 0.02f, $"the lantern at {lantern.transform.position} burns {lantern.color}, the torches {torch}");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         // The renderer draws so many shadows at once and keeps so many, and silently leaves out the rest: whichever lights those are then
         // shine through walls. Each quality level has its own limits (2026-12-25: only the highest had room).
         [Test]
@@ -198,6 +217,26 @@ namespace Gravelight.Tests.EditMode
                 Assert.LessOrEqual(needed, room.maxShadowRequests, "shadow pictures to draw, against the most the renderer draws");
                 int across = room.cachedPunctualLightShadowAtlas / size;
                 Assert.LessOrEqual(kept, across * across, $"pictures of the torches' shadows, {size} pixels wide each, against the most the renderer keeps");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        // A torch's shadow is a small picture, and along the torch's own wall each of its dots is drawn out to a finger's length:
+        // the shadows of frames and banners there had edges like combs (2026-12-26).
+        [Test]
+        public void AFiresShadow_IsSoftEnoughToHideTheDotsItIsMadeOf([Values("AshfordManorGreybox", "UndercityGreybox")] string map)
+        {
+            Scene scene = EditorSceneManager.OpenScene($"Assets/Gravelight/Scenes/{map}.unity", OpenSceneMode.Additive);
+            try
+            {
+                Light[] casting = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TorchFlicker>()).Select(f => f.GetComponent<Light>())
+                    .Where(l => l.shadows != LightShadows.None).ToArray();
+                Assert.Greater(casting.Length, 10, "fires that cast shadows");
+                foreach (Light light in casting)
+                    Assert.That(light.GetComponent<HDAdditionalLightData>().minFilterSize, Is.InRange(0.6f, 0.9f), $"the least softness of the shadows of {light.transform.parent.name} at {light.transform.position}");
             }
             finally
             {

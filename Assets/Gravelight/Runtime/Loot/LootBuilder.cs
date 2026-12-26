@@ -203,7 +203,8 @@ namespace Gravelight.Loot
                         // Back to the wall, and hinged on its left edge: it swings out into the room, not through the wall.
                         var holder = new GameObject("Portrait").transform;
                         holder.SetParent(visual, false);
-                        GameObject picture = Game.ModelFit.Place(config.PortraitModel, holder, Game.ModelFit.Measure.Height, 1.0f, config.PortraitYaw);
+                        GameObject framed = spot.Nailed && config.NailedPortraitModel != null ? config.NailedPortraitModel : config.PortraitModel;
+                        GameObject picture = Game.ModelFit.Place(framed, holder, Game.ModelFit.Measure.Height, 1.0f, config.PortraitYaw);
                         Vector3 size = Game.ModelFit.LocalBounds(visual, picture).size;
                         visual.localPosition = new Vector3(-size.x * 0.5f, 0f, -WallBehind);
                         holder.localPosition = new Vector3(size.x * 0.5f, 1.2f, size.z * 0.5f + Game.WallHang.Gap);

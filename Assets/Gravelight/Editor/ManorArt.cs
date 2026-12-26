@@ -227,6 +227,7 @@ namespace Gravelight.EditorTools
         {
             if (mat == null || mat.GetTexture("_BaseColorMap") == null) return;
             mat.SetColor("_BaseColor", colour);
+            HDMaterial.ValidateMaterial(mat);   // it keeps a second copy of colour and picture: left old, the next run renews it and the file has changed
             EditorUtility.SetDirty(mat);
         }
 

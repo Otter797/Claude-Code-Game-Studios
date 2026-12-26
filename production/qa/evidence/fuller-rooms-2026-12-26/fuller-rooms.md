@@ -129,8 +129,10 @@ Most of these stand in the model pass's list of what was left.
 ## Known, left as it is
 
 - All hung paintings are still cuts of one landscape. I have found five public-domain portraits and have not downloaded them.
+  *Done later that day: `production/qa/evidence/portraits-2026-12-26/portraits.md`.*
 - I do not know the thief's licence, so it stays out of every commit. It is also a heavy model (344,000 vertices).
 - The torchlight is orange-red and tints everything. A yellower one is tried out in pictures and not switched on.
+  *Switched on later that day, see the same file.*
 - 12 of the manor's torches cast no shadows, to save time.
 - The strongbox is a dial safe.
 - Things can be used through a wall if they are within 2.4 m.

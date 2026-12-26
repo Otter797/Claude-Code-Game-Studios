@@ -155,7 +155,7 @@ namespace Gravelight.EditorTools
             }
 
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : color);   // to the last digit as HDRP copies it
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
             EditorUtility.SetDirty(mat);

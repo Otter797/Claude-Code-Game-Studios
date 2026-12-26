@@ -50,9 +50,9 @@ namespace Gravelight.Config
         [Tooltip("A lantern on a bracket every this many metres along the street.")]
         [Min(4f)] public float LanternSpacing = 11f;
         [Tooltip("How strong a street lantern's light is. In candela, whatever its name says.")]
-        [Min(0f)] public float LanternLumens = 500f;
+        [Min(0f)] public float LanternLumens = 445f;
         [Min(1f)] public float LanternRange = 9f;
-        public Color LanternColor = new Color(1f, 0.62f, 0.32f);
+        public Color LanternColor = new Color(1f, 0.72f, 0.45f);
         [Tooltip("Brightness of a lit window, nits.")]
         [Min(0f)] public float WindowNits = 6f;
         public Color WindowColor = new Color(1f, 0.6f, 0.28f);

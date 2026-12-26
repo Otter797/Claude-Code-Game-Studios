@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Gravelight.Config;
 using Gravelight.Core;
 using Gravelight.Enemies;
@@ -50,11 +51,10 @@ namespace Gravelight.Tests.PlayMode
         {
             GameObject board = Board("Board", 0.75f), wide = Board("WideBoard", 3f);
             var decor = Make<DecorCatalog>();
-            decor.Entries = new[]
-            {
-                Entry("frame_tall", board, 1f), Entry("frame_fancy", board, 0.9f), Entry("mirror", board, 1.1f),
-                Entry("frame_wide", wide, 0.7f),   // 2.1 m across: wider than the plaster between two studs
-            };
+            // A board for each picture and mirror the manor hangs up, whatever they are: a list of names here once missed new ones.
+            decor.Entries = ManorDecor.Default().Select(spot => spot.Id).Where(id => id.StartsWith("frame_") || id == "mirror").Distinct()
+                .Select(id => id == "frame_wide" ? Entry(id, wide, 0.7f)   // 2.1 m across: wider than the plaster between two studs
+                    : Entry(id, board, 1f)).ToArray();
             var props = Make<PropModels>();
             props.Decor = decor;
             _configs = new ArenaConfigs

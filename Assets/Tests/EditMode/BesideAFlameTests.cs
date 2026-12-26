@@ -21,8 +21,6 @@ namespace Gravelight.Tests.EditMode
         private const float MostOnTheWhole = 0.2f, MostAnywhere = 0.2f;
         // How rough its paint and its steel are, at least, 0..1: a flame in smooth steel is as wide as the steel and white all over.
         private const float RoughPaint = 0.6f, RoughSteel = 0.55f;
-        // How much of it clean glass gives back, at most.
-        private const float Mist = 0.001f;
         // How brightly a treasure's glint lights the ground under it, lux: enough to find it by, and not a pool of white. And how much
         // of that a pale treasure may give back.
         private const float Findable = 10f, Pool = 60f, PlainWhite = 20f;
@@ -165,28 +163,6 @@ namespace Gravelight.Tests.EditMode
             }
             Assert.Greater(most, 0.2f, "it is pale");
             Assert.Less(most * Lux(raid, item), PlainWhite, $"how much of its glint's {Lux(raid, item):0.0} lux it gives back, at {most:0.00} of the light");
-        }
-
-        // A pane that is white, however thin, gives light back wherever light falls on it: a mist over what hangs behind it.
-        [TestCase("frame_tall")]
-        [TestCase("frame_wide")]
-        [TestCase("frame_small")]
-        public void TheGlassOverAPainting_LaysNoMistOnIt(string id)
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<DecorCatalog>("Assets/Gravelight/Config/DecorCatalog.asset");
-            Assume.That(catalog != null, "the game has its decor");
-            Assume.That(catalog.TryFind(id, out DecorEntry entry) && entry.Model != null, "the game has the frame");
-            GameObject frame = Object.Instantiate(entry.Model, _parent.transform);
-            ModelFit.Swap(frame, entry.Swaps);
-            int panes = 0;
-            foreach ((Material mat, List<Vector2> _) in Painted(frame.transform))
-            {
-                if (!ModelFit.IsSeeThrough(mat)) continue;
-                panes++;
-                Color tint = mat.GetColor("_BaseColor");
-                Assert.Less(GivenBack(Color.white, tint) * tint.a, Mist, mat.name + " gives back this much of the light that falls on it");
-            }
-            Assert.Greater(panes, 0, "the frame has a pane of glass");
         }
 
         [Test]

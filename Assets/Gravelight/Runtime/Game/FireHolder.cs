@@ -29,6 +29,9 @@ namespace Gravelight.Game
         private const float GlowRadius = 0.05f;
         // How much and how fast the candles and embers of furniture flicker: a crowd of flames is steadier than one.
         private const float FlickerAmount = 0.12f, FlickerSpeed = 6f;
+        // The least softness of a fire's shadows, 0..1 (compared in 12 views of the manor, 2026-12-26: at 0.35 one still sees the
+        // dots that a shadow is made of, as a comb along its edge; the softer ones cost no more).
+        private const float SoftEdge = 0.7f;
 
         /// <summary>What light from elsewhere reaches (the moon, a room's reflection): everything, what holds a fire too.</summary>
         public const LightLayers Everything = Rest | SmallFires | WallTorches;
@@ -38,13 +41,14 @@ namespace Gravelight.Game
 
         /// <summary>
         /// Makes the light that a fire gives its room <paramref name="radius"/> metres wide: gentler on what stands close to it,
-        /// and further off the same as before. Its shadows keep their edge.
+        /// and further off the same as before. Its shadows keep their edge, softened just enough to hide the dots they are made of.
         /// </summary>
         public static void Widen(HDAdditionalLightData light, float radius)
         {
             // The renderer blurs a light's shadows by its radius times its softness.
             if (radius > 0f) light.softnessScale *= light.shapeRadius / radius;
             light.shapeRadius = radius;
+            light.minFilterSize = SoftEdge;
         }
 
         /// <summary>

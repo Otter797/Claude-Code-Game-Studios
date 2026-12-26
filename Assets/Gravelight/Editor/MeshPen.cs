@@ -15,6 +15,8 @@ namespace Gravelight.EditorTools
 
         /// <summary>Where on its picture what is drawn next begins, metres: so that of two stones side by side each shows its own patch.</summary>
         internal Vector2 PictureFrom;
+        /// <summary>How far the picture on a bar moves round it for each metre along it: on a long bar it does not come round again then.</summary>
+        internal float PictureSlant;
 
         /// <summary>A round tube along <paramref name="path"/>, as thick at each of its points as <paramref name="radius"/> says.</summary>
         internal void Tube(IReadOnlyList<Vector3> path, IReadOnlyList<float> radius, int around)
@@ -245,7 +247,7 @@ namespace Gravelight.EditorTools
                     {
                         _points.Add(path[i] + side * p.x + over * p.y);
                         _normals.Add(side * off.x + over * off.y);
-                        _picture.Add(PictureFrom + new Vector2(length, round + (p == from ? 0f : (to - from).magnitude)));
+                        _picture.Add(PictureFrom + new Vector2(length, round + (p == from ? 0f : (to - from).magnitude) + length * PictureSlant));
                     }
                     if (i == 0) continue;
                     int k = first + i * 2;

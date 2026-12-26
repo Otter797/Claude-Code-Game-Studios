@@ -48,7 +48,7 @@ namespace Gravelight.EditorTools
         {
             Material old = ModelMaterials.Copy(JawTrap.Iron(), "Assets/Gravelight/Materials/Decor/Cell_Iron.mat");
             if (old == null) return null;
-            old.SetColor("_BaseColor", new Color(0.62f, 0.55f, 0.51f));
+            ManorArt.Tint(old, new Color(0.62f, 0.55f, 0.51f));
             old.SetFloat("_SmoothnessRemapMax", 0.62f);
             UnityEditor.EditorUtility.SetDirty(old);
             return old;

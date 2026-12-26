@@ -259,50 +259,6 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
-  - Id: frame_tall
-    Model: {fileID: 5244186178270762001, guid: a3722602b4827a54da83380a27e83432, type: 3}
-    Part: 
-    Measure: 0
-    Size: 1.2
-    Yaw: 0
-    Tilt: {x: 0, y: 0, z: 0}
-    Sink: 0
-    Solid: 0
-    Underfoot: 0
-    Swaps:
-    - Named: _glass
-      With: {fileID: 2100000, guid: 7fdf0934da8646849a7f023b5318b4cf, type: 2}
-    - Named: _artwork
-      With: {fileID: 2100000, guid: ada4ee534d30e2649bceb44eebbb52a0, type: 2}
-    Fire:
-      At: {x: 0, y: 0, z: 0}
-      Lumens: 0
-      Range: 0
-      OwnLumens: 0
-      Color: {r: 0, g: 0, b: 0, a: 0}
-  - Id: frame_wide
-    Model: {fileID: 3242939887016478102, guid: 50af120e3e2d10a44ba8e4b7e2bc9582, type: 3}
-    Part: 
-    Measure: 0
-    Size: 0.8
-    Yaw: 0
-    Tilt: {x: 0, y: 0, z: 0}
-    Sink: 0
-    Solid: 0
-    Underfoot: 0
-    Swaps:
-    - Named: _glass
-      With: {fileID: 2100000, guid: 7fdf0934da8646849a7f023b5318b4cf, type: 2}
-    - Named: _artwork
-      With: {fileID: 2100000, guid: 7270b9bb95b9ae745b266fc822e1c1e6, type: 2}
-    - Named: hanging_picture_frame_02
-      With: {fileID: 2100000, guid: ab4b9216fd7ba7b41a77f57ae82b8f18, type: 2}
-    Fire:
-      At: {x: 0, y: 0, z: 0}
-      Lumens: 0
-      Range: 0
-      OwnLumens: 0
-      Color: {r: 0, g: 0, b: 0, a: 0}
   - Id: bust
     Model: {fileID: 851007600454473606, guid: 1dd86f99b6257fe4fb9ed71b059faafd, type: 3}
     Part: 
@@ -1008,27 +964,6 @@ MonoBehaviour:
     Swaps:
     - Named: ornate_mirror_01
       With: {fileID: 2100000, guid: 5aea792fafffb304ea9e1a214b8a676a, type: 2}
-    Fire:
-      At: {x: 0, y: 0, z: 0}
-      Lumens: 0
-      Range: 0
-      OwnLumens: 0
-      Color: {r: 0, g: 0, b: 0, a: 0}
-  - Id: frame_small
-    Model: {fileID: 8771091787928289351, guid: d46d5b71c1372f84281efe1a94e2d164, type: 3}
-    Part: 
-    Measure: 0
-    Size: 0.6
-    Yaw: 0
-    Tilt: {x: 0, y: 0, z: 0}
-    Sink: 0
-    Solid: 0
-    Underfoot: 0
-    Swaps:
-    - Named: _glass
-      With: {fileID: 2100000, guid: 7fdf0934da8646849a7f023b5318b4cf, type: 2}
-    - Named: _artwork
-      With: {fileID: 2100000, guid: b12173407bbb8fb4387cbc17838b84cf, type: 2}
     Fire:
       At: {x: 0, y: 0, z: 0}
       Lumens: 0
@@ -2402,6 +2337,74 @@ MonoBehaviour:
     Tilt: {x: 0, y: 0, z: 0}
     Sink: 0
     Solid: 1
+    Underfoot: 0
+    Swaps: []
+    Fire:
+      At: {x: 0, y: 0, z: 0}
+      Lumens: 0
+      Range: 0
+      OwnLumens: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+  - Id: frame_red_hat
+    Model: {fileID: 5023284121321322473, guid: d47f811544f5b2842b8ee795a54e3897, type: 3}
+    Part: 
+    Measure: 0
+    Size: 1.0581356
+    Yaw: 0
+    Tilt: {x: 0, y: 0, z: 0}
+    Sink: 0
+    Solid: 0
+    Underfoot: 0
+    Swaps: []
+    Fire:
+      At: {x: 0, y: 0, z: 0}
+      Lumens: 0
+      Range: 0
+      OwnLumens: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+  - Id: frame_old_man
+    Model: {fileID: 6933826071465381219, guid: 9af56391cd9f98343b1920253b1e0119, type: 3}
+    Part: 
+    Measure: 0
+    Size: 1.0581356
+    Yaw: 0
+    Tilt: {x: 0, y: 0, z: 0}
+    Sink: 0
+    Solid: 0
+    Underfoot: 0
+    Swaps: []
+    Fire:
+      At: {x: 0, y: 0, z: 0}
+      Lumens: 0
+      Range: 0
+      OwnLumens: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+  - Id: frame_prayer_book
+    Model: {fileID: 8326106732609646795, guid: 5f870c3e1e9bf354f994dba7fe36ec95, type: 3}
+    Part: 
+    Measure: 0
+    Size: 1.0581356
+    Yaw: 0
+    Tilt: {x: 0, y: 0, z: 0}
+    Sink: 0
+    Solid: 0
+    Underfoot: 0
+    Swaps: []
+    Fire:
+      At: {x: 0, y: 0, z: 0}
+      Lumens: 0
+      Range: 0
+      OwnLumens: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+  - Id: frame_wide
+    Model: {fileID: 1643178743425210750, guid: fe9fcfd846aa1204d80eb1fc95ac60ed, type: 3}
+    Part: 
+    Measure: 0
+    Size: 0.7581357
+    Yaw: 0
+    Tilt: {x: 0, y: 0, z: 0}
+    Sink: 0
+    Solid: 0
     Underfoot: 0
     Swaps: []
     Fire:
