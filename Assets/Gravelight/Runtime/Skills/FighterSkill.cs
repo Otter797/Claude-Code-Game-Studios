@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Gravelight.Skills
 {
-    /// <summary>Base for the fighter's stamina skills: a cooldown and a stamina cost.</summary>
+    /// <summary>Base for the fighter's skills: gated by a cooldown only.</summary>
     public abstract class FighterSkill : PlayerSkill
     {
         /// <summary>Tuning shared by the five skills.</summary>
@@ -21,8 +21,6 @@ namespace Gravelight.Skills
 
         /// <summary>Seconds of cooldown from the tuning.</summary>
         protected abstract float CooldownSeconds { get; }
-        /// <summary>Stamina spent per use.</summary>
-        protected abstract float StaminaCost { get; }
 
         /// <summary>Sets the tuning (before Bind).</summary>
         public void SetConfig(Config.FighterSkillsConfig config) => Tuning = config;
@@ -34,8 +32,7 @@ namespace Gravelight.Skills
         public override bool TryCast()
         {
             if (Tuning == null || _cooldown == null || !_cooldown.IsReady) return false;
-            if (Fighter.IsDead || Fighter.IsStunned || Fighter.IsDodging || Fighter.IsForcedMoving) return false;
-            if (StaminaCost > 0f && !Fighter.Stamina.TrySpend(StaminaCost)) return false;
+            if (Fighter.IsDead || Fighter.IsStunned || Fighter.IsForcedMoving) return false;
             Perform();
             _cooldown.Start();
             return true;

@@ -32,7 +32,7 @@ namespace Gravelight.Skills
                     LastFrozen++;
                 }
             }
-            SpellFx.Burst(centre, Tuning.FrostRadius, Tuning.FrostColor, 0.3f);
+            if (!IceRing.Rise(Fighter.transform.position, Tuning.FrostRadius, Tuning.FrostColor)) SpellFx.Burst(centre, Tuning.FrostRadius, Tuning.FrostColor, 0.3f);
         }
     }
 }

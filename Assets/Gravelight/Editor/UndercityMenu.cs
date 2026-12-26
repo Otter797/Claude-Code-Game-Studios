@@ -25,6 +25,14 @@ namespace Gravelight.EditorTools
         {
             if (DungeonKitSplitter.Piece("Room.X") == null) DungeonKitSplitter.Split();
             bool tunnels = TunnelKit.Build() > 0;
+            // The tunnels are the catacombs under the city (designer, 2026-12-08).
+            RaidConfig raid = Step1GreyboxMenu.LoadOrCreate<RaidConfig>("RaidConfig");
+            for (int i = 0; raid.Maps != null && i < raid.Maps.Length; i++)
+                if (raid.Maps[i].SceneName == "UndercityGreybox" && raid.Maps[i].DisplayName == "The Undercity")
+                {
+                    raid.Maps[i].DisplayName = "The Catacombs";
+                    EditorUtility.SetDirty(raid);
+                }
             bool newAtmosphere = AssetDatabase.LoadAssetAtPath<AtmosphereConfig>($"Assets/Gravelight/Config/{AtmosphereAsset}.asset") == null;
             ManorMenu.BuildMap(ScenePath, LayoutAsset, AtmosphereAsset, 1, (layout, atmosphere) =>
             {
@@ -35,7 +43,7 @@ namespace Gravelight.EditorTools
                     layout.KitHallSeamScale = Vector3.one;
                     layout.KitHallLift = 0f;
                 }
-                if (newAtmosphere) Underground(atmosphere);
+                if (newAtmosphere || atmosphere.LookVersion < DarkLook.UndercityVersion) DarkLook.Undercity(atmosphere);
             });
         }
 
@@ -82,20 +90,6 @@ namespace Gravelight.EditorTools
             GameObject piece = DungeonKitSplitter.Piece(name);
             if (piece == null) Debug.LogWarning($"[Gravelight] Kit piece {name} is missing: run Gravelight > Undercity > Split Dungeon Kit Into Pieces.");
             return piece;
-        }
-
-        // First values for an underground look: no open rooms, damp green-grey air, a little darker.
-        private static void Underground(AtmosphereConfig a)
-        {
-            a.OpenRooms = new string[0];
-            a.MoonLux = 0f;
-            a.SkyIntensity = 0.4f;
-            a.AmbientBoost = 18f;
-            a.FogMeanFreePath = 38f;
-            a.FogAlbedo = new Color(0.42f, 0.5f, 0.44f);
-            a.FogMaximumHeight = 5f;
-            a.RoofColor = new Color(0.12f, 0.12f, 0.12f);
-            a.TorchLumens = 1100f;
         }
     }
 }

@@ -97,10 +97,70 @@ namespace Gravelight.Raid
                 return _exits.Length > 0 ? _exits[0] : null;
             }
         }
-        /// <summary>The class chosen on the stash screen, or null without a roster.</summary>
-        public ClassConfig ChosenClass =>
+        /// <summary>The class chosen on the stash screen, armed with its chosen weapon; null without a roster.</summary>
+        public ClassConfig ChosenClass => Armed(ChosenBaseClass);
+
+        /// <summary>The class chosen on the stash screen as configured (its own weapon), or null.</summary>
+        public ClassConfig ChosenBaseClass =>
             _caster != null && _caster.Roster != null && _classIndex >= 0 && _classIndex < _caster.Roster.Classes.Length
                 ? _caster.Roster.Classes[_classIndex] : null;
+
+        // ---------- the weapon each class takes ----------
+
+        private const string WeaponPrefKey = "Gravelight.Weapon.";
+        private readonly Dictionary<PlayerClass, string> _weaponChoice = new Dictionary<PlayerClass, string>();
+        private ClassConfig _armedFrom;
+        private string _armedWith;
+        private ClassConfig _armed;
+
+        /// <summary>The weapon item <paramref name="cls"/> takes: the one picked for it while the stash holds it, else its own.</summary>
+        public string WeaponOf(ClassConfig cls)
+        {
+            if (cls == null) return null;
+            if (!_weaponChoice.TryGetValue(cls.Class, out string id))
+            {
+                id = _persist ? PlayerPrefs.GetString(WeaponPrefKey + cls.Class, "") : "";
+                _weaponChoice[cls.Class] = id;
+            }
+            if (string.IsNullOrEmpty(id) || id == cls.WeaponItemId || !cls.CanWield(id)) return cls.WeaponItemId;
+            // Between raids a weapon the stash no longer holds (lost on a death) gives way to the class's own.
+            if (CurrentPhase == Phase.Stash && Stash != null && Stash.Items.Count(id) <= 0) return cls.WeaponItemId;
+            return id;
+        }
+
+        /// <summary>
+        /// Makes <paramref name="itemId"/> the chosen class's weapon (stash phase or before a raid).
+        /// </summary>
+        /// <returns>False when the class cannot wield it.</returns>
+        public bool SelectWeapon(string itemId)
+        {
+            ClassConfig cls = ChosenBaseClass;
+            if (cls == null || !cls.CanWield(itemId)) return false;
+            if (itemId != cls.WeaponItemId && Stash != null && Stash.Items.Count(itemId) <= 0) return false;
+            _weaponChoice[cls.Class] = itemId;
+            if (_persist)
+            {
+                PlayerPrefs.SetString(WeaponPrefKey + cls.Class, itemId);
+                PlayerPrefs.Save();
+            }
+            if (CurrentPhase == Phase.Stash && _caster != null) _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
+            if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
+            return true;
+        }
+
+        // The class config with its chosen weapon overlaid (one copy kept for the current choice).
+        private ClassConfig Armed(ClassConfig cls)
+        {
+            if (cls == null) return null;
+            string weapon = WeaponOf(cls);
+            if (weapon == cls.WeaponItemId) return cls;
+            if (_armed != null && _armedFrom == cls && _armedWith == weapon) return _armed;
+            if (_armed != null && _armed != cls) Destroy(_armed);
+            _armedFrom = cls;
+            _armedWith = weapon;
+            _armed = cls.WithWeapon(weapon);
+            return _armed;
+        }
 
         /// <summary>The chest or exit the player is aiming at, or null.</summary>
         public Component Target { get; private set; }
@@ -145,7 +205,7 @@ namespace Gravelight.Raid
             if (door == null || door.IsOpen) return false;
             return StartLock(door, door.Tier, () =>
             {
-                door.Open();
+                door.Open(_player != null ? _player.transform.position : door.transform.position - door.transform.forward);
                 MakeNoise(door.transform.position, 6f);
             });
         }
@@ -182,7 +242,7 @@ namespace Gravelight.Raid
                 if (classes[i] == null || classes[i].Class != playerClass) continue;
                 if (!classes[i].Playable) return false;
                 _classIndex = i;
-                if (CurrentPhase == Phase.Stash) _caster.ApplyClass(classes[i], SkillPicks(classes[i]).Chosen, PerkPicks(classes[i]).Chosen);   // preview
+                if (CurrentPhase == Phase.Stash) _caster.ApplyClass(ChosenClass, SkillPicks(classes[i]).Chosen, PerkPicks(classes[i]).Chosen);   // preview
                 if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
                 return true;
             }
@@ -364,6 +424,7 @@ namespace Gravelight.Raid
             Save();
             RandomizeRaid();
             RollFreeLoot();
+            if (_navigator != null) _navigator.FeelOut();   // some of the chests are gone
             StartClock();
 
             foreach (LockedChest chest in _chests)
@@ -439,6 +500,7 @@ namespace Gravelight.Raid
             Carry = Carry,
             Config = _loot,
             Toast = t => Toast(t),
+            ItemName = ItemName,
             MakeNoise = MakeNoise,
         };
 
@@ -533,13 +595,27 @@ namespace Gravelight.Raid
                 return;
             }
             string arrows = bow.Config.ArrowItemId;
-            bow.AmmoSource = () => Carry != null && Carry.Gear.TryRemove(arrows);
-            bow.AmmoCount = () => Carry != null ? Carry.Gear.Count(arrows) : 0;
+            if (string.IsNullOrEmpty(arrows))
+            {
+                bow.AmmoSource = null;
+                bow.AmmoCount = null;
+            }
+            else
+            {
+                bow.AmmoSource = () => Carry != null && Carry.Gear.TryRemove(arrows);
+                bow.AmmoCount = () => Carry != null ? Carry.Gear.Count(arrows) : 0;
+            }
             bow.OnOutOfArrows -= HandleOutOfArrows;
             bow.OnOutOfArrows += HandleOutOfArrows;
         }
 
-        private void HandleOutOfArrows() => Toast("Out of arrows.");
+        private void HandleOutOfArrows()
+        {
+            var ranged = _player != null ? _player.GetComponent<RangedAttack>() : null;
+            BowConfig c = ranged != null ? ranged.Config : null;
+            Toast(c == null ? "Out of arrows." : c.Mode == RangedMode.Magic ? "Not enough mana." : c.Mode == RangedMode.Thrown ? "No knives left: pick them up."
+                : c.ArrowItemId == "bolts" ? "Out of bolts." : "Out of arrows.");
+        }
 
         private void Save()
         {
@@ -556,10 +632,10 @@ namespace Gravelight.Raid
             int bonusGold = Mathf.RoundToInt(chest.Gold * (mods.ChestGold - 1f));
             if (bonusGold > 0) Carry.AddLootGold(bonusGold);
             var bow = _player.GetComponent<RangedAttack>();
-            if (mods.ChestArrows > 0 && bow != null && bow.Config != null) Carry.Gear.Add(bow.Config.ArrowItemId, mods.ChestArrows);
+            if (mods.ChestArrows > 0 && bow != null && bow.enabled && bow.Config != null && !string.IsNullOrEmpty(bow.Config.ArrowItemId)) Carry.Gear.Add(bow.Config.ArrowItemId, mods.ChestArrows);
             _sb.Clear();
             _sb.Append("+").Append(chest.Gold).Append(" gold");
-            if (!string.IsNullOrEmpty(chest.ItemId)) _sb.Append(", ").Append(Pretty(chest.ItemId));
+            if (!string.IsNullOrEmpty(chest.ItemId)) _sb.Append(", ").Append(ItemName(chest.ItemId).ToLowerInvariant());
             Toast(_sb.ToString());
         }
 
@@ -758,7 +834,7 @@ namespace Gravelight.Raid
 
         private void HandlePlayerHit(DamageResult result)
         {
-            if (result.Outcome == HitOutcome.Dodged) return;
+            if (result.Outcome == HitOutcome.NoEffect) return;
             _extractProgress = 0f;
             if (_lootHost != null && _lootHost.IsActive) _lootHost.Close();
             if (_minigame != null && _minigame.IsActive) _minigame.Close("A blow knocks you off the lock!");
@@ -891,6 +967,9 @@ namespace Gravelight.Raid
             if (!string.IsNullOrEmpty(reason) && CurrentPhase == Phase.Raid) Toast(reason);
         }
 
+        /// <summary>The short message shown last, empty before the first.</summary>
+        public string LastMessage => _toast ?? "";
+
         private void Toast(string text, float seconds = 2.2f)
         {
             _toast = text;
@@ -911,7 +990,7 @@ namespace Gravelight.Raid
             _sb.Append("Gold: <color=#FFD15A>").Append(Stash.Gold).Append("</color>\n");
             if (Stash.Items.TotalCount == 0) _sb.Append("No items.\n");
             foreach (KeyValuePair<string, int> pair in Stash.Items.Counts)
-                _sb.Append(Pretty(pair.Key)).Append(" x").Append(pair.Value).Append('\n');
+                _sb.Append(ItemName(pair.Key)).Append(" x").Append(pair.Value).Append('\n');
             view.Contents = _sb.ToString();
 
             ClassRoster roster = _caster != null ? _caster.Roster : null;
@@ -982,7 +1061,7 @@ namespace Gravelight.Raid
             {
                 if (!first) _sb.Append(", ");
                 first = false;
-                _sb.Append(pair.Value).Append(' ').Append(Pretty(pair.Key));
+                _sb.Append(pair.Value).Append(' ').Append(ItemName(pair.Key));
                 if (Stash.Items.Count(pair.Key) < pair.Value) enough = false;
             }
             _sb.Append("\n<size=18>Everything you carry is lost if you die.</size>");
@@ -1033,7 +1112,9 @@ namespace Gravelight.Raid
             if (treasures > 0) _sb.Append("  ·  ").Append(treasures).Append(treasures == 1 ? " treasure" : " treasures");
             _sb.Append("  ·  Lockpicks ").Append(Carry.Gear.Count(_config.LockpickId));
             var bow = _player.GetComponent<RangedAttack>();
-            if (bow != null && bow.enabled && bow.Config != null) _sb.Append("  ·  Arrows ").Append(Carry.Gear.Count(bow.Config.ArrowItemId));
+            string ammo = bow != null && bow.enabled && bow.Config != null
+                ? bow.AmmoText(string.IsNullOrEmpty(bow.Config.ArrowItemId) ? 0 : Carry.Gear.Count(bow.Config.ArrowItemId)) : null;
+            if (ammo != null) _sb.Append("  ·  ").Append(ammo);
             if (_clock != null)
             {
                 if (_bellsRung) _sb.Append("  ·  <color=#D23A2A>Hunters loose</color>");

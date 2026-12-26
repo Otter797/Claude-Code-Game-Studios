@@ -10,8 +10,6 @@ namespace Gravelight.Skills
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.WolfCooldown;
         /// <inheritdoc />
-        protected override float StaminaCost => Tuning.WolfStamina;
-        /// <inheritdoc />
         public override bool IsActive => LastWolf != null;
         /// <summary>The wolf summoned last (null once gone).</summary>
         public WolfCompanion LastWolf { get; private set; }

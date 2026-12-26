@@ -12,9 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af2fd5261c1937e4894a7e187677b2ca, type: 3}
   m_Name: LongbowConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.BowConfig
+  Mode: 0
+  ReloadTime: 0
+  ReloadMoveMultiplier: 1
+  FireInterval: 0.25
+  Carried: 6
+  ManaCost: 0
+  BurstRadius: 0
+  ProjectileSize: 0.03
+  ProjectileLength: 0.75
+  RoundProjectile: 0
+  ProjectileModel: {fileID: 8133341255774139960, guid: 4d481a5e8e0a5924ebd20e5a3716613f, type: 3}
   DrawTime: 0.85
   MinDraw: 0.25
-  HoldStaminaPerSecond: 8
   Recovery: 0.25
   MinSpeed: 22
   MaxSpeed: 55

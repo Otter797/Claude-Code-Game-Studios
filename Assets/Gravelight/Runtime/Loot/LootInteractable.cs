@@ -28,7 +28,11 @@ namespace Gravelight.Loot
         [SerializeField] private Transform _visual;
 
         private int[] _answer;
+        // The hint grows and shrinks this fast, radians a second, and sways by this much, degrees.
+        private const float GlintBeat = 3f, GlintSway = 9f;
+        private static Camera _camera;
         private float _glintPhase;
+        private float _glintSize;
 
         /// <summary>Which interaction.</summary>
         public LootKind Kind => _kind;
@@ -49,24 +53,7 @@ namespace Gravelight.Loot
             : transform.position + Vector3.up * 1.2f;
 
         /// <summary>The class this is locked to, or null for anyone.</summary>
-        public PlayerClass? RequiredClass
-        {
-            get
-            {
-                switch (_kind)
-                {
-                    case LootKind.Safe:
-                    case LootKind.Pickpocket: return PlayerClass.Rogue;
-                    case LootKind.TrappedChest:
-                    case LootKind.HiddenMechanism: return PlayerClass.Ranger;
-                    case LootKind.AlchemistSeal:
-                    case LootKind.RitualSkulls: return PlayerClass.Wizard;
-                    case LootKind.PuzzleBox:
-                    case LootKind.Winch: return PlayerClass.Fighter;
-                    default: return null;
-                }
-            }
-        }
+        public PlayerClass? RequiredClass => LootRules.ClassOf(_kind);
 
         /// <summary>The item needed to try, or null.</summary>
         public string RequiredItem(LootConfig c)
@@ -274,7 +261,7 @@ namespace Gravelight.Loot
             if (item != null) ctx.Carry.LootItems.Add(item);
             ctx.Player.NotifyLooted();
             MarkDone();
-            return "+" + gold + " gold" + (item != null ? ", " + item.Replace('_', ' ') : "");
+            return "+" + gold + " gold" + (item != null ? ", " + ctx.Called(item) : "");
         }
 
         private Vector2Int GoldRange(LootConfig c)
@@ -302,15 +289,175 @@ namespace Gravelight.Loot
             _glint.enabled = !Done && (!need.HasValue || need.Value == playerClass);
         }
 
+        /// <summary>
+        /// Shows the thing as it stands once it is opened (its door, picture, rug, heap or lid moved aside, or what lay on it
+        /// taken) and closes it, paying nothing out. For tours and tests: play opens it through <see cref="Resolve"/>.
+        /// </summary>
+        public void ShowOpened() => MarkDone();
+
         private void MarkDone()
         {
             Done = true;
             if (_glint != null) _glint.enabled = false;
             if (_visual == null) return;
-            if (_kind == LootKind.Safe)
-                SwingSafeDoor(_visual);   // the safe stays put; only its door opens (playtest 2026-12-04)
-            else if (_kind == LootKind.HiddenMechanism || _kind == LootKind.RuneVault)
-                _visual.localRotation = Quaternion.Euler(0f, -100f, 0f);   // swings open
+            switch (_kind)
+            {
+                case LootKind.Safe:
+                    SwingSafeDoor(_visual);   // the safe stays put; only its door opens (playtest 2026-12-04)
+                    break;
+                case LootKind.RuneVault:
+                    if (!SwingLeaves(_visual)) SwingOpen(_visual);   // a real door: its two leaves open
+                    break;
+                case LootKind.HiddenMechanism:
+                    if (!SlideHeap(_visual) && !SwingCase(_visual)) SwingOpen(_visual);   // loose stones: dragged aside; bookcases: one is a door
+                    Hide(_visual.Find(PlugName));
+                    break;
+                case LootKind.TrappedChest:
+                    CutCords(_visual);
+                    RaiseLid(_visual);
+                    break;
+                case LootKind.PuzzleBox:
+                    TakeLidOff(_visual);
+                    break;
+                case LootKind.CursedRelic:
+                    Hide(_visual.Find(RelicName));   // it is in their pack now
+                    break;
+            }
+            Hide(_visual.Find("Sigil"));   // the ward or the seal is broken
+        }
+
+        private static void SwingOpen(Transform visual) => visual.localRotation = Quaternion.Euler(0f, -100f, 0f);
+
+        private static void Hide(Transform thing)
+        {
+            if (thing != null) thing.gameObject.SetActive(false);
+        }
+
+        /// <summary>The name of what is taken from the altar of a cursed relic.</summary>
+        public const string RelicName = "Relic";
+        /// <summary>What the names of a trap's cords begin with. The cord itself is a part of each called "Cord"; the rest is what holds it.</summary>
+        public const string CordName = "TrapCord";
+
+        // The cords of a trap are gone once it is drawn. The staples that held them stay in the wood.
+        private static void CutCords(Transform visual)
+        {
+            foreach (Transform cord in visual)
+                if (cord.name.StartsWith(CordName, System.StringComparison.Ordinal))
+                    Hide(cord.Find("Cord") is Transform itself && itself != null ? itself : cord);
+        }
+
+        /// <summary>The name of the lid of a coffer or a puzzle box.</summary>
+        public const string LidName = "Lid";
+        /// <summary>The name of the bowl of a puzzle box.</summary>
+        public const string BowlName = "Bowl";
+        /// <summary>How far the lid of an opened coffer is turned back, degrees: just past upright, so that it stays up.</summary>
+        public const float LidTurn = 97f;
+
+        /// <summary>
+        /// Opens a coffer: the lid under <paramref name="visual"/> turns back about its own X, which is its hinge along the
+        /// coffer's back (the front is +Z). Returns false, moving nothing, when it has no lid of its own.
+        /// </summary>
+        public static bool RaiseLid(Transform visual)
+        {
+            Transform lid = PartOf(visual, LidName);
+            if (lid == null) return false;
+            lid.localRotation = Quaternion.Euler(-LidTurn, 0f, 0f);
+            return true;
+        }
+
+        /// <summary>
+        /// Opens a puzzle box: its bowl and its lid are laid side by side, each where it lies when it is at its place 0.
+        /// Returns false, moving nothing, when the box under <paramref name="visual"/> is not made of the two.
+        /// </summary>
+        public static bool TakeLidOff(Transform visual)
+        {
+            Transform bowl = PartOf(visual, BowlName), lid = PartOf(visual, LidName);
+            if (bowl == null || lid == null) return false;
+            bowl.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            lid.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            return true;
+        }
+
+        private static Transform PartOf(Transform visual, string name)
+        {
+            foreach (Transform t in visual.GetComponentsInChildren<Transform>())
+                if (t.name == name) return t;
+            return null;
+        }
+
+        /// <summary>The name of the part a heap of loose stones is built under (see <see cref="SlideHeap"/>).</summary>
+        public const string HeapName = "Heap";
+        /// <summary>The name of the stones that stop up the hole behind a heap (see <see cref="Game.WallNiche"/>). They go when it is opened.</summary>
+        public const string PlugName = "Plug";
+        /// <summary>How far an opened heap is dragged along its wall, as a share of its own width.</summary>
+        public const float HeapSlide = 0.8f;
+        /// <summary>How far an opened heap is turned as it is dragged, degrees.</summary>
+        public const float HeapTurn = 20f;
+
+        /// <summary>
+        /// Opens a hidden mechanism that is a heap of stones: the "Heap" part under <paramref name="visual"/> is
+        /// dragged along the wall by most of its own width and turned a little, where a picture would swing on
+        /// a hinge (a heap swung round would end up inside the wall). Its back stays where it was, so the turn
+        /// does not push a corner into the wall behind. Returns false, moving nothing, without a heap.
+        /// </summary>
+        public static bool SlideHeap(Transform visual)
+        {
+            Transform heap = visual != null ? visual.Find(HeapName) : null;
+            if (heap == null) return false;
+            Bounds before = Game.ModelFit.LocalBounds(visual, heap.gameObject);
+            heap.localPosition += Vector3.right * (before.size.x * HeapSlide);
+            heap.localRotation = Quaternion.Euler(0f, HeapTurn, 0f) * heap.localRotation;
+            Bounds after = Game.ModelFit.LocalBounds(visual, heap.gameObject);
+            heap.localPosition += Vector3.forward * (before.min.z - after.min.z);
+            return true;
+        }
+
+        /// <summary>The name of the bookcase that is a door (see <see cref="SwingCase"/>). Its origin is its hinge, on its right-hand side.</summary>
+        public const string CaseDoorName = "BookcaseDoor";
+
+        /// <summary>
+        /// Opens a hidden mechanism that is a bookcase: the one under <paramref name="visual"/> that is a door turns 100
+        /// degrees on its hinge, out into the room, and whatever stands beside it stays. Returns false, moving nothing, when
+        /// none of it is a door.
+        /// </summary>
+        public static bool SwingCase(Transform visual)
+        {
+            Transform door = visual != null ? visual.Find(CaseDoorName) : null;
+            if (door == null) return false;
+            door.localRotation = Quaternion.Euler(0f, 100f, 0f);
+            return true;
+        }
+
+        /// <summary>The leaves of a double door under <paramref name="visual"/>: every part whose name ends in "_left" or "_right".</summary>
+        public static IEnumerable<Transform> Leaves(Transform visual)
+        {
+            foreach (Transform t in visual.GetComponentsInChildren<Transform>())
+                if (t.name.EndsWith("_left", System.StringComparison.OrdinalIgnoreCase) || t.name.EndsWith("_right", System.StringComparison.OrdinalIgnoreCase))
+                    yield return t;
+        }
+
+        /// <summary>
+        /// Opens a double door under <paramref name="visual"/>: each of its <see cref="Leaves"/> turns 100 degrees about
+        /// its own upright axis (a leaf's origin is its hinge), the way that brings it out in front of the door.
+        /// Returns false, moving nothing, when there are no leaves.
+        /// </summary>
+        public static bool SwingLeaves(Transform visual)
+        {
+            bool any = false;
+            foreach (Transform leaf in Leaves(visual))
+            {
+                Quaternion shut = leaf.localRotation;
+                float best = float.MinValue, angle = 100f;
+                foreach (float a in new[] { 100f, -100f })
+                {
+                    leaf.localRotation = shut * Quaternion.Euler(0f, a, 0f);
+                    float outward = Vector3.Dot(Centre(leaf) - visual.position, visual.forward);
+                    if (outward > best) { best = outward; angle = a; }
+                }
+                leaf.localRotation = shut * Quaternion.Euler(0f, angle, 0f);
+                any = true;
+            }
+            return any;
         }
 
         /// <summary>
@@ -356,8 +503,12 @@ namespace Gravelight.Loot
         {
             if (_glint == null || !_glint.enabled) return;
             _glintPhase += Time.deltaTime;
-            float s = 0.08f + 0.04f * Mathf.Sin(_glintPhase * 4f);
-            _glint.transform.localScale = Vector3.one * s;
+            Transform glint = _glint.transform;
+            if (_glintSize <= 0f) _glintSize = glint.localScale.x;   // as large as it was built is as large as it grows
+            float beat = Mathf.Sin(_glintPhase * GlintBeat);
+            glint.localScale = Vector3.one * (_glintSize * (0.75f + 0.25f * beat));
+            if (_camera == null) _camera = Camera.main;
+            if (_camera != null) glint.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, GlintSway * beat);
         }
     }
 }

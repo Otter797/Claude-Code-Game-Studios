@@ -12,8 +12,8 @@ namespace Gravelight.Tests.PlayMode
 {
     /// <summary>
     /// Builds a fresh step-1 arena at runtime and checks the systems work together:
-    /// bandits engage, the 4th engaged bandit makes the player Overwhelmed (regen stops,
-    /// HUD indicator shows), and killing one ends it.
+    /// bandits engage, the 4th engaged bandit makes the player Overwhelmed (blocked hits chip
+    /// three times as hard and stagger, HUD indicator shows), and killing one ends it.
     /// </summary>
     public class OverwhelmedSmokeTests
     {
@@ -77,29 +77,49 @@ namespace Gravelight.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator FourthBandit_MakesPlayerOverwhelmed_AndStopsRegen()
+        public IEnumerator FourthBandit_MakesPlayerOverwhelmed_BlocksChipHarderAndStagger()
         {
+            var input = (ScriptedFighterInput)_arena.Player.CurrentInput;
+            input.BlockHeld = true;
             yield return WaitFrames(30);
             BanditAI fourth = _arena.Session.SpawnExtraBandit();
             yield return WaitFrames(30);
 
-            Assert.AreEqual(4, _arena.Player.EngagedCount);
-            Assert.IsTrue(_arena.Player.IsOverwhelmed);
+            FighterController player = _arena.Player;
+            Assert.AreEqual(4, player.EngagedCount);
+            Assert.IsTrue(player.IsOverwhelmed);
             Assert.IsTrue(_arena.Hud.IsOverwhelmedShown, "HUD shows the Overwhelmed indicator.");
+            Assert.IsTrue(player.IsBlocking);
 
-            _arena.Player.Stamina.Drain(50f);
-            float before = _arena.Player.Stamina.Current;
-            yield return new WaitForSeconds(_configs.Fighter.StaminaRegenDelay + 0.5f);
-            Assert.AreEqual(before, _arena.Player.Stamina.Current, 0.01f, "No stamina regen while Overwhelmed.");
+            float overwhelmedChip = BlockedChip(player, fourth.gameObject, out var overwhelmedResult);
+            Assert.AreEqual(Gravelight.Core.HitOutcome.Blocked, overwhelmedResult.Outcome);
+            Assert.IsTrue(player.IsStunned, "Overwhelmed: a blocked hit staggers.");
+            Assert.IsFalse(player.IsBlocking, "The stagger drops the guard.");
 
-            fourth.ReceiveHit(new Hit(10000f, _arena.Player.transform.position, _arena.Player.gameObject));
+            fourth.ReceiveHit(new Hit(10000f, player.transform.position, player.gameObject));
             yield return WaitFrames(5);
 
             Assert.IsTrue(fourth.IsDead);
-            Assert.AreEqual(3, _arena.Player.EngagedCount);
-            Assert.IsFalse(_arena.Player.IsOverwhelmed);
-            yield return new WaitForSeconds(0.5f);
-            Assert.Greater(_arena.Player.Stamina.Current, before, "Regen resumes when back to three.");
+            Assert.AreEqual(3, player.EngagedCount);
+            Assert.IsFalse(player.IsOverwhelmed);
+
+            yield return new WaitForSeconds(_configs.Overwhelmed.BlockStaggerDuration + 0.2f);
+            Assert.IsTrue(player.IsBlocking, "Guard back up after the stagger.");
+            float fairChip = BlockedChip(player, null, out var fairResult);
+            Assert.AreEqual(Gravelight.Core.HitOutcome.Blocked, fairResult.Outcome);
+            Assert.IsFalse(player.IsStunned, "A fair fight: blocks do not stagger.");
+            Assert.Greater(fairChip, 0f);
+            Assert.AreEqual(_configs.Overwhelmed.ChipMultiplierWhenOverwhelmed, overwhelmedChip / fairChip, 0.01f,
+                "Overwhelmed blocks let three times the chip through.");
+        }
+
+        // Lands a 20-damage hit from straight in front and returns the health it cost.
+        private static float BlockedChip(FighterController player, GameObject source, out Gravelight.Core.DamageResult result)
+        {
+            float before = player.Health.Current;
+            Vector3 front = player.transform.position + player.transform.forward * 1.5f;
+            result = player.ReceiveHit(new Hit(20f, front, source));
+            return before - player.Health.Current;
         }
 
         private static IEnumerator WaitFrames(int frames)

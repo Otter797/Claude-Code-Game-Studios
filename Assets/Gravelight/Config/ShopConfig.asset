@@ -49,6 +49,101 @@ MonoBehaviour:
   - ItemId: longbow
     Price: 90
     Count: 1
+  - ItemId: greatsword
+    Price: 120
+    Count: 1
+  - ItemId: mace
+    Price: 100
+    Count: 1
+  - ItemId: axe_shield
+    Price: 110
+    Count: 1
+  - ItemId: crossbow
+    Price: 130
+    Count: 1
+  - ItemId: hunting_knives
+    Price: 90
+    Count: 1
+  - ItemId: spear
+    Price: 100
+    Count: 1
+  - ItemId: short_sword
+    Price: 90
+    Count: 1
+  - ItemId: throwing_knives
+    Price: 80
+    Count: 1
+  - ItemId: hand_crossbow
+    Price: 110
+    Count: 1
+  - ItemId: wand
+    Price: 100
+    Count: 1
+  - ItemId: ritual_dagger
+    Price: 80
+    Count: 1
+  - ItemId: spell_orb
+    Price: 140
+    Count: 1
+  - ItemId: bolts
+    Price: 25
+    Count: 15
+  Merchants:
+  - Name: Hale
+    Title: Quartermaster
+    Greeting: Steel and tools. Bring them back if you can.
+    Kind: 0
+    SignItemId: longsword
+    ItemIds:
+    - longsword
+    - daggers
+    - staff
+    - longbow
+    - greatsword
+    - mace
+    - axe_shield
+    - crossbow
+    - hunting_knives
+    - spear
+    - short_sword
+    - throwing_knives
+    - hand_crossbow
+    - wand
+    - ritual_dagger
+    - spell_orb
+    - bolts
+    - arrows
+    - lockpick
+    - pry_bar
+    - disarm_kit
+  - Name: Sister Ilse
+    Title: Apothecary
+    Greeting: Water from the chapel font, and what the dead fear.
+    Kind: 0
+    SignItemId: holy_water
+    ItemIds:
+    - holy_water
+    - reagents
+    - ritual_candles
+    - legendary_relic
+  - Name: Mott
+    Title: Fence
+    Greeting: No questions about where it came from.
+    Kind: 1
+    SignItemId: golden_idol
+    ItemIds: []
+  - Name: Old Brannoc
+    Title: Trainer
+    Greeting: Gold first. Then I show you.
+    Kind: 2
+    SignItemId: staff
+    ItemIds: []
+  - Name: Captain Wendt
+    Title: The Watch
+    Greeting: The town has work, if you have the nerve.
+    Kind: 3
+    SignItemId: cursed_relic
+    ItemIds: []
   Treasures:
   - ItemId: silver_chalice
     Price: 60
@@ -74,5 +169,93 @@ MonoBehaviour:
     Price: 95
   - ItemId: golden_idol
     Price: 140
+  Quests:
+  - Id: garrison_dice
+    Title: Dice for the garrison
+    Pitch: The night watch lost theirs down a well.
+    ItemId: bone_dice
+    Count: 3
+    Reward: 50
+  - Id: chaplain_cup
+    Title: A cup for the chaplain
+    Pitch: He will not say mass from a tankard.
+    ItemId: silver_chalice
+    Count: 1
+    Reward: 120
+  - Id: watch_bells
+    Title: Bells for the watch
+    Pitch: Two, so the gates can answer each other.
+    ItemId: bronze_bell
+    Count: 2
+    Reward: 120
+  - Id: collector_coins
+    Title: The collector's coins
+    Pitch: An old man pays well for older money.
+    ItemId: ancient_coin
+    Count: 2
+    Reward: 200
+  - Id: baroness_gift
+    Title: A gift for the baroness
+    Pitch: Pearls smooth over a great many debts.
+    ItemId: pearl_necklace
+    Count: 1
+    Reward: 190
+  - Id: the_idol
+    Title: The idol
+    Pitch: Do not ask who wants it. Just bring it.
+    ItemId: golden_idol
+    Count: 1
+    Reward: 280
+  QuestsShown: 3
   SkillUnlockPrice: 200
   PerkUnlockPrice: 150
+  SkillPrices:
+  - Skill: 5
+    Price: 150
+  - Skill: 3
+    Price: 200
+  - Skill: 2
+    Price: 250
+  - Skill: 8
+    Price: 150
+  - Skill: 7
+    Price: 200
+  - Skill: 9
+    Price: 300
+  - Skill: 15
+    Price: 150
+  - Skill: 14
+    Price: 200
+  - Skill: 12
+    Price: 250
+  - Skill: 18
+    Price: 200
+  - Skill: 20
+    Price: 200
+  - Skill: 19
+    Price: 300
+  PerkPrices:
+  - Perk: 5
+    Price: 125
+  - Perk: 2
+    Price: 175
+  - Perk: 1
+    Price: 200
+  - Perk: 8
+    Price: 125
+  - Perk: 9
+    Price: 150
+  - Perk: 7
+    Price: 175
+  - Perk: 13
+    Price: 125
+  - Perk: 14
+    Price: 150
+  - Perk: 15
+    Price: 200
+  - Perk: 18
+    Price: 125
+  - Perk: 17
+    Price: 200
+  - Perk: 19
+    Price: 250

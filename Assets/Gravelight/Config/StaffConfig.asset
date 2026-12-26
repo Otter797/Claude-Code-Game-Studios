@@ -12,23 +12,54 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9feb7ce309fa744cabf71ec03ba4971, type: 3}
   m_Name: StaffConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LongswordConfig
+  DisplayName: Staff
   Steps:
-  - Damage: 18
-    StaminaCost: 18
-    Windup: 0.3
-    Active: 0.14
-    Recovery: 0.5
+  - Name: Slash
+    Path: 0
+    Damage: 18
+    Windup: 0.4
+    Active: 0.2
+    Recovery: 0.45
     Reach: 2.8
-    ArcDegrees: 120
-    Direction: 1
-  - Damage: 26
-    StaminaCost: 24
-    Windup: 0.36
-    Active: 0.14
-    Recovery: 0.6
-    Reach: 2.9
-    ArcDegrees: 70
+    ArcDegrees: 0
     Direction: 0
+    Hits: 1
+  - Name: Overhead
+    Path: 4
+    Damage: 26
+    Windup: 0.45
+    Active: 0.2
+    Recovery: 0.55
+    Reach: 2.9
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 1
+  Grip: 0.4
+  BladeRadius: 0.04
+  Cleave: 1
+  ArmorCounts: 1
+  ManaPerHit: 0
+  StaggerBonus: 0
+  SweetSpotStart: 0.5
+  HiltDamage: 0.7
+  HeldMoveSpeed: 0.95
+  SwingMoveSpeed: 0.85
+  FeelSet: 1
+  Shield: 0
+  BlockChip: 1
+  ShieldBash:
+    Name: Shield bash
+    Path: 5
+    Damage: 8
+    Windup: 0.25
+    Active: 0.12
+    Recovery: 0.4
+    Reach: 1.6
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 0
+  BashStagger: 0.8
+  BlockMoveSpeed: 1
   ComboWindow: 0.5
   InputBufferTime: 0.3
   RecoveryCancelPoint: 0.4

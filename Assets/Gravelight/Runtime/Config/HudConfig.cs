@@ -10,8 +10,7 @@ namespace Gravelight.Config
         public Vector2 ScreenMargin = new Vector2(32f, 32f);
         [Min(0f)] public float BarSpacing = 8f;
         public Color HealthColor = new Color(0.72f, 0.12f, 0.1f);
-        public Color StaminaColor = new Color(0.25f, 0.7f, 0.3f);
-        public Color StaminaRegenBlockedColor = new Color(0.45f, 0.45f, 0.45f);
+
         public Color BarBackgroundColor = new Color(0f, 0f, 0f, 0.6f);
         public string OverwhelmedText = "OVERWHELMED";
         public Color OverwhelmedColor = new Color(0.9f, 0.15f, 0.1f);

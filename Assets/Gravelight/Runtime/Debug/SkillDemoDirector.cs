@@ -215,6 +215,9 @@ namespace Gravelight.DebugTools
             yield return Wait(2.5f);
             var wolf = _caster.Find<WolfCompanionSkill>().LastWolf;
             Log($"Wolf Companion: bites {(wolf != null ? wolf.Bites : 0)}, bandit health {BanditHealth()}");
+            if (wolf != null) Face(wolf.transform.position);
+            yield return null;
+            yield return null;
             yield return Shot("step3-14-ranger-wolf");
             FaceNearestBandit();
             yield return null;
@@ -238,8 +241,12 @@ namespace Gravelight.DebugTools
                 float sqr = (b.transform.position - _fighter.transform.position).sqrMagnitude;
                 if (sqr < bestSqr) { bestSqr = sqr; best = b; }
             }
-            if (best == null) return;
-            Vector3 to = best.transform.position - _fighter.transform.position;
+            if (best != null) Face(best.transform.position);
+        }
+
+        private void Face(Vector3 point)
+        {
+            Vector3 to = point - _fighter.transform.position;
             to.y = 0f;
             if (to.sqrMagnitude > 0.0001f) _fighter.SetViewAngles(Quaternion.LookRotation(to).eulerAngles.y, 5f);
         }

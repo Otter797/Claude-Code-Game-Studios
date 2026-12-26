@@ -19,6 +19,31 @@ namespace Gravelight.Config
         }
     }
 
+    /// <summary>What a room made of kit pieces is built of: each kind has its own walls and vaults, floor, and piers and ribs.</summary>
+    public enum StoneKind
+    {
+        /// <summary>Old stones with moss between them: the tunnels.</summary>
+        Mossy,
+        /// <summary>The same over wet cobbles: where the drain comes in.</summary>
+        Sewer,
+        /// <summary>Red brick, black with soot, over earth: a wine cellar.</summary>
+        Brick,
+        /// <summary>Squared blocks over flagstones: what a keep stands on.</summary>
+        Blocks,
+        /// <summary>Grey rubble: a gaol.</summary>
+        Rubble,
+        /// <summary>Plaster to hold the water, green with damp: a cistern.</summary>
+        Plaster,
+        /// <summary>Wet stones, black with water: a flooded vault.</summary>
+        Drowned,
+        /// <summary>Limewashed rubble over earth: a bone house.</summary>
+        Limewashed,
+        /// <summary>Thin slates in pale mortar over earth: burial galleries.</summary>
+        Slates,
+        /// <summary>Pale squared stone: a shrine.</summary>
+        PaleBlocks,
+    }
+
     /// <summary>One modular kit piece standing on the grid (maps built from a kit, such as the undercity).</summary>
     [Serializable]
     public struct KitTile
@@ -28,14 +53,17 @@ namespace Gravelight.Config
         public float Yaw;
         public bool Hall;
         public Gravelight.Core.PieceShape Shape;
+        [Tooltip("What it is built of.")]
+        public StoneKind Stone;
 
-        public KitTile(GameObject prefab, Vector3 position, float yaw, bool hall, Gravelight.Core.PieceShape shape)
+        public KitTile(GameObject prefab, Vector3 position, float yaw, bool hall, Gravelight.Core.PieceShape shape, StoneKind stone = StoneKind.Mossy)
         {
             Prefab = prefab;
             Position = position;
             Yaw = yaw;
             Hall = hall;
             Shape = shape;
+            Stone = stone;
         }
     }
 
@@ -55,6 +83,81 @@ namespace Gravelight.Config
         }
     }
 
+    /// <summary>What is seen behind the gate of an exit (see <see cref="Gravelight.Game.WaysOut"/>).</summary>
+    public enum WayOut
+    {
+        /// <summary>Whatever the map itself has there.</summary>
+        None,
+        /// <summary>A brick cellar with a ladder up to an open hatch.</summary>
+        Hatch,
+        /// <summary>A stair that half a vault has fallen on.</summary>
+        FallenStair,
+        /// <summary>A drain with its bars sawn through.</summary>
+        Drain,
+        /// <summary>Broad steps up to a door that stands ajar.</summary>
+        Steps,
+        /// <summary>A back lane with houses across it.</summary>
+        Lane,
+        /// <summary>A passage with the dead in its walls, and a stair up into the moonlight.</summary>
+        Tunnel,
+        /// <summary>A churchyard, with the city over its wall.</summary>
+        Churchyard,
+        /// <summary>A terrace over the roofs of the lower town.</summary>
+        Terrace,
+    }
+
+    /// <summary>How a room is roofed over on the inside.</summary>
+    public enum CeilingStyle
+    {
+        /// <summary>Rough planks on close-set joists, one beam down the middle: plain rooms.</summary>
+        Joists,
+        /// <summary>Planks on heavy cross beams; main girders ride the room's pillars: halls.</summary>
+        Beams,
+        /// <summary>A grid of deep wooden coffers: rich rooms.</summary>
+        Coffered,
+        /// <summary>Pale plaster panels in a dark timber grid: show rooms.</summary>
+        Plaster,
+        /// <summary>A stone barrel vault along the room's length, with transverse ribs: cellars, crypts.</summary>
+        Barrel,
+        /// <summary>Two crossing stone barrels with ribs on the groins and a boss: chapels.</summary>
+        Groin,
+    }
+
+    /// <summary>The ceiling of one room (by name). Rooms without one get <see cref="ManorConfig.DefaultCeiling"/>.</summary>
+    [Serializable]
+    public struct RoomCeiling
+    {
+        public string Room;
+        public CeilingStyle Style;
+        [Tooltip("Vaults: how far the crown rises above the springing, metres. Timber: ignored.")]
+        [Min(0f)] public float Rise;
+        [Tooltip("Gap between beams, joists, coffer ribs or vault ribs, metres.")]
+        [Min(0.3f)] public float Spacing;
+
+        public RoomCeiling(string room, CeilingStyle style, float rise, float spacing)
+        {
+            Room = room;
+            Style = style;
+            Rise = rise;
+            Spacing = spacing;
+        }
+    }
+
+    /// <summary>A room under a stone vault, built of stone from the floor up.</summary>
+    [Serializable]
+    public struct StoneRoom
+    {
+        public string Room;
+        [Tooltip("The pale stone of a chapel instead of the dark stone of cellars.")]
+        public bool Pale;
+
+        public StoneRoom(string room, bool pale)
+        {
+            Room = room;
+            Pale = pale;
+        }
+    }
+
     /// <summary>
     /// Layout of the greybox Ashford Manor (brief Reference D, first pass): rooms, the doors
     /// between them, the four candidate exits (RaidConfig.OpenExitCount are open each raid),
@@ -66,6 +169,32 @@ namespace Gravelight.Config
         [Header("Structure")]
         [Min(1f)] public float WallHeight = 4.5f;
         [Min(0.1f)] public float WallThickness = 0.5f;
+        [Tooltip("How far inside a room's edge the face of its walls stands, metres: what hangs on them is placed by it. Less than 0 = half the walls' thickness, for walls that stand on the line between two rooms.")]
+        public float WallFace = -1f;
+        /// <summary>How far inside a room's edge the face of its walls stands, metres.</summary>
+        public float WallInset => WallFace >= 0f ? WallFace : WallThickness * 0.5f;
+        [Tooltip("A townhouse: lime-plastered walls with an oak frame (posts, rails, door frames), board floors, cobbles in rooms open to the sky. Off = the dungeon kit's bricks.")]
+        public bool TimberFramed = true;
+        [Tooltip("Height of a doorway's head; the wall above it is filled in. Metres.")]
+        [Min(2f)] public float DoorHeight = 2.5f;
+        [Tooltip("Gap between the frame's upright posts, metres.")]
+        [Min(0.8f)] public float StudSpacing = 1.6f;
+        [Tooltip("Rooms of a townhouse with walls, door frames and floors of stone, as the vaults over them need. Empty = plaster, oak and boards everywhere.")]
+        public StoneRoom[] StoneRooms = { new StoneRoom("Crypt", false), new StoneRoom("Chapel", true), new StoneRoom("Treasury", false) };
+
+        /// <summary>Whether a room is built of stone, and then whether of the pale one.</summary>
+        public bool IsStone(string room, out bool pale)
+        {
+            pale = false;
+            if (!TimberFramed || StoneRooms == null) return false;
+            foreach (StoneRoom s in StoneRooms)
+                if (s.Room == room)
+                {
+                    pale = s.Pale;
+                    return true;
+                }
+            return false;
+        }
 
         public ManorRoom[] Rooms =
         {
@@ -109,6 +238,10 @@ namespace Gravelight.Config
             new ManorOpening("Chapel Door", new Vector2(0f, 10f), 2.2f),
             new ManorOpening("Gallery Window", new Vector2(32f, -22f), 2.2f),
         };
+        /// <summary>What lies behind the manor's own exits, in their order.</summary>
+        public static WayOut[] OutOfTheManor => new[] { WayOut.Lane, WayOut.Tunnel, WayOut.Churchyard, WayOut.Terrace };
+        [Tooltip("What is seen behind the gate of each exit, in the order of Exits. Empty = what the map itself has there.")]
+        public WayOut[] WaysOut = new WayOut[0];
 
         [Header("Contents")]
         [Tooltip("Kit pieces that make up the structure. Empty = walls and a floor are generated from the rooms (the manor).")]
@@ -124,6 +257,36 @@ namespace Gravelight.Config
 
         public Vector2[] Pillars = { new Vector2(-6f, -22f), new Vector2(6f, -22f), new Vector2(-6f, -12f), new Vector2(6f, -12f) };
         public Vector3 PillarSize = new Vector3(1.2f, 4.5f, 1.2f);
+
+        [Header("Ceilings (rooms open to the sky get none; kit maps keep their own)")]
+        [Tooltip("Each room's ceiling, chosen to suit what the room is.")]
+        public RoomCeiling[] Ceilings =
+        {
+            new RoomCeiling("Great Hall", CeilingStyle.Beams, 0f, 2f),
+            new RoomCeiling("Portrait Gallery", CeilingStyle.Plaster, 0f, 1.6f),
+            new RoomCeiling("Library", CeilingStyle.Coffered, 0f, 1.6f),
+            new RoomCeiling("Servants' Wing", CeilingStyle.Joists, 0f, 0.7f),
+            new RoomCeiling("Crypt", CeilingStyle.Barrel, 2.2f, 2.6f),
+            new RoomCeiling("Chapel", CeilingStyle.Groin, 2.4f, 0f),
+            new RoomCeiling("Treasury", CeilingStyle.Barrel, 1.5f, 1.6f),
+        };
+        [Tooltip("The ceiling of any room not listed above.")]
+        public RoomCeiling DefaultCeiling = new RoomCeiling("", CeilingStyle.Joists, 0f, 0.7f);
+        [Tooltip("Height the ceiling starts at when the walls are clad with the kit: the top of the kit wall's curved brick, metres.")]
+        [Min(1f)] public float KitCeilingSpring = 4.6f;
+        [Tooltip("How round a vault's arch is: 0.2 is a shallow segment, 1 a half ellipse.")]
+        [Range(0.1f, 1f)] public float VaultFullness = 0.6f;
+
+        /// <summary>The ceiling for <paramref name="room"/>: its own entry, or the default.</summary>
+        public RoomCeiling CeilingFor(string room)
+        {
+            if (Ceilings != null)
+                foreach (RoomCeiling c in Ceilings)
+                    if (c.Room == room) return c;
+            RoomCeiling d = DefaultCeiling;
+            d.Room = room;
+            return d;
+        }
 
         public ChestSpot[] Chests =
         {
@@ -152,21 +315,26 @@ namespace Gravelight.Config
         };
 
         [Header("Loot interactions (build step 4)")]
+        [Tooltip("No room holds two interactions locked to the same class (LootRules.SameClassClashes); the map builder puts these defaults back if it does.")]
         public LootSpot[] LootSpots =
         {
-            new LootSpot(LootKind.Safe, "Strongbox", new Vector3(-31.3f, 0f, -16.5f), 90f),
+            new LootSpot(LootKind.Safe, "Strongbox", new Vector3(20f, 0f, -18.7f), 180f),                 // gallery (the sleeper is the servants' wing's)
             new LootSpot(LootKind.Pickpocket, "Sleeping servant", Vector3.zero, 0f),
-            new LootSpot(LootKind.TrappedChest, "Trapped coffer", new Vector3(14f, 0f, -17.3f), 0f),
-            new LootSpot(LootKind.HiddenMechanism, "Portrait", new Vector3(17f, 0f, -25.6f), 0f),
-            new LootSpot(LootKind.HiddenMechanism, "Nailed portrait", new Vector3(23f, 0f, -25.6f), 0f, true),
-            new LootSpot(LootKind.HiddenMechanism, "Bookshelf", new Vector3(31.6f, 0f, -10f), -90f),
-            new LootSpot(LootKind.AlchemistSeal, "Alchemist's seal", new Vector3(-28f, 0f, 1.6f), 180f, false, new Vector3(-15f, 0f, -12f)),
-            new LootSpot(LootKind.RitualSkulls, "Ritual skulls", new Vector3(-24f, 0f, -13.4f), 0f, false, new Vector3(-30f, 0f, -2f)),
+            new LootSpot(LootKind.TrappedChest, "Trapped coffer", new Vector3(12.92f, 0f, 6f), 90f),     // treasury (its lid swings back: it needs the room behind it)
+            new LootSpot(LootKind.HiddenMechanism, "Portrait", new Vector3(17f, 0f, -25.6f), 0f),        // gallery
+            new LootSpot(LootKind.HiddenMechanism, "Nailed portrait", new Vector3(6.75f, 0f, -6.4f), 180f, true),   // great hall, between two uprights: the hole behind it needs the room
+            new LootSpot(LootKind.HiddenMechanism, "Bookshelf", new Vector3(31.6f, 0f, -10f), -90f),     // library
+            new LootSpot(LootKind.AlchemistSeal, "Alchemist's seal", new Vector3(-28f, 0f, 1.6f), 180f, false, new Vector3(-15f, 0f, -12f)),   // crypt
+            new LootSpot(LootKind.RitualSkulls, "Ritual skulls", new Vector3(7.15f, 0f, 2.7f), -90f, false, new Vector3(-30f, 0f, -2f)),       // chapel, beside the last pew
             new LootSpot(LootKind.PuzzleBox, "Puzzle box", new Vector3(-9f, 0f, -8f), 0f),
             new LootSpot(LootKind.Winch, "Winch", new Vector3(23.5f, 0f, -3.2f), 180f),
             new LootSpot(LootKind.RuneVault, "Warded vault", new Vector3(20f, 0f, 13.4f), 180f),
             new LootSpot(LootKind.CursedRelic, "Cursed relic", new Vector3(-4f, 0f, 8.6f), 180f),
         };
+        /// <summary>Raised whenever the default loot spots above change.</summary>
+        public const int LootSpotsVersion = 4;
+        [Tooltip("The map builder puts the default loot spots back when this is behind ManorConfig.LootSpotsVersion.")]
+        public int LootVersion;
         [Tooltip("Indices into Bandits that start asleep (pickpocketing victims, in LootSpots order).")]
         public int[] SleepingBandits = { 6 };
         [Tooltip("The doorway the winch's portcullis closes (on a wall running along x).")]
@@ -184,6 +352,13 @@ namespace Gravelight.Config
             new TreasureSpot("golden_idol", new Vector3(13.0f, 0f, 12.9f), 0f),           // treasury crates
             new TreasureSpot("pearl_necklace", new Vector3(13.2f, 0f, 11.6f), 0f),
         };
+
+        [Tooltip("Furniture and decor, by catalogue id (PropModels.Decor). The map builder puts the defaults back when DecorVersion is behind ManorDecor.Version.")]
+        public DecorSpot[] Decor = ManorDecor.Default();
+        [Tooltip("Which set of default decor this layout holds.")]
+        public int DecorVersion = ManorDecor.Version;
+        [Tooltip("Water that stands on the floors (drawn with the decor catalogue's Water).")]
+        public PuddleSpot[] Puddles = new PuddleSpot[0];
 
         public DressingSpot[] Dressing =
         {

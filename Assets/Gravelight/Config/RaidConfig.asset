@@ -42,7 +42,7 @@ MonoBehaviour:
   BarrelGold: {x: 1, y: 6}
   BarrelEmptyChance: 0.35
   ActiveLooseTreasures: 4
-  TreasureGlintLumens: 30
+  TreasureGlintLumens: 10
   TreasureGlintColor: {r: 1, g: 0.86, b: 0.55, a: 1}
   LooseTreasures:
   - ItemId: bone_dice
@@ -53,15 +53,23 @@ MonoBehaviour:
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 0
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps:
+    - Named: dice_MTL
+      With: {fileID: 2100000, guid: 6f9696dbdaf85dd44be63529faf39892, type: 2}
+    GlintCut: 0.62
     Icon: {fileID: 21300000, guid: 360da37bfa5ffc24b80c6ce6d9cbd6cb, type: 3}
   - ItemId: pewter_tankard
-    DisplayName: Pewter tankard
+    DisplayName: Iron-bound tankard
     Model: {fileID: -6689036041284674117, guid: 8c9e5ec91cfb1d74088102be858fc37c, type: 3}
     Height: 0.16
     Greybox: 2
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 0
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps:
+    - Named: Tankard
+      With: {fileID: 2100000, guid: 2f5ad8bbe6c4f404ca8070cca9dab62b, type: 2}
+    GlintCut: 0.62
     Icon: {fileID: 21300000, guid: a6e771111e87d6447be00ed9e32e8dfe, type: 3}
   - ItemId: bronze_bell
     DisplayName: Bronze bell
@@ -71,6 +79,10 @@ MonoBehaviour:
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 0
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps:
+    - Named: Material
+      With: {fileID: 2100000, guid: 13a41fbb0b2c34341921aceb91b8a25a, type: 2}
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: 845bf8627296e744998075f9b796cbe4, type: 3}
   - ItemId: ancient_coin
     DisplayName: Ancient coin
@@ -80,6 +92,8 @@ MonoBehaviour:
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 1
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps: []
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: 65c745676114b1443b2a68d60da0fee9, type: 3}
   - ItemId: silver_goblet
     DisplayName: Silver goblet
@@ -89,6 +103,10 @@ MonoBehaviour:
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 0
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps:
+    - Named: DecoratedCup
+      With: {fileID: 2100000, guid: d01328658330a33438a3604b1a7cbeeb, type: 2}
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: 12f1eced734ef13458ebe47dda82fa3e, type: 3}
   - ItemId: silver_chalice
     DisplayName: Silver chalice
@@ -98,6 +116,8 @@ MonoBehaviour:
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 0
     ModelTint: {r: 0.78, g: 0.8, b: 0.84, a: 1}
+    Swaps: []
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: 431066b67fe7cf447b27089d191df4fc, type: 3}
   - ItemId: illuminated_book
     DisplayName: Illuminated book
@@ -107,6 +127,8 @@ MonoBehaviour:
     ModelTilt: {x: -90, y: 0, z: 0}
     FitLongestSide: 1
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps: []
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: f62e3087a98c8de498eef94fec0fe1bc, type: 3}
   - ItemId: gold_candlestick
     DisplayName: Gold candlestick
@@ -116,6 +138,8 @@ MonoBehaviour:
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 0
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps: []
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: aba8a917a4df41841b247a9b977265ba, type: 3}
   - ItemId: jeweled_ring
     DisplayName: Jeweled ring
@@ -125,6 +149,10 @@ MonoBehaviour:
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 0
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps:
+    - Named: lambert1
+      With: {fileID: 2100000, guid: e0938e305cdd30a45af0ac0aa78036b3, type: 2}
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: 3cc982ce26b184649ba67e4e98165cf5, type: 3}
   - ItemId: pearl_necklace
     DisplayName: Pearl necklace
@@ -134,6 +162,8 @@ MonoBehaviour:
     ModelTilt: {x: 90, y: 0, z: 0}
     FitLongestSide: 1
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps: []
+    GlintCut: 0.62
     Icon: {fileID: 21300000, guid: 1917c65f3670db847a59cb7b0ebd1b84, type: 3}
   - ItemId: ruby_brooch
     DisplayName: Sapphire brooch
@@ -143,6 +173,8 @@ MonoBehaviour:
     ModelTilt: {x: 90, y: 0, z: 0}
     FitLongestSide: 1
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps: []
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: 64b173bed59f2634782524a6e0519256, type: 3}
   - ItemId: golden_idol
     DisplayName: Golden idol
@@ -152,6 +184,10 @@ MonoBehaviour:
     ModelTilt: {x: 0, y: 0, z: 0}
     FitLongestSide: 0
     ModelTint: {r: 0, g: 0, b: 0, a: 0}
+    Swaps:
+    - Named: antique_idol_bronze_01
+      With: {fileID: 2100000, guid: 0b8df43b1db17b34b95f0d0d36769879, type: 2}
+    GlintCut: 0
     Icon: {fileID: 21300000, guid: 427a4c92b31d4dd40b2f1d88c2dbaa75, type: 3}
   ItemIcons:
   - ItemId: arrows
@@ -221,6 +257,45 @@ MonoBehaviour:
   - ItemId: illuminated_book
     Width: 2
     Height: 2
+  - ItemId: greatsword
+    Width: 5
+    Height: 1
+  - ItemId: mace
+    Width: 3
+    Height: 1
+  - ItemId: axe_shield
+    Width: 3
+    Height: 2
+  - ItemId: crossbow
+    Width: 3
+    Height: 2
+  - ItemId: hunting_knives
+    Width: 2
+    Height: 1
+  - ItemId: spear
+    Width: 5
+    Height: 1
+  - ItemId: short_sword
+    Width: 3
+    Height: 1
+  - ItemId: throwing_knives
+    Width: 2
+    Height: 1
+  - ItemId: hand_crossbow
+    Width: 2
+    Height: 1
+  - ItemId: wand
+    Width: 2
+    Height: 1
+  - ItemId: ritual_dagger
+    Width: 2
+    Height: 1
+  - ItemId: spell_orb
+    Width: 1
+    Height: 1
+  - ItemId: bolts
+    Width: 2
+    Height: 1
   BagColumns: 9
   BagRows: 5
   StashColumns: 12
@@ -232,7 +307,7 @@ MonoBehaviour:
   - SceneName: AshfordManorGreybox
     DisplayName: Ashford Manor
   - SceneName: UndercityGreybox
-    DisplayName: The Undercity
+    DisplayName: The Catacombs
   ActiveChests: 6
   EnemyChance: 0.75
   MinEnemiesPerRoom: 1

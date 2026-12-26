@@ -19,7 +19,13 @@ namespace Gravelight.Tests.EditMode
             Assert.IsNotNull(shop, ShopPath);
 
             foreach (ItemOffer offer in shop.Items)
-                Assert.IsNotNull(raid.IconFor(offer.ItemId), $"no photo for '{offer.ItemId}'");
+            {
+                // Weapons still waiting for a model (design/combat-movesets.md section 5) show a painting.
+                if (raid.ModelFor(offer.ItemId) == null && raid.IconFor(offer.ItemId) == null)
+                    Assert.IsNotNull(Gravelight.UI.ItemArt.Icon(offer.ItemId), $"no photo or painting for '{offer.ItemId}'");
+                else
+                    Assert.IsNotNull(raid.IconFor(offer.ItemId), $"no photo for '{offer.ItemId}'");
+            }
             Assert.IsNotNull(raid.IconFor("legendary_relic"), "no photo for the legendary relic");
             Assert.IsNotNull(raid.IconFor("cursed_relic"), "no photo for the cursed relic");
         }

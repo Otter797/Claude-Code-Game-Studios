@@ -82,7 +82,7 @@ namespace Gravelight.Raid
         public Shop.Result BuyItem(string itemId)
         {
             if (_shopConfig == null || !_shopConfig.TryGetItem(itemId, out ItemOffer offer)) return Shop.Result.Invalid;
-            return AfterPurchase(Shop.Buy(Stash, ShopConfig.ToOffer(offer)), $"Bought {offer.Count} {Pretty(itemId)}.");
+            return AfterPurchase(Shop.Buy(Stash, ShopConfig.ToOffer(offer)), $"Bought {offer.Count} {ItemName(itemId).ToLowerInvariant()}.");
         }
 
         /// <summary>Unlocks a skill for good.</summary>
@@ -132,7 +132,7 @@ namespace Gravelight.Raid
             if (!Shop.NeedsLoanerWeapon(Stash, cls.WeaponItemId, price)) return;
             Stash.Items.Add(cls.WeaponItemId, 1);
             Save();
-            Toast($"The quartermaster lends you a battered {Pretty(cls.WeaponItemId)}.", 4f);
+            Toast($"The quartermaster lends you a battered {ItemName(cls.WeaponItemId).ToLowerInvariant()}.", 4f);
         }
 
         private void BuildShopUi(UnityEngine.RectTransform root)
@@ -158,7 +158,8 @@ namespace Gravelight.Raid
             if (sold > 0)
             {
                 Save();
-                Toast(sold == 1 ? $"Sold a {Pretty(itemId)} for {price} gold." : $"Sold {sold} {Pretty(itemId)} for {sold * price} gold.");
+                string name = ItemName(itemId).ToLowerInvariant();
+                Toast(sold == 1 ? $"Sold a {name} for {price} gold." : $"Sold {sold} {name} for {sold * price} gold.");
             }
             RefreshShopIfOpen();
             return sold * price;

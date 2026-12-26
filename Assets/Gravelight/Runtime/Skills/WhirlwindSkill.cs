@@ -14,8 +14,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.WhirlwindCleave;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.WhirlwindCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.WhirlwindStamina;
 
         /// <inheritdoc />
         protected override void Perform()

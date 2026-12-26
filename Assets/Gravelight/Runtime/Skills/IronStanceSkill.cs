@@ -15,8 +15,6 @@ namespace Gravelight.Skills
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.IronStanceCooldown;
         /// <inheritdoc />
-        protected override float StaminaCost => 0f;
-        /// <inheritdoc />
         public override bool IsActive => Fighter != null && Fighter.IsIronStance;
 
         /// <inheritdoc />

@@ -36,13 +36,14 @@ namespace Gravelight.Skills
         private readonly PlayerSkill[] _slots = new PlayerSkill[LoadoutRules.MaxSkills];
         private MaterialPropertyBlock _block;
         private Transform _held;
+        private Transform _standIn;
         // The shared sword on the view model (ArenaBuilder): the prop longsword, or the greybox parts.
         private static readonly string[] SwordParts = { "LongswordModel", "Grip", "Crossguard", "Blade" };
 
         /// <summary>The class in use, or null before one is applied.</summary>
         public ClassConfig CurrentClass { get; private set; }
         /// <summary>Mana for spell classes, else null.</summary>
-        public StaminaModel Mana { get; private set; }
+        public ResourcePool Mana { get; private set; }
         /// <summary>Skill slots (Q, E); entries may be null.</summary>
         public IReadOnlyList<PlayerSkill> Slots => _slots;
         /// <summary>Perks equipped for this raid.</summary>
@@ -150,7 +151,7 @@ namespace Gravelight.Skills
         public bool TrySpendMana(float cost)
         {
             if (Mana == null || cost <= 0f) return true;
-            if (Mana.TrySpendFull(cost)) return true;
+            if (Mana.TrySpend(cost)) return true;
             if (!_fighter.Modifiers.BloodMagic) return false;
             float deficit = cost - Mana.Current;
             if (_fighter.Health.Current <= deficit + 1f) return false;
@@ -182,12 +183,22 @@ namespace Gravelight.Skills
             if (ranged != null)
             {
                 if (bow) ranged.Configure(config.Bow, _fighter, _fighter.GetComponentInChildren<Camera>(), _viewModel);
+                ranged.ManaSource = TrySpendMana;
                 ranged.enabled = bow;
             }
             if (_fighter.Sword != null) _fighter.Sword.enabled = !bow;
             _fighter.BlockAllowed = !bow;
+            // Where the weapon rests on screen: a short one is lifted, so more than its tip shows. A shooting
+            // weapon is put there now, squarely, since nothing else moves it back from a swing or a block.
+            if (_fighter.Sword != null) _fighter.Sword.SetRestRaise(config.Held.Raise);
+            if (bow && _viewModel != null)
+            {
+                _viewModel.localRotation = LongswordAttack.RestRotation;
+                ranged.SetViewHome(LongswordAttack.RestPosition(config.Held.Raise));
+            }
             ApplyVisual(config.Visual);
             ApplyHeldModel(config);
+            if (_fighter.Sword != null) _fighter.Sword.FitBladeToModel();   // the drawn weapon is the hitbox
 
             _equippedPerks.Clear();
             _equippedPerks.AddRange(EquipPerks(config.Class, perks ?? config.DefaultPerks));
@@ -196,7 +207,7 @@ namespace Gravelight.Skills
             _fighter.Modifiers = mods;
 
             Mana = config.UsesMana
-                ? new StaminaModel(config.MaxMana * mods.ManaMax, config.ManaRegenPerSecond * mods.ManaRegen, config.ManaRegenDelay)
+                ? new ResourcePool(config.MaxMana * mods.ManaMax, config.ManaRegenPerSecond * mods.ManaRegen, config.ManaRegenDelay)
                 : null;
 
             for (int i = 0; i < _slots.Length; i++)
@@ -305,6 +316,8 @@ namespace Gravelight.Skills
 
         /// <summary>The class's own first-person model when it has one (the rogue's knife), else null.</summary>
         public Transform HeldModel => _held;
+        /// <summary>The stand-in built for a weapon with no model yet, else null.</summary>
+        public Transform StandIn => _standIn;
 
         // A class with its own model holds it; the shared longsword and greybox parts are hidden meanwhile.
         private void ApplyHeldModel(ClassConfig config)
@@ -316,15 +329,21 @@ namespace Gravelight.Skills
                 Destroy(_held.gameObject);
                 _held = null;
             }
+            if (_standIn != null)
+            {
+                _standIn.gameObject.SetActive(false);
+                Destroy(_standIn.gameObject);
+                _standIn = null;
+            }
             bool own = config.HeldModel != null;
+            bool standIn = !own && config.Visual.StandIn;
             foreach (string part in SwordParts)
             {
                 Transform t = _viewModel.Find(part);
-                if (t != null) t.gameObject.SetActive(!own);
+                if (t != null) t.gameObject.SetActive(!own && !standIn);
             }
-            if (own)
-                _held = Game.HeldModel.Attach(config.HeldModel, _viewModel, config.HeldParts, config.HeldGripPart, config.HeldTipPart,
-                    config.HeldLength, config.HeldOffset, config.HeldGripAt, config.HeldFlip);
+            if (standIn) _standIn = Game.WeaponStandIn.Build(config.Visual, _viewModel);
+            if (own) _held = Game.HeldModel.Show(config, _viewModel);
         }
 
         private void ApplyVisual(WeaponVisual v)

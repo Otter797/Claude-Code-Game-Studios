@@ -12,8 +12,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.HuntersMark;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.MarkCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.MarkStamina;
         /// <summary>The bandit marked last.</summary>
         public BanditAI LastTarget { get; private set; }
 

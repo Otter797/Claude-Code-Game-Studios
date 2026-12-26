@@ -21,7 +21,7 @@ namespace Gravelight.Game
         /// Instantiates <paramref name="prefab"/> under <paramref name="parent"/>, turned by
         /// <paramref name="yaw"/> and fitted.
         /// </summary>
-        /// <param name="keepOnly">Comma-separated name fragments: renderers matching none are switched off. Null keeps all.</param>
+        /// <param name="keepOnly">Comma-separated name fragments (see <see cref="Matches"/>): renderers matching none are switched off. Null keeps all.</param>
         /// <param name="measurePart">Name fragment of the part(s) to measure and centre on. Null measures everything kept.</param>
         /// <param name="keepAnimation">True to keep the model's Animation component (the caller then drives it).</param>
         /// <param name="tilt">Extra turn applied before the yaw, degrees (lays an upright model flat).</param>
@@ -44,8 +44,9 @@ namespace Gravelight.Game
             if (!string.IsNullOrEmpty(keepOnly))
             {
                 string[] keep = keepOnly.Split(',');
-                foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
-                    if (!Matches(r.name, keep)) r.gameObject.SetActive(false);
+                Renderer[] all = model.GetComponentsInChildren<Renderer>();
+                for (int i = 0; i < all.Length; i++)
+                    if (!Matches(all[i].name, keep, i)) all[i].gameObject.SetActive(false);
             }
             Bounds b = LocalBounds(parent, model, measurePart);
             float current = measure == Measure.Height ? b.size.y
@@ -57,6 +58,19 @@ namespace Gravelight.Game
             b = LocalBounds(parent, model, measurePart);
             model.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z);
             return model;
+        }
+
+        /// <summary>
+        /// Lowers a placed <paramref name="model"/> (as <see cref="Place"/> returns it) by <paramref name="share"/>
+        /// of its height, so the patch of ground a scanned model was lifted with lies under the floor and
+        /// only what stood on it shows. Returns how far it went down, in its parent's units.
+        /// </summary>
+        public static float Sink(GameObject model, float share)
+        {
+            if (model == null || model.transform.parent == null || share <= 0f) return 0f;
+            float drop = LocalBounds(model.transform.parent, model).size.y * Mathf.Clamp01(share);
+            model.transform.localPosition += Vector3.down * drop;
+            return drop;
         }
 
         /// <summary>
@@ -89,16 +103,68 @@ namespace Gravelight.Game
         }
 
         /// <summary>
+        /// Replaces, on every renderer under <paramref name="model"/>, each material whose name contains a
+        /// swap's fragment (any case) with that swap's material. The change is on the placed copy and is
+        /// saved with its scene; the imported model is untouched. Returns how many were replaced.
+        /// </summary>
+        public static int Swap(GameObject model, Gravelight.Config.MaterialSwap[] swaps)
+        {
+            if (model == null || swaps == null || swaps.Length == 0) return 0;
+            int replaced = 0;
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    foreach (Gravelight.Config.MaterialSwap s in swaps)
+                    {
+                        if (s.With == null || string.IsNullOrEmpty(s.Named)) continue;
+                        if (mats[i].name.IndexOf(s.Named, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        mats[i] = s.With;
+                        changed = true;
+                        replaced++;
+                        break;
+                    }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+            return replaced;
+        }
+
+        /// <summary>True when <paramref name="material"/> is drawn with the see-through things: glass, a cobweb, a painted flame.</summary>
+        public static bool IsSeeThrough(Material material) => material != null && material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT");
+
+        /// <summary>
+        /// Switches off the shadow of every part of <paramref name="model"/> that is see-through all over. HDRP draws
+        /// such a shadow as if the thing were solid: a cobweb throws that of a board. A part with something solid to
+        /// it too keeps its shadow.
+        /// </summary>
+        public static void SeeThroughCastsNoShadow(GameObject model)
+        {
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+                if (r.sharedMaterials.Length > 0 && System.Array.TrueForAll(r.sharedMaterials, IsSeeThrough))
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>
         /// The bounds of the active renderers under <paramref name="model"/> (only those whose name
         /// contains <paramref name="part"/>, when given), in <paramref name="space"/>'s local space.
         /// </summary>
-        public static Bounds LocalBounds(Transform space, GameObject model, string part = null)
+        public static Bounds LocalBounds(Transform space, GameObject model, string part = null) =>
+            BoundsOf(space, model, r => string.IsNullOrEmpty(part) || r.name.IndexOf(part, System.StringComparison.OrdinalIgnoreCase) >= 0);
+
+        /// <summary>The same of what shows of <paramref name="model"/>: a renderer that is switched off (a stand-in shape kept as a collider) does not count.</summary>
+        public static Bounds ShownBounds(Transform space, GameObject model) => BoundsOf(space, model, r => r.enabled);
+
+        private static Bounds BoundsOf(Transform space, GameObject model, System.Predicate<Renderer> counts)
         {
             bool any = false;
             var b = new Bounds();
             foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
             {
-                if (!string.IsNullOrEmpty(part) && r.name.IndexOf(part, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (!counts(r)) continue;
                 Bounds w = r.bounds;
                 for (int i = 0; i < 8; i++)
                 {
@@ -112,10 +178,69 @@ namespace Gravelight.Game
             return b;
         }
 
-        private static bool Matches(string name, string[] fragments)
+        // How finely Rest feels for where two things touch: this many places along the longer side.
+        private const int RestSteps = 48;
+
+        /// <summary>
+        /// Sets <paramref name="thing"/> down on <paramref name="ground"/>: straight up or down until the two touch, shape on
+        /// shape. (Stood on the box round it, a pot between a plinth's raised scrolls hung in the air as high as the scrolls.)
+        /// Returns false, moving nothing, when none of the ground is under it. For building maps: see <see cref="ModelSurface"/>.
+        /// </summary>
+        public static bool Rest(Transform thing, GameObject ground)
         {
-            foreach (string f in fragments)
-                if (f.Length > 0 && name.IndexOf(f.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            Bounds over = WorldBounds(thing.gameObject), under = WorldBounds(ground);
+            float low = Mathf.Min(over.min.y, under.min.y) - 0.1f, high = Mathf.Max(over.max.y, under.max.y) + 0.1f;
+            float step = Mathf.Max(over.size.x, over.size.z) / RestSteps, gap = float.MaxValue;
+            if (step <= 0f) return false;
+            using (var foot = new ModelSurface(thing.gameObject))
+            using (var top = new ModelSurface(ground))
+                for (float x = over.min.x + step * 0.5f; x < over.max.x; x += step)
+                    for (float z = over.min.z + step * 0.5f; z < over.max.z; z += step)
+                    {
+                        if (!foot.Meets(new Vector3(x, low, z), Vector3.up, high - low, out RaycastHit lowest)) continue;
+                        if (!top.Meets(new Vector3(x, high, z), Vector3.down, high - low, out RaycastHit highest)) continue;
+                        gap = Mathf.Min(gap, lowest.point.y - highest.point.y);
+                    }
+            if (gap == float.MaxValue) return false;
+            thing.position += Vector3.down * gap;
+            return true;
+        }
+
+        private static Bounds WorldBounds(GameObject model)
+        {
+            var b = new Bounds();
+            bool any = false;
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled) continue;
+                if (any) b.Encapsulate(r.bounds);
+                else b = r.bounds;
+                any = true;
+            }
+            return b;
+        }
+
+        /// <summary>
+        /// True when a part called <paramref name="name"/> (the model's <paramref name="index"/>th renderer)
+        /// matches one of <paramref name="fragments"/>: a plain fragment anywhere in the name, <c>^text</c>
+        /// only at its start, <c>#3</c> the renderer with that index (for packs whose parts share one name).
+        /// </summary>
+        public static bool Matches(string name, string[] fragments, int index = -1)
+        {
+            foreach (string raw in fragments)
+            {
+                string f = raw.Trim();
+                if (f.Length == 0) continue;
+                if (f[0] == '#')
+                {
+                    if (int.TryParse(f.Substring(1), out int wanted) && wanted == index) return true;
+                }
+                else if (f[0] == '^')
+                {
+                    if (name.StartsWith(f.Substring(1), System.StringComparison.OrdinalIgnoreCase)) return true;
+                }
+                else if (name.IndexOf(f, System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
             return false;
         }
     }

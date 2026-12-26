@@ -115,9 +115,6 @@ namespace Gravelight.DebugTools
             LogState("first bandit down");
 
             int threshold = _fighter.Overwhelmed.Threshold;
-            float idleStart = _fighter.Stamina.Current;
-            yield return Wait(1.0f);
-            Log($"Regen check (not Overwhelmed, engaged {_fighter.EngagedCount}): stamina {idleStart:0.0} -> {_fighter.Stamina.Current:0.0} over 1 s");
 
             int spawned = 0;
             while (LiveBandits() < threshold && spawned < 4)
@@ -130,9 +127,6 @@ namespace Gravelight.DebugTools
             LogState(_fighter.IsOverwhelmed ? "Overwhelmed reached" : "Overwhelmed NOT reached in 10 s");
             yield return Shot("step1-05-overwhelmed");
 
-            float owStart = _fighter.Stamina.Current;
-            yield return Wait(1.5f);
-            Log($"Regen check (Overwhelmed={_fighter.IsOverwhelmed}, engaged {_fighter.EngagedCount}): stamina {owStart:0.0} -> {_fighter.Stamina.Current:0.0} over 1.5 s (expected no rise)");
 
             _input.BlockHeld = true;
             yield return WaitUntil(() => _fighter.IsDead, 30f);
@@ -154,7 +148,7 @@ namespace Gravelight.DebugTools
             {
                 FaceNearest();
                 BanditAI threat = NearestWindingUp(3.2f);
-                if (threat != null && _fighter.Stamina.Current > 20f)
+                if (threat != null)
                 {
                     _input.BlockHeld = true;
                 }
@@ -269,7 +263,7 @@ namespace Gravelight.DebugTools
         private void LogState(string label)
         {
             Log($"[{Time.timeSinceLevelLoad:0.0}s] {label}: health {_fighter.Health.Current:0}/{_fighter.Health.Max:0}, " +
-                $"stamina {_fighter.Stamina.Current:0}/{_fighter.Stamina.Max:0}, engaged {_fighter.EngagedCount}, " +
+                $"engaged {_fighter.EngagedCount}, " +
                 $"overwhelmed {_fighter.IsOverwhelmed}, live bandits {LiveBandits()}, dead {DeadBandits()}");
         }
 

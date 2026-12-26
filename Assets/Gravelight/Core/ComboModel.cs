@@ -39,7 +39,7 @@ namespace Gravelight.Core
         /// <summary>Records when the current attack's recovery ended (opens the combo window).</summary>
         public void EndAttack(float now) => _lastEndTime = now;
 
-        /// <summary>Breaks the chain (staggered, dodged): the next attack is step 0.</summary>
+        /// <summary>Breaks the chain (staggered, cancelled): the next attack is step 0.</summary>
         public void Reset()
         {
             _nextStep = 0;

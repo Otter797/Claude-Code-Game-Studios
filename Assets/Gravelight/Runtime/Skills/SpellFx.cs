@@ -3,17 +3,14 @@ using UnityEngine;
 namespace Gravelight.Skills
 {
     /// <summary>
-    /// Short-lived placeholder effects for spells (an expanding burst, a bolt between two points),
-    /// built from primitives tinted with a property block, until real VFX arrive.
+    /// Plain stand-ins for a spell (an expanding burst, a bar between two points), shown only when the
+    /// effects library has no picture or model for it.
     /// <example><code>
     /// SpellFx.Burst(point, 3f, Color.red, 0.25f);
     /// </code></example>
     /// </summary>
     public sealed class SpellFx : MonoBehaviour
     {
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        private static readonly int ColorId = Shader.PropertyToID("_Color");
-
         private float _life;
         private float _age;
         private float _growTo;
@@ -43,16 +40,10 @@ namespace Gravelight.Skills
 
         private static SpellFx Make(PrimitiveType type, string name, Color color, float seconds)
         {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            Destroy(go.GetComponent<Collider>());
-            var r = go.GetComponent<Renderer>();
+            Renderer r = Gravelight.Game.RuntimeLit.Shape(type, null, Vector3.one, color);
+            r.name = name;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var block = new MaterialPropertyBlock();
-            block.SetColor(BaseColorId, color);
-            block.SetColor(ColorId, color);
-            r.SetPropertyBlock(block);
-            var fx = go.AddComponent<SpellFx>();
+            var fx = r.gameObject.AddComponent<SpellFx>();
             fx._life = Mathf.Max(0.02f, seconds);
             return fx;
         }

@@ -187,7 +187,7 @@ namespace Gravelight.DebugTools
                 int presses = 0;
                 while (_fighter.IsGrabbed && presses < 10)
                 {
-                    _input.PressDodge();
+                    _input.PressStruggle();
                     presses++;
                     yield return null;
                     yield return null;

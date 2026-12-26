@@ -23,9 +23,9 @@ namespace Gravelight.EditorTools
             {
                 d.Steps = new[]
                 {
-                    new SwingStep { Damage = 12f, StaminaCost = 9f, Windup = 0.12f, Active = 0.10f, Recovery = 0.22f, Reach = 1.8f, ArcDegrees = 80f, Direction = 1 },
-                    new SwingStep { Damage = 12f, StaminaCost = 9f, Windup = 0.11f, Active = 0.10f, Recovery = 0.22f, Reach = 1.8f, ArcDegrees = 80f, Direction = -1 },
-                    new SwingStep { Damage = 20f, StaminaCost = 15f, Windup = 0.20f, Active = 0.12f, Recovery = 0.40f, Reach = 1.9f, ArcDegrees = 50f, Direction = 0 },
+                    new SwingStep { Damage = 12f, Windup = 0.12f, Active = 0.10f, Recovery = 0.22f, Reach = 2.0f, ArcDegrees = 80f, Direction = 1 },
+                    new SwingStep { Damage = 12f, Windup = 0.11f, Active = 0.10f, Recovery = 0.22f, Reach = 2.0f, ArcDegrees = 80f, Direction = -1 },
+                    new SwingStep { Damage = 20f, Windup = 0.20f, Active = 0.12f, Recovery = 0.40f, Reach = 2.15f, ArcDegrees = 50f, Direction = 0 },
                 };
                 d.ComboWindow = 0.45f;
             });
@@ -33,8 +33,8 @@ namespace Gravelight.EditorTools
             {
                 s.Steps = new[]
                 {
-                    new SwingStep { Damage = 18f, StaminaCost = 18f, Windup = 0.30f, Active = 0.14f, Recovery = 0.50f, Reach = 2.8f, ArcDegrees = 120f, Direction = 1 },
-                    new SwingStep { Damage = 26f, StaminaCost = 24f, Windup = 0.36f, Active = 0.14f, Recovery = 0.60f, Reach = 2.9f, ArcDegrees = 70f, Direction = 0 },
+                    new SwingStep { Damage = 18f, Windup = 0.30f, Active = 0.14f, Recovery = 0.50f, Reach = 2.8f, ArcDegrees = 120f, Direction = 1 },
+                    new SwingStep { Damage = 26f, Windup = 0.36f, Active = 0.14f, Recovery = 0.60f, Reach = 2.9f, ArcDegrees = 70f, Direction = 0 },
                 };
             });
 
@@ -42,7 +42,7 @@ namespace Gravelight.EditorTools
             {
                 c.Class = PlayerClass.Fighter;
                 c.DisplayName = "Fighter";
-                c.Summary = "Longsword and stamina. Skills come in the next batch.";
+                c.Summary = "Longsword and shield work. Shield Bash, Whirlwind Cleave, Charge, Iron Stance, Battle Cry.";
                 c.WeaponItemId = "longsword";
                 c.DefaultSkills = new[] { SkillId.ShieldBash, SkillId.IronStance };
                 c.DefaultPerks = new[] { PerkId.ThickHide, PerkId.Relentless };
@@ -93,6 +93,10 @@ namespace Gravelight.EditorTools
             // The rogue holds the knife from the daggers model (its icon and lobby showcase show the same knife).
             rogue.HeldModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/daggers.glb");
             if (string.IsNullOrEmpty(rogue.HeldParts)) rogue.HeldParts = "_knife";
+            // A bigger knife (the old 0.32 m one looked and reached like a penknife).
+            if (Mathf.Approximately(rogue.HeldLength, 0.32f)) rogue.HeldLength = 0.46f;
+            // Held higher on screen: at the longsword's height only the top of the blade showed.
+            if (rogue.Held.Raise <= 0f) rogue.Held.Raise = 0.1f;
             wizard.Weapon = staff;
             // The wizard holds the staff a third of the way up, the ranger the bow at its middle
             // (one-piece models; sizes set once, tuned values are kept afterwards).
@@ -108,6 +112,9 @@ namespace Gravelight.EditorTools
                 ranger.HeldGripAt = 0.5f;
             }
             ranger.HeldModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/longbow.glb");
+            // The bow was held side-on (string to the left); turned so its belly faces the target
+            // and its string is towards you (90 put the belly towards you).
+            if (Mathf.Approximately(ranger.HeldYaw, 0f) || Mathf.Approximately(ranger.HeldYaw, 90f)) ranger.HeldYaw = -90f;
             EditorUtility.SetDirty(fighter);
             EditorUtility.SetDirty(ranger);
             EditorUtility.SetDirty(rogue);
@@ -148,10 +155,13 @@ namespace Gravelight.EditorTools
             if (fighter.DefaultPerks == null || fighter.DefaultPerks.Length == 0) fighter.DefaultPerks = new[] { PerkId.ThickHide, PerkId.Relentless };
             if (rogue.DefaultPerks == null || rogue.DefaultPerks.Length == 0) rogue.DefaultPerks = new[] { PerkId.Backstab, PerkId.Ambusher };
             if (wizard.DefaultPerks == null || wizard.DefaultPerks.Length == 0) wizard.DefaultPerks = new[] { PerkId.ManaFont, PerkId.BloodMagic };
-            if (fighter.Summary.StartsWith("Longsword and stamina. Skills come")) fighter.Summary = "Longsword and stamina. Shield Bash, Whirlwind Cleave, Charge, Iron Stance, Battle Cry.";
+            // Older assets described the removed stamina system.
+            if (fighter.Summary.StartsWith("Longsword and stamina")) fighter.Summary = "Longsword and shield work. Shield Bash, Whirlwind Cleave, Charge, Iron Stance, Battle Cry.";
             EditorUtility.SetDirty(fighter);
             EditorUtility.SetDirty(rogue);
             EditorUtility.SetDirty(wizard);
+            // The 16 weapons of design/combat-movesets.md, four per class.
+            if (longsword != null) WeaponAssets.Fill(fighter, ranger, rogue, wizard, longsword, daggers, staff, longbow);
             AssetDatabase.SaveAssets();
         }
 

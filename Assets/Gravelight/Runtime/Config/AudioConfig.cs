@@ -11,7 +11,6 @@ namespace Gravelight.Config
     {
         [Header("Player")]
         public AudioClip Swing;
-        public AudioClip Dodge;
         public AudioClip[] Footsteps = new AudioClip[0];
         [Min(0.2f)] public float StrideMetres = 1.9f;
         [Range(0f, 1f)] public float FootstepVolume = 0.35f;

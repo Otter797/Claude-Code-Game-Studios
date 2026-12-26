@@ -29,7 +29,7 @@ namespace Gravelight.Game
         /// <summary>Lock the cursor on start and on a left click. Off while a menu (stash, summary) needs the mouse.</summary>
         public bool AutoLockCursor { get; set; } = true;
 
-        /// <summary>R restarts the scene. Off when the raid layer owns the flow (a restart would dodge the death penalty).</summary>
+        /// <summary>R restarts the scene. Off when the raid layer owns the flow (a restart would skip the death penalty).</summary>
         public bool AllowRestart { get; set; } = true;
 
         /// <summary>Wires dependencies (used by ArenaBuilder).</summary>

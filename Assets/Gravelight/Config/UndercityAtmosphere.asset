@@ -12,35 +12,58 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe28b4e7b509c644fb86a91e15d1360e, type: 3}
   m_Name: UndercityAtmosphere
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.AtmosphereConfig
-  ExposureEv100: 2.2
-  FogMeanFreePath: 38
-  FogAlbedo: {r: 0.42, g: 0.5, b: 0.44, a: 1}
+  ExposureEv100: 1.2
+  FogMeanFreePath: 9
+  FogAlbedo: {r: 0.5, g: 0.46, b: 0.4, a: 1}
   FogMaximumHeight: 5
-  FogAnisotropy: 0.3
-  FogMultipleScattering: 0.1
-  FogSkyLight: 0.05
+  FogAnisotropy: 0.65
+  FogMultipleScattering: 0.3
+  FogSkyLight: 0
   SkyTop: {r: 0.015, g: 0.025, b: 0.07, a: 1}
   SkyMiddle: {r: 0.04, g: 0.06, b: 0.12, a: 1}
   SkyBottom: {r: 0.02, g: 0.02, b: 0.025, a: 1}
-  SkyIntensity: 0.4
-  AmbientBoost: 18
+  SkyIntensity: 0.25
+  AmbientBoost: 1.5
+  NightSky: {fileID: 0}
+  NightSkyExposure: -3
+  NightSkyRotation: 0
   MoonLux: 0
   MoonFogDimmer: 0.5
   MoonColor: {r: 0.62, g: 0.72, b: 1, a: 1}
   MoonEuler: {x: 38, y: -40, z: 0}
   OpenRooms: []
-  RoofColor: {r: 0.12, g: 0.12, b: 0.12, a: 1}
-  TorchLumens: 1100
-  TorchColor: {r: 1, g: 0.7, b: 0.45, a: 1}
-  TorchRange: 11
-  TorchFogDimmer: 0.12
+  RoofColor: {r: 0.08, g: 0.08, b: 0.08, a: 1}
+  RoomReflections: 1
+  ReflectionStrength: 1
+  ReflectionBlend: 1
+  MaxReflections: 28
+  TorchLumens: 720
+  TorchLightAhead: 1.35
+  TorchLightRadius: 0.5
+  TorchColor: {r: 1, g: 0.6, b: 0.32, a: 1}
+  TorchRange: 8
+  TorchFogDimmer: 0.55
   TorchHeight: 2.4
-  TorchesPerRoom: 4
-  ShadowedTorchesPerRoom: 1
+  TorchesPerRoom: 3
+  ShadowedTorchesPerRoom: 3
+  ShadowPicturesPerFrame: 12
   TorchDoorClearance: 1
   FlameNits: 40
-  CandleLumens: 180
+  LanternsInUnlitRooms: 1
+  CandleLumens: 70
   CandleRange: 4
+  SmallLightRadius: 0.3
   CandleColor: {r: 1, g: 0.72, b: 0.45, a: 1}
-  FlickerAmount: 0.22
+  FlickerAmount: 0.3
   FlickerSpeed: 7
+  Grade: 1
+  AmbientOcclusion: 1.8
+  AmbientOcclusionRadius: 1.5
+  Saturation: -30
+  Contrast: 22
+  ColorFilter: {r: 1, g: 0.92, b: 0.82, a: 1}
+  Vignette: 0.42
+  Bloom: 0.3
+  FilmGrain: 0.22
+  ContactShadows: 1
+  LookVersion: 4

@@ -25,7 +25,7 @@ namespace Gravelight.Tests.EditMode
             var s = new GameSettings { Sensitivity = 50f, FieldOfView = float.NaN, MasterVolume = -1f, Quality = 9 };
             s.Clamp(3);
             Assert.AreEqual(GameSettings.MaxSensitivity, s.Sensitivity);
-            Assert.AreEqual(75f, s.FieldOfView, "NaN falls back to the default");
+            Assert.AreEqual(90f, s.FieldOfView, "NaN falls back to the default");
             Assert.AreEqual(0f, s.MasterVolume);
             Assert.AreEqual(2, s.Quality);
         }

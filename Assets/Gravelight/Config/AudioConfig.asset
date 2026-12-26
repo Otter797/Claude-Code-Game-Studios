@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: AudioConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.AudioConfig
   Swing: {fileID: 8300000, guid: 11c2919fd9d428c4db12872b0bd29529, type: 3}
-  Dodge: {fileID: 8300000, guid: 9c3260c0a310dc940b7e381596129d15, type: 3}
   Footsteps:
   - {fileID: 8300000, guid: 88d8479478b3f56458182248616d05d6, type: 3}
   - {fileID: 8300000, guid: 09262f507c6fcb44fa5027cba68bfc63, type: 3}

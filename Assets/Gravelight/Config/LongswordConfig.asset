@@ -12,31 +12,64 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9feb7ce309fa744cabf71ec03ba4971, type: 3}
   m_Name: LongswordConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LongswordConfig
+  DisplayName: Longsword
   Steps:
-  - Damage: 22
-    StaminaCost: 16
+  - Name: Diagonal
+    Path: 2
+    Damage: 22
     Windup: 0.22
     Active: 0.12
     Recovery: 0.38
     Reach: 2.4
     ArcDegrees: 110
     Direction: 1
-  - Damage: 24
-    StaminaCost: 16
+    Hits: 0
+  - Name: Diagonal back
+    Path: 3
+    Damage: 24
     Windup: 0.2
     Active: 0.12
     Recovery: 0.38
     Reach: 2.4
     ArcDegrees: 110
     Direction: -1
-  - Damage: 36
-    StaminaCost: 26
+    Hits: 0
+  - Name: Overhead
+    Path: 4
+    Damage: 36
     Windup: 0.34
     Active: 0.14
     Recovery: 0.6
     Reach: 2.6
     ArcDegrees: 60
     Direction: 0
+    Hits: 0
+  Grip: 0.5
+  BladeRadius: 0.05
+  Cleave: 1
+  ArmorCounts: 1
+  ManaPerHit: 0
+  StaggerBonus: 0
+  SweetSpotStart: 0.3
+  HiltDamage: 0.8
+  HeldMoveSpeed: 0.95
+  SwingMoveSpeed: 0.85
+  FeelSet: 1
+  Shield: 0
+  BlockChip: 1
+  ShieldBash:
+    Name: Shield bash
+    Path: 5
+    Damage: 8
+    Windup: 0.25
+    Active: 0.12
+    Recovery: 0.4
+    Reach: 1.6
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 0
+  BashStagger: 0.8
+  BlockMoveSpeed: 1
   ComboWindow: 0.5
   InputBufferTime: 0.3
   RecoveryCancelPoint: 0.4

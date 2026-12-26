@@ -41,6 +41,8 @@ namespace Gravelight.Game
         public float Radius => _radius;
         /// <summary>Seconds left.</summary>
         public float Remaining => _remaining;
+        /// <summary>Pictures or models this zone is drawn with (0 when it uses the plain shapes).</summary>
+        public int Puffs { get; private set; }
         /// <summary>Zones currently in effect.</summary>
         public static IReadOnlyList<GroundZone> All => Active;
 
@@ -112,7 +114,32 @@ namespace Gravelight.Game
             block.SetColor(ColorId, color);
             var rng = new System.Random(GetInstanceID());
 
-            if (_kind == ZoneKind.Smoke)
+            FxLibrary fx = FxLibrary.Instance;
+            if (_kind == ZoneKind.Smoke && fx != null && fx.Smoke != null)
+            {
+                // Flipbook puffs filling the cloud, each on its own frame and turn.
+                var tint = new Color(color.r, color.g, color.b, 1f);
+                for (int i = 0; i < fx.SmokePuffs; i++)
+                {
+                    float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+                    float d = Mathf.Sqrt((float)rng.NextDouble()) * _radius * 0.75f;
+                    var holder = new GameObject("Puff").transform;
+                    holder.SetParent(_visual, false);
+                    holder.localPosition = new Vector3(Mathf.Cos(a) * d, SmokeCentreHeight + ((float)rng.NextDouble() - 0.45f) * 1.6f, Mathf.Sin(a) * d);
+                    float size = _radius * fx.SmokePuffSize * (0.7f + (float)rng.NextDouble() * 0.5f);
+                    Flipbook puff = Flipbook.Make(holder, fx.Smoke, fx.SmokeColumns, fx.SmokeRows, size, fx.SmokeFramesPerSecond * (0.7f + (float)rng.NextDouble() * 0.5f),
+                        true, (float)rng.NextDouble() * fx.SmokeColumns * fx.SmokeRows, (float)rng.NextDouble() * 360f);
+                    puff.SetTint(tint);
+                    Puffs++;
+                }
+                if (fx.Bomb != null)
+                {
+                    var bomb = new GameObject("Bomb").transform;
+                    bomb.SetParent(transform, false);
+                    ModelFit.Place(fx.Bomb, bomb, ModelFit.Measure.Longest, fx.BombSize, (float)rng.NextDouble() * 360f);
+                }
+            }
+            else if (_kind == ZoneKind.Smoke)
             {
                 // A cluster of overlapping puffs filling the cloud.
                 for (int i = 0; i < 14; i++)
@@ -122,6 +149,21 @@ namespace Gravelight.Game
                     float size = _radius * (0.55f + (float)rng.NextDouble() * 0.45f);
                     var pos = new Vector3(Mathf.Cos(a) * d, SmokeCentreHeight + ((float)rng.NextDouble() - 0.4f) * 1.2f, Mathf.Sin(a) * d);
                     Puff(PrimitiveType.Sphere, pos, Vector3.one * size, block);
+                }
+            }
+            else if (fx != null && fx.Caltrop != null)
+            {
+                // Real caltrops, each fallen its own way.
+                for (int i = 0; i < fx.CaltropCount; i++)
+                {
+                    float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+                    float d = Mathf.Sqrt((float)rng.NextDouble()) * _radius;
+                    var holder = new GameObject("Caltrop").transform;
+                    holder.SetParent(_visual, false);
+                    holder.localPosition = new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
+                    ModelFit.Place(fx.Caltrop, holder, ModelFit.Measure.Longest, fx.CaltropSize, (float)rng.NextDouble() * 360f,
+                        tilt: new Vector3(rng.Next(4) * 90f, 0f, rng.Next(4) * 90f));
+                    Puffs++;
                 }
             }
             else

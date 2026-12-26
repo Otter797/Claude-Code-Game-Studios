@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 
 namespace Gravelight.Tests.PlayMode
 {
-    /// <summary>Build step 6 sound: the right clip plays for swings, footsteps, hits, dodges and cultist bolts.</summary>
+    /// <summary>Build step 6 sound: the right clip plays for swings, footsteps, hits, blocks and cultist bolts.</summary>
     public class GameAudioTests
     {
         private ArenaRefs _arena;
@@ -41,7 +41,6 @@ namespace Gravelight.Tests.PlayMode
             _configs.Arena.PlayerSpawn = Vector3.zero;
             AudioConfig a = _configs.Audio;
             a.Swing = Clip("swing");
-            a.Dodge = Clip("dodge");
             a.Footsteps = new[] { Clip("step") };
             a.HitFlesh = Clip("hit");
             a.BlockClang = Clip("clang");
@@ -96,17 +95,6 @@ namespace Gravelight.Tests.PlayMode
             int expected = Mathf.FloorToInt((walked - _configs.Audio.StrideMetres * 0.5f) / _configs.Audio.StrideMetres) + 1;
             Assert.That(steps, Is.InRange(expected - 1, expected + 1), $"{walked:0.0} m walked");
             Assert.AreEqual(_configs.Audio.Footsteps[0], _audio.LastClip);
-        }
-
-        [UnityTest]
-        public IEnumerator Dodge_PlaysTheDodgeClip()
-        {
-            yield return Build(new Vector3(0f, 0f, 20f));
-            _input.Move = new Vector2(-1f, 0f);
-            _input.PressDodge();
-            float start = Time.time;
-            while (_audio.LastClip != _configs.Audio.Dodge && Time.time - start < 0.5f) yield return null;
-            Assert.AreEqual(_configs.Audio.Dodge, _audio.LastClip);
         }
 
         [UnityTest]

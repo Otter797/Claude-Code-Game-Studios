@@ -20,12 +20,35 @@ MonoBehaviour:
   Quadruped: 0
   Shield: 0
   Staff: 1
+  WeaponModel: {fileID: 0}
+  WeaponModelScale: 0.78
+  WeaponModelEuler: {x: 0, y: 90, z: 0}
+  ShieldModel: {fileID: 0}
+  ShieldModelHeight: 0.95
+  ShieldModelYaw: -90
+  Model: {fileID: 3889067436702700330, guid: e3a0e6c6fe01393498ff8f05e63fa140, type: 3}
+  ModelLength: 1.3019743
+  ModelYaw: 0
+  ModelMeasurePart: Body_
+  ModelSwaps: []
+  IdleClip: Cultist_Idle
+  WalkClip: Cultist_Walk
+  RunClip: Cultist_Run
+  AttackClip: Cultist_Attack
+  HitClip: Cultist_Hit
+  DeathClip: Cultist_Death
+  ModelSink: 0.14285916
+  ModelDeathRise: 0.091
+  StanceHeight: 0
+  Skin: {fileID: 11400000, guid: 3a4fa845083cc574dbe3d4055292d8dd, type: 2}
   BlockChance: 0
   BlockArcHalfAngle: 70
   ArmorDamageTaken: 1
   FireDamageTaken: 1
   MinDamageToStagger: 0
   SenseInvisibleRadius: 6
+  VanishGuessDistance: {x: 2.5, y: 4.5}
+  VanishSearchSeconds: 4
   Ranged: 1
   RangedRange: 15
   RangedPreferredDistance: 8
@@ -39,6 +62,8 @@ MonoBehaviour:
   GrabDamagePerSecond: 12
   GrabPressesToBreak: 5
   MaxHealth: 55
+  BloodColor: {r: 0.42, g: 0.02, b: 0.02, a: 1}
+  BleedsDust: 0
   DetectionRadius: 16
   AllyAlertRadius: 8
   RequireLineOfSight: 1
@@ -63,6 +88,65 @@ MonoBehaviour:
   AttackCooldown: {x: 1.8, y: 3}
   CloseInTimeout: 2
   MaxSimultaneousAttackers: 2
+  Attacks:
+  - Name: Lightning bolt
+    Path: 5
+    Damage: 14
+    Windup: 0.9
+    Active: 0.1
+    Recovery: 0.6
+    Reach: 1
+    Range: {x: 2.5, y: 15}
+    Weight: 3
+    Hits: 1
+    PivotHeight: 0.78
+    Special: 4
+    SpecialAmount: 0
+    BelowHealth: 1
+    Tell: {r: 0.3, g: 0.85, b: 1, a: 1}
+    Clip: 
+    ClipStrikeTime: 0
+  - Name: Hex
+    Path: 5
+    Damage: 0
+    Windup: 1.2
+    Active: 0.1
+    Recovery: 0.6
+    Reach: 1
+    Range: {x: 3, y: 10}
+    Weight: 1.5
+    Hits: 1
+    PivotHeight: 0.78
+    Special: 3
+    SpecialAmount: 3
+    BelowHealth: 1
+    Tell: {r: 0.7, g: 0.3, b: 1, a: 1}
+    Clip: 
+    ClipStrikeTime: 0
+  - Name: Dagger stab
+    Path: 5
+    Damage: 10
+    Windup: 0.5
+    Active: 0.15
+    Recovery: 0.5
+    Reach: 1.6
+    Range: {x: 0, y: 2.5}
+    Weight: 4
+    Hits: 1
+    PivotHeight: 0.78
+    Special: 0
+    SpecialAmount: 0
+    BelowHealth: 1
+    Tell: {r: 1, g: 0.25, b: 0.15, a: 1}
+    Clip: 
+    ClipStrikeTime: 0
+  WeaponRadius: 0.06
+  ZoneDamage:
+    Head: 1.5
+    Torso: 1
+    Arm: 0.6
+    Leg: 0.6
+  BodyLength: 1.3
   StaggerDuration: 0.55
   HitKnockback: 0.4
   DeathFallTime: 0.5

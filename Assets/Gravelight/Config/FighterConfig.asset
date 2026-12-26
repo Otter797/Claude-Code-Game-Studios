@@ -13,31 +13,26 @@ MonoBehaviour:
   m_Name: FighterConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.FighterConfig
   MaxHealth: 100
-  MaxStamina: 100
-  StaminaRegenPerSecond: 32
-  StaminaRegenDelay: 0.8
   MouseSensitivity: 0.08
   GamepadLookSpeed: 180
   MaxPitch: 85
   WalkSpeed: 3.6
-  SprintSpeed: 6.2
   CrouchSpeed: 1.8
-  SprintStaminaPerSecond: 16
   Acceleration: 30
   Gravity: -20
-  StandingHeight: 1.8
+  StandingHeight: 1.63
   CrouchHeight: 1.1
   EyeOffsetFromTop: 0.12
   CrouchBlendTime: 0.15
-  DodgeDistance: 3.6
-  DodgeDuration: 0.35
-  DodgeInvulnerableTime: 0.25
-  DodgeStaminaCost: 24
-  DodgeCooldown: 0.15
-  BlockStaminaPerDamage: 1.5
   BlockChipDamageFraction: 0.1
   BlockArcHalfAngle: 70
   BlockMoveSpeedMultiplier: 0.5
-  BlockRegenMultiplier: 0.35
+  SwingMoveSpeedMultiplier: 0.6
+  StunnedMoveSpeedMultiplier: 0.3
   HitFlinchDuration: 0.25
-  GuardBreakStunDuration: 1
+  ZoneDamage:
+    Head: 1.5
+    Torso: 1
+    Arm: 0.6
+    Leg: 0.6
+  WallBounceStun: 0.35

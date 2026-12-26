@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ClassConfig
   Class: 0
   DisplayName: Fighter
-  Summary: Longsword and stamina. Shield Bash, Whirlwind Cleave, Charge, Iron Stance,
-    Battle Cry.
+  Summary: Longsword and shield work. Shield Bash, Whirlwind Cleave, Charge, Iron
+    Stance, Battle Cry.
   Playable: 1
   Weapon: {fileID: 11400000, guid: e2a7c2c139bb7f14d9405a85beb8a792, type: 2}
   WeaponItemId: longsword
@@ -27,6 +27,12 @@ MonoBehaviour:
     GripLength: 0.2
     Crossguard: 1
     Tint: {r: 0.75, g: 0.76, b: 0.8, a: 1}
+    StandIn: 0
+    Head: 0
+    HeadSize: {x: 0, y: 0, z: 0}
+    HeadTint: {r: 0, g: 0, b: 0, a: 0}
+    Shield: 0
+    Twin: 0
   HeldModel: {fileID: 0}
   HeldParts: 
   HeldGripPart: handle
@@ -34,10 +40,25 @@ MonoBehaviour:
   HeldLength: 0.32
   HeldGripAt: 0
   HeldFlip: 0
+  HeldYaw: 0
   HeldOffset: {x: 0, y: -0.12, z: 0}
+  Held:
+    Square: 0
+    Raise: 0
+    Aimed: 0
+    Turn: {x: 0, y: 0, z: 0}
+    GlowPart: 
+    OffHand: {fileID: 0}
+    OffHandSize: 0
+    OffHandTurn: {x: 0, y: 0, z: 0}
   Bow: {fileID: 0}
   ExtraLoadout: []
   StarterExtras: []
+  Weapons:
+  - {fileID: 11400000, guid: ed030479ead6100489939b522fd4fc54, type: 2}
+  - {fileID: 11400000, guid: 7a2dcd4494987d34191b25508f3de6f4, type: 2}
+  - {fileID: 11400000, guid: 43913a5e7ba7b8c4195fe6d7682130c6, type: 2}
+  - {fileID: 11400000, guid: 046dd098096b7724f8694898a0d0e1f8, type: 2}
   UsesMana: 0
   MaxMana: 100
   ManaRegenPerSecond: 8

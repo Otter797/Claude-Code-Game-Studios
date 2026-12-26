@@ -38,7 +38,7 @@ namespace Gravelight.Skills
         public override bool TryCast()
         {
             if (Tuning == null || _cooldown == null || !_cooldown.IsReady) return false;
-            if (Fighter.IsDead || Fighter.IsStunned || Fighter.IsDodging || Fighter.IsForcedMoving) return false;
+            if (Fighter.IsDead || Fighter.IsStunned || Fighter.IsForcedMoving) return false;
             if (!Prepare()) return false;
             if (!Caster.TrySpendMana(ManaCost)) return false;
             Perform();

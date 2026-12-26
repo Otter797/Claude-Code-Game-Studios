@@ -393,7 +393,7 @@ namespace Gravelight.Core
 
     /// <summary>
     /// Winch and portcullis (fighter): crank when the sweeping marker is in the window to raise the
-    /// gate; a mistimed crank slips it back. Each crank costs stamina and makes noise (the caller's job).
+    /// gate; a mistimed crank slips it back. Each crank makes noise (the caller's job).
     /// </summary>
     public sealed class WinchModel
     {

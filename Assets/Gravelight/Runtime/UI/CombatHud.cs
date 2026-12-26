@@ -9,7 +9,7 @@ namespace Gravelight.UI
 {
     /// <summary>
     /// The raid HUD, built in code at runtime in the steel-and-brass look of <see cref="UiSkin"/>:
-    /// health, stamina and mana bars in brass-capped troughs, the engaged-enemy count, a pulsing
+    /// health and (Wizard) mana bars in brass-capped troughs, the engaged-enemy count, a pulsing
     /// Overwhelmed indicator, a hit flash, a ring crosshair, skill plaques with a brass key cap and
     /// the death message. Uses a Screen Space Overlay canvas, which ScreenCapture includes in screenshots.
     /// </summary>
@@ -19,8 +19,7 @@ namespace Gravelight.UI
         [SerializeField] private HudConfig _config;
 
         private RectTransform _healthFill;
-        private RectTransform _staminaFill;
-        private Image _staminaFillImage;
+
         private Text _overwhelmed;
         private Text _engaged;
         private Text _death;
@@ -93,15 +92,14 @@ namespace Gravelight.UI
 
             Vector2 m = _config.ScreenMargin;
             Vector2 size = _config.BarSize;
-            _staminaFill = MakeBar(root, "Stamina", new Vector2(m.x, m.y), size, _config.StaminaColor, out _staminaFillImage);
-            _healthFill = MakeBar(root, "Health", new Vector2(m.x, m.y + size.y + _config.BarSpacing), size, _config.HealthColor, out _);
+            _healthFill = MakeBar(root, "Health", new Vector2(m.x, m.y), size, _config.HealthColor, out _);
 
-            _manaFill = MakeBar(root, "Mana", new Vector2(m.x, m.y + (size.y + _config.BarSpacing) * 2f), size, new Color(0.3f, 0.45f, 0.95f), out _);
+            _manaFill = MakeBar(root, "Mana", new Vector2(m.x, m.y + size.y + _config.BarSpacing), size, new Color(0.3f, 0.45f, 0.95f), out _);
             _manaBar = (RectTransform)_manaFill.parent.parent;
             _manaBar.gameObject.SetActive(false);
 
             _engaged = MakeText(root, "Engaged", font, _config.SmallFontSize, TextAnchor.LowerLeft, UiSkin.Ivory);
-            Anchor(_engaged.rectTransform, Vector2.zero, new Vector2(m.x + 4f, m.y + (size.y + _config.BarSpacing) * 3f), new Vector2(400f, 30f), Vector2.zero);
+            Anchor(_engaged.rectTransform, Vector2.zero, EngagedPosition(false), new Vector2(400f, 30f), Vector2.zero);
             Shade(_engaged);
 
             _overwhelmed = MakeText(root, "Overwhelmed", font, _config.OverwhelmedFontSize, TextAnchor.MiddleCenter, _config.OverwhelmedColor);
@@ -192,9 +190,10 @@ namespace Gravelight.UI
 
         private void UpdateSkillUi()
         {
-            StaminaModel mana = _caster != null ? _caster.Mana : null;
+            ResourcePool mana = _caster != null ? _caster.Mana : null;
             _manaBar.gameObject.SetActive(mana != null);
             if (mana != null) SetFill(_manaFill, mana.Normalized);
+            _engaged.rectTransform.anchoredPosition = EngagedPosition(mana != null);
 
             for (int i = 0; i < _slotViews.Length; i++)
             {
@@ -288,7 +287,7 @@ namespace Gravelight.UI
         private void HandleHit(DamageResult result)
         {
             if (result.HealthDamage > 0f) _flashTimer = _config.HitFlashDuration;
-            if (result.Outcome == HitOutcome.Dodged || _config.DamageIndicatorSeconds <= 0f || _indicators == null) return;
+            if (result.Outcome == HitOutcome.NoEffect || _config.DamageIndicatorSeconds <= 0f || _indicators == null) return;
             ShowDamageFrom(_fighter.LastHitSource, result.Outcome == HitOutcome.Blocked);
         }
 
@@ -372,14 +371,21 @@ namespace Gravelight.UI
             }
         }
 
+        // The engaged count sits above the health bar, or above the mana bar when there is one.
+        private Vector2 EngagedPosition(bool manaShown)
+        {
+            Vector2 m = _config.ScreenMargin;
+            float rows = manaShown ? 2f : 1f;
+            return new Vector2(m.x + 4f, m.y + (_config.BarSize.y + _config.BarSpacing) * rows);
+        }
+
         private void LateUpdate()
         {
             if (!_built || _fighter.Health == null) return;
             UpdateDamageIndicators();
 
             SetFill(_healthFill, _fighter.Health.Normalized);
-            SetFill(_staminaFill, _fighter.Stamina.Normalized);
-            _staminaFillImage.color = _fighter.IsStaminaRegenBlocked ? _config.StaminaRegenBlockedColor : _config.StaminaColor;
+
 
             bool overwhelmed = _fighter.IsOverwhelmed && !_fighter.IsDead;
             _overwhelmed.enabled = overwhelmed;

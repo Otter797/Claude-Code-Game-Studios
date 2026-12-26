@@ -171,7 +171,6 @@ namespace Gravelight.DebugTools
             float t0 = Time.time;
             while (_raid.LootHost.IsActive && Time.time - t0 < 25f)
             {
-                _fighter.Stamina.Refill();
                 if (winch.Model.Bar.InWindow)
                 {
                     _mini.PressPrimary();

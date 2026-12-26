@@ -21,7 +21,7 @@ namespace Gravelight.Game
             try
             {
                 s.Sensitivity = PlayerPrefs.GetFloat(Prefix + "Sensitivity", s.Sensitivity);
-                s.FieldOfView = PlayerPrefs.GetFloat(Prefix + "FieldOfView", s.FieldOfView);
+                s.FieldOfView = PlayerPrefs.GetFloat(Prefix + "HorizontalFieldOfView", s.FieldOfView);
                 s.MasterVolume = PlayerPrefs.GetFloat(Prefix + "MasterVolume", s.MasterVolume);
                 s.Quality = PlayerPrefs.GetInt(Prefix + "Quality", s.Quality);
                 s.Fullscreen = PlayerPrefs.GetInt(Prefix + "Fullscreen", s.Fullscreen ? 1 : 0) == 1;
@@ -40,7 +40,7 @@ namespace Gravelight.Game
             try
             {
                 PlayerPrefs.SetFloat(Prefix + "Sensitivity", s.Sensitivity);
-                PlayerPrefs.SetFloat(Prefix + "FieldOfView", s.FieldOfView);
+                PlayerPrefs.SetFloat(Prefix + "HorizontalFieldOfView", s.FieldOfView);
                 PlayerPrefs.SetFloat(Prefix + "MasterVolume", s.MasterVolume);
                 PlayerPrefs.SetInt(Prefix + "Quality", s.Quality);
                 PlayerPrefs.SetInt(Prefix + "Fullscreen", s.Fullscreen ? 1 : 0);

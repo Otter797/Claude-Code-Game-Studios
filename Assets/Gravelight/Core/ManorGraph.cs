@@ -71,6 +71,7 @@ namespace Gravelight.Core
         private const float EdgeTolerance = 0.3f;
         private readonly RoomRect[] _rooms;
         private readonly ManorDoor[] _doors;
+        private readonly bool[] _shut;
         private readonly List<int>[] _doorsByRoom;
         private readonly int[] _cameFromDoor;
         private readonly Queue<int> _queue = new Queue<int>();
@@ -108,6 +109,7 @@ namespace Gravelight.Core
                 else unlinked.Add(d);
             }
             _doors = doors.ToArray();
+            _shut = new bool[_doors.Length];
             UnlinkedDoors = unlinked;
         }
 
@@ -121,6 +123,12 @@ namespace Gravelight.Core
         public float PassThroughDistance { get; }
         /// <summary>Distance past a door of the through-point.</summary>
         public float ExitDepth { get; }
+
+        /// <summary>Says whether a door (an index into <see cref="Doors"/>) is shut. No way leads through a shut one.</summary>
+        public void SetShut(int door, bool shut) => _shut[door] = shut;
+
+        /// <summary>True while a door is shut. All are open until something says otherwise.</summary>
+        public bool IsShut(int door) => _shut[door];
 
         /// <summary>The room containing (x, z), or -1.</summary>
         public int RoomAt(float x, float z)
@@ -152,8 +160,8 @@ namespace Gravelight.Core
 
         /// <summary>
         /// The point to walk toward to get from (fromX, fromZ) to (toX, toZ): the target itself
-        /// in the same room, else the next door on the shortest room path (and, when close to
-        /// that door, a point just through it).
+        /// in the same room, else the next door on the shortest room path through open doors (and,
+        /// when close to that door, a point just through it).
         /// </summary>
         /// <returns>True when the target is in the same room (no doors to cross) or unreachable.</returns>
         public bool NextWaypoint(float fromX, float fromZ, float toX, float toZ, out float wayX, out float wayZ)
@@ -217,7 +225,7 @@ namespace Gravelight.Core
                 {
                     ManorDoor d = _doors[doors[k]];
                     int other = d.RoomA == room ? d.RoomB : d.RoomA;
-                    if (_cameFromDoor[other] != -2) continue;
+                    if (_shut[doors[k]] || _cameFromDoor[other] != -2) continue;
                     _cameFromDoor[other] = doors[k];
                     _queue.Enqueue(other);
                 }

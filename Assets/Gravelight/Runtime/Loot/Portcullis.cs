@@ -26,6 +26,7 @@ namespace Gravelight.Loot
         {
             IsOpen = true;
             if (_blocker != null) _blocker.enabled = false;
+            Game.ManorNavigator.DoorOpened(transform.position);
         }
 
         private void Update()

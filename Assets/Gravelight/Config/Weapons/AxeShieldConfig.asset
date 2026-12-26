@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9feb7ce309fa744cabf71ec03ba4971, type: 3}
+  m_Name: AxeShieldConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LongswordConfig
+  DisplayName: Axe and shield
+  Steps:
+  - Name: Diagonal chop
+    Path: 2
+    Damage: 26
+    StaminaCost: 18
+    Windup: 0.45
+    Active: 0.2
+    Recovery: 0.45
+    Reach: 2
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 1
+  - Name: Overhead chop
+    Path: 4
+    Damage: 34
+    StaminaCost: 24
+    Windup: 0.55
+    Active: 0.2
+    Recovery: 0.5
+    Reach: 2
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 1
+  Grip: 0.45
+  BladeRadius: 0.06
+  Cleave: 1
+  ArmorCounts: 1
+  ManaPerHit: 0
+  StaggerBonus: 0
+  SweetSpotStart: 0.7
+  HiltDamage: 0.5
+  HeldMoveSpeed: 0.92
+  SwingMoveSpeed: 0.8
+  FeelSet: 1
+  Shield: 1
+  BlockChip: 0.3
+  ShieldBash:
+    Name: Shield bash
+    Path: 5
+    Damage: 8
+    StaminaCost: 14
+    Windup: 0.25
+    Active: 0.12
+    Recovery: 0.4
+    Reach: 1.6
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 0
+  BashStagger: 0.8
+  BlockMoveSpeed: 0.55
+  ComboWindow: 0.5
+  InputBufferTime: 0.3
+  RecoveryCancelPoint: 0.4

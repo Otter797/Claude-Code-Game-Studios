@@ -4,6 +4,10 @@
     "references": [
         "Gravelight.Core",
         "Gravelight.Runtime",
+        "Gravelight.Editor",
+        "Gravelight.ModelImport",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

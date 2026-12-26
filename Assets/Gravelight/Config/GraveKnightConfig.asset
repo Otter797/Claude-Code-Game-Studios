@@ -26,16 +26,21 @@ MonoBehaviour:
   ShieldModel: {fileID: -6689036041284674117, guid: f14bafd8b0951504483af61a793c39c8, type: 3}
   ShieldModelHeight: 0.95
   ShieldModelYaw: -90
-  Model: {fileID: 0}
-  ModelLength: 1.8
+  Model: {fileID: 307981643696195413, guid: 3e6759053f6b09c49ae6e9d539087475, type: 3}
+  ModelLength: 1.4459902
   ModelYaw: 0
-  ModelMeasurePart: 
-  IdleClip: 
-  WalkClip: 
-  RunClip: 
-  AttackClip: 
-  HitClip: 
-  DeathClip: 
+  ModelMeasurePart: Body_
+  ModelSwaps: []
+  IdleClip: GraveKnight_Idle
+  WalkClip: GraveKnight_Walk
+  RunClip: GraveKnight_Run
+  AttackClip: GraveKnight_Attack
+  HitClip: GraveKnight_Hit
+  DeathClip: GraveKnight_Death
+  ModelSink: 0.14959405
+  ModelDeathRise: 0.059
+  StanceHeight: 0
+  Skin: {fileID: 11400000, guid: 9f46dc74c143a16438f7de5b6fbee45a, type: 2}
   BlockChance: 0
   BlockArcHalfAngle: 70
   ArmorDamageTaken: 0.5
@@ -57,6 +62,8 @@ MonoBehaviour:
   GrabDamagePerSecond: 12
   GrabPressesToBreak: 5
   MaxHealth: 420
+  BloodColor: {r: 0.2, g: 0.19, b: 0.2, a: 1}
+  BleedsDust: 1
   DetectionRadius: 10
   AllyAlertRadius: 8
   RequireLineOfSight: 1
@@ -81,6 +88,82 @@ MonoBehaviour:
   AttackCooldown: {x: 1.2, y: 2.6}
   CloseInTimeout: 2
   MaxSimultaneousAttackers: 1
+  Attacks:
+  - Name: Overhead slam
+    Path: 4
+    Damage: 40
+    Windup: 1.1
+    Active: 0.25
+    Recovery: 0.9
+    Reach: 2.6
+    Range: {x: 0, y: 2.4}
+    Weight: 2
+    Hits: 1
+    PivotHeight: 0.78
+    Special: 0
+    SpecialAmount: 0
+    BelowHealth: 1
+    Tell: {r: 1, g: 0.25, b: 0.15, a: 1}
+    Clip: 
+    ClipStrikeTime: 0
+  - Name: Wide slash
+    Path: 0
+    Damage: 34
+    Windup: 1
+    Active: 0.3
+    Recovery: 0.85
+    Reach: 2.7
+    Range: {x: 0, y: 2.5}
+    Weight: 2
+    Hits: 1
+    PivotHeight: 0.85
+    Special: 0
+    SpecialAmount: 0
+    BelowHealth: 1
+    Tell: {r: 1, g: 0.6, b: 0.1, a: 1}
+    Clip: 
+    ClipStrikeTime: 0
+  - Name: Long thrust
+    Path: 5
+    Damage: 30
+    Windup: 0.9
+    Active: 0.2
+    Recovery: 0.8
+    Reach: 3.2
+    Range: {x: 2, y: 3.6}
+    Weight: 2
+    Hits: 1
+    PivotHeight: 0.78
+    Special: 1
+    SpecialAmount: 0.8
+    BelowHealth: 1
+    Tell: {r: 1, g: 0.92, b: 0.3, a: 1}
+    Clip: 
+    ClipStrikeTime: 0
+  - Name: Slash, slash, slam
+    Path: 2
+    Damage: 28
+    Windup: 0.9
+    Active: 0.75
+    Recovery: 1
+    Reach: 2.6
+    Range: {x: 0, y: 2.4}
+    Weight: 3
+    Hits: 3
+    PivotHeight: 0.78
+    Special: 0
+    SpecialAmount: 0
+    BelowHealth: 0.5
+    Tell: {r: 0.95, g: 0.95, b: 1, a: 1}
+    Clip: 
+    ClipStrikeTime: 0
+  WeaponRadius: 0.06
+  ZoneDamage:
+    Head: 1.5
+    Torso: 1
+    Arm: 0.6
+    Leg: 0.6
+  BodyLength: 1.3
   StaggerDuration: 0.55
   HitKnockback: 0.4
   DeathFallTime: 0.5

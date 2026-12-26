@@ -11,7 +11,7 @@ namespace Gravelight.Game
 {
     /// <summary>
     /// Build step 6 sound: plays the <see cref="AudioConfig"/> clips for what happens in a raid
-    /// (swings, hits, blocks, dodges, footsteps, enemies noticing the player, cultist bolts, ghoul
+    /// (swings, hits, blocks, footsteps, enemies noticing the player, cultist bolts, ghoul
     /// grabs, loot, chests), runs the ambience (torch crackle, distant drips) and fades the hub's
     /// tavern music in on the stash screens and out in a raid.
     /// One-shots come from a fixed pool of 3D sources, so nothing is allocated per frame.
@@ -31,7 +31,6 @@ namespace Gravelight.Game
         private FootstepCadence _steps;
         private Vector3 _lastPosition;
         private CharacterController _controller;
-        private bool _wasDodging;
         private bool _wasGrabbed;
         private float _dripTimer;
         private LongswordAttack _sword;
@@ -154,8 +153,6 @@ namespace Gravelight.Game
             if (!_player.IsDead && _config.Footsteps.Length > 0 && _steps.Advance(moved.magnitude, grounded))
                 Play(_config.Footsteps[Random.Range(0, _config.Footsteps.Length)], p, _config.FootstepVolume, Random.Range(0.9f, 1.1f));
 
-            if (_player.IsDodging && !_wasDodging) Play(_config.Dodge, p, _config.CombatVolume * 0.7f);
-            _wasDodging = _player.IsDodging;
             if (_player.IsGrabbed && !_wasGrabbed) Play(_config.GhoulScreech, p, _config.EnemyVolume);
             _wasGrabbed = _player.IsGrabbed;
 

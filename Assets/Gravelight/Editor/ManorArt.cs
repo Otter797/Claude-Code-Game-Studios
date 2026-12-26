@@ -20,18 +20,70 @@ namespace Gravelight.EditorTools
         /// <summary>Metres covered by one texture tile.</summary>
         private const float TileMetres = 4f;
 
-        private enum Surface { Flagstone, Ashlar, Wood }
+        private enum Surface { Flagstone, Ashlar, Wood, Plaster }
 
         /// <summary>Applies the generated surfaces to the floor, wall, pillar, roof and chest materials.</summary>
         public static void ApplySurfaces(ArenaMaterials m)
         {
             Step1GreyboxMenu.EnsureFolder(Dir);
             Apply(m.Floor, Surface.Flagstone, 1f, 1.2f);
+            ApplyScanned(m.Floor, "dark_wooden_planks", 2f, 1f);   // wooden floors; the flagstones stay if the set is missing
+            ApplyScanned(m.Floor, "old_wooden_floor_02", 2.5f, 1f);   // worn townhouse boards, when the city sets are in
             Apply(m.Wall, Surface.Ashlar, 1f, 1.1f);
             Apply(m.Pillar, Surface.Ashlar, 2f, 1.1f);   // half-size blocks, close to the kit's bricks
             Apply(m.Roof, Surface.Wood, 1f, 1f);
             Apply(m.Chest, Surface.Wood, 4f, 0.8f);
+            Apply(m.Plaster, Surface.Plaster, 1f, 0.6f);
+            ApplyScanned(m.CeilingBoards, "dark_wooden_planks", 2f, 1f);
+            // Beams and posts are solid oak. (Without the boards it is made from they get the old door's.)
+            string oak = HewnOak.Make() ? HewnOak.Set : "medieval_wood";
+            ApplyScanned(m.CeilingTimber, oak, 2f, 1f, quarterTurn: true);   // grain along the beams
+            ApplyScanned(m.CeilingTimberUp, oak, 2f, 1f);   // and along the undersides of those that run north and south (see Timbers)
+            ApplyScanned(m.CeilingStone, "castle_wall_slates", 2.5f, 1f);
+            Texture2D even = VaultSlates.Colours();
+            if (even != null && m.CeilingStone != null)
+            {
+                m.CeilingStone.SetTexture("_BaseColorMap", even);
+                EditorUtility.SetDirty(m.CeilingStone);
+            }
+            Tint(m.CeilingStone, new Color(0.86f, 0.88f, 0.92f));   // nearer the grey of the walls it stands on
+            ApplyScanned(m.LimePlaster, "plastered_wall_04", 3f, 1f);
+            ApplyScanned(m.Street, "cobblestone_floor_08", 3f, 1.2f);
+            ApplyScanned(m.OuterStone, "old_stone_wall", 3f, 1.2f);
+            ApplyScanned(m.FrameTimber, oak, 2f, 1f);
+            ApplyScanned(m.FrameTimberLevel, oak, 2f, 1f, quarterTurn: true);
+            ApplyScanned(m.BraceTimber, oak, 2f, 1f, ownMeasure: true);
+            // The rooms under stone vaults: blocks and flagstones; the door frames, plinths and ribs are of the altar's stone.
+            bool flags = Flagstones.Make();
+            foreach (Material floor in new[] { m.StoneFloor, m.PaleStoneFloor }) ApplyScanned(floor, flags ? Flagstones.Set : "monastery_stone_floor", flags ? Flagstones.Metres : 3f, 1f);
+            foreach (Material wall in new[] { m.StoneWall, m.PaleStoneWall }) ApplyScanned(wall, "rock_wall_08", 3f, 1.2f);
+            Tint(m.DressedStone, new Color(0.74f, 0.71f, 0.68f));
+            Tint(m.PaleStoneFloor, new Color(1.18f, 1.16f, 1.12f));
+            Tint(m.PaleStoneWall, new Color(1.3f, 1.26f, 1.2f));
+            Tint(m.PaleDressedStone, new Color(1.12f, 1.1f, 1.06f));
+            ApplyScanned(m.CatacombWall, "mossy_stone_wall", 3f, 1.3f);
+            ApplyScanned(m.CatacombShaft, "mossy_stone_wall", 3f, 1.3f, ownMeasure: true);
+            ApplyScanned(m.CatacombLifted, "mossy_stone_wall", 3f, 1.3f);
+            UndercityStone.Lift(m.CatacombLifted, "mossy_stone_wall");
+            ApplyScanned(m.CatacombFloor, "monastery_stone_floor", 3f, 1.2f);
+            // Piers and ribs are of squared blocks: the flagstones, upright. (They were of rubble, which one saw on no wall that stands.)
+            ApplyScanned(m.CatacombTrim, flags ? Flagstones.Set : "old_stone_wall", flags ? 3f : 2f, 1.1f);
+            if (flags) Tint(m.CatacombTrim, new Color(1.08f, 1.1f, 1f));
+            ApplyScanned(m.Slate, "roof_slates_02", 2.5f, 1.2f);
+            ApplyScanned(m.Thatch, "thatch_roof_angled", 3f, 1.2f);
+            ApplyScanned(m.Planks, "weathered_planks", 2.5f, 1f);
+            // Old lime and smoke-dark oak: the scans as shot are bright enough to glare beside a torch.
+            Tint(m.LimePlaster, new Color(0.6f, 0.56f, 0.5f));
+            foreach (Material frame in new[] { m.FrameTimber, m.FrameTimberLevel, m.BraceTimber }) Tint(frame, new Color(0.55f, 0.48f, 0.42f));
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>The oak of the house's timbers on something with a picture of its own, in metres, whose grain runs along u.</summary>
+        internal static void Oak(Material mat, Color tint)
+        {
+            if (!HewnOak.Make()) return;
+            ApplyScanned(mat, HewnOak.Set, 2f, 1f, quarterTurn: true, ownMeasure: true);
+            Tint(mat, tint);
         }
 
         /// <summary>
@@ -104,7 +156,6 @@ namespace Gravelight.EditorTools
             AudioConfig a = Step1GreyboxMenu.LoadOrCreate<AudioConfig>("AudioConfig");
             AudioClip Clip(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Gravelight/Audio/{name}.wav");
             a.Swing = a.Swing != null ? a.Swing : Clip("sword_swing");
-            a.Dodge = a.Dodge != null ? a.Dodge : Clip("dodge");
             if (a.Footsteps == null || a.Footsteps.Length == 0)
                 a.Footsteps = new[] { Clip("footstep_stone_1"), Clip("footstep_stone_2"), Clip("footstep_stone_3") };
             a.HitFlesh = a.HitFlesh != null ? a.HitFlesh : Clip("hit_flesh");
@@ -160,6 +211,137 @@ namespace Gravelight.EditorTools
             EditorUtility.SetDirty(mat);
         }
 
+        private const string ScanDir = "Assets/Gravelight/Textures/Ceilings";
+        // The city's Poly Haven sets (CC0), one folder each.
+        private const string ScansDir = "Assets/Gravelight/Textures/Scans";
+
+        /// <summary>
+        /// Puts a downloaded Poly Haven set (CC0, 2K: <c>_diff</c>, <c>_nor_gl</c>, <c>_arm</c>) from
+        /// Textures/Ceilings on <paramref name="mat"/>, triplanar at its real size. HDRP's mask map
+        /// wants smoothness in alpha, so the AO/rough/metal map is repacked once into <c>_mask.png</c>.
+        /// With <paramref name="quarterTurn"/> the set is turned 90 degrees first (into <c>_turned_*.png</c>):
+        /// triplanar mapping keeps a texture's up on world up, so wood whose grain runs up the image
+        /// would stand on end along a beam's sides. Leaves the material as it is when the set is missing.
+        /// </summary>
+        internal static void Tint(Material mat, Color colour)
+        {
+            if (mat == null || mat.GetTexture("_BaseColorMap") == null) return;
+            mat.SetColor("_BaseColor", colour);
+            EditorUtility.SetDirty(mat);
+        }
+
+        internal static void ApplyScanned(Material mat, string set, float tileMetres, float normalScale, bool quarterTurn = false, bool ownMeasure = false)
+        {
+            if (mat == null) return;
+            string stem = System.IO.File.Exists($"{ScanDir}/{set}_diff_2k.jpg") ? $"{ScanDir}/{set}" : $"{ScansDir}/{set}/{set}";
+            Texture2D albedo, normal, mask;
+            if (quarterTurn)
+            {
+                albedo = Turned($"{stem}_diff_2k.jpg", $"{stem}_turned_diff.png", Kind.Albedo);
+                normal = Turned($"{stem}_nor_gl_2k.jpg", $"{stem}_turned_nor.png", Kind.Normal);
+                mask = Turned($"{stem}_arm_2k.jpg", $"{stem}_turned_mask.png", Kind.Mask);
+            }
+            else
+            {
+                albedo = ImportScan($"{stem}_diff_2k.jpg", Kind.Albedo);
+                normal = ImportScan($"{stem}_nor_gl_2k.jpg", Kind.Normal);
+                mask = RepackMask($"{stem}_arm_2k.jpg", $"{stem}_mask.png");
+            }
+            if (albedo == null || normal == null || mask == null)
+            {
+                Debug.LogWarning($"[Gravelight] {mat.name} keeps its flat colour: the {set} textures are missing from {ScanDir}.");
+                return;
+            }
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetTexture("_BaseColorMap", albedo);
+            mat.SetTexture("_NormalMap", normal);
+            mat.SetFloat("_NormalScale", normalScale);
+            mat.SetTexture("_MaskMap", mask);
+            mat.SetFloat("_UVBase", ownMeasure ? 0f : 5f);   // the mesh's own UVs, in metres; or triplanar, world space
+            mat.SetFloat("_TexWorldScale", 1f / tileMetres);
+            mat.SetTextureScale("_BaseColorMap", ownMeasure ? Vector2.one / tileMetres : Vector2.one);
+            HDMaterial.ValidateMaterial(mat);
+            EditorUtility.SetDirty(mat);
+        }
+
+        private static Texture2D ImportScan(string path, Kind kind, bool readable = false)
+        {
+            if (!File.Exists(path)) return null;
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) { AssetDatabase.ImportAsset(path); importer = (TextureImporter)AssetImporter.GetAtPath(path); }
+            TextureImporterType type = kind == Kind.Normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            if (importer.textureType != type || importer.sRGBTexture != (kind == Kind.Albedo) || importer.isReadable != readable
+                || importer.wrapMode != TextureWrapMode.Repeat || importer.anisoLevel != 8)
+            {
+                importer.textureType = type;
+                importer.sRGBTexture = kind == Kind.Albedo;
+                importer.isReadable = readable;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.anisoLevel = 8;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>Repacks Poly Haven's ARM map (R occlusion, G roughness, B metal) as HDRP's mask (R metal, G occlusion, B detail, A smoothness).</summary>
+        private static Texture2D RepackMask(string armPath, string maskPath)
+        {
+            if (!File.Exists(maskPath))
+            {
+                Texture2D arm = ImportScan(armPath, Kind.Mask, readable: true);
+                if (arm == null) return null;
+                Color[] src = arm.GetPixels();
+                var dst = new Color[src.Length];
+                for (int i = 0; i < src.Length; i++)
+                    dst[i] = new Color(src[i].b, src[i].r, 1f, 1f - src[i].g);
+                var tex = new Texture2D(arm.width, arm.height, TextureFormat.RGBA32, false, true);
+                tex.SetPixels(dst);
+                tex.Apply();
+                File.WriteAllBytes(maskPath, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(maskPath);
+            }
+            return ImportScan(maskPath, Kind.Mask);
+        }
+
+        /// <summary>
+        /// Writes <paramref name="source"/> turned a quarter (pixel (x, y) takes the source's (y, n-1-x)),
+        /// once. A normal map's tangent vector turns with it, (x, y) to (-y, x); an ARM map is repacked
+        /// as HDRP's mask on the way, as in <see cref="RepackMask"/>.
+        /// </summary>
+        private static Texture2D Turned(string source, string path, Kind kind)
+        {
+            if (!File.Exists(path))
+            {
+                if (!File.Exists(source)) return null;
+                var src = new Texture2D(2, 2, TextureFormat.RGBA32, false, kind != Kind.Albedo);
+                src.LoadImage(File.ReadAllBytes(source));
+                int n = src.width;
+                Color[] s = src.GetPixels();
+                var d = new Color[s.Length];
+                for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    Color c = s[(n - 1 - x) * n + y];
+                    d[y * n + x] = kind switch
+                    {
+                        Kind.Normal => new Color(1f - c.g, c.r, c.b, 1f),
+                        Kind.Mask => new Color(c.b, c.r, 1f, 1f - c.g),
+                        _ => c,
+                    };
+                }
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false, kind != Kind.Albedo);
+                tex.SetPixels(d);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(src);
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path);
+            }
+            return ImportScan(path, kind);
+        }
+
         private enum Kind { Albedo, Normal, Mask }
 
         private static Texture2D LoadOrGenerate(Surface surface, string path, Kind kind)
@@ -207,6 +389,7 @@ namespace Gravelight.EditorTools
                 {
                     Surface.Flagstone => Flagstone(u, v),
                     Surface.Ashlar => Ashlar(u, v),
+                    Surface.Plaster => Plaster(u, v),
                     _ => Wood(u, v),
                 };
                 int i = y * Size + x;
@@ -217,7 +400,7 @@ namespace Gravelight.EditorTools
             }
 
             var normal = new Color[Size * Size];
-            float strength = surface == Surface.Wood ? 6f : 10f;
+            float strength = surface == Surface.Wood ? 6f : surface == Surface.Plaster ? 4f : 10f;
             for (int y = 0; y < Size; y++)
             for (int x = 0; x < Size; x++)
             {
@@ -326,6 +509,24 @@ namespace Gravelight.EditorTools
             s.Albedo.a = 1f;
             s.Occlusion = 0.85f + 0.15f * rings;
             s.Smoothness = 0.28f + 0.12f * rings;
+            return s;
+        }
+
+        // Old lime plaster: warm off-white, trowel ripples, smoke stains and a few hairline cracks.
+        private static Sample Plaster(float u, float v)
+        {
+            float trowel = Fbm(u, v, 8, 4);
+            float smoke = Mathf.SmoothStep(0.45f, 0.75f, Fbm(u + 21f, v + 13f, 2, 3));
+            float crackField = Mathf.Abs(Fbm(u + 5f, v + 31f, 4, 4) - 0.5f);
+            float crack = 1f - Mathf.SmoothStep(0.004f, 0.012f, crackField);
+            crack *= Mathf.SmoothStep(0.55f, 0.7f, Fbm(u + 41f, v + 3f, 2, 2));   // only in some patches
+            var s = new Sample();
+            s.Height = 0.5f + 0.25f * trowel - 0.4f * crack;
+            Color baseColor = new Color(0.62f, 0.58f, 0.5f) * (0.9f + 0.15f * trowel);
+            s.Albedo = Color.Lerp(baseColor, new Color(0.3f, 0.27f, 0.23f), smoke * 0.55f) * (1f - 0.45f * crack);
+            s.Albedo.a = 1f;
+            s.Occlusion = 1f - 0.4f * crack;
+            s.Smoothness = 0.12f + 0.06f * trowel;
             return s;
         }
 

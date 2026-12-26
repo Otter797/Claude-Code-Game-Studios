@@ -15,8 +15,6 @@ namespace Gravelight.Skills
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.PoisonCooldown;
         /// <inheritdoc />
-        protected override float StaminaCost => Tuning.PoisonStamina;
-        /// <inheritdoc />
         public override bool IsActive => Time.time < _activeUntil;
 
         /// <inheritdoc />

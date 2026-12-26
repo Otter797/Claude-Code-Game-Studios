@@ -12,10 +12,10 @@ namespace Gravelight.Config
         [Min(1f)] public float HeavyHitterDamage = 1.2f;
         [Tooltip("Thick Hide: damage taken multiplier.")]
         [Range(0.1f, 1f)] public float ThickHideDamageTaken = 0.85f;
-        [Tooltip("Relentless: stamina regeneration multiplier.")]
-        [Min(1f)] public float RelentlessStaminaRegen = 1.3f;
-        [Tooltip("Bulwark: block stamina cost multiplier.")]
-        [Range(0.1f, 1f)] public float BulwarkBlockCost = 0.7f;
+        [Tooltip("Relentless: weapon swing recovery time multiplier (0.85 = attacks recover 15% faster).")]
+        [Range(0.1f, 1f)] public float RelentlessRecovery = 0.85f;
+        [Tooltip("Bulwark: block chip damage multiplier (0.5 = half as much gets through the guard).")]
+        [Range(0f, 1f)] public float BulwarkBlockChip = 0.5f;
         [Tooltip("Second Wind: health fraction that triggers it (once per raid).")]
         [Range(0.05f, 0.9f)] public float SecondWindThreshold = 0.25f;
         [Tooltip("Second Wind: fraction of max health restored.")]
@@ -32,10 +32,8 @@ namespace Gravelight.Config
         [Min(1f)] public float LightFingersPickDurability = 1.6f;
         [Tooltip("Fleet Foot: movement speed multiplier.")]
         [Min(1f)] public float FleetFootSpeed = 1.12f;
-        [Tooltip("Escape Artist: dodge stamina cost multiplier.")]
-        [Range(0.1f, 1f)] public float EscapeArtistDodgeCost = 0.7f;
-        [Tooltip("Escape Artist: dodge distance multiplier.")]
-        [Min(1f)] public float EscapeArtistDodgeDistance = 1.2f;
+        [Tooltip("Escape Artist: move speed multiplier while blocking or swinging (footwork).")]
+        [Min(1f)] public float EscapeArtistFootwork = 1.2f;
 
         [Header("Wizard")]
         [Tooltip("Mana Font: max mana and mana regeneration multiplier.")]
@@ -66,8 +64,8 @@ namespace Gravelight.Config
         {
             HeavyHitterDamage = HeavyHitterDamage,
             ThickHideDamageTaken = ThickHideDamageTaken,
-            RelentlessStaminaRegen = RelentlessStaminaRegen,
-            BulwarkBlockCost = BulwarkBlockCost,
+            RelentlessRecovery = RelentlessRecovery,
+            BulwarkBlockChip = BulwarkBlockChip,
             SecondWindThreshold = SecondWindThreshold,
             SecondWindHeal = SecondWindHeal,
             BackstabDamage = BackstabDamage,
@@ -75,8 +73,7 @@ namespace Gravelight.Config
             AmbusherDamage = AmbusherDamage,
             LightFingersPickDurability = LightFingersPickDurability,
             FleetFootSpeed = FleetFootSpeed,
-            EscapeArtistDodgeCost = EscapeArtistDodgeCost,
-            EscapeArtistDodgeDistance = EscapeArtistDodgeDistance,
+            EscapeArtistFootwork = EscapeArtistFootwork,
             ManaFontMana = ManaFontMana,
             ElementalAttunementDamage = ElementalAttunementDamage,
             SpellEchoChance = SpellEchoChance,

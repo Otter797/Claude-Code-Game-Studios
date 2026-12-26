@@ -14,8 +14,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.ShieldBash;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.BashCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.BashStamina;
 
         /// <inheritdoc />
         protected override void Perform()

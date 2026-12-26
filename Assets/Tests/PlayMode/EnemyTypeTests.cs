@@ -209,7 +209,7 @@ namespace Gravelight.Tests.PlayMode
 
             for (int i = 0; i < 5; i++)
             {
-                _input.PressDodge();
+                _input.PressStruggle();
                 yield return null;
                 yield return null;
             }

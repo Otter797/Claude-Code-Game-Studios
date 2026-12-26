@@ -53,17 +53,96 @@ namespace Gravelight.Config
         public GameObject SafeModel;
         [Tooltip("Turns the safe model so its door faces out of the wall, degrees.")]
         public float SafeModelYaw;
+        [Tooltip("What is seen inside the safe once its door is open; in the safe model's own measure, so it fits that model only. Null = the model has an inside of its own.")]
+        public GameObject SafeLining;
+        [Tooltip("Materials of the safe's model to replace once it is placed (see ModelFit.Swap): its paint and steel, worn dull. Empty = as imported.")]
+        public MaterialSwap[] SafeSwaps;
         [Tooltip("The alchemist's table under the seal.")]
         public GameObject AlchemyTableModel;
         public float AlchemyTableYaw = 90f;
+        [Tooltip("How high the alchemist's table is, metres: high enough to work at standing.")]
+        [Min(0.2f)] public float AlchemyTableHeight = 0.72f;
         [Tooltip("A skull for the ritual skulls (four are placed).")]
         public GameObject SkullModel;
         public float SkullYaw = 180f;
+        [Tooltip("A bookcase for the hidden mechanism called a bookshelf (fitted to 2.3 m tall).")]
+        public GameObject BookshelfModel;
+        public string BookshelfPart = "^Victorian Bookcase Tall";
+        public float BookshelfYaw;
+        [Tooltip("A framed picture for the hidden mechanisms called portraits.")]
+        public GameObject PortraitModel;
+        public float PortraitYaw;
+        [Tooltip("A cloth for the hidden mechanisms called tapestries, hung flat on the wall. Empty = they show the picture.")]
+        public GameObject TapestryModel;
+        [Tooltip("Turns the cloth from how it was modelled (a rug lying on the floor) to hanging, degrees.")]
+        public Vector3 TapestryTilt = new Vector3(90f, 0f, 0f);
+        public float TapestryYaw;
+        [Tooltip("How tall the tapestry hangs, metres.")]
+        [Min(0.3f)] public float TapestryHeight = 2.1f;
+        [Tooltip("How high its bottom edge hangs off the floor, metres.")]
+        [Min(0f)] public float TapestryBottom = 0.55f;
+        [Tooltip("A heap of stones or bricks for the hidden mechanisms called loose stones. Empty = they show the picture.")]
+        public GameObject LooseStonesModel;
+        public float LooseStonesYaw;
+        [Tooltip("How far the heap's model reaches along the wall, metres (a scan's own ground counts: what shows is narrower).")]
+        [Min(0.2f)] public float LooseStonesWidth = 1.1f;
+        [Tooltip("How much of the heap's height is set under the floor, 0..1: the stones a made heap beds under its own floor, or the patch of ground a scanned heap lies on.")]
+        [Range(0f, 0.9f)] public float LooseStonesSink;
+        [Tooltip("How much of the heap's depth is set into the wall, 0..1, so its back stones touch the wall. Half = its middle on the wall's face.")]
+        [Range(0f, 0.6f)] public float LooseStonesInset = 0.12f;
+        [Tooltip("What frames the hole in a stone wall that a hidden cache is hidden in. One in a framed wall has oak.")]
+        public Material CacheStone;
+        [Tooltip("The plinth the puzzle box stands on, and the box.")]
+        public GameObject PedestalModel;
+        public string PedestalPart = "#0";
+        public GameObject PuzzleBoxModel;
+        [Tooltip("How wide the shut box is, metres. Opened, its lid lies beside it: the pedestal's scrolls leave the two of them 24 cm by 17.")]
+        [Min(0.05f)] public float PuzzleBoxSize = 0.157f;
+        public float PuzzleBoxYaw;
+        [Tooltip("The table the ritual skulls lie on. When the parts kept include its own skulls, no others are placed.")]
+        public GameObject ShrineTableModel;
+        public string ShrineTableParts = "Table_low,Bone,Jaw,Skull";
+        public float ShrineTableYaw;
+        [Tooltip("How wide the steps under the skulls' table are, metres. The skulls on it are life-size at 2.7.")]
+        [Min(0.5f)] public float ShrineTableWidth = 2.7f;
+        [Tooltip("The stone altar the cursed relic stands on.")]
+        public GameObject RelicAltarModel;
+        public string RelicAltarPart = "^altar_";
+        [Tooltip("Materials of the altar's model to replace once it is placed (see ModelFit.Swap): its marble, dark with age. Empty = as imported.")]
+        public MaterialSwap[] RelicAltarSwaps;
+        public float RelicAltarYaw = 180f;
+        [Tooltip("The trapped coffer.")]
+        public GameObject TrapChestModel;
+        public float TrapChestYaw;
+        [Tooltip("One of the coffer's four trap cords, upright, its middle at 0 and the wood it lies on at z = 0. The part called \"Cord\" is dyed. Null = plain rods.")]
+        public GameObject TrapCordModel;
+        [Tooltip("How high the cords' middle is on the coffer, metres: half-way up the panel between its two ledges.")]
+        public float TrapCordHeight = 0.38f;
+        [Tooltip("The cords' dyes, from left to right.")]
+        public Color[] TrapCordColors = { new Color(0.42f, 0.045f, 0.035f), new Color(0.05f, 0.1f, 0.38f), new Color(0.06f, 0.24f, 0.07f), new Color(0.5f, 0.34f, 0.05f) };
         [Tooltip("A gate model with a grate and a winch: the grate becomes the portcullis, the winch the fighter's winch.")]
         public GameObject GateModel;
         public string GateGratePart = "GrateGate";
         public string GateWinchPart = "Winch1";
         public float GateGrateYaw = 90f;
+        [Tooltip("The fighter's winch, standing on the floor (fitted to 0.9 m tall). Null uses the gate model's winch part.")]
+        public GameObject WinchModel;
+        public float WinchYaw = 90f;
+        [Tooltip("The warded vault's door: a frame with two leaves whose names end in _left and _right, each hinged at its own origin (fitted to 2.6 m tall). Null = a slab.")]
+        public GameObject VaultDoorModel;
+        public float VaultDoorYaw;
+        [Tooltip("Drawn where the vault's leaves were once they swing open: the dark inside. Null repaints copies of the leaves black.")]
+        public Material VaultDark;
+        [Tooltip("The cursed relic on its altar (fitted to 0.3 m tall). Null = a block.")]
+        public GameObject RelicIdolModel;
+        public float RelicIdolYaw;
+        [Tooltip("The glowing ward on the vault's door, and the glowing seal on the alchemist's table. Null = flat coloured discs.")]
+        public Material WardSigil;
+        public Material SealSigil;
+        [Tooltip("The clue note: a written sheet, lying on the floor. Null = a flat block.")]
+        public GameObject CluePaper;
+        [Tooltip("How long the sheet is, metres.")]
+        [Min(0.05f)] public float CluePaperLength = 0.32f;
 
         [Header("Items")]
         public string DisarmKitId = "disarm_kit";
@@ -130,7 +209,6 @@ namespace Gravelight.Config
         [Range(0f, 1f)] public float WinchSlip = 0.15f;
         [Range(0.05f, 0.6f)] public float WinchWindow = 0.22f;
         [Min(0.1f)] public float WinchSweeps = 1.3f;
-        [Min(0f)] public float WinchStaminaPerCrank = 12f;
         [Tooltip("Enemies within this many metres hear every crank.")]
         [Min(0f)] public float WinchNoiseRadius = 16f;
 
@@ -151,6 +229,10 @@ namespace Gravelight.Config
 
         [Header("Glint (the right class notices)")]
         public Color GlintColor = new Color(1f, 0.85f, 0.4f);
+        [Tooltip("The spark's picture, shining. Null = a small ball.")]
+        public Material GlintSpark;
+        [Tooltip("How far the spark's rays reach across, metres.")]
+        [Min(0.02f)] public float GlintSize = 0.3f;
 
         /// <summary>The tools <paramref name="playerClass"/> takes besides the common ones.</summary>
         public ItemCount[] ToolsFor(PlayerClass playerClass) =>

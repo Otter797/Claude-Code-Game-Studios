@@ -11,10 +11,10 @@ namespace Gravelight.Core
         public float HeavyHitterDamage;
         /// <summary>Thick Hide: damage taken multiplier.</summary>
         public float ThickHideDamageTaken;
-        /// <summary>Relentless: stamina regeneration multiplier.</summary>
-        public float RelentlessStaminaRegen;
-        /// <summary>Bulwark: block stamina cost multiplier.</summary>
-        public float BulwarkBlockCost;
+        /// <summary>Relentless: weapon swing recovery time multiplier (below 1 = attacks recover faster).</summary>
+        public float RelentlessRecovery;
+        /// <summary>Bulwark: block chip damage multiplier (below 1 = less gets through the guard).</summary>
+        public float BulwarkBlockChip;
         /// <summary>Second Wind: health fraction at or below which it triggers (once per raid).</summary>
         public float SecondWindThreshold;
         /// <summary>Second Wind: fraction of max health restored.</summary>
@@ -30,10 +30,8 @@ namespace Gravelight.Core
         public float LightFingersPickDurability;
         /// <summary>Fleet Foot: movement speed multiplier.</summary>
         public float FleetFootSpeed;
-        /// <summary>Escape Artist: dodge stamina cost multiplier.</summary>
-        public float EscapeArtistDodgeCost;
-        /// <summary>Escape Artist: dodge distance multiplier.</summary>
-        public float EscapeArtistDodgeDistance;
+        /// <summary>Escape Artist: move speed multiplier while blocking or swinging (footwork).</summary>
+        public float EscapeArtistFootwork;
         // Wizard
         /// <summary>Mana Font: max mana and mana regeneration multiplier.</summary>
         public float ManaFontMana;
@@ -62,8 +60,8 @@ namespace Gravelight.Core
         {
             HeavyHitterDamage = 1.2f,
             ThickHideDamageTaken = 0.85f,
-            RelentlessStaminaRegen = 1.3f,
-            BulwarkBlockCost = 0.7f,
+            RelentlessRecovery = 0.85f,
+            BulwarkBlockChip = 0.5f,
             SecondWindThreshold = 0.25f,
             SecondWindHeal = 0.35f,
             BackstabDamage = 1.6f,
@@ -71,8 +69,7 @@ namespace Gravelight.Core
             AmbusherDamage = 2f,
             LightFingersPickDurability = 1.6f,
             FleetFootSpeed = 1.12f,
-            EscapeArtistDodgeCost = 0.7f,
-            EscapeArtistDodgeDistance = 1.2f,
+            EscapeArtistFootwork = 1.2f,
             ManaFontMana = 1.3f,
             ElementalAttunementDamage = 1.25f,
             SpellEchoChance = 0.25f,
@@ -98,11 +95,13 @@ namespace Gravelight.Core
     {
         public float DamageDealt;
         public float DamageTaken;
-        public float StaminaRegen;
-        public float BlockStaminaCost;
+        /// <summary>Weapon swing recovery time multiplier (Relentless; below 1 = faster).</summary>
+        public float SwingRecovery;
+        /// <summary>Block chip damage multiplier (Bulwark; below 1 = less through the guard).</summary>
+        public float BlockChip;
         public float MoveSpeed;
-        public float DodgeCost;
-        public float DodgeDistance;
+        /// <summary>Extra move speed multiplier while blocking or swinging (Escape Artist).</summary>
+        public float CombatMoveSpeed;
         public float ManaMax;
         public float ManaRegen;
         public float PickDurability;
@@ -136,8 +135,8 @@ namespace Gravelight.Core
         /// <summary>No perks.</summary>
         public static PerkModifiers Identity => new PerkModifiers
         {
-            DamageDealt = 1f, DamageTaken = 1f, StaminaRegen = 1f, BlockStaminaCost = 1f, MoveSpeed = 1f,
-            DodgeCost = 1f, DodgeDistance = 1f, ManaMax = 1f, ManaRegen = 1f, PickDurability = 1f,
+            DamageDealt = 1f, DamageTaken = 1f, SwingRecovery = 1f, BlockChip = 1f, MoveSpeed = 1f,
+            CombatMoveSpeed = 1f, ManaMax = 1f, ManaRegen = 1f, PickDurability = 1f,
             BackstabDamage = 1f, BackstabMinAngle = 180f, AmbushDamage = 1f, SpellDamage = 1f,
             ArrowSpeed = 1f, DrawTime = 1f, DetectionRadius = 1f, ChestGold = 1f,
         };
@@ -153,8 +152,8 @@ namespace Gravelight.Core
                 {
                     case PerkId.HeavyHitter: m.DamageDealt *= t.HeavyHitterDamage; break;
                     case PerkId.ThickHide: m.DamageTaken *= t.ThickHideDamageTaken; break;
-                    case PerkId.Relentless: m.StaminaRegen *= t.RelentlessStaminaRegen; break;
-                    case PerkId.Bulwark: m.BlockStaminaCost *= t.BulwarkBlockCost; break;
+                    case PerkId.Relentless: m.SwingRecovery *= t.RelentlessRecovery; break;
+                    case PerkId.Bulwark: m.BlockChip *= t.BulwarkBlockChip; break;
                     case PerkId.SecondWind:
                         m.SecondWind = true;
                         m.SecondWindThreshold = t.SecondWindThreshold;
@@ -167,10 +166,7 @@ namespace Gravelight.Core
                     case PerkId.Ambusher: m.AmbushDamage = t.AmbusherDamage; break;
                     case PerkId.LightFingers: m.PickDurability *= t.LightFingersPickDurability; break;
                     case PerkId.FleetFoot: m.MoveSpeed *= t.FleetFootSpeed; break;
-                    case PerkId.EscapeArtist:
-                        m.DodgeCost *= t.EscapeArtistDodgeCost;
-                        m.DodgeDistance *= t.EscapeArtistDodgeDistance;
-                        break;
+                    case PerkId.EscapeArtist: m.CombatMoveSpeed *= t.EscapeArtistFootwork; break;
                     case PerkId.ManaFont:
                         m.ManaMax *= t.ManaFontMana;
                         m.ManaRegen *= t.ManaFontMana;

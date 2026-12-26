@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a6f243002e406409f7452b8cb81f8c, type: 3}
+  m_Name: HandCrossbowWeapon
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.WeaponConfig
+  ItemId: hand_crossbow
+  DisplayName: Hand crossbow
+  Summary: 26 a bolt, 1.4 s reload; run while reloading.
+  Melee: {fileID: 11400000, guid: 32c6a737d9d214645b8c854dea608488, type: 2}
+  Ranged: {fileID: 11400000, guid: d5292a577e8514741b935f9d7060aa5c, type: 2}
+  Visual:
+    BladeLength: 0.3
+    BladeWidth: 0.045
+    BladeThickness: 0.045
+    GripLength: 0.1
+    Crossguard: 0
+    Tint: {r: 0.42, g: 0.28, b: 0.15, a: 1}
+    StandIn: 1
+    Head: 4
+    HeadSize: {x: 0.4, y: 0.03, z: 0.03}
+    HeadTint: {r: 0.42, g: 0.43, b: 0.46, a: 1}
+    Shield: 0
+    Twin: 0
+  HeldModel: {fileID: -6689036041284674117, guid: 981553a0064f7eb47abb9fec411bcc2b, type: 3}
+  HeldParts: 
+  HeldGripPart: handle
+  HeldTipPart: blade
+  HeldLength: 0.36
+  HeldGripAt: 0.3
+  HeldFlip: 0
+  HeldYaw: 0
+  HeldOffset: {x: 0, y: 0, z: 0}
+  Held:
+    Square: 0
+    Raise: 0.12
+    Aimed: 1
+    Turn: {x: 0, y: 180, z: 0}
+    GlowPart: 
+    OffHand: {fileID: 0}
+    OffHandSize: 0
+    OffHandTurn: {x: 0, y: 0, z: 0}
+  ExtraLoadout:
+  - ItemId: bolts
+    Count: 15

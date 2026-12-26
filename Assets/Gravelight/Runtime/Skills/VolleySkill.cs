@@ -10,8 +10,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.Volley;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.VolleyCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.VolleyStamina;
         /// <summary>The last volley started.</summary>
         public VolleyRain LastVolley { get; private set; }
 
@@ -27,7 +25,7 @@ namespace Gravelight.Skills
             else if (Physics.Raycast(eyes.position, eyes.forward, out RaycastHit hit, Tuning.VolleyRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 point = hit.point - eyes.forward * 0.2f;
             LastVolley = VolleyRain.Begin(Ground(point), Tuning.VolleyRadius, Tuning.VolleyDelay, Tuning.VolleyWaves,
-                Tuning.VolleyWaveInterval, Tuning.VolleyDamagePerWave * Fighter.Modifiers.DamageDealt);
+                Tuning.VolleyWaveInterval, Tuning.VolleyDamagePerWave * Fighter.Modifiers.DamageDealt, Fighter.transform.position);
         }
     }
 }

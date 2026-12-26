@@ -12,6 +12,9 @@ namespace Gravelight.Skills
     /// </summary>
     public sealed class ChainLightningSpell : WizardSpell
     {
+        // How long each stroke is seen, seconds.
+        private const float StrokeSeconds = 0.25f;
+
         private readonly List<BanditAI> _bandits = new List<BanditAI>();
         private readonly List<(float x, float z)> _points = new List<(float x, float z)>();
         private BanditAI _first;
@@ -61,12 +64,15 @@ namespace Gravelight.Skills
             foreach (BanditAI b in _bandits) _points.Add((b.transform.position.x, b.transform.position.z));
 
             List<int> order = ChainMath.Chain(_points, 0, Tuning.LightningTargets, Tuning.LightningJumpRadius);
-            Vector3 from = Fighter.Eyes.position + Fighter.Eyes.forward * 0.5f - Vector3.up * 0.2f;
+            // Out of the head of the staff, or out of the hand when none is shown.
+            Vector3 from = Game.HeldModel.TryHead(Fighter.Eyes, out Transform staff, out Vector3 head)
+                ? staff.TransformPoint(head)
+                : Fighter.Eyes.position + Fighter.Eyes.forward * 0.5f - Vector3.up * 0.2f;
             for (int i = 0; i < order.Count; i++)
             {
                 BanditAI target = _bandits[order[i]];
                 Vector3 to = target.transform.position + Vector3.up * 1.1f;
-                SpellFx.Bolt(from, to, Tuning.LightningColor, 0.2f);
+                if (!Game.SpellGlow.Lightning(from, to, Tuning.LightningColor, StrokeSeconds, i == 0 ? staff : null)) SpellFx.Bolt(from, to, Tuning.LightningColor, StrokeSeconds);
                 float damage = ChainMath.DamageAt(SpellDamage(Tuning.LightningDamage), i, Tuning.LightningFalloff);
                 target.ReceiveHit(new Hit(damage, Fighter.transform.position, Fighter.gameObject, DamageKind.Lightning));
                 from = to;

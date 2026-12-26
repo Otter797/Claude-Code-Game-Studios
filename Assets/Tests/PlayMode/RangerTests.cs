@@ -105,7 +105,9 @@ namespace Gravelight.Tests.PlayMode
             yield return DrawAndLoose(_bow.DrawTime + 0.2f);
             float start = Time.time;
             while (Lost(0) <= 0f && Time.time - start < 2f) yield return null;
-            Assert.AreEqual(_bow.MaxDamage, Lost(0), Tolerance);
+            // Loosed from the eyes at a bandit as tall as the player: it lands in the head.
+            Assert.AreEqual(HitZone.Head, _arena.Bandits[0].LastHitZone);
+            Assert.AreEqual(_bow.MaxDamage * _configs.Bandit.ZoneDamage.Head, Lost(0), Tolerance);
         }
 
         [UnityTest]
@@ -134,7 +136,7 @@ namespace Gravelight.Tests.PlayMode
             RangerSkillsConfig t = _configs.RangerSkills;
             yield return new WaitForSeconds(t.VolleyDelay + t.VolleyWaveInterval * (t.VolleyWaves - 1) + 0.3f);
             var volley = _caster.Find<VolleySkill>();
-            string info = $"landed {landed}, aim now {aim}, eyes {_arena.Player.Eyes.position} fwd {_arena.Player.Eyes.forward}; volley {(volley.LastVolley != null ? volley.LastVolley.transform.position.ToString() : "gone")}, cooldown {volley.Cooldown.Remaining:0.0}, stamina {_arena.Player.Stamina.Current:0}, " +
+            string info = $"landed {landed}, aim now {aim}, eyes {_arena.Player.Eyes.position} fwd {_arena.Player.Eyes.forward}; volley {(volley.LastVolley != null ? volley.LastVolley.transform.position.ToString() : "gone")}, cooldown {volley.Cooldown.Remaining:0.0}, " +
                           $"bandits {_arena.Bandits[0].transform.position} lost {Lost(0)} / {_arena.Bandits[1].transform.position} lost {Lost(1)}, living {BanditAI.Living.Count}";
             Assert.Greater(Lost(0), 0f, info);
             Assert.Greater(Lost(1), 0f, info);

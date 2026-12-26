@@ -284,7 +284,8 @@ namespace Gravelight.Tests.PlayMode
             yield return null;
             var settings = new GameSettings { FieldOfView = 90f, Sensitivity = 1.5f };
             SettingsStore.Apply(settings, _manor.Player);
-            Assert.AreEqual(90f, _manor.Player.GetComponentInChildren<Camera>().fieldOfView, 0.01f);
+            Camera cam = _manor.Player.GetComponentInChildren<Camera>();
+            Assert.AreEqual(ViewAngle.Vertical(90f, cam.aspect), cam.fieldOfView, 0.01f);
             Assert.AreEqual(1.5f, _manor.Player.LookSensitivityScale, 0.0001f);
         }
 
@@ -534,14 +535,42 @@ namespace Gravelight.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Bag_WhenANewItemsBlockDoesNotFit_RefusesIt()
+        public IEnumerator ASoldTreasure_IsCalledByItsName_NotByItsId()
         {
-            // A bag one row of four: the 4 x 1 longsword fills it.
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("ruby_brooch", 3)));
+            yield return null;
+            raid.SellTreasure("ruby_brooch", 1);
+            StringAssert.Contains("Sold a sapphire brooch for ", raid.LastMessage);
+            raid.SellTreasure("ruby_brooch", int.MaxValue);
+            StringAssert.Contains("Sold 2 sapphire brooch for ", raid.LastMessage);
+        }
+
+        [UnityTest]
+        public IEnumerator Bag_EquippedWeapon_TakesNoRoom()
+        {
+            // A bag one row of four: the 4 x 1 longsword would fill it, but it is in the hand, not the bag.
             _configs.Raid.BagColumns = 4;
             _configs.Raid.BagRows = 1;
             RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2)));
             yield return null;
             raid.ShowTab(HubTab.Stash);
+
+            Assert.IsTrue(raid.BagHasRoomFor("test_trinket"));
+            Assert.IsTrue(raid.PackAdd("test_trinket"));
+            Assert.AreEqual(1, raid.CurrentLoadout()["longsword"], "the weapon still comes on the raid");
+            Assert.IsFalse(raid.ItemSpot(true, "longsword", out _, out _), "the weapon has no spot in the bag");
+        }
+
+        [UnityTest]
+        public IEnumerator Bag_WhenANewItemsBlockDoesNotFit_RefusesIt()
+        {
+            // A bag one row of three: the 3 x 1 pry bar fills it.
+            _configs.Raid.BagColumns = 3;
+            _configs.Raid.BagRows = 1;
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("pry_bar", 1), ("test_trinket", 2)));
+            yield return null;
+            raid.ShowTab(HubTab.Stash);
+            Assert.IsTrue(raid.PackAdd("pry_bar"));
 
             Assert.IsFalse(raid.BagHasRoomFor("test_trinket"));
             Assert.IsFalse(raid.PackAdd("test_trinket"));
@@ -564,15 +593,16 @@ namespace Gravelight.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator StashScreen_LongswordBlock_TakesFourCellsAcross()
+        public IEnumerator StashScreen_PryBarBlock_TakesThreeCellsAcross()
         {
-            RaidSession raid = Build(Stash(0, ("longsword", 1)));
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("pry_bar", 1)));
             yield return null;
             raid.ShowTab(HubTab.Stash);
+            Assert.IsTrue(raid.PackAdd("pry_bar"));
             yield return null;
 
-            var block = (RectTransform)GameObject.Find("PackSlot0").transform;   // the bag: the weapon first
-            Assert.AreEqual(4f * PackScreen.Cell - 4f, block.sizeDelta.x, 0.01f);
+            var block = (RectTransform)GameObject.Find("PackSlot0").transform;   // the bag: the weapon is in hand, not here
+            Assert.AreEqual(3f * PackScreen.Cell - 4f, block.sizeDelta.x, 0.01f);
             Assert.AreEqual(PackScreen.Cell - 4f, block.sizeDelta.y, 0.01f);
         }
 
@@ -591,7 +621,7 @@ namespace Gravelight.Tests.PlayMode
 
             Assert.IsTrue(raid.ItemSpot(true, "test_trinket", out int c, out int r));
             Assert.AreEqual(new Vector2Int(8, 4), new Vector2Int(c, r));
-            var block = (RectTransform)GameObject.Find("PackSlot1").transform;   // the weapon first, then the trinket
+            var block = (RectTransform)GameObject.Find("PackSlot0").transform;   // the trinket: the weapon is in hand
             Assert.AreEqual(8f * PackScreen.Cell + 2f, block.anchoredPosition.x, 0.01f, "the block is drawn on its cell");
             Assert.AreEqual(-4f * PackScreen.Cell - 2f, block.anchoredPosition.y, 0.01f);
         }
@@ -599,13 +629,14 @@ namespace Gravelight.Tests.PlayMode
         [UnityTest]
         public IEnumerator Bag_MoveOntoAnotherItem_IsRefused()
         {
-            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2)));
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2), ("pry_bar", 1)));
             yield return null;
             raid.ShowTab(HubTab.Stash);
+            raid.PackAdd("pry_bar");
             raid.PackAdd("test_trinket");
-            Assert.IsTrue(raid.ItemSpot(true, "longsword", out int sc, out int sr));
+            Assert.IsTrue(raid.ItemSpot(true, "pry_bar", out int sc, out int sr));
 
-            Assert.IsFalse(raid.MoveInBag("test_trinket", sc + 1, sr), "the longsword is there");
+            Assert.IsFalse(raid.MoveInBag("test_trinket", sc + 1, sr), "the pry bar is there");
             Assert.IsTrue(raid.ItemSpot(true, "test_trinket", out int c, out int r));
             Assert.AreNotEqual(new Vector2Int(sc + 1, sr), new Vector2Int(c, r));
         }
@@ -613,12 +644,13 @@ namespace Gravelight.Tests.PlayMode
         [UnityTest]
         public IEnumerator DragIntoBag_LandsOnTheCellDroppedOn_OrIsRefusedWhenTaken()
         {
-            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2), ("other_trinket", 1)));
+            RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 2), ("pry_bar", 1)));
             yield return null;
             raid.ShowTab(HubTab.Stash);
-            Assert.IsTrue(raid.ItemSpot(true, "longsword", out int sc, out int sr));
+            Assert.IsTrue(raid.PackAdd("pry_bar"));
+            Assert.IsTrue(raid.ItemSpot(true, "pry_bar", out int sc, out int sr));
 
-            Assert.AreEqual(0, raid.PackAddAt("test_trinket", sc, sr), "dropped on the longsword");
+            Assert.AreEqual(0, raid.PackAddAt("test_trinket", sc, sr), "dropped on the pry bar");
             Assert.IsFalse(raid.CurrentLoadout().ContainsKey("test_trinket"));
 
             Assert.AreEqual(2, raid.PackAddAt("test_trinket", 3, 2), "the whole stack goes in");
@@ -643,20 +675,20 @@ namespace Gravelight.Tests.PlayMode
         [UnityTest]
         public IEnumerator Bag_NewItem_IsRefused_WhenThePlacedItemsLeaveNoGapForIt()
         {
-            // A 5 x 2 bag: the longsword takes row 0 columns 0-3; a trinket moved to the middle of
-            // row 1 leaves two cells either side of it, so the 3 x 1 pry bar has no gap, though
-            // ten cells less five taken would hold it if everything were repacked.
+            // A 5 x 1 bag (the weapon is in hand, not in it): a trinket moved to the middle leaves two
+            // cells either side of it, so the 3 x 1 pry bar has no gap, though five cells less one
+            // taken would hold it if everything were repacked.
             _configs.Raid.BagColumns = 5;
-            _configs.Raid.BagRows = 2;
+            _configs.Raid.BagRows = 1;
             RaidSession raid = Build(Stash(0, ("longsword", 1), ("test_trinket", 1), ("pry_bar", 1)));
             yield return null;
             raid.ShowTab(HubTab.Stash);
             raid.PackAdd("test_trinket");
-            Assert.IsTrue(raid.MoveInBag("test_trinket", 2, 1));
+            Assert.IsTrue(raid.MoveInBag("test_trinket", 2, 0));
 
             Assert.IsFalse(raid.BagHasRoomFor("pry_bar"));
             Assert.IsFalse(raid.PackAdd("pry_bar"));
-            Assert.IsTrue(raid.MoveInBag("test_trinket", 4, 1), "moving the trinket to the end opens a gap");
+            Assert.IsTrue(raid.MoveInBag("test_trinket", 4, 0), "moving the trinket to the end opens a gap");
             Assert.IsTrue(raid.PackAdd("pry_bar"));
         }
 

@@ -43,7 +43,7 @@ namespace Gravelight.Tests.EditMode
         public void FourEngaged_FeedsOverwhelmedRule()
         {
             var t = new EngagementTracker();
-            var rule = new OverwhelmedRule(4, 0f, 2f);
+            var rule = new OverwhelmedRule(4, 3f, true);
             for (int i = 0; i < 3; i++) t.Engage(new object());
             Assert.IsFalse(rule.IsOverwhelmed(t.EngagedCount));
             t.Engage(new object());

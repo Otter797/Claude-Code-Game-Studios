@@ -36,7 +36,7 @@ so low-poly is fine: about 500 to 3,000 triangles each, one material. The model 
 the item's `Model` slot in `RaidConfig.LooseTreasures`; `Height` there sets its size.
 
 - [x] Bone dice, a pair (about 5 cm)
-- [x] Pewter tankard (16 cm)
+- [x] Pewter tankard (16 cm): the model is a wooden mug with bands of iron, so in game it is the "Iron-bound tankard"
 - [x] Bronze hand bell (14 cm)
 - [x] Ancient coin, or a small stack (3 cm)
 - [x] Silver goblet (18 cm)

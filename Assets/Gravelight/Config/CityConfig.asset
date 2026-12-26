@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03eacaaa1f380cb45ab5b4220e2103e7, type: 3}
+  m_Name: CityConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.CityConfig
+  Build: 1
+  Seed: 1187
+  YardWallHeight: 3.2
+  GateWidth: 3.6
+  GateHeight: 3
+  BarSpacing: 0.16
+  StreetWidth: 8
+  StreetHalfLength: 48
+  HouseWidth: {x: 5, y: 8}
+  HouseDepth: 8
+  UpperStoreys: {x: 1, y: 3}
+  StoreyHeight: 3
+  Jetty: 0.45
+  RoofPitch: 52
+  Eaves: 0.5
+  LitWindows: 0.35
+  Thatched: 0.25
+  BackRows: 2
+  LanternSpacing: 11
+  LanternLumens: 500
+  LanternRange: 9
+  LanternColor: {r: 1, g: 0.62, b: 0.32, a: 1}
+  WindowNits: 6
+  WindowColor: {r: 1, g: 0.6, b: 0.28, a: 1}
+  ChurchPosition: {x: 26, y: -78}
+  TowerHeight: 20
+  SpireHeight: 14

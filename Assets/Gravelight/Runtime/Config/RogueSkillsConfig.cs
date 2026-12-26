@@ -12,7 +12,6 @@ namespace Gravelight.Config
         [Range(5f, 60f)] public float ShadowstepAimAngle = 30f;
         [Tooltip("Metres behind the target the rogue lands.")]
         [Min(0.5f)] public float ShadowstepBehind = 1.2f;
-        [Min(0f)] public float ShadowstepStamina = 15f;
         [Min(0f)] public float ShadowstepCooldown = 12f;
 
         [Header("Smoke Bomb: a cloud that blocks sight in both directions")]
@@ -22,7 +21,6 @@ namespace Gravelight.Config
         [Range(5f, 90f)] public float SmokeAimAngle = 40f;
         [Min(0.5f)] public float SmokeRadius = 3.5f;
         [Min(0.5f)] public float SmokeDuration = 7f;
-        [Min(0f)] public float SmokeStamina = 15f;
         [Min(0f)] public float SmokeCooldown = 20f;
         public Color SmokeColor = new Color(0.55f, 0.56f, 0.6f);
 
@@ -32,7 +30,6 @@ namespace Gravelight.Config
         [Min(0f)] public float PoisonDamagePerSecond = 5f;
         [Tooltip("Seconds each hit's poison lasts (a new hit refreshes it).")]
         [Min(0.1f)] public float PoisonDuration = 5f;
-        [Min(0f)] public float PoisonStamina = 10f;
         [Min(0f)] public float PoisonCooldown = 22f;
 
         [Header("Caltrops: a patch at your feet that slows pursuers")]
@@ -40,7 +37,6 @@ namespace Gravelight.Config
         [Min(0.5f)] public float CaltropsDuration = 15f;
         [Tooltip("Enemy speed multiplier inside the patch.")]
         [Range(0.05f, 1f)] public float CaltropsSlow = 0.4f;
-        [Min(0f)] public float CaltropsStamina = 10f;
         [Min(0f)] public float CaltropsCooldown = 18f;
         public Color CaltropsColor = new Color(0.25f, 0.25f, 0.27f);
     }

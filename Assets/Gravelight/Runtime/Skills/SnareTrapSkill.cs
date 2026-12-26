@@ -9,8 +9,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.SnareTrap;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.SnareCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.SnareStamina;
         /// <summary>The last snare set.</summary>
         public SnareTrap LastTrap { get; private set; }
 

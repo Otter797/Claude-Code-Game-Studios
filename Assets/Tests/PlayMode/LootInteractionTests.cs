@@ -118,6 +118,17 @@ namespace Gravelight.Tests.PlayMode
             Transform visual = Find(raid, LootKind.Safe).transform.Find("Visual");
             Quaternion turnBefore = visual.rotation;
             Vector3 placeBefore = visual.position;
+            yield return CrackTheSafe(raid);
+            Assert.IsFalse(raid.LootHost.IsActive);
+            Assert.IsTrue(Find(raid, LootKind.Safe).Done);
+            Assert.GreaterOrEqual(raid.Carry.LootGold, _configs.Loot.SafeGold.x);
+            // Playtest 2026-12-04: the safe itself stays put when it opens.
+            Assert.Less(Quaternion.Angle(turnBefore, visual.rotation), 0.01f, "the safe did not turn");
+            Assert.Less((visual.position - placeBefore).magnitude, 0.001f, "the safe did not move");
+        }
+
+        private IEnumerator CrackTheSafe(RaidSession raid)
+        {
             var game = (SafeGame)raid.LootHost.Game;
             for (int n = 0; n < game.Model.Length; n++)
             {
@@ -125,12 +136,20 @@ namespace Gravelight.Tests.PlayMode
                 _input.PressPrimary();
                 yield return null;
             }
-            Assert.IsFalse(raid.LootHost.IsActive);
-            Assert.IsTrue(Find(raid, LootKind.Safe).Done);
-            Assert.GreaterOrEqual(raid.Carry.LootGold, _configs.Loot.SafeGold.x);
-            // Playtest 2026-12-04: the safe itself stays put when it opens.
-            Assert.Less(Quaternion.Angle(turnBefore, visual.rotation), 0.01f, "the safe did not turn");
-            Assert.Less((visual.position - placeBefore).magnitude, 0.001f, "the safe did not move");
+        }
+
+        // The brooch has blue stones, so it is called a sapphire one. Only its id still says ruby, and what is found was called by its id.
+        [UnityTest]
+        public IEnumerator AFoundTreasure_IsCalledByItsName_NotByItsId()
+        {
+            _configs.Loot.TreasureChance = 1f;
+            _configs.Loot.Treasures = new[] { "ruby_brooch" };
+            RaidSession raid = StartRaid(PlayerClass.Rogue);
+            yield return Open(raid, LootKind.Safe);
+            yield return CrackTheSafe(raid);
+            Assert.AreEqual(1, raid.Carry.LootItems.Count("ruby_brooch"), "the brooch was in the safe");
+            StringAssert.EndsWith(" gold, " + raid.ItemName("ruby_brooch").ToLowerInvariant(), raid.LastMessage);
+            Assert.AreEqual("Sapphire brooch", raid.ItemName("ruby_brooch"));
         }
 
         [UnityTest]
@@ -143,7 +162,6 @@ namespace Gravelight.Tests.PlayMode
             float start = Time.time;
             while (raid.LootHost.IsActive && Time.time - start < 20f)
             {
-                _manor.Player.Stamina.Refill();
                 if (game.Model.Bar.InWindow) _input.PressPrimary();
                 yield return null;
             }

@@ -11,9 +11,9 @@ namespace Gravelight.Player
         public Vector2 Move;
         /// <summary>x = yaw degrees, y = pitch degrees (up positive) to apply this frame.</summary>
         public Vector2 LookDegrees;
-        public bool SprintHeld;
         public bool CrouchHeld;
-        public bool DodgePressed;
+        /// <summary>Space (gamepad east) pressed this frame: struggle out of a grab.</summary>
+        public bool StrugglePressed;
         public bool BlockHeld;
         public bool AttackPressed;
         /// <summary>LMB held (drawing a bow).</summary>
@@ -40,7 +40,7 @@ namespace Gravelight.Player
 
     /// <summary>
     /// Keyboard and mouse (with partial gamepad) through the Input System package.
-    /// WASD move, mouse look, Shift sprint, Ctrl/C crouch, Space dodge, RMB block, LMB attack,
+    /// WASD move, mouse look, Ctrl/C crouch, Space struggle (break a grab), RMB block, LMB attack,
     /// F interact, Q and E skills.
     /// Debug: R restart, B spawn a bandit, F12 screenshot.
     /// </summary>
@@ -64,9 +64,8 @@ namespace Gravelight.Player
                 float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
                 float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
                 frame.Move = new Vector2(x, y);
-                frame.SprintHeld = kb.leftShiftKey.isPressed;
                 frame.CrouchHeld = kb.leftCtrlKey.isPressed || kb.cKey.isPressed;
-                frame.DodgePressed = kb.spaceKey.wasPressedThisFrame;
+                frame.StrugglePressed = kb.spaceKey.wasPressedThisFrame;
                 frame.RestartPressed = kb.rKey.wasPressedThisFrame;
                 frame.SpawnBanditPressed = kb.bKey.wasPressedThisFrame;
                 frame.ScreenshotPressed = kb.f12Key.wasPressedThisFrame;
@@ -89,9 +88,8 @@ namespace Gravelight.Player
                 Vector2 stick = pad.leftStick.ReadValue();
                 if (stick.sqrMagnitude > frame.Move.sqrMagnitude) frame.Move = stick;
                 frame.LookDegrees += pad.rightStick.ReadValue() * (_config.GamepadLookSpeed * deltaTime);
-                frame.SprintHeld |= pad.leftStickButton.isPressed;
                 frame.CrouchHeld |= pad.rightStickButton.isPressed;
-                frame.DodgePressed |= pad.buttonEast.wasPressedThisFrame;
+                frame.StrugglePressed |= pad.buttonEast.wasPressedThisFrame;
                 frame.BlockHeld |= pad.leftTrigger.isPressed;
                 frame.AttackPressed |= pad.rightTrigger.wasPressedThisFrame;
                 frame.AttackHeld |= pad.rightTrigger.isPressed;
@@ -114,13 +112,12 @@ namespace Gravelight.Player
     {
         public Vector2 Move;
         public Vector2 LookDegrees;
-        public bool SprintHeld;
         public bool CrouchHeld;
         public bool BlockHeld;
         public bool InteractHeld;
         /// <summary>Holds the attack button (draws a bow).</summary>
         public bool AttackHeld;
-        private bool _dodge;
+        private bool _struggle;
         private bool _attack;
         private bool _interact;
         private bool _skillQ;
@@ -136,8 +133,8 @@ namespace Gravelight.Player
             else _skillE = true;
         }
 
-        /// <summary>Queues a dodge for the next frame.</summary>
-        public void PressDodge() => _dodge = true;
+        /// <summary>Queues a struggle press (breaking a grab) for the next frame.</summary>
+        public void PressStruggle() => _struggle = true;
 
         /// <summary>Queues an attack for the next frame.</summary>
         public void PressAttack() => _attack = true;
@@ -149,10 +146,9 @@ namespace Gravelight.Player
             {
                 Move = Vector2.ClampMagnitude(Move, 1f),
                 LookDegrees = LookDegrees,
-                SprintHeld = SprintHeld,
                 CrouchHeld = CrouchHeld,
                 BlockHeld = BlockHeld,
-                DodgePressed = _dodge,
+                StrugglePressed = _struggle,
                 AttackPressed = _attack,
                 InteractPressed = _interact,
                 InteractHeld = InteractHeld || _interact,
@@ -162,7 +158,7 @@ namespace Gravelight.Player
             };
             _skillQ = false;
             _skillE = false;
-            _dodge = false;
+            _struggle = false;
             _attack = false;
             _interact = false;
             LookDegrees = Vector2.zero;

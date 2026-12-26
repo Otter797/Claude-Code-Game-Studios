@@ -14,14 +14,70 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LootConfig
   SafeModel: {fileID: -6689036041284674117, guid: c351b8ca8c375d844a3ecc6b3dadac9b, type: 3}
   SafeModelYaw: 0
+  SafeLining: {fileID: 7015906610196200933, guid: 285bc4209c5a33d4da7f7e4d1af18a15, type: 3}
+  SafeSwaps:
+  - Named: Lambert01
+    With: {fileID: 2100000, guid: cbbc8c125e3888845832a5bca8c802bf, type: 2}
   AlchemyTableModel: {fileID: -6689036041284674117, guid: 8ecc907645bafc646ba78c6fa8488212, type: 3}
   AlchemyTableYaw: 90
+  AlchemyTableHeight: 0.72
   SkullModel: {fileID: -6689036041284674117, guid: d27d4c0d1eccec04cb3f7c327d9504d6, type: 3}
   SkullYaw: 180
+  BookshelfModel: {fileID: -6689036041284674117, guid: 71bd8006a9f9fa840979d7d95a208782, type: 3}
+  BookshelfPart: ^Victorian Bookcase Tall
+  BookshelfYaw: 0
+  PortraitModel: {fileID: 8771091787928289351, guid: 2617deb0e888faf4283f67085697b5b3, type: 3}
+  PortraitYaw: 0
+  TapestryModel: {fileID: -6689036041284674117, guid: 31d69a0fa1de26a428551e3f8bdd7ace, type: 3}
+  TapestryTilt: {x: 90, y: 0, z: 0}
+  TapestryYaw: 0
+  TapestryHeight: 2.1
+  TapestryBottom: 0.55
+  LooseStonesModel: {fileID: 8649605309103374362, guid: 32397a31a1bfc474a82c600367030050, type: 3}
+  LooseStonesYaw: 0
+  LooseStonesWidth: 1.1
+  LooseStonesSink: 0.11509426
+  LooseStonesInset: 0.12
+  CacheStone: {fileID: 2100000, guid: d11694a5008d3f04a957284ed5d14c61, type: 2}
+  PedestalModel: {fileID: -6689036041284674117, guid: c128cac0305ab434b8a86564d58da10e, type: 3}
+  PedestalPart: '#0'
+  PuzzleBoxModel: {fileID: 4444625453327097973, guid: 469b13d0ba8eb8f40808bee046553c16, type: 3}
+  PuzzleBoxSize: 0.157
+  PuzzleBoxYaw: 0
+  ShrineTableModel: {fileID: -6689036041284674117, guid: 3f2c7d1fa65ebfb4ca434a94a508fb43, type: 3}
+  ShrineTableParts: Table_low,Bone,Jaw,Skull
+  ShrineTableYaw: 0
+  ShrineTableWidth: 2.7
+  RelicAltarModel: {fileID: -6689036041284674117, guid: bb1882ffeeed0de43ae3df1f54073dbc, type: 3}
+  RelicAltarPart: ^altar_
+  RelicAltarSwaps:
+  - Named: Colonna_Altar
+    With: {fileID: 2100000, guid: 210bfb7e1633d6a43ae43b88e660e6a4, type: 2}
+  RelicAltarYaw: 180
+  TrapChestModel: {fileID: 4737547953629779761, guid: 6576aee8c1d6a704dab7046cacc05f40, type: 3}
+  TrapChestYaw: 0
+  TrapCordModel: {fileID: 5855694034159758160, guid: b0a8db3fe8a385f48bf9540a57ae5557, type: 3}
+  TrapCordHeight: 0.38
+  TrapCordColors:
+  - {r: 0.42, g: 0.045, b: 0.035, a: 1}
+  - {r: 0.05, g: 0.1, b: 0.38, a: 1}
+  - {r: 0.06, g: 0.24, b: 0.07, a: 1}
+  - {r: 0.5, g: 0.34, b: 0.05, a: 1}
   GateModel: {fileID: 8128668236925612103, guid: 6e1bfdcd2bcd3b948804190811848809, type: 3}
   GateGratePart: GrateGate
   GateWinchPart: Winch1
   GateGrateYaw: 90
+  WinchModel: {fileID: -6689036041284674117, guid: eba645f6e9d3ce94baddbbc128a605c2, type: 3}
+  WinchYaw: 90
+  VaultDoorModel: {fileID: 8771091787928289351, guid: 4caf4c02c6faaff44bb0d91347ba3739, type: 3}
+  VaultDoorYaw: 0
+  VaultDark: {fileID: 2100000, guid: 4316520c89f1c89468f1a80ba3957171, type: 2}
+  RelicIdolModel: {fileID: -6689036041284674117, guid: dfb2464d1612470419de8fd6039ecd1a, type: 3}
+  RelicIdolYaw: 0
+  WardSigil: {fileID: 2100000, guid: 93fb029bde119cb4391956a59a40f12a, type: 2}
+  SealSigil: {fileID: 2100000, guid: c20de8f84b5612e44ab254b970a217d9, type: 2}
+  CluePaper: {fileID: 1855851630546373485, guid: 820324ad75b4f374998a06dabc4e08cf, type: 3}
+  CluePaperLength: 0.32
   DisarmKitId: disarm_kit
   PryBarId: pry_bar
   ReagentsId: reagents
@@ -90,7 +146,6 @@ MonoBehaviour:
   WinchSlip: 0.15
   WinchWindow: 0.22
   WinchSweeps: 1.3
-  WinchStaminaPerCrank: 12
   WinchNoiseRadius: 16
   VaultRounds: 040000000500000006000000
   VaultRuneShowTime: 0.6
@@ -102,3 +157,5 @@ MonoBehaviour:
   HolyWaterDrain: 0.4
   RelicPerPixel: 0.004
   GlintColor: {r: 1, g: 0.85, b: 0.4, a: 1}
+  GlintSpark: {fileID: 2100000, guid: 93997e7c450c2c44c87e9830eafce68b, type: 2}
+  GlintSize: 0.3

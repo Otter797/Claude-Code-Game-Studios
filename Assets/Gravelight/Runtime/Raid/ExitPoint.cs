@@ -10,6 +10,9 @@ namespace Gravelight.Raid
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int EmissiveColorId = Shader.PropertyToID("_EmissiveColor");
+        /// <summary>How brightly the glass shines at its brightest while the exit is open: 1 is as bright as white shows.</summary>
+        public const float Shine = 3f;
 
         [SerializeField] private string _displayName = "Exit";
         [SerializeField] private Renderer[] _glow;
@@ -43,19 +46,19 @@ namespace Gravelight.Raid
         {
             _isOpen = open;
             if (_bars != null) _bars.SetActive(!open);
-            if (!open) Tint(_closedColor);
+            if (open) Glow();
+            else Tint(_closedColor, 0f);
         }
 
         private void Update()
         {
-            if (!_isOpen) return;
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 3f);
-            Color c = _openColor * pulse;
-            c.a = 1f;
-            Tint(c);
+            if (_isOpen) Glow();
         }
 
-        private void Tint(Color c)
+        private void Glow() => Tint(_openColor, Shine * (0.75f + 0.25f * Mathf.Sin(Time.time * 3f)));
+
+        // Colours the glass, and has it give this much light of its own.
+        private void Tint(Color c, float shine)
         {
             if (_glow == null) return;
             _block ??= new MaterialPropertyBlock();
@@ -65,6 +68,7 @@ namespace Gravelight.Raid
                 r.GetPropertyBlock(_block);
                 _block.SetColor(BaseColorId, c);
                 _block.SetColor(ColorId, c);
+                _block.SetVector(EmissiveColorId, (Vector4)c.linear * shine);   // light, not a colour on a screen: not to be converted
                 r.SetPropertyBlock(_block);
             }
         }

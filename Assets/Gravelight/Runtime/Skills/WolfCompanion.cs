@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Gravelight.Config;
 using Gravelight.Enemies;
 using Gravelight.Game;
@@ -19,6 +20,7 @@ namespace Gravelight.Skills
         private FighterController _owner;
         private RangerSkillsConfig _config;
         private ManorNavigator _navigator;
+        private readonly WalkWay _way = new WalkWay();
         private CharacterController _controller;
         private float _life;
         private float _biteTimer;
@@ -26,6 +28,11 @@ namespace Gravelight.Skills
         private Animation _animation;
         private string _idle, _run, _bite, _playing;
         private float _biteAnim;
+
+        private static readonly List<WolfCompanion> AllOut = new List<WolfCompanion>();
+
+        /// <summary>Every wolf that is out.</summary>
+        public static IReadOnlyList<WolfCompanion> Out => AllOut;
 
         /// <summary>Bites landed (for tests and the demo).</summary>
         public int Bites { get; private set; }
@@ -50,6 +57,7 @@ namespace Gravelight.Skills
             {
                 // The real wolf, smaller than the hounds and tinted warm so it reads as a friend.
                 GameObject model = ModelFit.Place(config.WolfModel, go.transform, ModelFit.Measure.LongestHorizontal, config.WolfModelLength, 0f, keepAnimation: true);
+                ModelFit.Swap(model, config.WolfModelSwaps);
                 var tint = new MaterialPropertyBlock();
                 tint.SetColor(GltfBaseColorId, config.WolfModelTint);
                 foreach (Renderer r in model.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(tint);
@@ -81,6 +89,7 @@ namespace Gravelight.Skills
         private static void Part(Transform parent, PrimitiveType type, Vector3 pos, Vector3 scale, Quaternion rot, MaterialPropertyBlock block)
         {
             GameObject p = GameObject.CreatePrimitive(type);
+            Gravelight.Game.RuntimeLit.Apply(p.GetComponent<Renderer>());
             Destroy(p.GetComponent<Collider>());
             p.transform.SetParent(parent, false);
             p.transform.localPosition = pos;
@@ -88,6 +97,9 @@ namespace Gravelight.Skills
             p.transform.localRotation = rot;
             p.GetComponent<Renderer>().SetPropertyBlock(block);
         }
+
+        private void OnEnable() => AllOut.Add(this);
+        private void OnDisable() => AllOut.Remove(this);
 
         private void Update()
         {
@@ -110,13 +122,15 @@ namespace Gravelight.Skills
             if (to.magnitude > stopAt)
             {
                 Vector3 way = goal;
-                if (_navigator != null) way = _navigator.Steer(transform.position, goal, out _);
+                if (_navigator != null) way = _navigator.Walk(_way, transform.position, goal, dt, out _, out _);
                 Vector3 dir = way - transform.position;
                 dir.y = 0f;
                 if (dir.sqrMagnitude > 0.0001f) velocity = dir.normalized * _config.WolfSpeed;
             }
-            if (to.sqrMagnitude > 0.0001f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), 720f * dt);
+            // Its nose goes first: toward the goal, or along the way round something.
+            Vector3 nose = velocity.sqrMagnitude > 0.01f ? velocity : to;
+            if (nose.sqrMagnitude > 0.0001f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(nose), 720f * dt);
 
             if (Target != null && to.magnitude <= _config.WolfBiteRange && _biteTimer <= 0f)
             {
@@ -128,9 +142,7 @@ namespace Gravelight.Skills
             }
             Animate(velocity.magnitude, dt);
 
-            if (_controller.isGrounded && _fall < 0f) _fall = -2f;
-            _fall -= 20f * dt;
-            _controller.Move((velocity + Vector3.up * _fall) * dt);
+            Footing.Move(_controller, velocity, ref _fall, -20f, dt);
         }
 
         private string Find(string suffix, WrapMode wrap)

@@ -14,8 +14,6 @@ namespace Gravelight.Skills
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.DisengageCooldown;
         /// <inheritdoc />
-        protected override float StaminaCost => Tuning.DisengageStamina;
-        /// <inheritdoc />
         public override bool IsActive => _leaping;
         /// <summary>True when the last leap ended with an arrow loosed.</summary>
         public bool LastShotLoosed { get; private set; }

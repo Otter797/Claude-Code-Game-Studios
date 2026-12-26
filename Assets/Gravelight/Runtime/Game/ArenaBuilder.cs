@@ -40,6 +40,8 @@ namespace Gravelight.Game
         public EnemyRoster Enemies;
         /// <summary>Night lighting, fog and torches (manor only). Null = the plain greybox moonlight.</summary>
         public AtmosphereConfig Atmosphere;
+        /// <summary>The city seen beyond the yard (manor only). Null = no city.</summary>
+        public CityConfig City;
         /// <summary>Sound effects and ambience. Null = silent.</summary>
         public AudioConfig Audio;
         /// <summary>The shop and unlock prices (step 7). Null = no shop, everything unlocked.</summary>
@@ -67,6 +69,66 @@ namespace Gravelight.Game
         public Material Iron;
         /// <summary>Emissive torch flames (manor only, step 6).</summary>
         public Material Flame;
+        /// <summary>Plaster ceiling panels (manor only).</summary>
+        public Material Plaster;
+        /// <summary>Ceiling boards between the beams (manor only; falls back to <see cref="Roof"/>).</summary>
+        public Material CeilingBoards;
+        /// <summary>Ceiling beams, joists, girders and coffer ribs (manor only; falls back to <see cref="Roof"/>).</summary>
+        public Material CeilingTimber;
+        /// <summary><see cref="CeilingTimber"/> with its grain running up the picture, for the undersides of beams that run north and south (manor only; see <see cref="Timbers"/>).</summary>
+        public Material CeilingTimberUp;
+        /// <summary>The stone web of the vaults (manor only; falls back to <see cref="Pillar"/>).</summary>
+        public Material CeilingStone;
+        /// <summary>Lime plaster for timber-framed walls (manor only; null = the kit's bricks).</summary>
+        public Material LimePlaster;
+        /// <summary>Cobbles under the open sky (manor only).</summary>
+        public Material Street;
+        /// <summary>Rough stone for walls that face the open sky (manor only).</summary>
+        public Material OuterStone;
+        /// <summary>Upright oak (posts, studs, pillars): grain running up, unlike <see cref="CeilingTimber"/>.</summary>
+        public Material FrameTimber;
+        /// <summary><see cref="FrameTimber"/> with its grain lying level, for sills, rails and lintels (manor only; see <see cref="Timbers"/>).</summary>
+        public Material FrameTimberLevel;
+        /// <summary><see cref="FrameTimber"/> laid on by a timber's own measure, for braces (manor only; see <see cref="Timbers"/>).</summary>
+        public Material BraceTimber;
+        /// <summary>Rooms of stone in the house (manor only; null = plaster and oak there too): their walls, their floors, and the dressed stone of door frames, plinths and ribs, which is laid on in metres. Each also in the pale stone of the chapel.</summary>
+        public Material StoneWall, StoneFloor, DressedStone, PaleStoneWall, PaleStoneFloor, PaleDressedStone;
+        /// <summary>The catacombs' scanned stone, put over the dungeon kit's own walls, floors and trims (undercity only; null = the kit's look).</summary>
+        public Material CatacombWall, CatacombFloor, CatacombTrim, CatacombShaft, CatacombLifted;
+        /// <summary>What the undercity's rooms are built of, by the number of their <see cref="StoneKind"/> (undercity only; see <see cref="StoneOf"/>).</summary>
+        public KitStone[] KitStones;
+        /// <summary>The night as it is seen from under the ground, and water that stands in a drain (undercity only; see <see cref="WaysOut"/>).</summary>
+        public Material Night, StillWater;
+        /// <summary>What there is outside the manor's gates: bare earth, grass, the bark of a tree, rope, linen, and the far side of the city as it stands against the sky (manor only; see <see cref="WaysOut"/>).</summary>
+        public Material Earth, Grass, Bark, Rope, Linen, Skyline;
+        /// <summary>The city's roofs, back walls and window glass (manor only; see <see cref="CityBuilder"/>).</summary>
+        public Material Slate, Thatch, Planks, WindowLit, WindowDark;
+
+        /// <summary>What a kit room built of <paramref name="kind"/> is drawn with. Where that kind has none of its own, it is the catacombs' stone.</summary>
+        public KitStone StoneOf(StoneKind kind)
+        {
+            KitStone own = KitStones != null && (int)kind < KitStones.Length ? KitStones[(int)kind] : default;
+            return new KitStone(own.Wall != null ? own.Wall : CatacombWall, own.Floor != null ? own.Floor : CatacombFloor, own.Trim != null ? own.Trim : CatacombTrim,
+                own.Wall != null ? own.Shaft : CatacombShaft, own.Wall != null ? own.Lifted : CatacombLifted);   // these two are of what the walls are
+        }
+    }
+
+    /// <summary>The stone of a kit room: its walls and vaults, its floor, the feet and heads of its piers, its ribs and its door frames, the shafts of its free pillars, and the stone of its walls lifted, for those that look east or west (see <see cref="KitWalls"/>).</summary>
+    public readonly struct KitStone
+    {
+        public readonly Material Wall, Floor, Trim, Shaft, Lifted;
+
+        public KitStone(Material wall, Material floor, Material trim, Material shaft = null, Material lifted = null)
+        {
+            Wall = wall;
+            Floor = floor;
+            Trim = trim;
+            Shaft = shaft;
+            Lifted = lifted;
+        }
+
+        /// <summary>The stone of a wall that looks <paramref name="looks"/>.</summary>
+        public Material WallThat(Vector3 looks) => Lifted != null && Mathf.Abs(looks.x) > Mathf.Abs(looks.z) ? Lifted : Wall;
     }
 
     /// <summary>What <see cref="ArenaBuilder.Build"/> created.</summary>
@@ -202,39 +264,47 @@ namespace Gravelight.Game
         }
 
         /// <summary>
-        /// A greybox exit gate: two posts and a lintel across a wall gap of <paramref name="width"/>.
-        /// Local X runs along the wall and local +Z points into the room. An invisible blocker
-        /// just outside stops the player walking out; bars close the gap while the exit is shut.
+        /// An exit gate: a timber doorway (two posts and a lintel, strapped with iron) across a wall gap
+        /// of <paramref name="width"/>, with a lantern on each post whose glass glows while the exit is
+        /// open. Local X runs along the wall and local +Z points into the room. An invisible blocker
+        /// <paramref name="stops"/> metres behind it stops the player walking out; bars close the gap while the exit is shut.
         /// </summary>
         internal static ExitPoint BuildExit(Transform parent, string name, Vector3 position, float yaw, float width,
-            ArenaMaterials m, Color openColor, Color closedColor)
+            ArenaMaterials m, Color openColor, Color closedColor, float stops = 0.75f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.position = position;
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             float half = width * 0.5f - 0.2f;
-            var glow = new List<Renderer>
+            // Playtest 2026-12-14: the glowing green slabs read as greybox. The doorway is now timber
+            // and iron; only the lantern glass carries the exit's colour.
+            Timbers.Wood timber = m.FrameTimber != null ? Timbers.Frames(m) : new Timbers.Wood(m.Chest != null ? m.Chest : m.Exit, null);
+            Material iron = m.Iron != null ? m.Iron : m.Sword;
+            const float Post = 0.26f, Height = 2.6f;
+            Timbers.Make("PostLeft", go.transform, new Vector3(-half, Height * 0.5f, 0f), new Vector3(Post, Height, Post), timber);
+            Timbers.Make("PostRight", go.transform, new Vector3(half, Height * 0.5f, 0f), new Vector3(Post, Height, Post), timber);
+            Timbers.Make("Lintel", go.transform, new Vector3(0f, Height + 0.14f, 0f), new Vector3(half * 2f + Post + 0.3f, 0.28f, Post + 0.04f), timber);
+            ExitIron.Fittings(go.transform, half, Post, Height, iron);
+            var glow = new List<Renderer>();
+            foreach (float side in new[] { -1f, 1f })
             {
-                Primitive(PrimitiveType.Cube, "PostLeft", go.transform, new Vector3(-half, 1.3f, 0f), new Vector3(0.25f, 2.6f, 0.25f), m.Exit).GetComponent<Renderer>(),
-                Primitive(PrimitiveType.Cube, "PostRight", go.transform, new Vector3(half, 1.3f, 0f), new Vector3(0.25f, 2.6f, 0.25f), m.Exit).GetComponent<Renderer>(),
-                Primitive(PrimitiveType.Cube, "Lintel", go.transform, new Vector3(0f, 2.7f, 0f), new Vector3(half * 2f + 0.25f, 0.25f, 0.25f), m.Exit).GetComponent<Renderer>(),
-            };
+                // A lantern hangs from a hook on the room side of each post.
+                var lantern = new GameObject(side < 0f ? "LanternLeft" : "LanternRight").transform;
+                lantern.SetParent(go.transform, false);
+                lantern.localPosition = new Vector3(side * half, 1.95f, Post * 0.5f + ExitIron.LanternOff);
+                ExitIron.Lantern(lantern, iron);
+                glow.Add(Primitive(PrimitiveType.Cube, "Glass", lantern, Vector3.zero, new Vector3(0.14f, 0.26f, 0.14f), m.Exit).GetComponent<Renderer>());
+            }
 
-            GameObject blocker = Primitive(PrimitiveType.Cube, "Blocker", go.transform, new Vector3(0f, 1.5f, -0.9f), new Vector3(width + 0.5f, 3f, 0.3f), null, true);
+            GameObject blocker = Primitive(PrimitiveType.Cube, "Blocker", go.transform, new Vector3(0f, 1.5f, -stops - 0.15f), new Vector3(width + 0.5f, 3f, 0.3f), null, true);
             blocker.GetComponent<Renderer>().enabled = false;
 
             var bars = new GameObject("Bars").transform;
             bars.SetParent(go.transform, false);
-            Material barMat = m.ClosedExit != null ? m.ClosedExit : m.Sword;
             Primitive(PrimitiveType.Cube, "BarCollider", bars, new Vector3(0f, 1.3f, 0f), new Vector3(half * 2f, 2.6f, 0.1f), null, true)
                 .GetComponent<Renderer>().enabled = false;
-            for (int i = 0; i < 5; i++)
-            {
-                float x = Mathf.Lerp(-half + 0.25f, half - 0.25f, i / 4f);
-                Primitive(PrimitiveType.Cube, "Bar" + i, bars, new Vector3(x, 1.3f, 0f), new Vector3(0.08f, 2.6f, 0.08f), barMat);
-            }
-            Primitive(PrimitiveType.Cube, "Crossbar", bars, new Vector3(0f, 1.6f, 0f), new Vector3(half * 2f, 0.1f, 0.1f), barMat);
+            ExitIron.Gate(bars, half - Post * 0.5f, iron);
 
             var exit = go.AddComponent<ExitPoint>();
             exit.Configure(name, glow.ToArray(), openColor, closedColor, bars.gameObject);
@@ -394,7 +464,7 @@ namespace Gravelight.Game
             camGo.transform.SetParent(eyes, false);
             var cam = camGo.AddComponent<Camera>();
             cam.nearClipPlane = 0.03f;
-            cam.fieldOfView = 75f;
+            cam.fieldOfView = Core.ViewAngle.Vertical(90f, Core.ViewAngle.ReferenceAspect);
             // Without this HDRP draws no anti-aliasing at all and every edge stair-steps.
             var hd = camGo.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
             hd.antialiasing = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing;

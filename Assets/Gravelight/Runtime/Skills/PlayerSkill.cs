@@ -21,7 +21,7 @@ namespace Gravelight.Skills
         public abstract CooldownTimer Cooldown { get; }
         /// <summary>True while the skill's effect lasts (Vanish's invisibility).</summary>
         public virtual bool IsActive => false;
-        /// <summary>Mana per cast (0 for stamina classes).</summary>
+        /// <summary>Mana per cast (0 for classes without mana).</summary>
         public virtual float ManaCost => 0f;
         /// <summary>Name shown on the HUD.</summary>
         public string DisplayName => ClassKits.DisplayName(Id);
@@ -43,5 +43,9 @@ namespace Gravelight.Skills
 
         /// <summary>Counts the cooldown down.</summary>
         protected virtual void Update() => Cooldown?.Tick(Time.deltaTime);
+
+        /// <summary>The floor under <paramref name="point"/>, not the head of whoever stands there (or the point at height 0 when there is none).</summary>
+        protected static Vector3 Ground(Vector3 point) =>
+            Enemies.BloodFx.Solid(point + Vector3.up * 0.5f, Vector3.down, 40f, out RaycastHit floor) ? floor.point : new Vector3(point.x, 0f, point.z);
     }
 }

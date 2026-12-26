@@ -18,8 +18,14 @@ namespace Gravelight.Game
         public const float Cell = 12f;
         /// <summary>Width of every opening between pieces, metres.</summary>
         public const float Opening = 4f;
-        /// <summary>Distance from a room's centre to the inner face of its walls.</summary>
-        private const float Wall = 5.65f;
+        /// <summary>Distance from a room's centre to the brick of its walls. (Only the stone beside its openings stands further in, by 0.4 m.)</summary>
+        private const float Wall = Cell * 0.5f;
+        /// <summary>How far off a wall the spot of a chest lies: its lid needs room behind it to swing back.</summary>
+        private const float ChestOff = 0.65f;
+        /// <summary>How far off a wall the spot of loot that hangs on it lies: its back then rests just proud of the bricks.</summary>
+        private const float Hung = Loot.LootBuilder.WallBehind + 0.02f;
+        /// <summary>The same for the vault's door.</summary>
+        private const float VaultOff = Loot.LootBuilder.VaultBack + 0.02f;
 
         /// <summary>R room, H tunnel, S start room, X exit beside a room, . solid rock. First row is north.</summary>
         public static readonly string[] Plan =
@@ -38,9 +44,18 @@ namespace Gravelight.Game
             [(4, 2)] = "Sewer Gate", [(4, 6)] = "Reliquary",
         };
 
-        private static readonly Dictionary<(int, int), string> ExitNames = new Dictionary<(int, int), string>
+        // What each is built of. No two that a tunnel joins are alike, so that one sees where one has got to.
+        private static readonly Dictionary<(int, int), StoneKind> RoomStones = new Dictionary<(int, int), StoneKind>
         {
-            [(0, 5)] = "Smugglers' Hatch", [(1, 6)] = "Collapsed Stair", [(3, 0)] = "Cell Drain", [(4, 5)] = "Reliquary Steps",
+            [(0, 0)] = StoneKind.Limewashed, [(0, 2)] = StoneKind.Plaster, [(0, 4)] = StoneKind.Brick,
+            [(2, 0)] = StoneKind.Rubble, [(2, 2)] = StoneKind.Blocks, [(2, 4)] = StoneKind.Drowned, [(2, 6)] = StoneKind.Slates,
+            [(4, 2)] = StoneKind.Sewer, [(4, 6)] = StoneKind.PaleBlocks,
+        };
+
+        // What each way out is called, and what is seen behind its gate.
+        private static readonly Dictionary<(int, int), (string name, WayOut behind)> ExitNames = new Dictionary<(int, int), (string, WayOut)>
+        {
+            [(0, 5)] = ("Smugglers' Hatch", WayOut.Hatch), [(1, 6)] = ("Collapsed Stair", WayOut.FallenStair), [(3, 0)] = ("Cell Drain", WayOut.Drain), [(4, 5)] = ("Reliquary Steps", WayOut.Steps),
         };
 
         /// <summary>The name used for every tunnel cell.</summary>
@@ -63,6 +78,7 @@ namespace Gravelight.Game
 
             layout.WallHeight = 6f;
             layout.WallThickness = 0.7f;
+            layout.WallFace = Cell * 0.5f - Wall;
             layout.Pillars = new Vector2[0];
             layout.PosternDoors = new ManorOpening[0];
             layout.UnlitRooms = new[] { TunnelName };
@@ -70,6 +86,7 @@ namespace Gravelight.Game
             var rooms = new List<ManorRoom>();
             var doors = new List<ManorOpening>();
             var exits = new List<ManorOpening>();
+            var behind = new List<WayOut>();
             var tiles = new List<KitTile>();
             foreach (PlannedCell cell in plan.Cells)
             {
@@ -77,7 +94,8 @@ namespace Gravelight.Game
                 bool hall = cell.Kind == CellKind.Hall;
                 string name = hall ? TunnelName : RoomNames.TryGetValue((cell.Row, cell.Column), out string n) ? n : $"Chamber {cell.Row}-{cell.Column}";
                 rooms.Add(new ManorRoom(name, c, new Vector2(Cell, Cell)));
-                tiles.Add(new KitTile(piece != null ? piece(hall, cell.Shape) : null, new Vector3(c.x, 0f, c.y), cell.Yaw, hall, cell.Shape));
+                tiles.Add(new KitTile(piece != null ? piece(hall, cell.Shape) : null, new Vector3(c.x, 0f, c.y), cell.Yaw, hall, cell.Shape,
+                    !hall && RoomStones.TryGetValue((cell.Row, cell.Column), out StoneKind stone) ? stone : StoneKind.Mossy));
 
                 // Each door once: the one to the east and the one to the south.
                 if ((cell.Openings & CellSides.East) != 0 && (cell.Exits & CellSides.East) == 0)
@@ -85,14 +103,15 @@ namespace Gravelight.Game
                 if ((cell.Openings & CellSides.South) != 0 && (cell.Exits & CellSides.South) == 0)
                     doors.Add(new ManorOpening($"{name} south", c + new Vector2(0f, -Cell * 0.5f), Opening));
 
-                AddExit(exits, cell, CellSides.North, c + new Vector2(0f, Cell * 0.5f), (cell.Row - 1, cell.Column));
-                AddExit(exits, cell, CellSides.East, c + new Vector2(Cell * 0.5f, 0f), (cell.Row, cell.Column + 1));
-                AddExit(exits, cell, CellSides.South, c + new Vector2(0f, -Cell * 0.5f), (cell.Row + 1, cell.Column));
-                AddExit(exits, cell, CellSides.West, c + new Vector2(-Cell * 0.5f, 0f), (cell.Row, cell.Column - 1));
+                AddExit(exits, behind, cell, CellSides.North, c + new Vector2(0f, Cell * 0.5f), (cell.Row - 1, cell.Column));
+                AddExit(exits, behind, cell, CellSides.East, c + new Vector2(Cell * 0.5f, 0f), (cell.Row, cell.Column + 1));
+                AddExit(exits, behind, cell, CellSides.South, c + new Vector2(0f, -Cell * 0.5f), (cell.Row + 1, cell.Column));
+                AddExit(exits, behind, cell, CellSides.West, c + new Vector2(-Cell * 0.5f, 0f), (cell.Row, cell.Column - 1));
             }
             layout.Rooms = rooms.ToArray();
             layout.Doors = doors.ToArray();
             layout.Exits = exits.ToArray();
+            layout.WaysOut = behind.ToArray();
             layout.KitTiles = tiles.ToArray();
 
             layout.PlayerSpawn = At(4, 2, 0f, -2f);
@@ -104,14 +123,14 @@ namespace Gravelight.Game
             // Chests sit against walls, clear of the 4 m openings in the middle of each side.
             layout.Chests = new[]
             {
-                new ChestSpot(At(0, 0, -4f, 5f), 180f),     // Ossuary
-                new ChestSpot(At(0, 2, 4f, 5f), 180f),      // Cistern
-                new ChestSpot(At(0, 4, -4f, 5f), 180f),     // Smugglers' Cache
-                new ChestSpot(At(2, 0, -5f, 4f), 90f),      // Old Cells
-                new ChestSpot(At(2, 2, -4.5f, 5f), 180f),   // Undercroft
-                new ChestSpot(At(2, 4, 4f, -5f), 0f),       // Flooded Vault
-                new ChestSpot(At(2, 6, 5f, -4f), -90f),     // Catacombs
-                new ChestSpot(At(4, 6, 5f, 0f), -90f),      // Reliquary
+                new ChestSpot(At(0, 0, -4f, Wall - ChestOff), 180f),     // Ossuary
+                new ChestSpot(At(0, 2, 4f, Wall - ChestOff), 180f),      // Cistern
+                new ChestSpot(At(0, 4, -4f, Wall - ChestOff), 180f),     // Smugglers' Cache
+                new ChestSpot(At(2, 0, -(Wall - ChestOff), 4f), 90f),    // Old Cells
+                new ChestSpot(At(2, 2, -4.5f, Wall - ChestOff), 180f),   // Undercroft
+                new ChestSpot(At(2, 4, 4f, -(Wall - ChestOff)), 0f),     // Flooded Vault
+                new ChestSpot(At(2, 6, Wall - ChestOff, -4f), -90f),     // Catacombs
+                new ChestSpot(At(4, 6, Wall - ChestOff, 0f), -90f),      // Reliquary
             };
 
             // One to three enemies a room, never the start room or the tunnels.
@@ -131,8 +150,8 @@ namespace Gravelight.Game
                 EnemyKind.Bandit, EnemyKind.Bandit,
                 EnemyKind.Skeleton, EnemyKind.Skeleton,
                 EnemyKind.Ghoul,
-                EnemyKind.Bandit, EnemyKind.Bandit,
-                EnemyKind.Cultist, EnemyKind.Bandit,
+                EnemyKind.Bandit, EnemyKind.Thief,           // the cache's sleeper stays a bandit
+                EnemyKind.Cultist, EnemyKind.Thief,
                 EnemyKind.Hound,
                 EnemyKind.Skeleton, EnemyKind.Cultist,
                 EnemyKind.GraveKnight,
@@ -142,16 +161,16 @@ namespace Gravelight.Game
             // Every class has something only it can open; the vault and the relic are for anyone.
             layout.LootSpots = new[]
             {
-                new LootSpot(LootKind.Safe, "Smugglers' strongbox", At(0, 4, 4f, Wall - 0.65f), 180f),
+                new LootSpot(LootKind.Safe, "Jailer's strongbox", At(2, 0, 4.3f, -(Wall - 0.65f)), 0f),   // not the cache: the sleeper there is the rogue's too; clear of the torch beside it
                 new LootSpot(LootKind.Pickpocket, "Sleeping smuggler", Vector3.zero, 0f),
-                new LootSpot(LootKind.TrappedChest, "Trapped coffer", At(2, 0, -(Wall - 0.65f), -4f), 90f),
-                new LootSpot(LootKind.HiddenMechanism, "Loose stones", At(2, 4, -4f, -(Wall - 0.4f)), 0f),
-                new LootSpot(LootKind.HiddenMechanism, "Old tapestry", At(2, 2, 4.5f, Wall - 0.4f), 180f),
-                new LootSpot(LootKind.AlchemistSeal, "Alchemist's seal", At(0, 2, -4f, Wall - 0.4f), 180f, false, At(0, 2, 3f, -3f)),
+                new LootSpot(LootKind.TrappedChest, "Trapped coffer", At(2, 0, -(Wall - ChestOff), -4f), 90f),
+                new LootSpot(LootKind.HiddenMechanism, "Loose stones", At(2, 4, -4f, -(Wall - Hung)), 0f),
+                new LootSpot(LootKind.HiddenMechanism, "Old tapestry", At(2, 2, 4.5f, Wall - Hung), 180f),
+                new LootSpot(LootKind.AlchemistSeal, "Alchemist's seal", At(0, 2, -4f, Wall - 0.15f), 180f, false, At(0, 2, 3f, -3f)),
                 new LootSpot(LootKind.RitualSkulls, "Ritual skulls", At(0, 0, -(Wall - 0.6f), 0f), 90f, false, At(0, 0, 3f, 3f)),
                 new LootSpot(LootKind.PuzzleBox, "Puzzle box", At(2, 6, -3f, -3f), 0f),
                 new LootSpot(LootKind.CursedRelic, "Cursed relic", At(0, 0, 3.5f, Wall - 1.2f), 180f),
-                new LootSpot(LootKind.RuneVault, "Warded vault", At(4, 6, 0f, -(Wall - 0.6f)), 0f),
+                new LootSpot(LootKind.RuneVault, "Warded vault", At(4, 6, 0f, -(Wall - VaultOff)), 0f),
             };
 
             layout.TreasureSpots = new[]
@@ -178,12 +197,17 @@ namespace Gravelight.Game
                 new DressingSpot(DressingKind.Barrel, At(2, 6, -4.7f, -4.7f), 0f),
                 new DressingSpot(DressingKind.Crate, At(4, 6, -4.6f, 4.6f), 20f),
             };
+            // Every room is the same kit piece, so each is furnished for what it is (designer, 2026-12-08: "every room looks the same").
+            layout.Decor = UndercityDecor.Default(At);
+            layout.Puddles = UndercityDecor.Puddles(At);
         }
 
-        private static void AddExit(List<ManorOpening> exits, PlannedCell cell, CellSides side, Vector2 at, (int, int) stub)
+        private static void AddExit(List<ManorOpening> exits, List<WayOut> behind, PlannedCell cell, CellSides side, Vector2 at, (int, int) stub)
         {
             if ((cell.Exits & side) == 0) return;
-            exits.Add(new ManorOpening(ExitNames.TryGetValue(stub, out string name) ? name : $"Exit {exits.Count + 1}", at, Opening));
+            (string name, WayOut way) = ExitNames.TryGetValue(stub, out (string, WayOut) known) ? known : ($"Exit {exits.Count + 1}", WayOut.Hatch);
+            exits.Add(new ManorOpening(name, at, Opening));
+            behind.Add(way);
         }
     }
 }

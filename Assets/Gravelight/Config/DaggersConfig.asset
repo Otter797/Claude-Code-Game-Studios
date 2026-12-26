@@ -12,31 +12,64 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9feb7ce309fa744cabf71ec03ba4971, type: 3}
   m_Name: DaggersConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LongswordConfig
+  DisplayName: Daggers
   Steps:
-  - Damage: 12
-    StaminaCost: 9
-    Windup: 0.12
-    Active: 0.1
-    Recovery: 0.22
-    Reach: 1.8
-    ArcDegrees: 80
-    Direction: 1
-  - Damage: 12
-    StaminaCost: 9
-    Windup: 0.11
-    Active: 0.1
-    Recovery: 0.22
-    Reach: 1.8
-    ArcDegrees: 80
-    Direction: -1
-  - Damage: 20
-    StaminaCost: 15
-    Windup: 0.2
+  - Name: Slash
+    Path: 0
+    Damage: 12
+    Windup: 0.18
+    Active: 0.12
+    Recovery: 0.2
+    Reach: 2
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 1
+  - Name: Slash back
+    Path: 1
+    Damage: 12
+    Windup: 0.16
+    Active: 0.12
+    Recovery: 0.2
+    Reach: 2
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 1
+  - Name: Thrust
+    Path: 5
+    Damage: 20
+    Windup: 0.22
     Active: 0.12
     Recovery: 0.4
-    Reach: 1.9
-    ArcDegrees: 50
+    Reach: 2.15
+    ArcDegrees: 0
     Direction: 0
+    Hits: 1
+  Grip: 0.35
+  BladeRadius: 0.04
+  Cleave: 1
+  ArmorCounts: 1
+  ManaPerHit: 0
+  StaggerBonus: 0
+  SweetSpotStart: 0
+  HiltDamage: 1
+  HeldMoveSpeed: 1.05
+  SwingMoveSpeed: 1.05
+  FeelSet: 1
+  Shield: 0
+  BlockChip: 1.4
+  ShieldBash:
+    Name: Shield bash
+    Path: 5
+    Damage: 8
+    Windup: 0.25
+    Active: 0.12
+    Recovery: 0.4
+    Reach: 1.6
+    ArcDegrees: 0
+    Direction: 0
+    Hits: 0
+  BashStagger: 0.8
+  BlockMoveSpeed: 1
   ComboWindow: 0.45
   InputBufferTime: 0.3
   RecoveryCancelPoint: 0.4

@@ -17,8 +17,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.SmokeBomb;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.SmokeCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.SmokeStamina;
         /// <summary>The last cloud thrown.</summary>
         public GroundZone LastCloud { get; private set; }
 

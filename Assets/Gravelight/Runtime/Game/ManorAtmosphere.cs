@@ -59,22 +59,69 @@ namespace Gravelight.Game
             fog.globalLightProbeDimmer.Override(a.FogSkyLight);
 
             VisualEnvironment env = _profile.Add<VisualEnvironment>(true);
-            env.skyType.Override((int)SkyType.Gradient);
             env.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
-
-            GradientSky sky = _profile.Add<GradientSky>(true);
-            sky.top.Override(a.SkyTop * a.SkyIntensity);
-            sky.middle.Override(a.SkyMiddle * a.SkyIntensity);
-            sky.bottom.Override(a.SkyBottom * a.SkyIntensity);
-            sky.gradientDiffusion.Override(1.5f);
+            if (a.NightSky != null)
+            {
+                env.skyType.Override((int)SkyType.HDRI);
+                HDRISky photo = _profile.Add<HDRISky>(true);
+                photo.hdriSky.Override(a.NightSky);
+                photo.exposure.Override(a.NightSkyExposure);
+                photo.rotation.Override(a.NightSkyRotation);
+            }
+            else
+            {
+                env.skyType.Override((int)SkyType.Gradient);
+                GradientSky sky = _profile.Add<GradientSky>(true);
+                sky.top.Override(a.SkyTop * a.SkyIntensity);
+                sky.middle.Override(a.SkyMiddle * a.SkyIntensity);
+                sky.bottom.Override(a.SkyBottom * a.SkyIntensity);
+                sky.gradientDiffusion.Override(1.5f);
+            }
 
             IndirectLightingController indirect = _profile.Add<IndirectLightingController>(true);
             indirect.indirectDiffuseLightingMultiplier.Override(a.AmbientBoost);
+
+            if (a.Grade) AddGrade(a);
 
             var volume = GetComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 10f;
             volume.sharedProfile = _profile;
+        }
+
+        // The camera look: tonemapping, ambient occlusion, colour grade, vignette, bloom and grain.
+        private void AddGrade(AtmosphereConfig a)
+        {
+            Tonemapping tone = _profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+
+            ScreenSpaceAmbientOcclusion ao = _profile.Add<ScreenSpaceAmbientOcclusion>(true);
+            ao.intensity.Override(a.AmbientOcclusion);
+            ao.radius.Override(a.AmbientOcclusionRadius);
+
+            ColorAdjustments color = _profile.Add<ColorAdjustments>(true);
+            color.saturation.Override(a.Saturation);
+            color.contrast.Override(a.Contrast);
+            color.colorFilter.Override(a.ColorFilter);
+
+            Vignette vignette = _profile.Add<Vignette>(true);
+            vignette.intensity.Override(a.Vignette);
+            vignette.smoothness.Override(0.45f);
+
+            Bloom bloom = _profile.Add<Bloom>(true);
+            bloom.intensity.Override(a.Bloom);
+            bloom.scatter.Override(0.6f);
+
+            FilmGrain grain = _profile.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Medium3);
+            grain.intensity.Override(a.FilmGrain);
+
+            if (a.ContactShadows)
+            {
+                ContactShadows contact = _profile.Add<ContactShadows>(true);
+                contact.enable.Override(true);
+                contact.length.Override(0.3f);
+            }
         }
     }
 }

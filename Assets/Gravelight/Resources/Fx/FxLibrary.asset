@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37ada5559c7efa846a58bad708daeac9, type: 3}
+  m_Name: FxLibrary
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Game.FxLibrary
+  Smoke: {fileID: 2100000, guid: 410f0b0ddac8e19458f32e760909ec29, type: 2}
+  SmokeColumns: 8
+  SmokeRows: 8
+  SmokeFramesPerSecond: 14
+  SmokePuffs: 16
+  SmokePuffSize: 1.5
+  Fireball: {fileID: 2100000, guid: 4cf551f2cdeae27448f407e73259ec6d, type: 2}
+  FireballColumns: 8
+  FireballRows: 8
+  FireballFramesPerSecond: 30
+  FireballSize: 2.4
+  FireballLumens: 2500
+  Explosion: {fileID: 2100000, guid: 03b0d5b529117a447ade114882708900, type: 2}
+  ExplosionColumns: 5
+  ExplosionRows: 5
+  ExplosionFramesPerSecond: 30
+  ExplosionSize: 1.6
+  ExplosionLumens: 9000
+  TorchFlame: {fileID: 2100000, guid: 36639796fd56e3c42985a5451cb491aa, type: 2}
+  CandleFlame: {fileID: 2100000, guid: 5a2bfa5a04b77bf4297cade4098874c0, type: 2}
+  FlameColumns: 8
+  FlameRows: 4
+  TorchFlameFramesPerSecond: 20
+  CandleFlameFramesPerSecond: 9
+  Glow: {fileID: 2100000, guid: 236b9d4ae1081ed4192eb1f5faec4abb, type: 2}
+  GlowSize: 1.05
+  GlowStrength: 2.5
+  Caltrop: {fileID: -6689036041284674117, guid: 62a20c59ed739614786ccf4cb41f36f9, type: 3}
+  CaltropSize: 0.11
+  CaltropCount: 22
+  Bomb: {fileID: -6689036041284674117, guid: 7c4ff031cf42edf4ab390cf907cd3c78, type: 3}
+  BombSize: 0.16
+  Arrow: {fileID: 8133341255774139960, guid: 4d481a5e8e0a5924ebd20e5a3716613f, type: 3}
+  ArrowLength: 0.75
+  Ice:
+  - {fileID: 3424937787620576941, guid: e12e1ecb34a637b4990805b8ed993ffa, type: 3}
+  - {fileID: 2609170761003699267, guid: e57c2142f4b00e84e9a64b0530d670f2, type: 3}
+  - {fileID: 2658421278194086113, guid: 16651388c2bae554bbaf88f65d14a51a, type: 3}
+  IceHeight: 0.6
+  IceCount: 40
+  IceSeconds: 1.9
+  Frost: {fileID: 2100000, guid: 4811e7e15af37924596dc3a56929b74c, type: 2}
+  Snare: {fileID: 2966511610693250890, guid: 28b878c597fed1441a08724a8fb41733, type: 3}
+  SnareSize: 0.95
+  Splats: {fileID: 2100000, guid: ade4660c44d5325419975e97b9b833b0, type: 2}
+  SplatColumns: 4

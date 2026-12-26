@@ -45,8 +45,8 @@ namespace Gravelight.UI
                 case PerkId.SecondWind: return "Once a raid, heal when badly hurt.";
                 case PerkId.HeavyHitter: return "Weapon and skills hit harder.";
                 case PerkId.ThickHide: return "Take less damage.";
-                case PerkId.Relentless: return "Stamina comes back faster.";
-                case PerkId.Bulwark: return "Blocking costs less stamina.";
+                case PerkId.Relentless: return "Recover from your swings faster.";
+                case PerkId.Bulwark: return "Blocked hits let half as much through.";
                 case PerkId.EagleEye: return "Longer bow range.";
                 case PerkId.Scavenger: return "Find more ammunition and supplies.";
                 case PerkId.Tracker: return "See footprints of nearby enemies.";
@@ -56,7 +56,7 @@ namespace Gravelight.UI
                 case PerkId.Ambusher: return "The strike out of Vanish deals double.";
                 case PerkId.LightFingers: return "Lockpicks last longer (pickpocketing later).";
                 case PerkId.FleetFoot: return "Move faster.";
-                case PerkId.EscapeArtist: return "Dodge further for less stamina.";
+                case PerkId.EscapeArtist: return "Move faster while blocking or swinging.";
                 case PerkId.ManaFont: return "More mana, faster regeneration.";
                 case PerkId.ElementalAttunement: return "Stronger fire, frost and lightning.";
                 case PerkId.ArcaneSight: return "See magical traps and hidden things.";

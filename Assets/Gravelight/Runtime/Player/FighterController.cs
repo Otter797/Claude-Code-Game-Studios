@@ -8,8 +8,9 @@ using UnityEngine;
 namespace Gravelight.Player
 {
     /// <summary>
-    /// First-person fighter: mouse look, WASD, sprint, crouch, dodge (i-frames),
-    /// block, stamina and health. Attacks are delegated to <see cref="LongswordAttack"/>.
+    /// First-person fighter: mouse look, WASD, crouch, block and health. There is no stamina,
+    /// sprint or dodge: survival is spacing, blocking and footwork. Space only struggles out of a grab.
+    /// Attacks are delegated to <see cref="LongswordAttack"/>.
     /// All numbers come from <see cref="FighterConfig"/> and <see cref="OverwhelmedConfig"/>.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -45,9 +46,6 @@ namespace Gravelight.Player
 
         /// <summary>Arcane Ward: damage absorbed before health (wizard).</summary>
         public WardModel Ward { get; } = new WardModel();
-        private float _dodgeTimer;
-        private float _dodgeCooldownTimer;
-        private Vector3 _dodgeDirection;
 
         /// <summary>Raised after every hit taken, with what it did.</summary>
         public event Action<DamageResult> OnHitReceived;
@@ -58,8 +56,6 @@ namespace Gravelight.Player
         /// <summary>Raised once when health reaches zero.</summary>
         public event Action OnDied;
 
-        /// <summary>Stamina pool.</summary>
-        public StaminaModel Stamina { get; private set; }
         /// <summary>Health pool.</summary>
         public HealthModel Health { get; private set; }
         /// <summary>The Overwhelmed rule in effect.</summary>
@@ -77,24 +73,16 @@ namespace Gravelight.Player
         public int EngagedCount => _engagement != null ? _engagement.EngagedCount : 0;
         /// <summary>True when the Overwhelmed rule is active.</summary>
         public bool IsOverwhelmed => Overwhelmed != null && Overwhelmed.IsOverwhelmed(EngagedCount);
-        /// <summary>True when the Overwhelmed rule has stopped stamina regeneration.</summary>
-        public bool IsStaminaRegenBlocked => IsOverwhelmed && Overwhelmed.RegenMultiplierWhenOverwhelmed <= 0f;
         /// <summary>Dead (health at zero).</summary>
         public bool IsDead => Health != null && Health.IsDead;
         /// <summary>Block is up this frame.</summary>
         public bool IsBlocking { get; private set; }
-        /// <summary>Sprinting this frame.</summary>
-        public bool IsSprinting { get; private set; }
         /// <summary>Crouch held this frame.</summary>
         public bool IsCrouching { get; private set; }
-        /// <summary>Mid-dodge.</summary>
-        public bool IsDodging { get; private set; }
-        /// <summary>Inside the dodge's invulnerability window.</summary>
-        public bool IsInvulnerable => IsDodging && _dodgeTimer < _config.DodgeInvulnerableTime;
-        /// <summary>Flinched or guard-broken: cannot act.</summary>
+        /// <summary>Flinched or staggered: cannot act.</summary>
         public bool IsStunned => _stunTimer > 0f;
         /// <summary>True when a swing may start.</summary>
-        public bool CanAttack => _initialized && !IsDead && !IsStunned && !IsDodging && !IsBlocking
+        public bool CanAttack => _initialized && !IsDead && !IsStunned && !IsBlocking
                                  && !IsIronStance && !IsForcedMoving && _lockTimer <= 0f && !IsGrabbed;
 
         /// <summary>The two equipped perks' effects (identity without perks).</summary>
@@ -125,7 +113,6 @@ namespace Gravelight.Player
             velocity.y = 0f;
             _forcedVelocity = velocity;
             _forcedTimer = seconds;
-            IsDodging = false;
             if (_sword != null) _sword.Cancel();
         }
 
@@ -180,10 +167,24 @@ namespace Gravelight.Player
         /// <summary>Sets the camera's field of view (the bow's aim zoom returns to it).</summary>
         public void SetFieldOfView(float degrees)
         {
+            _horizontalFov = degrees;
             var cam = GetComponentInChildren<Camera>();
-            if (cam != null) cam.fieldOfView = degrees;
+            if (cam == null) return;
+            _fovAspect = cam.aspect;
+            float vertical = ViewAngle.Vertical(degrees, cam.aspect);
+            cam.fieldOfView = vertical;
             var bow = GetComponent<RangedAttack>();
-            if (bow != null) bow.SetBaseFieldOfView(degrees);
+            if (bow != null) bow.SetBaseFieldOfView(vertical);
+        }
+
+        private float _horizontalFov = -1f, _fovAspect;
+
+        // Re-fits the view when the window changes shape (fullscreen toggle, resolution change).
+        private void LateUpdate()
+        {
+            if (_horizontalFov <= 0f) return;
+            var cam = GetComponentInChildren<Camera>();
+            if (cam != null && Mathf.Abs(cam.aspect - _fovAspect) > 0.001f) SetFieldOfView(_horizontalFov);
         }
 
         /// <summary>False for bow classes: RMB aims instead of blocking.</summary>
@@ -196,11 +197,11 @@ namespace Gravelight.Player
 
         /// <summary>
         /// A grab (ghoul): the player is held and loses health until it runs out or they break free by
-        /// pressing dodge <paramref name="pressesToBreak"/> times. Fails while dodging (i-frames).
+        /// pressing struggle (Space) <paramref name="pressesToBreak"/> times.
         /// </summary>
         public bool TryGrab(MonoBehaviour grabber, float seconds, float damagePerSecond, int pressesToBreak)
         {
-            if (!_initialized || IsDead || IsInvulnerable || IsGrabbed || IsIronStance) return false;
+            if (!_initialized || IsDead || IsGrabbed || IsIronStance) return false;
             _grab = new GrabModel(seconds, damagePerSecond, pressesToBreak);
             _grabber = grabber;
             IsBlocking = false;
@@ -249,7 +250,8 @@ namespace Gravelight.Player
         {
             if (_initialized || _config == null || _overwhelmedConfig == null || _eyes == null) return;
             _controller = GetComponent<CharacterController>();
-            Stamina = new StaminaModel(_config.MaxStamina, _config.StaminaRegenPerSecond, _config.StaminaRegenDelay);
+            // Head, torso, arm and leg zones; they follow the capsule, so crouching lowers the head.
+            if (!TryGetComponent(out HitBody _)) gameObject.AddComponent<HitBody>().Configure(HitBody.Shape.Humanoid, _config.StandingHeight);
             Health = new HealthModel(_config.MaxHealth);
             Health.OnDied += HandleDied;
             Overwhelmed = _overwhelmedConfig.CreateRule();
@@ -270,21 +272,20 @@ namespace Gravelight.Player
 
             if (IsDead)
             {
-                IsBlocking = IsSprinting = IsDodging = false;
+                IsBlocking = false;
                 MoveCharacter(Vector3.zero, dt);
                 return;
             }
 
             _stunTimer -= dt;
-            _dodgeCooldownTimer -= dt;
             _ironStanceTimer -= dt;
             _forcedTimer -= dt;
             _lockTimer -= dt;
             Ward.Tick(dt);
             if (IsGrabbed)
             {
-                // Held: struggle with dodge; the grab drains health.
-                if (input.DodgePressed) _grab.Struggle();
+                // Held: struggle (Space); the grab drains health.
+                if (input.StrugglePressed) _grab.Struggle();
                 float drain = _grab.Tick(dt) * Modifiers.DamageTaken;
                 if (drain > 0f) Health.TakeDamage(drain);
                 if (!_grab.Holding)
@@ -300,39 +301,19 @@ namespace Gravelight.Player
             _pitch = Mathf.Clamp(_pitch - input.LookDegrees.y * LookSensitivityScale, -_config.MaxPitch, _config.MaxPitch);
             ApplyView();
 
-            IsCrouching = input.CrouchHeld && !IsDodging;
+            IsCrouching = input.CrouchHeld;
             UpdateHeight(dt);
 
-            if (input.DodgePressed && canAct && !IsDodging && !IsForcedMoving && !IsIronStance && _dodgeCooldownTimer <= 0f
-                && (_sword == null || _sword.CanBeInterruptedByDodge)
-                && Stamina.TrySpend(_config.DodgeStaminaCost * Modifiers.DodgeCost))
-            {
-                StartDodge(input.Move);
-            }
-
-            IsBlocking = (input.BlockHeld && BlockAllowed && canAct && !IsDodging && !IsForcedMoving
-                          && (_sword == null || _sword.IsIdle) && Stamina.CanStartAction) || IsIronStance;
+            IsBlocking = (input.BlockHeld && BlockAllowed && canAct && !IsForcedMoving
+                          && (_sword == null || _sword.IsIdle)) || IsIronStance;
 
             if (input.AttackPressed && _sword != null && _sword.enabled) _sword.RequestAttack();
 
             Vector3 planar;
             if (IsForcedMoving)
             {
-                IsSprinting = false;
                 planar = _forcedVelocity;
                 _planarVelocity = Vector3.zero;
-            }
-            else if (IsDodging)
-            {
-                IsSprinting = false;
-                _dodgeTimer += dt;
-                planar = _dodgeDirection * (_config.DodgeDistance * Modifiers.DodgeDistance / _config.DodgeDuration);
-                if (_dodgeTimer >= _config.DodgeDuration)
-                {
-                    IsDodging = false;
-                    _dodgeCooldownTimer = _config.DodgeCooldown;
-                    _planarVelocity = Vector3.zero;
-                }
             }
             else
             {
@@ -340,33 +321,22 @@ namespace Gravelight.Player
             }
 
             MoveCharacter(planar, dt);
-
-            float regen = Overwhelmed.RegenMultiplier(EngagedCount) * Modifiers.StaminaRegen;
-            if (IsBlocking) regen *= _config.BlockRegenMultiplier;
-            Stamina.Tick(dt, regen);
         }
 
         private Vector3 ComputeWalkVelocity(FighterInputFrame input, bool canAct, float dt)
         {
             bool swinging = _sword != null && !_sword.IsIdle;
-            float speed = _config.WalkSpeed;
-            IsSprinting = false;
-
-            if (IsCrouching)
-            {
-                speed = _config.CrouchSpeed;
-            }
-            else if (input.SprintHeld && input.Move.y > _config.SprintForwardThreshold && canAct && !IsBlocking && !swinging && Stamina.CanStartAction)
-            {
-                speed = _config.SprintSpeed;
-                IsSprinting = true;
-                Stamina.Drain(_config.SprintStaminaPerSecond * dt);
-            }
+            float speed = IsCrouching ? _config.CrouchSpeed : _config.WalkSpeed;
 
             speed *= Modifiers.MoveSpeed;
+            if (IsBlocking || swinging) speed *= Modifiers.CombatMoveSpeed;   // Escape Artist footwork
+            if (IsSlowed) speed *= _slowFactor;
+            if (IsBlocking && _sword != null && _sword.Weapon != null) speed *= _sword.Weapon.BlockMoveSpeed;
             if (IsIronStance) speed *= _ironStanceMove;
             else if (IsBlocking) speed *= _config.BlockMoveSpeedMultiplier;
-            if (swinging) speed *= _config.SwingMoveSpeedMultiplier;
+            LongswordConfig weapon = _sword != null && _sword.enabled ? _sword.Weapon : null;
+            if (weapon != null) speed *= weapon.HeldMoveSpeed;   // heavier weapons, slower feet
+            if (swinging) speed *= _config.SwingMoveSpeedMultiplier * (weapon != null ? weapon.SwingMoveSpeed : 1f);
             if (_ranged != null && _ranged.enabled && _ranged.IsDrawing) speed *= _ranged.Config.DrawMoveMultiplier;
             if (_lockTimer > 0f || IsGrabbed) speed = 0f;
             else if (!canAct) speed *= _config.StunnedMoveSpeedMultiplier;
@@ -376,23 +346,8 @@ namespace Gravelight.Player
             return _planarVelocity;
         }
 
-        private void StartDodge(Vector2 move)
-        {
-            IsDodging = true;
-            IsBlocking = false;
-            _dodgeTimer = 0f;
-            _dodgeDirection = move.sqrMagnitude > 0.01f
-                ? transform.TransformDirection(new Vector3(move.x, 0f, move.y)).normalized
-                : -transform.forward;
-            if (_sword != null) _sword.Cancel();
-        }
-
-        private void MoveCharacter(Vector3 planar, float dt)
-        {
-            if (_controller.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
-            _verticalVelocity += _config.Gravity * dt;
-            _controller.Move((planar + Vector3.up * _verticalVelocity) * dt);
-        }
+        private void MoveCharacter(Vector3 planar, float dt) =>
+            Game.Footing.Move(_controller, planar, ref _verticalVelocity, _config.Gravity, dt);
 
         private void UpdateHeight(float dt)
         {
@@ -419,13 +374,13 @@ namespace Gravelight.Player
         /// <inheritdoc />
         public DamageResult ReceiveHit(in Hit hit)
         {
-            if (!_initialized || IsDead) return new DamageResult(HitOutcome.Dodged, 0f, 0f, false);
+            if (!_initialized || IsDead) return DamageResult.None;
             LastHitSource = hit.SourcePosition;
 
-            if (IsIronStance && !IsInvulnerable)
+            if (IsIronStance)
             {
-                // Iron Stance: every hit is blocked, from any side, at no cost; part of it goes back.
-                var blocked = new DamageResult(HitOutcome.Blocked, 0f, 0f, false);
+                // Iron Stance: every hit is blocked, from any side, with no chip; part of it goes back.
+                var blocked = new DamageResult(HitOutcome.Blocked, 0f, false);
                 IDamageable attacker = hit.Source != null ? hit.Source.GetComponentInParent<IDamageable>() : null;
                 if (attacker != null && !ReferenceEquals(attacker, this) && !attacker.IsDead && _ironStanceReflect > 0f)
                     attacker.ReceiveHit(new Hit(hit.Damage * _ironStanceReflect, transform.position, gameObject));
@@ -438,24 +393,26 @@ namespace Gravelight.Player
             bool fromFront = toAttacker.sqrMagnitude < 0.0001f
                              || Vector3.Angle(transform.forward, toAttacker) <= _config.BlockArcHalfAngle;
 
-            var tuning = new BlockTuning(_config.BlockStaminaPerDamage * Modifiers.BlockStaminaCost, _config.BlockChipDamageFraction,
-                Overwhelmed.GuardCostMultiplier(EngagedCount));
-            var defense = new DefenseState(IsBlocking, IsInvulnerable, fromFront, Stamina.Current);
-            float incoming = hit.Damage * Modifiers.DamageTaken;
-            if (Ward.IsActive && !IsInvulnerable)
+            // Chip multipliers: the weapon's guard, Bulwark, and the Overwhelmed rule (which also makes blocks stagger).
+            float chipMultiplier = (_sword != null && _sword.Weapon != null ? _sword.Weapon.BlockChip : 1f)
+                                   * Modifiers.BlockChip * Overwhelmed.ChipMultiplier(EngagedCount);
+            var tuning = new BlockTuning(_config.BlockChipDamageFraction, chipMultiplier, Overwhelmed.BlockStaggers(EngagedCount));
+            var defense = new DefenseState(IsBlocking, fromFront);
+            float incoming = hit.Damage * Modifiers.DamageTaken * _config.ZoneDamage.Of(hit.Zone);
+            LastHitZone = hit.Zone;
+            if (Ward.IsActive)
             {
                 // Arcane Ward soaks the hit first; a fully absorbed hit counts as blocked.
                 incoming = Ward.Absorb(incoming);
                 if (incoming <= 0f)
                 {
-                    var absorbed = new DamageResult(HitOutcome.Blocked, 0f, 0f, false);
+                    var absorbed = new DamageResult(HitOutcome.Blocked, 0f, false);
                     OnHitReceived?.Invoke(absorbed);
                     return absorbed;
                 }
             }
             DamageResult result = DamageResolver.Resolve(incoming, defense, tuning);
 
-            Stamina.Drain(result.StaminaDamage);
             Health.TakeDamage(result.HealthDamage);
             float heal = _secondWind.Check(Modifiers, Health.Current, Health.Max);
             if (heal > 0f)
@@ -464,21 +421,57 @@ namespace Gravelight.Player
                 OnSecondWind?.Invoke(heal);
             }
 
-            if (result.Outcome == HitOutcome.GuardBroken)
+            if (result.Outcome == HitOutcome.Blocked && result.Staggers)
             {
-                _stunTimer = _config.GuardBreakStunDuration;
+                // Overwhelmed: the guard holds, but each blocked hit knocks the player off balance.
+                _stunTimer = Mathf.Max(_stunTimer, _overwhelmedConfig.BlockStaggerDuration);
                 IsBlocking = false;
                 if (_sword != null) _sword.Cancel();
             }
             else if (result.Outcome == HitOutcome.Hit)
             {
-                _stunTimer = Mathf.Max(_stunTimer, _config.HitFlinchDuration);
-                if (_sword != null) _sword.Cancel();
+                // A swing already started carries on through ordinary hits (no flinch); the ranged
+                // enemy's blows, a shield bash and a grab still stop it.
+                bool swinging = _sword != null && !_sword.IsIdle;
+                if (AttackCommit.Interrupts(swinging, false, hit.Interrupts))
+                {
+                    _stunTimer = Mathf.Max(_stunTimer, _config.HitFlinchDuration);
+                    if (_sword != null) _sword.Cancel();
+                }
             }
 
             OnHitReceived?.Invoke(result);
             return result;
         }
+
+        /// <summary>The body zone the last hit taken landed on.</summary>
+        public HitZone LastHitZone { get; private set; }
+
+        /// <summary>The swing hit a wall: the arms jar and nothing can be done for <see cref="FighterConfig.WallBounceStun"/>.</summary>
+        public void Recoil() => _stunTimer = Mathf.Max(_stunTimer, _config.WallBounceStun);
+
+        /// <summary>Knocked off balance (a shield bash): no actions for <paramref name="seconds"/>, the guard drops.</summary>
+        public void Stun(float seconds)
+        {
+            if (IsDead || seconds <= 0f) return;
+            _stunTimer = Mathf.Max(_stunTimer, seconds);
+            IsBlocking = false;
+            if (_sword != null) _sword.Cancel();
+        }
+
+        /// <summary>Slowed (a cultist's hex): moves at <paramref name="factor"/> of normal speed for <paramref name="seconds"/>.</summary>
+        public void Slow(float factor, float seconds)
+        {
+            if (IsDead || seconds <= 0f) return;
+            _slowFactor = Mathf.Clamp01(factor);
+            _slowUntil = Time.time + seconds;
+        }
+
+        /// <summary>True while hexed.</summary>
+        public bool IsSlowed => Time.time < _slowUntil;
+
+        private float _slowFactor = 1f;
+        private float _slowUntil = -1f;
 
         private void HandleDied()
         {

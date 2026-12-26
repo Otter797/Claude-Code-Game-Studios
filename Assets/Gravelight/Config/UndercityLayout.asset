@@ -14,6 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ManorConfig
   WallHeight: 6
   WallThickness: 0.7
+  WallFace: 0
+  TimberFramed: 1
+  DoorHeight: 2.5
+  StudSpacing: 1.6
+  StoneRooms:
+  - Room: Crypt
+    Pale: 0
+  - Room: Chapel
+    Pale: 1
+  - Room: Treasury
+    Pale: 0
   Rooms:
   - Name: Ossuary
     Center: {x: -24, y: 24}
@@ -147,102 +158,122 @@ MonoBehaviour:
   - Name: Reliquary Steps
     Position: {x: 42, y: -24}
     Width: 4
+  WaysOut: 01000000030000000200000004000000
   KitTiles:
   - Prefab: {fileID: 7968745958456864650, guid: 30490d68ce0e352429450ec327f4989f, type: 3}
     Position: {x: -24, y: 0, z: 24}
     Yaw: 90
     Hall: 0
     Shape: 2
+    Stone: 7
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: -12, y: 0, z: 24}
     Yaw: 90
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
     Position: {x: 0, y: 0, z: 24}
     Yaw: 90
     Hall: 0
     Shape: 3
+    Stone: 5
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: 12, y: 0, z: 24}
     Yaw: 90
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
     Position: {x: 24, y: 0, z: 24}
     Yaw: 90
     Hall: 0
     Shape: 3
+    Stone: 2
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: -24, y: 0, z: 12}
     Yaw: 0
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: 0, y: 0, z: 12}
     Yaw: 0
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: 24, y: 0, z: 12}
     Yaw: 0
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
     Position: {x: -24, y: 0, z: 0}
     Yaw: 0
     Hall: 0
     Shape: 3
+    Stone: 4
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: -12, y: 0, z: 0}
     Yaw: 90
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 5706659753541835061, guid: 8160b76ace98ddf438ed425c22c53197, type: 3}
     Position: {x: 0, y: 0, z: 0}
     Yaw: 0
     Hall: 0
     Shape: 4
+    Stone: 3
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: 12, y: 0, z: 0}
     Yaw: 90
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
     Position: {x: 24, y: 0, z: 0}
     Yaw: 270
     Hall: 0
     Shape: 3
+    Stone: 6
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: 36, y: 0, z: 0}
     Yaw: 90
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 6947238126746232496, guid: f8c349e237e4faf4e88151de060d3371, type: 3}
     Position: {x: 48, y: 0, z: 0}
     Yaw: 180
     Hall: 0
     Shape: 3
+    Stone: 8
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: 0, y: 0, z: -12}
     Yaw: 0
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 1476093074127280622, guid: 80d1ea2b57f8fd649b070341fdf5df05, type: 3}
     Position: {x: 48, y: 0, z: -12}
     Yaw: 0
     Hall: 1
     Shape: 1
+    Stone: 0
   - Prefab: {fileID: 371379600830416631, guid: 7bc226e9e0e39db40821d0464f90e043, type: 3}
     Position: {x: 0, y: 0, z: -24}
     Yaw: 180
     Hall: 0
     Shape: 0
+    Stone: 1
   - Prefab: {fileID: 7968745958456864650, guid: 30490d68ce0e352429450ec327f4989f, type: 3}
     Position: {x: 48, y: 0, z: -24}
     Yaw: 270
     Hall: 0
     Shape: 2
+    Stone: 9
   KitHallSeamScale: {x: 1, y: 1, z: 1}
   KitHallLift: 0
   KitSpawnClearance: 0.9
@@ -250,22 +281,58 @@ MonoBehaviour:
   - Tunnels
   Pillars: []
   PillarSize: {x: 1.2, y: 4.5, z: 1.2}
+  Ceilings:
+  - Room: Great Hall
+    Style: 1
+    Rise: 0
+    Spacing: 2
+  - Room: Portrait Gallery
+    Style: 3
+    Rise: 0
+    Spacing: 1.6
+  - Room: Library
+    Style: 2
+    Rise: 0
+    Spacing: 1.6
+  - Room: Servants' Wing
+    Style: 0
+    Rise: 0
+    Spacing: 0.7
+  - Room: Crypt
+    Style: 4
+    Rise: 2.2
+    Spacing: 2.6
+  - Room: Chapel
+    Style: 5
+    Rise: 2.4
+    Spacing: 0
+  - Room: Treasury
+    Style: 4
+    Rise: 1.5
+    Spacing: 1.6
+  DefaultCeiling:
+    Room: 
+    Style: 0
+    Rise: 0
+    Spacing: 0.7
+  KitCeilingSpring: 4.6
+  VaultFullness: 0.6
   Chests:
-  - Position: {x: -28, y: 0, z: 29}
+  - Position: {x: -28, y: 0, z: 29.35}
     Yaw: 180
-  - Position: {x: 4, y: 0, z: 29}
+  - Position: {x: 4, y: 0, z: 29.35}
     Yaw: 180
-  - Position: {x: 20, y: 0, z: 29}
+  - Position: {x: 20, y: 0, z: 29.35}
     Yaw: 180
-  - Position: {x: -29, y: 0, z: 4}
+  - Position: {x: -29.35, y: 0, z: 4}
     Yaw: 90
-  - Position: {x: -4.5, y: 0, z: 5}
+  - Position: {x: -4.5, y: 0, z: 5.35}
     Yaw: 180
-  - Position: {x: 28, y: 0, z: -5}
+  - Position: {x: 28, y: 0, z: -5.35}
     Yaw: 0
-  - Position: {x: 53, y: 0, z: -4}
+  - Position: {x: 53.35, y: 0, z: -4}
     Yaw: -90
-  - Position: {x: 53, y: 0, z: -24}
+  - Position: {x: 53.35, y: 0, z: -24}
     Yaw: -90
   Bandits:
   - {x: -3, y: 0, z: 2}
@@ -283,9 +350,9 @@ MonoBehaviour:
   - {x: 48, y: 0, z: -24}
   LootSpots:
   - Kind: 0
-    Name: Smugglers' strongbox
-    Position: {x: 28, y: 0, z: 29}
-    Yaw: 180
+    Name: Jailer's strongbox
+    Position: {x: -19.7, y: 0, z: -5.35}
+    Yaw: 0
     Nailed: 0
     CluePosition: {x: 0, y: 0, z: 0}
   - Kind: 1
@@ -296,31 +363,31 @@ MonoBehaviour:
     CluePosition: {x: 0, y: 0, z: 0}
   - Kind: 2
     Name: Trapped coffer
-    Position: {x: -29, y: 0, z: -4}
+    Position: {x: -29.35, y: 0, z: -4}
     Yaw: 90
     Nailed: 0
     CluePosition: {x: 0, y: 0, z: 0}
   - Kind: 3
     Name: Loose stones
-    Position: {x: 20, y: 0, z: -5.25}
+    Position: {x: 20, y: 0, z: -5.83}
     Yaw: 0
     Nailed: 0
     CluePosition: {x: 0, y: 0, z: 0}
   - Kind: 3
     Name: Old tapestry
-    Position: {x: 4.5, y: 0, z: 5.25}
+    Position: {x: 4.5, y: 0, z: 5.83}
     Yaw: 180
     Nailed: 0
     CluePosition: {x: 0, y: 0, z: 0}
   - Kind: 4
     Name: Alchemist's seal
-    Position: {x: -4, y: 0, z: 29.25}
+    Position: {x: -4, y: 0, z: 29.85}
     Yaw: 180
     Nailed: 0
     CluePosition: {x: 3, y: 0, z: 21}
   - Kind: 5
     Name: Ritual skulls
-    Position: {x: -29.05, y: 0, z: 24}
+    Position: {x: -29.4, y: 0, z: 24}
     Yaw: 90
     Nailed: 0
     CluePosition: {x: -21, y: 0, z: 27}
@@ -332,16 +399,17 @@ MonoBehaviour:
     CluePosition: {x: 0, y: 0, z: 0}
   - Kind: 9
     Name: Cursed relic
-    Position: {x: -20.5, y: 0, z: 28.45}
+    Position: {x: -20.5, y: 0, z: 28.8}
     Yaw: 180
     Nailed: 0
     CluePosition: {x: 0, y: 0, z: 0}
   - Kind: 8
     Name: Warded vault
-    Position: {x: 48, y: 0, z: -29.05}
+    Position: {x: 48, y: 0, z: -29.735}
     Yaw: 0
     Nailed: 0
     CluePosition: {x: 0, y: 0, z: 0}
+  LootVersion: 0
   SleepingBandits: 05000000
   PortcullisDoor: {x: 20, y: 0, z: -2}
   PortcullisWidth: 2.5
@@ -370,6 +438,1283 @@ MonoBehaviour:
   - ItemId: silver_chalice
     Position: {x: 28.5, y: 0, z: 4.5}
     Yaw: 0
+  Decor:
+  - Id: drain_grate
+    Position: {x: 0, y: 0, z: -29.832}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: coffin
+    Position: {x: -4.4, y: 0, z: -19.4}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 1
+  - Id: stone_heap
+    Position: {x: 4.6, y: 0, z: -19.4}
+    Yaw: -135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 1
+  - Id: candle_cluster
+    Position: {x: -3.62, y: 0, z: -29.15}
+    Yaw: 40
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bench
+    Position: {x: -5.5, y: 0, z: -24.35}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: bucket_tall
+    Position: {x: -5.45, y: 0, z: -23.28}
+    Yaw: 20
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: lantern_wood
+    Position: {x: -5.6, y: 0, z: -24.62}
+    Yaw: 30
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: sack
+    Position: {x: 5.5, y: 0, z: -24.75}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: sack
+    Position: {x: 5.45, y: 0, z: -23.7}
+    Yaw: -70
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: broom_lying
+    Position: {x: 4.7, y: 0, z: -22.95}
+    Yaw: 25
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rocks_moss_b
+    Position: {x: 4, y: 0, z: -29.5}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: rat
+    Position: {x: 2.2, y: 0, z: -20.1}
+    Yaw: 40
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: 1.75, y: 0, z: -29.3}
+    Yaw: 150
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_a
+    Position: {x: -5, y: 2.9, z: -19}
+    Yaw: 135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_b
+    Position: {x: 5, y: 3, z: -29}
+    Yaw: -45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: weapon_rack
+    Position: {x: 5.5, y: 0, z: 3.55}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: armour
+    Position: {x: -5.7, y: 0, z: 3.3}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: sack
+    Position: {x: -5.1, y: 0, z: -5.2}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 1
+  - Id: oak_table
+    Position: {x: -3.95, y: 0, z: -3.95}
+    Yaw: 45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: stool_rough
+    Position: {x: -4.86, y: 0, z: -3.05}
+    Yaw: 130
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: stool_rough
+    Position: {x: -3.02, y: 0, z: -4.88}
+    Yaw: -50
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: -3.9, y: 0, z: -4}
+    Yaw: 10
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: tavern_mug
+    Position: {x: -4.38, y: 0, z: -3.42}
+    Yaw: 160
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: tavern_mug
+    Position: {x: -3.42, y: 0, z: -4.4}
+    Yaw: 20
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: tavern_plate
+    Position: {x: -4.22, y: 0, z: -3.82}
+    Yaw: 0
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: jug
+    Position: {x: -3.62, y: 0, z: -3.98}
+    Yaw: 70
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: tavern_bottle
+    Position: {x: -4.12, y: 0, z: -4.1}
+    Yaw: 0
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: cutting_board
+    Position: {x: -3.72, y: 0, z: -4.38}
+    Yaw: 40
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: grindstone
+    Position: {x: 5.25, y: 0, z: -3.15}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bucket_wide
+    Position: {x: 5.3, y: 0, z: -4.1}
+    Yaw: 30
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: -5.3, y: 0, z: -2.7}
+    Yaw: 110
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_a
+    Position: {x: -5, y: 2.9, z: -5}
+    Yaw: 45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_c
+    Position: {x: 5, y: 3, z: 5}
+    Yaw: -135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: cask_rack
+    Position: {x: 24, y: 0, z: 29.415}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: wine_barrel
+    Position: {x: 28.6, y: 0, z: 28.6}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 1
+  - Id: crate_long
+    Position: {x: 19.5, y: 0, z: 19.4}
+    Yaw: 80
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 1
+  - Id: sack
+    Position: {x: 18.4, y: 0, z: 27.3}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: sack
+    Position: {x: 18.5, y: 0, z: 21.15}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: sack
+    Position: {x: 18.5, y: 0, z: 20.25}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: sack
+    Position: {x: 19.25, y: 0, z: 20.7}
+    Yaw: 60
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: oak_table
+    Position: {x: 29.4, y: 0, z: 27.9}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: stool_rough
+    Position: {x: 28.72, y: 0, z: 27.8}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 29.55, y: 0, z: 28.35}
+    Yaw: 0
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: scales
+    Position: {x: 29.6, y: 0, z: 27.8}
+    Yaw: -90
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: book_pile_b
+    Position: {x: 29.55, y: 0, z: 27.36}
+    Yaw: -80
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: tavern_bottle
+    Position: {x: 29.78, y: 0, z: 28.05}
+    Yaw: 0
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: tavern_mug
+    Position: {x: 29.3, y: 0, z: 28.1}
+    Yaw: 60
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: lantern_lit
+    Position: {x: 25.25, y: 0, z: 28.8}
+    Yaw: 20
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: basket
+    Position: {x: 20.65, y: 0, z: 18.45}
+    Yaw: 15
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: broom
+    Position: {x: 21.28, y: 0, z: 18.28}
+    Yaw: 10
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: 26.6, y: 0, z: 28.75}
+    Yaw: -120
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_b
+    Position: {x: 29, y: 2.9, z: 29}
+    Yaw: -135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: basin
+    Position: {x: 0, y: 0, z: 29.487}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: lantern_lit
+    Position: {x: -1.05, y: 0, z: 29.09}
+    Yaw: 25
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: drain_grate
+    Position: {x: 5.832, y: 0, z: 28}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bucket_wide
+    Position: {x: -4.8, y: 0, z: 19.2}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 1
+  - Id: wash_tub
+    Position: {x: -5.5, y: 0, z: 20.5}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: bucket_tall
+    Position: {x: -5.45, y: 0, z: 21.25}
+    Yaw: 40
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: stool_rough
+    Position: {x: -4.55, y: 0, z: 19.95}
+    Yaw: 60
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bucket_wide
+    Position: {x: -5.5, y: 0, z: 27.1}
+    Yaw: 30
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bucket_tall
+    Position: {x: 1.75, y: 0, z: 29.15}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bucket_tall
+    Position: {x: -1.68, y: 0, z: 28.98}
+    Yaw: 70
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: 1.3, y: 0, z: 27.55}
+    Yaw: 20
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: -4.35, y: 0, z: 25.1}
+    Yaw: 160
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rocks_moss_a
+    Position: {x: 5.3, y: 0, z: 21.05}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: broom_lying
+    Position: {x: -3.6, y: 0, z: 18.8}
+    Yaw: 80
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_a
+    Position: {x: -5, y: 2.9, z: 19}
+    Yaw: 45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: cell
+    Position: {x: -28.897999, y: 0, z: 0}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bed_cell
+    Position: {x: -27.05, y: 0, z: 4.9}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: manhole
+    Position: {x: -27.6, y: 0, z: -3.6}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: oak_table
+    Position: {x: -18.6, y: 0, z: -3.3}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: stool_rough
+    Position: {x: -19.3, y: 0, z: -3.25}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: -18.4, y: 0, z: -2.85}
+    Yaw: 30
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bowl_b
+    Position: {x: -18.6, y: 0, z: -3.35}
+    Yaw: 0
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: tavern_mug
+    Position: {x: -18.380001, y: 0, z: -3.55}
+    Yaw: 200
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: book_pile_c
+    Position: {x: -18.45, y: 0, z: -3.9}
+    Yaw: -80
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bench
+    Position: {x: -20.75, y: 0, z: 5.5}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: bucket_wide
+    Position: {x: -18.55, y: 0, z: 3}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bucket_tall
+    Position: {x: -26.72, y: 0, z: -5.45}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: -20.3, y: 0, z: 3.3}
+    Yaw: 75
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: -28.55, y: 0, z: 2.75}
+    Yaw: 60
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_b
+    Position: {x: -29, y: 2.9, z: 5}
+    Yaw: 135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_c
+    Position: {x: -19, y: 3, z: -5}
+    Yaw: -45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: drain_grate
+    Position: {x: 24, y: 0, z: -5.832}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: stone_casket_broken
+    Position: {x: 18.7, y: 0, z: 3.6}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: stone_casket_cracked
+    Position: {x: 18.7, y: 0, z: -3.55}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: coffin
+    Position: {x: 20.45, y: 0, z: 5.5}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: rocks_moss_b
+    Position: {x: 27.1, y: 0, z: 5.5}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: rocks_moss_a
+    Position: {x: 29.3, y: 0, z: -3.2}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: stone_heap
+    Position: {x: 22.25, y: 0, z: -5.3}
+    Yaw: 15
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: 28.7, y: 0, z: 2.95}
+    Yaw: -30
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: 20.1, y: 0, z: 1.6}
+    Yaw: 200
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: 25.7, y: 0, z: -4.9}
+    Yaw: 100
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_a
+    Position: {x: 29, y: 2.9, z: -5}
+    Yaw: -45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_c
+    Position: {x: 19, y: 3, z: 5}
+    Yaw: 135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bone_wall
+    Position: {x: -24, y: 0, z: 29.784}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bone_wall
+    Position: {x: -20, y: 0, z: 29.784}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bone_wall
+    Position: {x: -18.216, y: 0, z: 28}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bone_wall
+    Position: {x: -29.784, y: 0, z: 20}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bone_wall
+    Position: {x: -28, y: 0, z: 18.216}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: stone_casket
+    Position: {x: -18.7, y: 0, z: 20.5}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: stone_casket_broken
+    Position: {x: -20.45, y: 0, z: 18.7}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: coffin
+    Position: {x: -29.5, y: 0, z: 27.55}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: -23.25, y: 0, z: 29.3}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: -24.95, y: 0, z: 29.28}
+    Yaw: 130
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: -18.72, y: 0, z: 27.1}
+    Yaw: 70
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: -28.9, y: 0, z: 18.8}
+    Yaw: 200
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: -18.7, y: 0, z: 20.9}
+    Yaw: 20
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candlestand
+    Position: {x: -18.85, y: 0, z: 29.1}
+    Yaw: -135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: -27.75, y: 0, z: 19.65}
+    Yaw: 40
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: -22.5, y: 0, z: 27.9}
+    Yaw: 190
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: street_rat
+    Position: {x: -21.3, y: 0, z: 19.65}
+    Yaw: 60
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_a
+    Position: {x: -19, y: 2.9, z: 19}
+    Yaw: -45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_b
+    Position: {x: -29, y: 2.9, z: 29}
+    Yaw: 135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bone_wall
+    Position: {x: 53.784, y: 0, z: 0}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bone_wall
+    Position: {x: 53.784, y: 0, z: 4}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: coffin
+    Position: {x: 44.45, y: 0, z: 5.5}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: gravestone_a
+    Position: {x: 42.4, y: 0, z: 2.85}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: gravestone_c
+    Position: {x: 42.4, y: 0, z: 3.9}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: gravestone_d
+    Position: {x: 51, y: 0, z: 5.5}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: gravestone_b
+    Position: {x: 52.15, y: 0, z: 5.7}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: stone_casket
+    Position: {x: 51.55, y: 0, z: -5.3}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: coffin
+    Position: {x: 42.5, y: 0, z: -3.35}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 53.25, y: 0, z: 0.8}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 53.27, y: 0, z: -0.95}
+    Yaw: 100
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 43.05, y: 0, z: 3.4}
+    Yaw: 220
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: 51.9, y: 0, z: 1.75}
+    Yaw: 100
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: 44.1, y: 0, z: -1.3}
+    Yaw: -20
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: 51, y: 0, z: -4.2}
+    Yaw: 10
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: street_rat
+    Position: {x: 43.8, y: 0, z: 4.6}
+    Yaw: -40
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_a
+    Position: {x: 43, y: 2.9, z: 5}
+    Yaw: 135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_b
+    Position: {x: 53, y: 3, z: 5}
+    Yaw: -135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_c
+    Position: {x: 43, y: 2.9, z: -5}
+    Yaw: 45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: chapel_altar
+    Position: {x: 44.05, y: 0, z: -29.4}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 43.5, y: 0, z: -29.5}
+    Yaw: 30
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 44.6, y: 0, z: -29.52}
+    Yaw: 160
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candelabra
+    Position: {x: 42.8, y: 0, z: -27.35}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: stone_casket
+    Position: {x: 51.95, y: 0, z: -29.3}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: manhole
+    Position: {x: 51.4, y: 0, z: -27.4}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: pedestal
+    Position: {x: 53.6, y: 0, z: -27}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: bust
+    Position: {x: 53.6, y: 0, z: -27}
+    Yaw: -80
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: pedestal
+    Position: {x: 53.6, y: 0, z: -27.95}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 53.6, y: 0, z: -27.95}
+    Yaw: 20
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: statue
+    Position: {x: 53.1, y: 0, z: -20}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: candelabra
+    Position: {x: 52.55, y: 0, z: -21.32}
+    Yaw: 20
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candelabra
+    Position: {x: 52.55, y: 0, z: -18.7}
+    Yaw: 65
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 51.95, y: 0, z: -20}
+    Yaw: 80
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: lectern
+    Position: {x: 45.7, y: 0, z: -28.9}
+    Yaw: 15
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: pedestal
+    Position: {x: 50.9, y: 0, z: -18.4}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: bust
+    Position: {x: 50.9, y: 0, z: -18.4}
+    Yaw: 170
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: pedestal
+    Position: {x: 45, y: 0, z: -18.4}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 1
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 45, y: 0, z: -18.4}
+    Yaw: 0
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: carpet
+    Position: {x: 48, y: 0, z: -26.75}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_a
+    Position: {x: 53, y: 2.9, z: -29}
+    Yaw: -45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_b
+    Position: {x: 43, y: 3, z: -19}
+    Yaw: 135
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: -9.7, y: 0, z: 23.25}
+    Yaw: 10
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: -14.4, y: 0, z: 24.9}
+    Yaw: 80
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: -23.3, y: 0, z: 10.1}
+    Yaw: 95
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: street_rat
+    Position: {x: -24.9, y: 0, z: 14.6}
+    Yaw: 20
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: 13.4, y: 0, z: 22.95}
+    Yaw: -70
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: -0.95, y: 0, z: 9.9}
+    Yaw: 15
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: street_rat
+    Position: {x: 24.95, y: 0, z: 13.2}
+    Yaw: 170
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: -13.8, y: 0, z: 0.8}
+    Yaw: 185
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: 14.6, y: 0, z: 0.95}
+    Yaw: 100
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: 37.2, y: 0, z: -0.8}
+    Yaw: 5
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: street_rat
+    Position: {x: 33.1, y: 0, z: 0.9}
+    Yaw: 70
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: 1, y: 0, z: -10.3}
+    Yaw: 200
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bones_loose
+    Position: {x: 47.25, y: 0, z: -11.4}
+    Yaw: 100
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: wine_barrel
+    Position: {x: 34.93, y: 0, z: 25.05}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: wine_barrel
+    Position: {x: 34.05, y: 0, z: 24.93}
+    Yaw: 180
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: lantern_lit
+    Position: {x: 34.9, y: 0, z: 25.03}
+    Yaw: 110
+    Rest: 1
+    AgainstWall: 0
+    InCorner: 0
+  - Id: crate
+    Position: {x: 34.99, y: 0, z: 23.25}
+    Yaw: 93
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: crate
+    Position: {x: 34.97, y: 0.6, z: 23.28}
+    Yaw: 85
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: crate_long
+    Position: {x: 33.98, y: 0, z: 22.9}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: sack
+    Position: {x: 32.920002, y: 0, z: 22.92}
+    Yaw: 170
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: basket
+    Position: {x: 33.2, y: 0, z: 25.2}
+    Yaw: 90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: rat
+    Position: {x: 34.2, y: 0, z: 23.65}
+    Yaw: 290
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: web_b
+    Position: {x: 35.1, y: 2.1, z: 22.9}
+    Yaw: -45
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: lantern_lit
+    Position: {x: 46.86, y: 0.34, z: 8.3}
+    Yaw: 15
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: bucket_wide
+    Position: {x: 46.88, y: 0, z: 7.45}
+    Yaw: 0
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 39.52, y: 0.465, z: -25.28}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 39.21, y: 0.62, z: -22.7}
+    Yaw: 30
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 38.59, y: 0.93, z: -25.3}
+    Yaw: -30
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 37.97, y: 1.24, z: -22.73}
+    Yaw: 110
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candle_cluster
+    Position: {x: 37.66, y: 1.395, z: -25.28}
+    Yaw: 220
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candlestand
+    Position: {x: 36.05, y: 1.86, z: -25.2}
+    Yaw: -90
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  - Id: candlestand
+    Position: {x: 36.05, y: 1.86, z: -22.8}
+    Yaw: -50
+    Rest: 0
+    AgainstWall: 0
+    InCorner: 0
+  DecorVersion: 1
+  Puddles:
+  - Position: {x: 0.1, y: 0, z: -28.35}
+    Size: 3.4
+    Yaw: 20
+    Shape: 0
+  - Position: {x: -1.7, y: 0, z: -27.4}
+    Size: 2.2
+    Yaw: 130
+    Shape: 1
+  - Position: {x: 1.9, y: 0, z: -27.9}
+    Size: 1.9
+    Yaw: -60
+    Shape: 2
+  - Position: {x: 0.5, y: 0, z: -23.1}
+    Size: 2
+    Yaw: 200
+    Shape: 3
+  - Position: {x: 3.7, y: 0, z: -21.3}
+    Size: 1.7
+    Yaw: 45
+    Shape: 1
+  - Position: {x: -0.5, y: 0, z: 28.1}
+    Size: 3
+    Yaw: 100
+    Shape: 0
+  - Position: {x: 1.6, y: 0, z: 27.6}
+    Size: 2.4
+    Yaw: 10
+    Shape: 2
+  - Position: {x: 4.5, y: 0, z: 27.5}
+    Size: 3
+    Yaw: -80
+    Shape: 1
+  - Position: {x: 3.9, y: 0, z: 25.1}
+    Size: 2
+    Yaw: 60
+    Shape: 3
+  - Position: {x: -4, y: 0, z: 21.4}
+    Size: 2.2
+    Yaw: 150
+    Shape: 1
+  - Position: {x: -1.1, y: 0, z: 24.2}
+    Size: 1.9
+    Yaw: 220
+    Shape: 3
+  - Position: {x: 24, y: 0, z: -4.1}
+    Size: 3.8
+    Yaw: 0
+    Shape: 0
+  - Position: {x: 21.4, y: 0, z: -3}
+    Size: 3.2
+    Yaw: 70
+    Shape: 2
+  - Position: {x: 26.9, y: 0, z: -3.6}
+    Size: 3
+    Yaw: 160
+    Shape: 1
+  - Position: {x: 24.3, y: 0, z: -0.9}
+    Size: 3.6
+    Yaw: 240
+    Shape: 0
+  - Position: {x: 20.1, y: 0, z: 0.1}
+    Size: 3
+    Yaw: 30
+    Shape: 3
+  - Position: {x: 27.9, y: 0, z: -0.6}
+    Size: 3.2
+    Yaw: 110
+    Shape: 1
+  - Position: {x: 24.2, y: 0, z: 2.3}
+    Size: 3.2
+    Yaw: 300
+    Shape: 2
+  - Position: {x: 21.1, y: 0, z: 3.6}
+    Size: 2.8
+    Yaw: 15
+    Shape: 1
+  - Position: {x: 27.4, y: 0, z: 3.3}
+    Size: 3
+    Yaw: 200
+    Shape: 0
+  - Position: {x: 24.4, y: 0, z: 4.6}
+    Size: 2.4
+    Yaw: 80
+    Shape: 3
+  - Position: {x: -20.5, y: 0, z: 1.1}
+    Size: 2
+    Yaw: 40
+    Shape: 2
+  - Position: {x: -24.4, y: 0, z: -4.3}
+    Size: 1.9
+    Yaw: 100
+    Shape: 1
+  - Position: {x: -23.85, y: 0, z: -5.2}
+    Size: 2.6
+    Yaw: 190
+    Shape: 0
+  - Position: {x: 0.4, y: 0, z: -4.2}
+    Size: 2
+    Yaw: 10
+    Shape: 3
+  - Position: {x: 3.9, y: 0, z: -1.4}
+    Size: 1.8
+    Yaw: 250
+    Shape: 1
+  - Position: {x: 0.2, y: 0, z: -8.4}
+    Size: 2.6
+    Yaw: 90
+    Shape: 1
+  - Position: {x: -0.3, y: 0, z: -13.4}
+    Size: 2.8
+    Yaw: 10
+    Shape: 0
+  - Position: {x: 9.1, y: 0, z: 0.1}
+    Size: 2.6
+    Yaw: 0
+    Shape: 2
+  - Position: {x: 13.1, y: 0, z: -0.2}
+    Size: 3
+    Yaw: 95
+    Shape: 0
+  - Position: {x: 16.2, y: 0, z: 0.2}
+    Size: 2.6
+    Yaw: 200
+    Shape: 1
+  - Position: {x: 0.1, y: 0, z: 14.7}
+    Size: 2.7
+    Yaw: 60
+    Shape: 2
+  - Position: {x: -0.2, y: 0, z: 9.6}
+    Size: 2.3
+    Yaw: 170
+    Shape: 3
+  - Position: {x: 24.2, y: 0, z: 9.1}
+    Size: 2.7
+    Yaw: 20
+    Shape: 1
+  - Position: {x: 23.8, y: 0, z: 13.3}
+    Size: 2.2
+    Yaw: 120
+    Shape: 2
+  - Position: {x: 10.4, y: 0, z: 24.2}
+    Size: 2.5
+    Yaw: 80
+    Shape: 3
+  - Position: {x: 32.6, y: 0, z: 0}
+    Size: 2.8
+    Yaw: 10
+    Shape: 1
+  - Position: {x: 35.6, y: 0, z: 0.3}
+    Size: 2.2
+    Yaw: 150
+    Shape: 2
   Dressing:
   - Kind: 0
     Position: {x: 4.6, y: 0, z: -28.6}
@@ -400,7 +1745,7 @@ MonoBehaviour:
     Yaw: 20
   PosternDoors: []
   PosternTier: 4
-  BanditKinds: 00000000000000000200000002000000030000000000000000000000010000000000000004000000020000000100000005000000
+  BanditKinds: 00000000000000000200000002000000030000000000000007000000010000000700000004000000020000000100000005000000
   HunterSpawns:
   - {x: -3, y: 0, z: -27.5}
   - {x: 3, y: 0, z: -27.5}

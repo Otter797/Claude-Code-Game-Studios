@@ -62,7 +62,12 @@ namespace Gravelight.Core
         /// <param name="markMultiplier">Hunter's Mark damage multiplier (1 = unmarked).</param>
         /// <param name="canBlock">False while the enemy is busy (winding up, striking, staggered).</param>
         public static EnemyHitResult Resolve(float damage, DamageKind kind, float angleFromFacing, float roll, EnemyDefense d,
-            float markMultiplier, bool canBlock)
+            float markMultiplier, bool canBlock) => Resolve(damage, kind, angleFromFacing, roll, d, markMultiplier, canBlock, 1f, 1f);
+
+        /// <param name="zoneMultiplier">The struck zone's multiplier (head 1.5, limbs 0.6), applied before armour.</param>
+        /// <param name="armorCounts">Share of the armour that counts (1 all of it; a mace 0.5).</param>
+        public static EnemyHitResult Resolve(float damage, DamageKind kind, float angleFromFacing, float roll, EnemyDefense d,
+            float markMultiplier, bool canBlock, float zoneMultiplier, float armorCounts)
         {
             if (damage <= 0f) return new EnemyHitResult(0f, false, false);
             bool fromFront = angleFromFacing <= d.BlockArcHalfAngle;
@@ -70,7 +75,8 @@ namespace Gravelight.Core
             if (canBlock && physical && fromFront && d.BlockChance > 0f && roll < d.BlockChance)
                 return new EnemyHitResult(0f, true, false);
 
-            float taken = damage * Math.Max(0f, d.ArmorDamageTaken) * Math.Max(0f, markMultiplier);
+            float armor = 1f - (1f - Math.Max(0f, d.ArmorDamageTaken)) * Math.Max(0f, Math.Min(1f, armorCounts));
+            float taken = damage * Math.Max(0f, zoneMultiplier) * armor * Math.Max(0f, markMultiplier);
             if (kind == DamageKind.Fire) taken *= Math.Max(0f, d.FireDamageTaken);
             bool staggers = d.MinDamageToStagger <= 0f || taken >= d.MinDamageToStagger;
             return new EnemyHitResult(taken, false, staggers);
@@ -79,7 +85,7 @@ namespace Gravelight.Core
 
     /// <summary>
     /// The ghoul's grab: the player is held, losing health, until the grab runs out or they break
-    /// free by mashing dodge enough times.
+    /// free by mashing struggle (Space) enough times.
     /// </summary>
     public sealed class GrabModel
     {

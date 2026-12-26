@@ -83,7 +83,7 @@ namespace Gravelight.UI
 
         private void HandleHit(DamageResult result)
         {
-            if (result.Outcome != HitOutcome.Dodged) Close();
+            if (result.Outcome != HitOutcome.NoEffect) Close();
         }
 
         private void Update()

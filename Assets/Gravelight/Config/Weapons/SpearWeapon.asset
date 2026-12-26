@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a6f243002e406409f7452b8cb81f8c, type: 3}
+  m_Name: SpearWeapon
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.WeaponConfig
+  ItemId: spear
+  DisplayName: Spear
+  Summary: The longest reach. Thrusts never bounce; the low sweep takes legs.
+  Melee: {fileID: 11400000, guid: 09ad7dff1ce0fc94484f043bfa994980, type: 2}
+  Ranged: {fileID: 0}
+  Visual:
+    BladeLength: 1.9
+    BladeWidth: 0.035
+    BladeThickness: 0.035
+    GripLength: 0.2
+    Crossguard: 0
+    Tint: {r: 0.42, g: 0.28, b: 0.15, a: 1}
+    StandIn: 1
+    Head: 3
+    HeadSize: {x: 0.06, y: 0.2, z: 0.015}
+    HeadTint: {r: 0.72, g: 0.74, b: 0.78, a: 1}
+    Shield: 0
+    Twin: 0
+  HeldModel: {fileID: -6689036041284674117, guid: e6fa5bfbabd856143bbd78911249666c, type: 3}
+  HeldParts: 
+  HeldGripPart: handle
+  HeldTipPart: blade
+  HeldLength: 2
+  HeldGripAt: 0.3
+  HeldFlip: 0
+  HeldYaw: 0
+  HeldOffset: {x: 0, y: -0.12, z: 0}
+  Held:
+    Square: 1
+    Raise: 0
+    Aimed: 0
+    Turn: {x: 0, y: 0, z: 0}
+    GlowPart: 
+    OffHand: {fileID: 0}
+    OffHandSize: 0
+    OffHandTurn: {x: 0, y: 0, z: 0}
+  ExtraLoadout: []

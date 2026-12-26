@@ -22,6 +22,7 @@ namespace Gravelight.EditorTools
             var wolf = AssetDatabase.LoadAssetAtPath<GameObject>(WolfPath);
             if (wolf == null) return;
             hound.Model = wolf;
+            hound.ModelSwaps = HoundFur.Swaps();   // the fur's cards cut into tufts; the download draws each as a solid plate
             hound.ModelLength = 2.1f;
             hound.ModelYaw = 0f;
             hound.IdleClip = "Wolf_Normal_BattleStand";
@@ -40,6 +41,7 @@ namespace Gravelight.EditorTools
             var wolf = AssetDatabase.LoadAssetAtPath<GameObject>(WolfPath);
             if (wolf == null) return;
             ranger.WolfModel = wolf;
+            ranger.WolfModelSwaps = HoundFur.Swaps();
             EditorUtility.SetDirty(ranger);
         }
 
@@ -57,11 +59,25 @@ namespace Gravelight.EditorTools
             p.Longsword = p.Longsword != null ? p.Longsword : Model("Longsword/Longsword.glb");
             p.Chest = p.Chest != null ? p.Chest : Model("TreasureChest/TreasureChest.glb");
             p.WallTorch = p.WallTorch != null ? p.WallTorch : Model("WallTorch/WallTorch.glb");
-            p.Candlestick = p.Candlestick != null ? p.Candlestick : Model("WoodenCandlestick/wooden_candlestick_4k.gltf");
+            // The candle that stands by every find is a made one, too: the downloaded one was heavy, and black by its own light.
+            GameObject candle = Candles.Build(Candles.Wooden), scanned = Model("WoodenCandlestick/wooden_candlestick_4k.gltf");
+            if (p.Candlestick == null || (candle != null && p.Candlestick == scanned)) p.Candlestick = candle != null ? candle : scanned;
             p.Lantern = p.Lantern != null ? p.Lantern : Model("WoodenLantern/wooden_lantern_01_4k.gltf");
-            p.Door = p.Door != null ? p.Door : Model("WoodenDoor/WoodenDoor.glb");
+            // A lantern's light was so strong (260, the old value) that it burned out the floor and the wall by it.
+            if (Mathf.Approximately(p.LanternLumens, 260f)) p.LanternLumens = 100f;
+            Material panes = Glassware.LanternPanes();
+            p.LanternSwaps = panes != null ? new[] { new MaterialSwap { Named = "_glass", With = panes } } : null;
+            // The postern's door is the leaf made to fill its doorway (the downloaded one, hinge pins and all, did not).
+            GameObject leaf = PosternLeaf.Build();
+            if (p.Door == null || (leaf != null && p.Door == PosternLeaf.AsDownloaded)) p.Door = leaf != null ? leaf : PosternLeaf.AsDownloaded;
             p.Barrels = p.Barrels != null ? p.Barrels : Model("WoodenBarrels/wooden_barrels_01_4k.gltf");
             p.Crate = p.Crate != null ? p.Crate : Model("WoodenCrate/wooden_crate_01_4k.gltf");
+            if (p.Pier == null || p.Pier == AssetDatabase.LoadAssetAtPath<GameObject>(HallPier.PrefabPath))
+            {
+                p.Pier = HallPier.Build();
+                p.PierFootHeight = HallPier.FootHeight;
+                p.PierShaftWidth = HallPier.ShaftWidth;
+            }
             TunnelKit.FillKit(p);
             EditorUtility.SetDirty(p);
             configs.Props = p;
@@ -73,7 +89,10 @@ namespace Gravelight.EditorTools
                 l.SkullModel = l.SkullModel != null ? l.SkullModel : Model("HumanSkull/HumanSkull.glb");
                 l.GateModel = l.GateModel != null ? l.GateModel : Model("CityGate/CityGate.glb");
                 EditorUtility.SetDirty(l);
+                DecorAssets.FillLoot(l);
             }
+            DecorAssets.FillCatalog(p);
+            DecorAssets.FillFx();
 
             FillTreasures(configs.Raid);
             FillItemIcons(configs.Raid);
@@ -92,6 +111,7 @@ namespace Gravelight.EditorTools
                 EditorUtility.SetDirty(b);
             }
             BanditModel.Fill(configs.Bandit);
+            MonsterModel.Fill(configs.Enemies);
             AssetDatabase.SaveAssets();
         }
 
@@ -110,6 +130,12 @@ namespace Gravelight.EditorTools
             // The fit settings arrived after the models: when no item has any yet, give them all theirs once.
             bool noFitsYet = System.Array.TrueForAll(raid.LooseTreasures,
                 t => t.ModelTilt == Vector3.zero && !t.FitLongestSide && t.ModelTint.a <= 0f);
+            // The glint was three times as bright at first. It laid a pool of white under everything, and drew the die plain white
+            // though that went without most of it. Only over that earlier value.
+            bool glaring = Mathf.Approximately(raid.TreasureGlintLumens, FirstGlint);
+            if (glaring) raid.TreasureGlintLumens = Glint;
+            // The wooden tankard, the die and the pearls, which all of it draws too pale, go without most of it: once.
+            bool dimPale = glaring || System.Array.TrueForAll(raid.LooseTreasures, t => t.GlintCut <= 0f);
             for (int i = 0; i < raid.LooseTreasures.Length; i++)
             {
                 TreasureItem t = raid.LooseTreasures[i];
@@ -131,10 +157,33 @@ namespace Gravelight.EditorTools
                 // Fix-ups after the first look (2026-12-04), only over the earlier values.
                 if (t.ItemId == "illuminated_book" && t.ModelTilt == new Vector3(90f, 0f, 0f)) t.ModelTilt = new Vector3(-90f, 0f, 0f);
                 if (t.ItemId == "ruby_brooch" && t.DisplayName == "Ruby brooch") t.DisplayName = "Sapphire brooch";   // the model's stones are blue
+                if (t.ItemId == TankardId && t.DisplayName == "Pewter tankard") t.DisplayName = "Iron-bound tankard";   // the model is of wood, with bands of iron
+                if (dimPale && (t.ItemId == TankardId || t.ItemId == "bone_dice" || t.ItemId == "pearl_necklace")) t.GlintCut = PaleCut;
+                t.Swaps = TreasureSwaps(t);
                 raid.LooseTreasures[i] = t;
                 changed = true;
             }
             if (changed) EditorUtility.SetDirty(raid);
+        }
+
+        private const string TankardId = "pewter_tankard";
+        // The glint over a treasure (RaidConfig.TreasureGlintLumens), as it first was and now, and how much of it pale things go without.
+        private const float FirstGlint = 30f, Glint = 10f, PaleCut = 0.62f;
+
+        // Solid copies of those of a treasure's materials that its maker marked see-through for nothing, ale for the tankard, and
+        // the stuff they are called by for the bell, the goblet, the idol and the die.
+        private static MaterialSwap[] TreasureSwaps(TreasureItem item)
+        {
+            var swaps = new System.Collections.Generic.List<MaterialSwap>();
+            foreach ((string id, string named) in ModelMaterials.TreasureDrawnSolid)
+            {
+                Material solid = id == item.ItemId ? ModelMaterials.Solid(ModelMaterials.Named(item.Model, named), $"Assets/Gravelight/Materials/Treasures/{id}_{named}_Solid.mat") : null;
+                if (solid != null) swaps.Add(new MaterialSwap { Named = named, With = solid });
+            }
+            Material ale = item.ItemId == TankardId ? TankardAle.Ale(item.Model) : null;
+            if (ale != null) swaps.Add(new MaterialSwap { Named = TankardAle.MaterialName, With = ale });
+            swaps.AddRange(TrueColours.Swaps(item.ItemId, item.Model));
+            return swaps.ToArray();
         }
 
         /// <summary>Folder of the inventory pictures: one <c>&lt;item_id&gt;.png</c> each.</summary>

@@ -19,8 +19,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.Shadowstep;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.ShadowstepCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.ShadowstepStamina;
         /// <summary>The bandit the last cast went behind.</summary>
         public BanditAI LastTarget { get; private set; }
 

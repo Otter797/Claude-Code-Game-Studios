@@ -14,8 +14,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.BattleCry;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.BattleCryCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.BattleCryStamina;
 
         /// <summary>How many enemies fled from the last cry.</summary>
         public int LastFled { get; private set; }

@@ -9,6 +9,7 @@ using Gravelight.Game;
 using Gravelight.Player;
 using Gravelight.Raid;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Gravelight.DebugTools
 {
@@ -16,7 +17,8 @@ namespace Gravelight.DebugTools
     /// Frame-time benchmark: starts a raid, stands in each room for a few seconds looking around,
     /// and writes per-room frame times (average, 95th percentile, worst) to perf-log.txt.
     /// Meant for a player build: <c>Gravelight.exe --perf-log &lt;dir&gt;</c>. Enemies stay passive so
-    /// every run measures the same scene.
+    /// every run measures the same scene. <c>--perf-map &lt;scene&gt;</c> goes to another map first;
+    /// <c>--perf-without &lt;name&gt;,&lt;name&gt;</c> leaves out the parts of the map with these names, to see what they cost.
     /// </summary>
     public sealed class PerfLogDirector : MonoBehaviour
     {
@@ -45,12 +47,20 @@ namespace Gravelight.DebugTools
 
         private IEnumerator Start()
         {
+            string map = Arg("--perf-map");
+            if (!string.IsNullOrEmpty(map) && SceneManager.GetActiveScene().name != map)
+            {
+                SceneManager.LoadScene(map);
+                yield return null;
+                yield return null;
+            }
             var raid = FindFirstObjectByType<RaidSession>();
             var fighter = FindFirstObjectByType<FighterController>();
             var nav = FindFirstObjectByType<ManorNavigator>();
             var sb = new StringBuilder();
             sb.AppendLine($"Gravelight perf log {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             sb.AppendLine($"Unity {Application.unityVersion}, {SystemInfo.graphicsDeviceName}, {SystemInfo.processorType}");
+            sb.AppendLine($"Map {SceneManager.GetActiveScene().name}");
             sb.AppendLine($"Screen {Screen.width}x{Screen.height}, quality '{QualitySettings.names[QualitySettings.GetQualityLevel()]}', vSync {QualitySettings.vSyncCount}");
             if (raid == null || fighter == null)
             {
@@ -58,6 +68,15 @@ namespace Gravelight.DebugTools
                 Write(sb);
                 Application.Quit();
                 yield break;
+            }
+
+            string without = Arg("--perf-without");
+            if (!string.IsNullOrEmpty(without))
+            {
+                sb.AppendLine($"Without {without}");
+                string[] names = without.Split(',');
+                foreach (Transform t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                    if (Array.IndexOf(names, t.name) >= 0) t.gameObject.SetActive(false);
             }
 
             QualitySettings.vSyncCount = 0;

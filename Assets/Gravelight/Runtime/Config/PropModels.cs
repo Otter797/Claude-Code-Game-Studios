@@ -76,9 +76,22 @@ namespace Gravelight.Config
         [Min(0.05f)] public float CandlestickHeight = 0.3f;
         public GameObject Lantern;
         [Min(0.1f)] public float LanternHeight = 0.55f;
-        [Min(0f)] public float LanternLumens = 260f;
+        [Tooltip("How strong the light of a lantern on the floor is. In candela, whatever its name says.")]
+        [Min(0f)] public float LanternLumens = 100f;
+        [Tooltip("Materials of the lantern's model to replace once it is placed (see ModelFit.Swap): its panes, which come painted black.")]
+        public MaterialSwap[] LanternSwaps;
+        [Tooltip("Where the lantern's flame is, from the middle of its foot, as shares of its height: on the wick of the candle inside.")]
+        public Vector3 LanternFlame = new Vector3(0.001f, 0.44f, -0.011f);
+        [Tooltip("How wide and how tall that flame is, as shares of the lantern's height. Zero = no flame.")]
+        public Vector2 LanternFlameSize = new Vector2(0.045f, 0.1f);
+        [Tooltip("The small glow a flame gives the lantern, candlestick or torch that holds it, lumens. The light it gives the room leaves that thing out: from so close it would draw it plain white. 0 = no glow.")]
+        [Min(0f)] public float HolderGlowLumens = 2.5f;
+        [Tooltip("How far that glow reaches, metres.")]
+        [Min(0.05f)] public float HolderGlowRange = 0.8f;
+        public Color HolderGlowColor = new Color(1f, 0.72f, 0.45f);
 
         [Header("The postern door")]
+        [Tooltip("Fitted to the doorway's width. It turns about its left edge, seen from the front (-Z), so that is where its hinges belong.")]
         public GameObject Door;
         public float DoorYaw;
 
@@ -90,6 +103,14 @@ namespace Gravelight.Config
         public GameObject Crate;
         [Min(0.2f)] public float CrateWidth = 0.95f;
 
+        [Header("What holds up the hall's girders")]
+        [Tooltip("A pier that stands on its origin: fitted to the layout's PillarSize across, and up to the timber it carries. Empty = plain blocks.")]
+        public GameObject Pier;
+        [Tooltip("How high the pier's square foot is, metres: it stops one as far out as the whole pier is wide.")]
+        [Min(0f)] public float PierFootHeight = 0.34f;
+        [Tooltip("How wide the pier's shaft is above that, metres.")]
+        [Min(0.1f)] public float PierShaftWidth = 1f;
+
         [Header("Wall and floor kit (clads the manor's rooms; empty = plain walls)")]
         [Tooltip("A wall module: stands on the north (+Z) side of its origin, its length along X.")]
         public GameObject KitWall;
@@ -97,6 +118,8 @@ namespace Gravelight.Config
         public GameObject KitDoorway;
         [Tooltip("A square floor module centred on its origin.")]
         public GameObject KitFloor;
+        [Tooltip("On = roofed rooms are floored with the kit's modules. Off = they show the plain floor (wooden planks) and only rooms open to the sky use a kit floor.")]
+        public bool KitFloorIndoors;
         [Tooltip("The floor module for rooms that are open to the sky.")]
         public GameObject KitOpenFloor;
         [Tooltip("Length of a wall module and side of a floor module, metres.")]
@@ -109,6 +132,10 @@ namespace Gravelight.Config
         [Min(0f)] public float KitWallRelief = 0.2f;
         [Tooltip("Every door and exit is cut this wide when the kit is used: the doorway module's arch plus a margin, so the plain wall's cut ends sit behind the arch.")]
         [Min(0.5f)] public float KitDoorwayWidth = 2f;
+
+        [Header("Furniture and decor")]
+        [Tooltip("The models a map's Decor spots name. Empty = no furniture is placed.")]
+        public DecorCatalog Decor;
 
         [Header("Performance")]
         [Tooltip("Dense props (candlestick, skulls) are hidden beyond this distance, metres.")]

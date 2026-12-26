@@ -104,11 +104,11 @@ namespace Gravelight.Tests.EditMode
         }
 
         [Test]
-        public void Mana_TrySpendFull_NeverOverdraws()
+        public void Mana_TrySpend_NeverOverdraws()
         {
-            var mana = new StaminaModel(100f, 10f, 1f);
-            Assert.IsTrue(mana.TrySpendFull(70f));
-            Assert.IsFalse(mana.TrySpendFull(40f));
+            var mana = new ResourcePool(100f, 10f, 1f);
+            Assert.IsTrue(mana.TrySpend(70f));
+            Assert.IsFalse(mana.TrySpend(40f));
             Assert.AreEqual(30f, mana.Current, Tolerance);
         }
     }

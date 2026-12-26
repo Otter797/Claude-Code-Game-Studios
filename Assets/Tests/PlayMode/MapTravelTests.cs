@@ -14,7 +14,7 @@ namespace Gravelight.Tests.PlayMode
     {
         private const string ManorScene = "AshfordManorGreybox";
         private const string UndercityScene = "UndercityGreybox";
-        private const string UndercityName = "The Undercity";
+        private const string UndercityName = "The Catacombs";
 
         [UnityTearDown]
         public IEnumerator TearDown()

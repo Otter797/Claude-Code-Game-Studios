@@ -19,10 +19,10 @@ namespace Gravelight.Config
             return null;
         }
 
-        /// <summary>True when <paramref name="itemId"/> is some class's weapon.</summary>
+        /// <summary>True when <paramref name="itemId"/> is a weapon some class can take.</summary>
         public bool IsClassWeapon(string itemId)
         {
-            foreach (ClassConfig c in Classes) if (c != null && c.WeaponItemId == itemId) return true;
+            foreach (ClassConfig c in Classes) if (c != null && c.CanWield(itemId)) return true;
             return false;
         }
     }

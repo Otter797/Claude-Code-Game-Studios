@@ -20,9 +20,27 @@ namespace Gravelight.Enemies
         private string _playing;
         private Vector3 _lastPosition;
         private float _speed;
+        private float _standingHeight;
+
+        private BodySkin _skin;
+        private Transform[] _skinBones;
 
         /// <summary>The clip playing now (for tests and evidence).</summary>
         public string Playing => _playing;
+
+        /// <summary>The places of the model's skin and the bones that hold them. False when it has none.</summary>
+        public bool TrySkin(out BodySkin skin, out Transform[] bones)
+        {
+            BodySkin made = _ai != null && _ai.Config != null ? _ai.Config.Skin : null;
+            if (made != _skin)
+            {
+                _skin = made;
+                _skinBones = made != null && _model != null && _model.activeSelf ? made.Find(_model.transform) : null;
+            }
+            skin = _skin;
+            bones = _skinBones;
+            return bones != null && skin.Places.Length > 0;
+        }
 
         /// <summary>
         /// Puts <paramref name="config"/>'s model under <paramref name="enemy"/>, sized and grounded,
@@ -31,8 +49,7 @@ namespace Gravelight.Enemies
         public static EnemyModel Attach(BanditAI enemy, BanditConfig config, Renderer[] greybox)
         {
             if (config.Model == null) return null;
-            GameObject model = Game.ModelFit.Place(config.Model, enemy.transform, Game.ModelFit.Measure.LongestHorizontal, config.ModelLength, config.ModelYaw,
-                measurePart: string.IsNullOrEmpty(config.ModelMeasurePart) ? null : config.ModelMeasurePart, keepAnimation: true);
+            GameObject model = Place(config, enemy.transform);
             foreach (Renderer r in greybox)
                 if (r != null) r.enabled = false;
 
@@ -42,6 +59,21 @@ namespace Gravelight.Enemies
             em._model = model;
             em._greybox = greybox;
             return em;
+        }
+
+        /// <summary>Stands <paramref name="config"/>'s model under <paramref name="parent"/>: sized, turned, soles on the floor.</summary>
+        public static GameObject Place(BanditConfig config, Transform parent)
+        {
+            // Measure it square to the world: the fit reads world-aligned boxes, and an enemy that spawns
+            // turned 45 degrees measured half again too wide and was shrunk (a thief stood 1.0 m tall).
+            Quaternion facing = parent.rotation;
+            parent.rotation = Quaternion.identity;
+            GameObject model = Game.ModelFit.Place(config.Model, parent, Game.ModelFit.Measure.LongestHorizontal, config.ModelLength, config.ModelYaw,
+                measurePart: string.IsNullOrEmpty(config.ModelMeasurePart) ? null : config.ModelMeasurePart, keepAnimation: true);
+            model.transform.localPosition += Vector3.down * config.ModelSink;
+            parent.rotation = facing;
+            Game.ModelFit.Swap(model, config.ModelSwaps);
+            return model;
         }
 
         /// <summary>True when any part of the model has lost its mesh (its source file is not in this copy of the project).</summary>
@@ -69,6 +101,7 @@ namespace Gravelight.Enemies
         private void Start()
         {
             _lastPosition = transform.position;
+            if (_model != null) _standingHeight = _model.transform.localPosition.y;
             if (_animation == null || _ai == null || _ai.Config == null) return;
             BanditConfig c = _ai.Config;
             _idle = Find(c.IdleClip, WrapMode.Loop);
@@ -78,6 +111,8 @@ namespace Gravelight.Enemies
             _hit = Find(c.HitClip, WrapMode.ClampForever);
             _death = Find(c.DeathClip, WrapMode.ClampForever);
             _animation.playAutomatically = false;
+            // A body far away or out of view must still be posed when it comes into view: culled, it stood in its T-pose.
+            _animation.cullingType = AnimationCullingType.AlwaysAnimate;
             Play(_idle, 0f);
         }
 
@@ -102,10 +137,15 @@ namespace Gravelight.Enemies
             _lastPosition = transform.position;
             _speed = Mathf.Lerp(_speed, moved.magnitude / dt, 1f - Mathf.Exp(-10f * dt));
 
+            // A clip asked for while the model was inactive never started (the sleeping smuggler stood
+            // in its T-pose): ask again.
+            if (_playing != null && !_animation.isPlaying) _playing = null;
+
             switch (_ai.CurrentState)
             {
                 case BanditAI.State.Dead:
                     Play(_death);
+                    Settle();
                     break;
                 case BanditAI.State.Stagger:
                     Play(_hit);
@@ -114,7 +154,7 @@ namespace Gravelight.Enemies
                 case BanditAI.State.Strike:
                 case BanditAI.State.Lunge:
                 case BanditAI.State.Grab:
-                    Play(_attack);
+                    Play(AttackClip());
                     break;
                 default:
                     float run = _ai.Config != null ? _ai.Config.MoveSpeed * 0.6f : 3f;
@@ -122,6 +162,41 @@ namespace Gravelight.Enemies
                     break;
             }
         }
+
+        // The death clips were made for another body, so this one ends partly under the floor: lift it
+        // as it falls, by the amount measured when the model was built, so it comes to rest on the floor.
+        private void Settle()
+        {
+            float rise = _ai.Config != null ? _ai.Config.ModelDeathRise : 0f;
+            if (rise <= 0f || _death == null || _model == null) return;
+            AnimationState state = _animation[_death];
+            float done = state != null && state.length > 0f ? Mathf.Clamp01(state.time / state.length) : 1f;
+            Vector3 p = _model.transform.localPosition;
+            p.y = _standingHeight + rise * Mathf.SmoothStep(0f, 1f, done);
+            _model.transform.localPosition = p;
+        }
+
+        // The attack's own clip (a thief's stab or twin stab) when the model has it, else the config's.
+        private string AttackClip()
+        {
+            EnemyAttack attack = _ai.CurrentAttack;
+            string own = attack.Clip;
+            if (string.IsNullOrEmpty(own)) return _attack;
+            if (!_ownClips.TryGetValue(own, out string found)) _ownClips[own] = found = Find(own, WrapMode.ClampForever);
+            if (found == null) return _attack;
+            _animation[found].speed = StrikeSpeed(attack.ClipStrikeTime, attack.Windup);
+            return found;
+        }
+
+        /// <summary>
+        /// How fast to play an attack clip so the moment its blow lands (<paramref name="strikeTime"/>
+        /// seconds in) meets the end of a <paramref name="windup"/>: a 0.7 s thrust on a 0.35 s windup plays
+        /// at double speed. 1 when either is unknown; held between 0.5 and 4 so it never looks broken.
+        /// </summary>
+        public static float StrikeSpeed(float strikeTime, float windup)
+            => strikeTime <= 0f || windup <= 0f ? 1f : Mathf.Clamp(strikeTime / windup, 0.5f, 4f);
+
+        private readonly System.Collections.Generic.Dictionary<string, string> _ownClips = new System.Collections.Generic.Dictionary<string, string>();
 
         private void Play(string clip, float fade = CrossFade)
         {

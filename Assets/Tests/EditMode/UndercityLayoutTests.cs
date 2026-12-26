@@ -32,13 +32,13 @@ namespace Gravelight.Tests.EditMode
             Object.DestroyImmediate(_layout);
         }
 
-        private bool InARoom(Vector3 p)
+        private bool InARoom(Vector3 p, float inside = 0.3f)
         {
             string room = _nav.RoomName(p);
             return !string.IsNullOrEmpty(room) && room != UndercityLayout.TunnelName
                    && _layout.Rooms.Any(r => r.Name == room
-                                             && Mathf.Abs(p.x - r.Center.x) <= r.Size.x * 0.5f - 0.3f
-                                             && Mathf.Abs(p.z - r.Center.y) <= r.Size.y * 0.5f - 0.3f);
+                                             && Mathf.Abs(p.x - r.Center.x) <= r.Size.x * 0.5f - inside
+                                             && Mathf.Abs(p.z - r.Center.y) <= r.Size.y * 0.5f - inside);
         }
 
         [Test]
@@ -82,12 +82,55 @@ namespace Gravelight.Tests.EditMode
             foreach (Vector3 enemy in _layout.Bandits) Assert.IsTrue(InARoom(enemy), $"enemy at {enemy}");
             foreach (LootSpot loot in _layout.LootSpots)
             {
-                if (loot.Position != Vector3.zero) Assert.IsTrue(InARoom(loot.Position), $"{loot.Name} at {loot.Position}");
+                if (loot.Position != Vector3.zero) Assert.IsTrue(InARoom(loot.Position, 0.1f), $"{loot.Name} at {loot.Position}");   // some of it hangs on a wall
                 if (loot.CluePosition != Vector3.zero) Assert.IsTrue(InARoom(loot.CluePosition), $"{loot.Name} clue");
             }
             foreach (DressingSpot prop in _layout.Dressing) Assert.IsTrue(InARoom(prop.Position), $"dressing at {prop.Position}");
             foreach (TreasureSpot treasure in _layout.TreasureSpots) Assert.IsTrue(InARoom(treasure.Position), $"{treasure.ItemId} at {treasure.Position}");
             foreach (Vector3 hunter in _layout.HunterSpawns) Assert.IsTrue(InARoom(hunter), $"hunter at {hunter}");
+        }
+
+        // As in the manor (DecorTests): a floor piece this close to a chest, a cache or an enemy's start stands on it.
+        private const float ThingClearance = 0.9f;
+
+        [Test]
+        public void FloorDecor_KeepsClearOfChestsLootAndEnemies()
+        {
+            var problems = new List<string>();
+            foreach (DecorSpot spot in _layout.Decor)
+            {
+                if (spot.Position.y > 1f || spot.Rest) continue;   // hung on a wall, or set down on another piece
+                var at = new Vector2(spot.Position.x, spot.Position.z);
+                foreach (ChestSpot c in _layout.Chests)
+                    if (Vector2.Distance(at, new Vector2(c.Position.x, c.Position.z)) <= ThingClearance)
+                        problems.Add($"{spot.Id} at {spot.Position} is on the chest at {c.Position}");
+                foreach (LootSpot l in _layout.LootSpots)
+                    if (l.Kind != LootKind.Pickpocket && Vector2.Distance(at, new Vector2(l.Position.x, l.Position.z)) <= ThingClearance)
+                        problems.Add($"{spot.Id} at {spot.Position} is on '{l.Name}'");
+                foreach (Vector3 b in _layout.Bandits)
+                    if (Vector2.Distance(at, new Vector2(b.x, b.z)) <= ThingClearance)
+                        problems.Add($"{spot.Id} at {spot.Position} is on an enemy's start");
+            }
+            Assert.IsEmpty(problems, string.Join("; ", problems));
+        }
+
+        // A loose treasure lies on the floor or on a crate: a floor piece this close stands on it, and the
+        // treasure comes to rest on top of the piece.
+        private const float TreasureClearance = 0.6f;
+
+        [Test]
+        public void FloorDecor_KeepsOffTheLooseTreasures()
+        {
+            var problems = new List<string>();
+            foreach (DecorSpot spot in _layout.Decor)
+            {
+                if (spot.Position.y > 1f || spot.Rest) continue;   // hung on a wall, or set down on another piece
+                var at = new Vector2(spot.Position.x, spot.Position.z);
+                foreach (TreasureSpot t in _layout.TreasureSpots)
+                    if (Vector2.Distance(at, new Vector2(t.Position.x, t.Position.z)) <= TreasureClearance)
+                        problems.Add($"{spot.Id} at {spot.Position} is on the loose treasure '{t.ItemId}'");
+            }
+            Assert.IsEmpty(problems, string.Join("; ", problems));
         }
 
         [Test]

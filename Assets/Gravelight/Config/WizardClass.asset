@@ -26,6 +26,12 @@ MonoBehaviour:
     GripLength: 0.35
     Crossguard: 0
     Tint: {r: 0.36, g: 0.26, b: 0.17, a: 1}
+    StandIn: 0
+    Head: 0
+    HeadSize: {x: 0, y: 0, z: 0}
+    HeadTint: {r: 0, g: 0, b: 0, a: 0}
+    Shield: 0
+    Twin: 0
   HeldModel: {fileID: -6689036041284674117, guid: 83dca75376d6a334299f4d437670d6cb, type: 3}
   HeldParts: 
   HeldGripPart: handle
@@ -33,10 +39,25 @@ MonoBehaviour:
   HeldLength: 1.5
   HeldGripAt: 0.3
   HeldFlip: 0
+  HeldYaw: 0
   HeldOffset: {x: 0, y: -0.12, z: 0}
+  Held:
+    Square: 0
+    Raise: 0
+    Aimed: 0
+    Turn: {x: 0, y: 0, z: 0}
+    GlowPart: 
+    OffHand: {fileID: 0}
+    OffHandSize: 0
+    OffHandTurn: {x: 0, y: 0, z: 0}
   Bow: {fileID: 0}
   ExtraLoadout: []
   StarterExtras: []
+  Weapons:
+  - {fileID: 11400000, guid: 2338bf5f456bfab4399320926747609b, type: 2}
+  - {fileID: 11400000, guid: d74c49564b1499044bcc5e09bb198a2d, type: 2}
+  - {fileID: 11400000, guid: 8c415a32cf9c0e148897f2f94274da90, type: 2}
+  - {fileID: 11400000, guid: e94b9508c714b8b4bb900630efdf8012, type: 2}
   UsesMana: 1
   MaxMana: 100
   ManaRegenPerSecond: 8

@@ -10,8 +10,6 @@ namespace Gravelight.Skills
         public override SkillId Id => SkillId.Caltrops;
         /// <inheritdoc />
         protected override float CooldownSeconds => Tuning.CaltropsCooldown;
-        /// <inheritdoc />
-        protected override float StaminaCost => Tuning.CaltropsStamina;
         /// <summary>The last patch dropped.</summary>
         public GroundZone LastPatch { get; private set; }
 

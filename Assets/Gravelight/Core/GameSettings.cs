@@ -14,13 +14,13 @@ namespace Gravelight.Core
     public sealed class GameSettings
     {
         public const float MinSensitivity = 0.25f, MaxSensitivity = 3f, SensitivityStep = 0.05f;
-        public const float MinFieldOfView = 60f, MaxFieldOfView = 100f, FieldOfViewStep = 5f;
+        public const float MinFieldOfView = 70f, MaxFieldOfView = 110f, FieldOfViewStep = 5f;
         public const float VolumeStep = 0.05f;
 
         /// <summary>Multiplies mouse and stick look speed (1 = the tuned default).</summary>
         public float Sensitivity = 1f;
-        /// <summary>Camera field of view, degrees.</summary>
-        public float FieldOfView = 75f;
+        /// <summary>Horizontal field of view, degrees, as a 16:9 screen sees it (see <see cref="ViewAngle"/>).</summary>
+        public float FieldOfView = 90f;
         /// <summary>Master volume, 0 to 1.</summary>
         public float MasterVolume = 0.8f;
         /// <summary>Graphics quality level index, or -1 to keep the project's default.</summary>
@@ -32,7 +32,7 @@ namespace Gravelight.Core
         public void Clamp(int qualityLevels)
         {
             Sensitivity = Clamp(Sensitivity, MinSensitivity, MaxSensitivity, 1f);
-            FieldOfView = Clamp(FieldOfView, MinFieldOfView, MaxFieldOfView, 75f);
+            FieldOfView = Clamp(FieldOfView, MinFieldOfView, MaxFieldOfView, 90f);
             MasterVolume = Clamp(MasterVolume, 0f, 1f, 0.8f);
             if (Quality >= qualityLevels) Quality = qualityLevels - 1;
             if (Quality < -1) Quality = -1;

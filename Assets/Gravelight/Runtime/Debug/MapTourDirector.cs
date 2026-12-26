@@ -10,6 +10,7 @@ using Gravelight.Game;
 using Gravelight.Player;
 using Gravelight.Raid;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Gravelight.DebugTools
 {
@@ -17,7 +18,8 @@ namespace Gravelight.DebugTools
     /// Evidence for any raid map built from a layout: an overhead plan with the roofs lifted off,
     /// then a first-person view from inside every named room and one tunnel, with the enemies held
     /// still. File names start with the prefix given. Starts only when asked:
-    /// <c>--map-tour &lt;dir&gt;</c>, or the map's "Play Tour" menu.
+    /// <c>--map-tour &lt;dir&gt;</c>, or the map's "Play Tour" menu. <c>--map-tour-scene UndercityGreybox</c>
+    /// goes to that map first: the built game always starts in the manor.
     /// </summary>
     public sealed class MapTourDirector : MonoBehaviour
     {
@@ -67,6 +69,15 @@ namespace Gravelight.DebugTools
 
         private IEnumerator Start()
         {
+            // Another map than the one the game starts in: go there first, keeping this object.
+            string map = Arg("--map-tour-scene");
+            if (!string.IsNullOrEmpty(map) && SceneManager.GetActiveScene().name != map)
+            {
+                DontDestroyOnLoad(gameObject);
+                SceneManager.LoadScene(map);
+                yield return null;
+                yield return null;
+            }
             var raid = FindFirstObjectByType<RaidSession>();
             var fighter = FindFirstObjectByType<FighterController>();
             var nav = FindFirstObjectByType<ManorNavigator>();
@@ -153,6 +164,62 @@ namespace Gravelight.DebugTools
                 string slug = new string(room.Name.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
                 yield return Shot($"{_prefix}-{index++:00}-{slug}");
             }
+            // 2b. The first thief close up, standing and then frozen mid-stab, when the map has one.
+            BanditAI thief = enemies.FirstOrDefault(b => b != null && b.Config != null && b.Config.Kind == EnemyKind.Thief);
+            if (thief != null)
+            {
+                var cc = fighter.GetComponent<CharacterController>();
+                Vector3 stand = thief.transform.position + thief.transform.forward * 2.2f;
+                cc.enabled = false;
+                fighter.transform.position = new Vector3(stand.x, thief.transform.position.y, stand.z);
+                cc.enabled = true;
+                Vector3 d = thief.transform.position + Vector3.up * 1.15f - (fighter.transform.position + Vector3.up * 1.6f);
+                fighter.SetViewAngles(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+                var light = new GameObject("ThiefShotLight").AddComponent<Light>();   // the Undercity is near black: a lantern held up
+                light.type = LightType.Point;
+                light.range = 6f;
+                light.intensity = 600f;
+                light.transform.position = fighter.transform.position + Vector3.up * 2f + fighter.transform.right * 0.6f;
+                Time.timeScale = 1f;
+                yield return new WaitForSecondsRealtime(1f);
+                Time.timeScale = 0f;
+                Animation anim = thief.GetComponentInChildren<Animation>();
+                float top = float.MinValue;
+                foreach (SkinnedMeshRenderer r in thief.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var baked = new Mesh();
+                    r.BakeMesh(baked, true);
+                    foreach (Vector3 v in baked.vertices) top = Mathf.Max(top, r.transform.TransformPoint(v).y);
+                    Destroy(baked);
+                }
+                foreach (Transform t in thief.GetComponentsInChildren<Transform>())
+                    if (t.name == "Hips" || t.name == "Armature" || t.name.StartsWith("Body_") || t.parent == thief.transform)
+                        Log($"  thief part {t.name}: world y {t.position.y - thief.transform.position.y:0.00}, lossy scale {t.lossyScale.x:0.000}, local scale {t.localScale.x:0.000}");
+                Log($"Thief stands {top - thief.transform.position.y:0.00} m tall (vertex top over its feet), {Vector3.Distance(fighter.transform.position, thief.transform.position):0.00} m from the camera.");
+                Log($"Thief: {thief.Config.DisplayName}, health {thief.Health.Max}, model {(anim != null ? "posed" : "missing (greybox)")}, "
+                    + $"attacks {string.Join(", ", thief.Config.Attacks.Select(a => $"{a.Name} reach {a.Reach:0.00} m clip {a.Clip} lands {a.ClipStrikeTime:0.00}s"))}.");
+                yield return Shot($"{_prefix}-{index++:00}-thief");
+                if (anim != null && thief.Config.Attacks.Length > 0)
+                {
+                    foreach (EnemyAttack a in thief.Config.Attacks)
+                    {
+                        AnimationState state = null;
+                        foreach (AnimationState s in anim) if (!string.IsNullOrEmpty(a.Clip) && s.name.EndsWith(a.Clip)) state = s;
+                        if (state == null) continue;
+                        foreach (AnimationState s in anim) { s.enabled = false; s.weight = 0f; }
+                        state.enabled = true;
+                        state.weight = 1f;
+                        state.time = a.ClipStrikeTime;
+                        anim.Sample();
+                        yield return new WaitForEndOfFrame();
+                        string slug = new string(a.Name.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray());
+                        yield return Shot($"{_prefix}-{index++:00}-thief-{slug}");
+                    }
+                }
+                Destroy(light.gameObject);
+                Time.timeScale = 1f;
+            }
+
             // 3. Free loot: one barrel and two loose treasures, close up with their prompts, then taken.
             foreach (TreasurePickup p in raid.Pickups) p.SetPresent(true);
             var closeUps = new List<(Component what, Vector3 point, string name)>();

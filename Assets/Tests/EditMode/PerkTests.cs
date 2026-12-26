@@ -17,6 +17,9 @@ namespace Gravelight.Tests.EditMode
             Assert.AreEqual(1f, m.DamageDealt);
             Assert.AreEqual(1f, m.DamageTaken);
             Assert.AreEqual(1f, m.MoveSpeed);
+            Assert.AreEqual(1f, m.SwingRecovery);
+            Assert.AreEqual(1f, m.BlockChip);
+            Assert.AreEqual(1f, m.CombatMoveSpeed);
             Assert.AreEqual(1f, m.BackstabFor(180f));
             Assert.IsFalse(m.SecondWind);
             Assert.IsFalse(m.BloodMagic);
@@ -27,8 +30,10 @@ namespace Gravelight.Tests.EditMode
         {
             Assert.AreEqual(T.HeavyHitterDamage, With(PerkId.HeavyHitter).DamageDealt, Tolerance);
             Assert.AreEqual(T.ThickHideDamageTaken, With(PerkId.ThickHide).DamageTaken, Tolerance);
-            Assert.AreEqual(T.RelentlessStaminaRegen, With(PerkId.Relentless).StaminaRegen, Tolerance);
-            Assert.AreEqual(T.BulwarkBlockCost, With(PerkId.Bulwark).BlockStaminaCost, Tolerance);
+            Assert.AreEqual(T.RelentlessRecovery, With(PerkId.Relentless).SwingRecovery, Tolerance);
+            Assert.Less(T.RelentlessRecovery, 1f, "Relentless: attacks recover faster.");
+            Assert.AreEqual(T.BulwarkBlockChip, With(PerkId.Bulwark).BlockChip, Tolerance);
+            Assert.Less(T.BulwarkBlockChip, 1f, "Bulwark: less chip through the guard.");
             Assert.IsTrue(With(PerkId.SecondWind).SecondWind);
         }
 
@@ -46,8 +51,9 @@ namespace Gravelight.Tests.EditMode
             Assert.AreEqual(T.FleetFootSpeed, With(PerkId.FleetFoot).MoveSpeed, Tolerance);
             Assert.AreEqual(T.LightFingersPickDurability, With(PerkId.LightFingers).PickDurability, Tolerance);
             PerkModifiers escape = With(PerkId.EscapeArtist);
-            Assert.AreEqual(T.EscapeArtistDodgeCost, escape.DodgeCost, Tolerance);
-            Assert.AreEqual(T.EscapeArtistDodgeDistance, escape.DodgeDistance, Tolerance);
+            Assert.AreEqual(T.EscapeArtistFootwork, escape.CombatMoveSpeed, Tolerance);
+            Assert.Greater(T.EscapeArtistFootwork, 1f, "Escape Artist: faster footwork while blocking or swinging.");
+            Assert.AreEqual(1f, escape.MoveSpeed, Tolerance, "Plain walking is unchanged.");
             Assert.AreEqual(T.AmbusherDamage, With(PerkId.Ambusher).AmbushDamage, Tolerance);
         }
 

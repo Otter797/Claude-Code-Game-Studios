@@ -100,6 +100,22 @@ namespace Gravelight.EditorTools
                 c.LoseInterestTime = 30f;
                 c.Shield = true;
             });
+            BanditConfig thief = LoadOrCreate("ThiefConfig", c =>
+            {
+                c.Kind = EnemyKind.Thief;
+                c.DisplayName = "Thief";
+                c.BodyColor = new Color(0.24f, 0.22f, 0.2f, 1f);
+                c.MaxHealth = 50f;
+                c.MoveSpeed = 4.2f;
+                c.CircleSpeed = 2.4f;
+                c.PreferredDistance = 2.2f;   // circles close: its knives only reach about 0.95 m
+                c.AttackRange = 1.15f;
+                c.AttackDamage = 9f;
+                c.AttackWindup = 0.3f;
+                c.AttackRecovery = 0.35f;
+                c.AttackCooldown = new Vector2(0.5f, 1.2f);
+            });
+
             // Knights carry the shield (playtest 2026-12-04); an older asset made before that gets it here.
             // Looks only: BlockChance stays 0, its armour already halves damage.
             if (!knight.Shield)
@@ -108,16 +124,54 @@ namespace Gravelight.EditorTools
                 EditorUtility.SetDirty(knight);
             }
 
+            // Not everything bleeds red (set once: an asset still on the default red is untouched).
+            Bleeds(skeleton, new Color(0.8f, 0.76f, 0.64f, 1f));    // bone dust
+            Bleeds(ghoul, new Color(0.16f, 0.2f, 0.07f, 1f));       // black bile
+            Bleeds(knight, new Color(0.2f, 0.19f, 0.2f, 1f));       // grave dust
+            foreach (BanditConfig dry in new[] { skeleton, knight })
+                if (!dry.BleedsDust)
+                {
+                    dry.BleedsDust = true;
+                    EditorUtility.SetDirty(dry);
+                }
+
+            // Movesets (design/combat-movesets.md section 4): written once, tuned values kept afterwards.
+            GiveMoveset(bandit, Movesets.Bandit(bandit));
+            GiveMoveset(skeleton, Movesets.Skeleton());
+            GiveMoveset(ghoul, Movesets.Ghoul(ghoul));
+            GiveMoveset(hound, Movesets.Hound());
+            GiveMoveset(cultist, Movesets.Cultist(cultist));
+            GiveMoveset(knight, Movesets.Knight());
+            GiveMoveset(thief, Movesets.Thief());
+
             EnemyRoster roster = AssetDatabase.LoadAssetAtPath<EnemyRoster>($"{Dir}/EnemyRoster.asset");
             if (roster == null)
             {
                 roster = ScriptableObject.CreateInstance<EnemyRoster>();
                 AssetDatabase.CreateAsset(roster, $"{Dir}/EnemyRoster.asset");
             }
-            roster.Configs = new[] { bandit, cultist, skeleton, ghoul, hound, knight };
+            roster.Configs = new[] { bandit, cultist, skeleton, ghoul, hound, knight, thief };
+            foreach (BanditConfig enemy in roster.Configs) BodySkins.Fill(enemy);
             EditorUtility.SetDirty(roster);
             AssetDatabase.SaveAssets();
             configs.Enemies = roster;
+        }
+
+        private static void Bleeds(BanditConfig c, Color color)
+        {
+            var fresh = ScriptableObject.CreateInstance<BanditConfig>();
+            bool untouched = c != null && c.BloodColor == fresh.BloodColor;
+            UnityEngine.Object.DestroyImmediate(fresh);
+            if (!untouched) return;
+            c.BloodColor = color;
+            EditorUtility.SetDirty(c);
+        }
+
+        private static void GiveMoveset(BanditConfig c, EnemyAttack[] attacks)
+        {
+            if (c == null || (c.Attacks != null && c.Attacks.Length > 0)) return;
+            c.Attacks = attacks;
+            EditorUtility.SetDirty(c);
         }
 
         private static BanditConfig LoadOrCreate(string name, Action<BanditConfig> init)

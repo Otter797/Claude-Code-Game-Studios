@@ -36,6 +36,10 @@ namespace Gravelight.Config
         public bool FitLongestSide;
         [Tooltip("Replaces the model's base colour (its colour texture), keeping its shape detail and shine. Alpha 0 = as imported.")]
         public Color ModelTint;
+        [Tooltip("Materials of the model to replace once it is placed (see ModelFit.Swap). Empty = as imported.")]
+        public MaterialSwap[] Swaps;
+        [Tooltip("How much of the glint's light this one goes without (0 = none, it gets it all). Metal wants it all; wood so close to it is drawn plain white.")]
+        [Range(0f, 1f)] public float GlintCut;
         [Tooltip("The picture shown in the inventory. Empty = the item's first letters.")]
         public Sprite Icon;
 
@@ -49,6 +53,8 @@ namespace Gravelight.Config
             ModelTilt = Vector3.zero;
             FitLongestSide = false;
             ModelTint = new Color(0f, 0f, 0f, 0f);
+            Swaps = null;
+            GlintCut = 0f;
             Icon = null;
         }
     }
@@ -151,14 +157,14 @@ namespace Gravelight.Config
         [Range(0f, 1f)] public float BarrelEmptyChance = 0.35f;
         [Tooltip("How many loose treasure spots hold their item each raid. 0 = all of them.")]
         [Min(0)] public int ActiveLooseTreasures = 4;
-        [Tooltip("A faint glint on each loose treasure so it can be found in the dark, lumens. 0 = none.")]
-        [Min(0f)] public float TreasureGlintLumens = 30f;
+        [Tooltip("A faint glint on each loose treasure so it can be found in the dark. 0 = none. Drawn as candela, as all the game's lights are: 30 lit the ground under it like sunlight.")]
+        [Min(0f)] public float TreasureGlintLumens = 10f;
         public Color TreasureGlintColor = new Color(1f, 0.86f, 0.55f);
         [Tooltip("Every treasure item that can lie in the open. Sale prices are in ShopConfig.")]
         public TreasureItem[] LooseTreasures =
         {
             new TreasureItem("bone_dice", "Bone dice", 0.05f, PrimitiveType.Cube),
-            new TreasureItem("pewter_tankard", "Pewter tankard", 0.16f, PrimitiveType.Cylinder),
+            new TreasureItem("pewter_tankard", "Iron-bound tankard", 0.16f, PrimitiveType.Cylinder),
             new TreasureItem("bronze_bell", "Bronze bell", 0.14f, PrimitiveType.Sphere),
             new TreasureItem("ancient_coin", "Ancient coin", 0.03f, PrimitiveType.Cylinder),
             new TreasureItem("silver_goblet", "Silver goblet", 0.18f, PrimitiveType.Cylinder),
@@ -251,7 +257,7 @@ namespace Gravelight.Config
         public MapEntry[] Maps =
         {
             new MapEntry("AshfordManorGreybox", "Ashford Manor"),
-            new MapEntry("UndercityGreybox", "The Undercity"),
+            new MapEntry("UndercityGreybox", "The Catacombs"),
         };
 
         [Header("Randomized raids (build step 7)")]

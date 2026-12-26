@@ -79,6 +79,7 @@ namespace Gravelight.EditorTools
                     GameObject fitted = Gravelight.Game.ModelFit.Place(t.Model, holder.transform,
                         t.FitLongestSide ? Gravelight.Game.ModelFit.Measure.Longest : Gravelight.Game.ModelFit.Measure.Height,
                         t.Height, 0f, tilt: t.ModelTilt);
+                    Gravelight.Game.ModelFit.Swap(fitted, t.Swaps);
                     if (t.ModelTint.a > 0f) Gravelight.Game.ModelFit.ApplyColor(fitted, t.ModelTint);
                     Shoot(holder, fitted.GetComponentsInChildren<Renderer>(), dir, t.ItemId, log);
                     Object.DestroyImmediate(holder);
@@ -124,10 +125,9 @@ namespace Gravelight.EditorTools
         // Flat cases whose broad side is a closed lid: their picture looks into the open end instead.
         private static readonly HashSet<string> OpenCases = new HashSet<string> { "lockpick" };
 
-        // Base colours for the picture: bare white models, and modern red grips that do not belong in a manor.
+        // Base colours for the picture: modern red grips that do not belong in a manor.
         private static readonly Dictionary<string, Color> ItemTints = new Dictionary<string, Color>
         {
-            { "legendary_relic", new Color(0.83f, 0.62f, 0.2f) },
             { "disarm_kit", new Color(0.2f, 0.19f, 0.18f) },
             { "pry_bar", new Color(0.2f, 0.19f, 0.18f) },
         };
@@ -163,6 +163,7 @@ namespace Gravelight.EditorTools
                 Vector3 tilt = Vector3.zero;
                 if (!laid) ItemTilts.TryGetValue(m.Key, out tilt);
                 GameObject fitted = Gravelight.Game.ModelFit.Place(prefab, holder.transform, Gravelight.Game.ModelFit.Measure.Longest, 1f, 0f, tilt: tilt);
+                Gravelight.Game.ModelFit.Swap(fitted, TrueColours.ForThePhotograph(m.Key, prefab));
                 if (ItemTints.TryGetValue(m.Key, out Color tint)) Gravelight.Game.ModelFit.ApplyColor(fitted, tint);
                 Renderer[] parts = OnlyParts(m.Key, fitted.GetComponentsInChildren<Renderer>());
                 // A long block: lay the item's longest side along the picture and its broad side to the lens.
@@ -181,6 +182,7 @@ namespace Gravelight.EditorTools
         /// Icons/Treasures/&lt;id&gt;.png), replacing the file in place so every reference to it holds.
         /// The picture is as many cells wide and high as the item's block in the grids. Then quits.
         /// Unity.exe -batchmode -projectPath . -executeMethod Gravelight.EditorTools.ManorKitSheet.RenderIconsFromCommandLine
+        /// Add -iconsOnly &lt;id&gt;,&lt;id&gt; to take only those pictures again.
         /// </summary>
         public static void RenderIconsFromCommandLine()
         {
@@ -188,9 +190,9 @@ namespace Gravelight.EditorTools
             var raid = AssetDatabase.LoadAssetAtPath<Gravelight.Config.RaidConfig>("Assets/Gravelight/Config/RaidConfig.asset");
             var log = new System.Text.StringBuilder();
             var written = new List<string>();
-            var shots = new List<(string id, string model, string dir, Vector3 tilt, Color tint)>
+            var shots = new List<(string id, string model, string dir, Vector3 tilt, Color tint, Gravelight.Config.MaterialSwap[] swaps)>
             {
-                ("longsword", Models + "Longsword/Longsword.glb", ModelAssets.ItemIconDir, Vector3.zero, Color.clear),
+                ("longsword", Models + "Longsword/Longsword.glb", ModelAssets.ItemIconDir, Vector3.zero, Color.clear, null),
             };
             foreach (string guid in AssetDatabase.FindAssets("t:GameObject", new[] { Models + "Items" }))
             {
@@ -198,12 +200,19 @@ namespace Gravelight.EditorTools
                 string id = Path.GetFileNameWithoutExtension(path);
                 ItemTilts.TryGetValue(id, out Vector3 tilt);
                 ItemTints.TryGetValue(id, out Color tint);
-                shots.Add((id, path, ModelAssets.ItemIconDir, tilt, tint));
+                shots.Add((id, path, ModelAssets.ItemIconDir, tilt, tint, TrueColours.ForThePhotograph(id, AssetDatabase.LoadAssetAtPath<GameObject>(path))));
             }
             if (raid != null && raid.LooseTreasures != null)
                 foreach (Gravelight.Config.TreasureItem t in raid.LooseTreasures)
                     if (t.Model != null)
-                        shots.Add((t.ItemId, AssetDatabase.GetAssetPath(t.Model), ModelAssets.TreasureIconDir, t.ModelTilt, t.ModelTint));
+                        shots.Add((t.ItemId, AssetDatabase.GetAssetPath(t.Model), ModelAssets.TreasureIconDir, t.ModelTilt, t.ModelTint, t.Swaps));
+            string[] args = System.Environment.GetCommandLineArgs();
+            int only = System.Array.IndexOf(args, "-iconsOnly");
+            if (only >= 0 && only < args.Length - 1)
+            {
+                string[] wanted = args[only + 1].Split(',');
+                shots.RemoveAll(s => System.Array.IndexOf(wanted, s.id) < 0);
+            }
 
             foreach (var s in shots)
             {
@@ -215,6 +224,7 @@ namespace Gravelight.EditorTools
                 var holder = new GameObject(s.id);
                 GameObject fitted = Gravelight.Game.ModelFit.Place(prefab, holder.transform, Gravelight.Game.ModelFit.Measure.Longest, 1f, 0f,
                     tilt: laid ? Vector3.zero : s.tilt);
+                Gravelight.Game.ModelFit.Swap(fitted, s.swaps);
                 if (s.tint.a > 0f) Gravelight.Game.ModelFit.ApplyColor(fitted, s.tint);
                 Renderer[] parts = OnlyParts(s.id, fitted.GetComponentsInChildren<Renderer>());
                 Vector3 from = laid ? LaidView : PhotoView;

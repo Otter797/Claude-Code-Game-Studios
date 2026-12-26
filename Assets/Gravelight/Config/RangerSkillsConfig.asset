@@ -18,18 +18,15 @@ MonoBehaviour:
   VolleyWaves: 5
   VolleyWaveInterval: 0.5
   VolleyDamagePerWave: 7
-  VolleyStamina: 25
   VolleyCooldown: 18
   MarkRange: 30
   MarkAimAngle: 15
   MarkDuration: 12
   MarkDamageTaken: 1.3
-  MarkStamina: 10
   MarkCooldown: 15
   SnareRadius: 0.9
   SnareRoot: 3
   SnareLifetime: 60
-  SnareStamina: 10
   SnareCooldown: 14
   WolfDuration: 30
   WolfSpeed: 6.5
@@ -37,11 +34,13 @@ MonoBehaviour:
   WolfBiteDamage: 8
   WolfBiteInterval: 1.1
   WolfBiteRange: 1.4
-  WolfStamina: 20
   WolfCooldown: 45
   WolfColor: {r: 0.42, g: 0.4, b: 0.38, a: 1}
   WolfModel: {fileID: 8128668236925612103, guid: e6f42a8f9a2fa43489597a822272d89f, type: 3}
   WolfModelLength: 1.5
+  WolfModelSwaps:
+  - Named: MI_Wolf_Fur
+    With: {fileID: 2100000, guid: e0cbdc5be7cf03642a71394bdf909264, type: 2}
   WolfModelTint: {r: 1, g: 0.78, b: 0.5, a: 1}
   WolfIdleClip: Wolf_Normal_BattleStand
   WolfRunClip: Wolf_Normal_BattleRun
@@ -49,5 +48,4 @@ MonoBehaviour:
   DisengageDistance: 6
   DisengageSpeed: 18
   DisengageShotDraw: 1
-  DisengageStamina: 20
   DisengageCooldown: 10

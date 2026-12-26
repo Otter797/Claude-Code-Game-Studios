@@ -37,6 +37,8 @@ namespace Gravelight.UI
         {
             "longsword", "daggers", "staff", "longbow", "arrows", "lockpick", "pry_bar", "disarm_kit",
             "holy_water", "reagents", "ritual_candles", "legendary_relic", "cursed_relic",
+            "greatsword", "mace", "axe_shield", "crossbow", "hunting_knives", "spear", "short_sword", "throwing_knives",
+            "hand_crossbow", "wand", "ritual_dagger", "spell_orb", "bolts",
         };
 
         /// <summary>The picture of <paramref name="itemId"/>, or null when there is none.</summary>
@@ -69,6 +71,37 @@ namespace Gravelight.UI
                     Candle(c, 88f, 20f, 52f, 8f);
                     Candle(c, 63f, 16f, 82f, 9f);
                     break;
+                case "greatsword": Sword(c, new Vector2(14f, 14f), new Vector2(116f, 116f), 30f, 8f, 20f); break;
+                case "short_sword": Sword(c, new Vector2(30f, 30f), new Vector2(100f, 100f), 20f, 6f, 13f); break;
+                case "ritual_dagger":
+                    Sword(c, new Vector2(40f, 40f), new Vector2(94f, 94f), 18f, 6f, 9f);
+                    c.Disc(new Vector2(42f, 42f), 6f, new Color(0.7f, 0.1f, 0.15f), 0.9f);
+                    break;
+                case "hunting_knives":
+                    Sword(c, new Vector2(96f, 26f), new Vector2(40f, 96f), 22f, 6f, 4f);
+                    Sword(c, new Vector2(32f, 26f), new Vector2(88f, 96f), 22f, 6f, 4f);
+                    break;
+                case "throwing_knives":
+                    Sword(c, new Vector2(30f, 24f), new Vector2(46f, 104f), 14f, 5f, 0f);
+                    Sword(c, new Vector2(60f, 22f), new Vector2(64f, 106f), 14f, 5f, 0f);
+                    Sword(c, new Vector2(98f, 24f), new Vector2(82f, 104f), 14f, 5f, 0f);
+                    break;
+                case "mace": Mace(c); break;
+                case "axe_shield": AxeShield(c); break;
+                case "spear": Spear(c); break;
+                case "crossbow": Crossbow(c, 1f); break;
+                case "hand_crossbow": Crossbow(c, 0.7f); break;
+                case "wand": Wand(c); break;
+                case "spell_orb":
+                    c.Glow(new Vector2(64f, 64f), 54f, new Color(0.75f, 0.4f, 1f), 0.6f);
+                    c.Disc(new Vector2(64f, 64f), 30f, new Color(0.6f, 0.3f, 0.95f), 1f);
+                    c.Disc(new Vector2(54f, 74f), 9f, new Color(0.9f, 0.8f, 1f), 1f);
+                    break;
+                case "bolts":
+                    Arrow(c, new Vector2(40f, 26f), new Vector2(56f, 102f));
+                    Arrow(c, new Vector2(64f, 24f), new Vector2(64f, 104f));
+                    Arrow(c, new Vector2(88f, 26f), new Vector2(72f, 102f));
+                    break;
                 case "legendary_relic": Relic(c, GoldMetal, new Color(0.85f, 0.1f, 0.12f), new Color(1f, 0.85f, 0.4f), 12, 6f); break;
                 case "cursed_relic": Relic(c, new Color(0.2f, 0.18f, 0.24f), new Color(0.6f, 0.2f, 0.9f), new Color(0.55f, 0.2f, 0.85f), 8, 9f); break;
                 default: return null;
@@ -87,6 +120,61 @@ namespace Gravelight.UI
             c.Stroke(pommel + along * 4f, hilt, width * 0.62f, width * 0.62f, Leather, 0.1f);
             c.Stroke(hilt - across * guard, hilt + across * guard, width * 0.6f, width * 0.6f, Brass, 0.5f);
             c.Disc(pommel + along * 2f, width * 0.95f, Brass, 0.7f);
+        }
+
+        private static void Mace(Canvas c)
+        {
+            var foot = new Vector2(30f, 18f);
+            var head = new Vector2(86f, 96f);
+            c.Stroke(foot, head, 4.5f, 4.5f, Wood, 0.15f);
+            c.Stroke(foot, foot + (head - foot).normalized * 18f, 5.5f, 5.5f, Leather, 0.1f);
+            c.Disc(head, 17f, DarkSteel, 0.7f);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f;
+                c.Stroke(head, head + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 24f, 5f, 2f, Steel, 0.6f);
+            }
+        }
+
+        private static void AxeShield(Canvas c)
+        {
+            c.Disc(new Vector2(48f, 60f), 40f, Iron, 0.5f);
+            c.Disc(new Vector2(48f, 60f), 35f, Wood, 0.3f);
+            c.Disc(new Vector2(48f, 60f), 11f, Steel, 0.8f);
+            var foot = new Vector2(70f, 14f);
+            var top = new Vector2(112f, 108f);
+            c.Stroke(foot, top, 3.5f, 3.5f, Wood, 0.15f);
+            c.Box(top + new Vector2(-10f, -8f), new Vector2(14f, 11f), -24f, Steel);
+        }
+
+        private static void Spear(Canvas c)
+        {
+            var foot = new Vector2(14f, 14f);
+            var tip = new Vector2(112f, 112f);
+            Vector2 along = (tip - foot).normalized;
+            c.Stroke(foot, tip - along * 24f, 3.2f, 3.2f, Wood, 0.15f);
+            c.Stroke(tip - along * 26f, tip, 7f, 0.8f, Steel, 0.6f, true);
+            c.Stroke(tip - along * 30f, tip - along * 24f, 4.5f, 4.5f, Iron, 0.3f);
+        }
+
+        private static void Crossbow(Canvas c, float size)
+        {
+            var mid = new Vector2(64f, 64f);
+            float s = size;
+            c.Stroke(mid + new Vector2(0f, -46f) * s, mid + new Vector2(0f, 34f) * s, 6f * s, 7f * s, Wood, 0.2f);
+            c.Stroke(mid + new Vector2(-44f, 22f) * s, mid + new Vector2(0f, 34f) * s, 3.5f * s, 4.5f * s, DarkSteel, 0.6f);
+            c.Stroke(mid + new Vector2(44f, 22f) * s, mid + new Vector2(0f, 34f) * s, 3.5f * s, 4.5f * s, DarkSteel, 0.6f);
+            c.Stroke(mid + new Vector2(-44f, 22f) * s, mid + new Vector2(0f, 6f) * s, 0.9f, 0.9f, new Color(0.85f, 0.82f, 0.72f), 0f);
+            c.Stroke(mid + new Vector2(44f, 22f) * s, mid + new Vector2(0f, 6f) * s, 0.9f, 0.9f, new Color(0.85f, 0.82f, 0.72f), 0f);
+        }
+
+        private static void Wand(Canvas c)
+        {
+            var foot = new Vector2(34f, 24f);
+            var tip = new Vector2(94f, 98f);
+            c.Glow(tip, 22f, new Color(0.55f, 0.75f, 1f), 0.6f);
+            c.Stroke(foot, tip, 4f, 2.5f, new Color(0.82f, 0.78f, 0.66f), 0.3f);
+            c.Disc(tip, 6f, new Color(0.6f, 0.8f, 1f), 1f);
         }
 
         private static void Staff(Canvas c)

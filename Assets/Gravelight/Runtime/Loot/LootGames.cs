@@ -16,8 +16,13 @@ namespace Gravelight.Loot
         public LootConfig Config;
         /// <summary>Shows a short message.</summary>
         public Action<string> Toast;
+        /// <summary>The name an item is shown by, from its id. Not set = the id in plain words.</summary>
+        public Func<string, string> ItemName;
         /// <summary>Makes noise at a point heard within a radius.</summary>
         public Action<Vector3, float> MakeNoise;
+
+        /// <summary>What <paramref name="itemId"/> is called in the middle of a sentence.</summary>
+        public string Called(string itemId) => (ItemName != null ? ItemName(itemId) : itemId.Replace('_', ' ')).ToLowerInvariant();
 
         /// <summary>True when the raid carry holds <paramref name="itemId"/>.</summary>
         public bool Has(string itemId) => Carry != null && Carry.Gear.Count(itemId) > 0;
@@ -389,7 +394,7 @@ namespace Gravelight.Loot
         }
     }
 
-    /// <summary>Winch and portcullis (fighter): crank in time; each crank costs stamina and makes noise.</summary>
+    /// <summary>Winch and portcullis (fighter): crank in time; each crank makes noise.</summary>
     public sealed class WinchGame : ILootGame
     {
         private readonly WinchModel _model;
@@ -411,14 +416,10 @@ namespace Gravelight.Loot
             _model.Tick(dt);
             if (input.Primary)
             {
-                if (!ctx.Player.Stamina.TrySpend(ctx.Config.WinchStaminaPerCrank)) view.Flash("Too tired to crank.");
-                else
-                {
-                    bool good = _model.Crank();
-                    ctx.MakeNoise?.Invoke(_noiseAt, ctx.Config.WinchNoiseRadius);
-                    view.Flash(good ? "The chain clanks up." : "The handle slips!");
-                    if (!good) view.Shake(6f);
-                }
+                bool good = _model.Crank();
+                ctx.MakeNoise?.Invoke(_noiseAt, ctx.Config.WinchNoiseRadius);
+                view.Flash(good ? "The chain clanks up." : "The handle slips!");
+                if (!good) view.Shake(6f);
             }
             view.Body("Raise the portcullis.\n<size=18>Every crank rings through the halls. Something may come to look.</size>");
             view.Track(_model.Bar.Marker, _model.Bar.WindowCentre, _model.Bar.WindowWidth, new Color(0.3f, 0.75f, 0.4f, 0.9f));

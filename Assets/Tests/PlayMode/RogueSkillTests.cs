@@ -98,7 +98,7 @@ namespace Gravelight.Tests.PlayMode
             string detail = $"zones {GroundZone.All.Count}";
             foreach (GroundZone z in GroundZone.All) detail += $" at {z.transform.position} r {z.Radius}";
             foreach (BanditAI b in _arena.Bandits) detail += $" | bandit {b.transform.position} sees {b.CanSeeTarget} state {b.CurrentState}";
-            detail += $" | player {player.transform.position} stamina {player.Stamina.Current:0}";
+            detail += $" | player {player.transform.position}";
             Assert.AreEqual(0, player.EngagedCount, "nobody sees through the smoke: " + detail);
             Assert.IsFalse(_arena.Bandits[1].CanSeeTarget);
         }
@@ -106,9 +106,16 @@ namespace Gravelight.Tests.PlayMode
         [UnityTest]
         public IEnumerator PoisonedBlades_HitPoisons_DamageKeepsComing()
         {
-            Build(new[] { new Vector3(0f, 0f, 1.7f) }, SkillId.PoisonedBlades);
+            Build(new[] { new Vector3(0f, 0f, 1.2f) }, SkillId.PoisonedBlades);
             yield return null;
             BanditAI bandit = _arena.Bandits[0];
+            // Inside the drawn blade's reach, held still.
+            var cc = bandit.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            bandit.transform.SetPositionAndRotation(new Vector3(0f, bandit.transform.position.y, _arena.Player.Sword.Reach - 0.3f), Quaternion.LookRotation(Vector3.back));
+            if (cc != null) cc.enabled = true;
+            bandit.Freeze(30f);
+            Physics.SyncTransforms();
             _input.PressSkill(0);
             yield return null;
             _input.PressAttack();

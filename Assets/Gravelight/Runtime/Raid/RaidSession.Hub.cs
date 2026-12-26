@@ -65,7 +65,14 @@ namespace Gravelight.Raid
             if (string.IsNullOrEmpty(itemId) || IsTreasure(itemId)) return false;
             ClassConfig cls = ChosenClass;
             ClassRoster roster = _caster != null ? _caster.Roster : null;
-            return roster == null || cls == null || itemId == cls.WeaponItemId || !roster.IsClassWeapon(itemId);
+            return roster == null || cls == null || ChosenBaseClass.CanWield(itemId) || !roster.IsClassWeapon(itemId);
+        }
+
+        // Another weapon this class can wield: taking it means wielding it instead.
+        private bool IsOtherOwnWeapon(string itemId)
+        {
+            ClassConfig cls = ChosenClass, own = ChosenBaseClass;
+            return cls != null && own != null && itemId != cls.WeaponItemId && own.CanWield(itemId);
         }
 
         /// <summary>Packs one more of an item from the stash (stash phase).</summary>
@@ -76,6 +83,7 @@ namespace Gravelight.Raid
         public int PackAdd(string itemId, int count)
         {
             if (CurrentPhase != Phase.Stash || ChosenClass == null || Stash == null || !CanBring(itemId) || count <= 0) return 0;
+            if (IsOtherOwnWeapon(itemId)) return SelectWeapon(itemId) ? 1 : 0;
             if (!BagHasRoomFor(itemId))
             {
                 Toast($"No room in your bag for the {ItemName(itemId).ToLowerInvariant()}.");
@@ -110,7 +118,8 @@ namespace Gravelight.Raid
         {
             Dictionary<string, int> packed = CurrentLoadout();
             if (packed.ContainsKey(itemId) || _config == null || ChosenClass == null) return true;
-            var ids = new List<string>(packed.Keys) { itemId };
+            List<string> ids = BagIds(packed);
+            ids.Add(itemId);
             Sizes(ids, out int[] w, out int[] h);
             return BagLayout(ChosenClass).Fits(_config.BagColumns, _config.BagRows, ids, w, h, itemId);
         }
@@ -125,9 +134,10 @@ namespace Gravelight.Raid
         public int PackAddAt(string itemId, int column, int row)
         {
             if (CurrentPhase != Phase.Stash || ChosenClass == null || Stash == null || !CanBring(itemId)) return 0;
+            if (IsOtherOwnWeapon(itemId)) return SelectWeapon(itemId) ? 1 : 0;
             if (!CurrentLoadout().ContainsKey(itemId))
             {
-                var ids = new List<string>(_shownPack.Count > 0 ? _shownPack : new List<string>(CurrentLoadout().Keys));
+                var ids = new List<string>(_shownPack.Count > 0 ? _shownPack : BagIds(CurrentLoadout()));
                 ids.Remove(itemId);
                 ids.Add(itemId);
                 Sizes(ids, out int[] w, out int[] h);
@@ -188,6 +198,14 @@ namespace Gravelight.Raid
             Save();
             if (IsShopOpen) RefreshShop();
             else if (_built) RefreshStashPanel();
+        }
+
+        // What takes room in the bag: everything packed but the weapon in hand.
+        private List<string> BagIds(Dictionary<string, int> packed)
+        {
+            var ids = new List<string>(packed.Keys);
+            if (ChosenClass != null) ids.Remove(ChosenClass.WeaponItemId);
+            return ids;
         }
 
         private ItemLayout StashLayout() => Layout(StashGridName);
@@ -489,12 +507,13 @@ namespace Gravelight.Raid
             if (_showcase != null) _showcase.SetVisible(_tab == HubTab.Lobby);
 
             Dictionary<string, int> loadout = CurrentLoadout();
+            List<string> bagIds = BagIds(loadout);
             var bag = new List<PackSlot>();
-            bool enough = true;
-            foreach (KeyValuePair<string, int> pair in loadout)
+            bool enough = string.IsNullOrEmpty(weapon) || !loadout.ContainsKey(weapon) || Stash.Items.Count(weapon) >= loadout[weapon];
+            foreach (string id in bagIds)
             {
-                PackSlot slot = GridSlot(pair.Key, pair.Value);
-                if (Stash.Items.Count(pair.Key) < pair.Value)
+                PackSlot slot = GridSlot(id, loadout[id]);
+                if (Stash.Items.Count(id) < loadout[id])
                 {
                     enough = false;
                     slot.Enabled = false;
@@ -502,7 +521,7 @@ namespace Gravelight.Raid
                 }
                 bag.Add(slot);
             }
-            if (cls != null) PlaceSlots(BagLayout(cls), _config.BagColumns, _config.BagRows, new List<string>(loadout.Keys), bag, record: false);
+            if (cls != null) PlaceSlots(BagLayout(cls), _config.BagColumns, _config.BagRows, bagIds, bag, record: false);
             view.Bag = bag.ToArray();
             view.Summary = enough
                 ? "<color=#D9A39A>Everything in your bag is lost if you die.</color>"
@@ -538,11 +557,17 @@ namespace Gravelight.Raid
                 slot.Enabled = can;
                 slot.Note = can ? null : IsTreasure(id) ? "<color=#D9C08A>Treasure: sell it at the trader.</color>" : roster != null && roster.IsClassWeapon(id) ? "Another class's weapon." : null;
                 slot.Tip = can ? "Click: pack one.  Drag to the bag: pack them all." : null;
+                if (IsOtherOwnWeapon(id))
+                {
+                    slot.Note = "Click: wield this instead.";
+                    slot.Tip = "Click or drag: make this your weapon.";
+                }
                 stash.Add(slot);
             }
 
-            var packIds = new List<string>(packed.Keys);
-            packIds.Sort((a, b) => (a == weapon) != (b == weapon) ? (a == weapon ? -1 : 1) : string.CompareOrdinal(ItemName(a), ItemName(b)));
+            // The bag: everything packed but the weapon, which is in hand and shown on its own.
+            List<string> packIds = BagIds(packed);
+            packIds.Sort((a, b) => string.CompareOrdinal(ItemName(a), ItemName(b)));
             _shownPack.Clear();
             var pack = new List<PackSlot>();
             int total = 0;
@@ -552,9 +577,8 @@ namespace Gravelight.Raid
                 total += packed[id];
                 bool missing = Stash.Items.Count(id) < packed[id];
                 PackSlot slot = GridSlot(id, packed[id]);
-                slot.Enabled = id != weapon;
-                slot.Note = missing ? "<color=#D23A2A>None left in the stash.</color>" : id == weapon ? "Your weapon: it always comes." : null;
-                slot.Tip = id != weapon ? "Click: put one back.  Drag to the stash: put them all back." : null;
+                slot.Note = missing ? "<color=#D23A2A>None left in the stash.</color>" : null;
+                slot.Tip = "Click: put one back.  Drag to the stash: put them all back.";
                 pack.Add(slot);
             }
 
@@ -596,6 +620,13 @@ namespace Gravelight.Raid
             if (_config != null && _config.LooseTreasures != null)
                 foreach (TreasureItem t in _config.LooseTreasures)
                     if (t.ItemId == itemId && !string.IsNullOrEmpty(t.DisplayName)) return t.DisplayName;
+            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            if (roster != null && roster.Classes != null)
+                foreach (ClassConfig c in roster.Classes)
+                {
+                    WeaponConfig w = c != null ? c.FindWeapon(itemId) : null;
+                    if (w != null && !string.IsNullOrEmpty(w.DisplayName)) return w.DisplayName;
+                }
             return Pretty(itemId);
         }
 
