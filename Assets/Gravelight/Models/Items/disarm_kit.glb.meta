@@ -1,5 +1,10 @@
 fileFormatVersion: 2
 guid: ddac2fe783e663242bd616ff4a40ddd4
+importerOverride:
+  nativeImporterType: 2089858483
+  scriptedImporterType:
+    serializedVersion: 2
+    Hash: a94267807913b84b61f90a1fe759191f
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -7,9 +12,7 @@ ScriptedImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
-  script: {fileID: 11500000, guid: 715df9372183c47e389bb6e19fbc3b52, type: 3}
-  editorImportSettings:
-    generateSecondaryUVSet: 0
+  script: {fileID: 11500000, guid: 0939fb38aa9329546bc1f87d9343de24, type: 3}
   importSettings:
     nodeNameMethod: 1
     animationMethod: 2
@@ -24,5 +27,4 @@ ScriptedImporter:
     skinUpdateWhenOffscreen: 1
     lightIntensityFactor: 1
     sceneObjectCreation: 2
-  assetDependencies: []
-  reportItems: []
+  largestPicture: 2048
