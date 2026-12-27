@@ -400,6 +400,14 @@ Wooden Crate 01, Wooden Barrels 01. Used for exit lanterns, loot candles and roo
   writes these repaired materials beside the bandit's prefab in `Assets/Gravelight/Prefabs/Enemies/`, which is in `.gitignore`
   too: they hold the model's own pictures, so they are not shared either.
 
+## Models made with an AI generator
+
+- **Thief** (`Assets/Gravelight/Models/Enemies/Thief/`): made for this game with Rodin by Hyper3D (https://hyper3d.ai).
+  Hyper3D's terms (https://hyper3d.ai/legal/terms, section 5b, read on 26 December 2026) do not limit the use of models made
+  with Rodin. Commercial use depends on the plan a model was made on, so this repository's own licence does not cover him.
+  `Thief_mask.png` is packed from his metallic and roughness pictures by `Assets/Gravelight/Editor/ThiefImport.cs`.
+  His dagger moves are from Adobe Mixamo and are not part of this repository.
+
 ## Animations
 
 The bandit's idle, walk, run, slash, impact and death are from Adobe Mixamo (https://www.mixamo.com),
