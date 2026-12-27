@@ -13,7 +13,7 @@ namespace Gravelight.Config
     public static class ManorDecor
     {
         /// <summary>Raised whenever <see cref="Default"/> changes, so the map builder refreshes saved layouts.</summary>
-        public const int Version = 29;
+        public const int Version = 30;
 
         private static DecorSpot S(string id, float x, float z, float yaw, float y = 0f) => new DecorSpot(id, x, z, yaw, y);
         private static DecorSpot On(string id, float x, float z, float yaw) => new DecorSpot(id, x, z, yaw, 0f, true);
@@ -164,7 +164,7 @@ namespace Gravelight.Config
             S("book_pile_b", 29.6f, -4.4f, 15f), S("book_pile_c", 13.6f, -8.3f, 60f), S("carpet", 22f, -9.6f, 0f), S("chandelier", 22f, -10f, 0f, 3.15f),
 
             // ---- Servants' Wing: a kitchen with its hearth on the north wall, a table to eat at, beds on the south ----
-            S("fireplace", -21.5f, -14.94f, 180f), S("cauldron", -21.5f, -15.95f, 0f), AtWall("firewood", -19.95f, -14.8f, 180f),
+            S("fireplace", -21.5f, -14.94f, 180f), S("cauldron", -22.6f, -15.85f, 20f), AtWall("firewood", -19.95f, -14.8f, 180f),
             AtWall("kitchen_table", -18f, -15.1f, 180f), On("brass_pot", -18.46f, -15.02f, 0f), On("brass_pan", -18.1f, -14.97f, 90f),
             On("cutting_board", -18.08f, -15.22f, 6f), On("ceramic_pot", -17.66f, -15.08f, 0f), AtWall("wash_tub", -15.4f, -15.2f, 180f),
             S("shelves", -23.2f, -14.75f, 180f), On("jug", -23.2f, -14.75f, 30f), S("cabinet", -29.6f, -14.9f, 180f), On("bowl_b", -29.35f, -14.9f, 0f), S("cabinet_tall", -31f, -15.1f, 180f),

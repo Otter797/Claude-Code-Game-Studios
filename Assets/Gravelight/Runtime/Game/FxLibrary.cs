@@ -48,10 +48,13 @@ namespace Gravelight.Game
         public Material TorchFlame;
         [Tooltip("Burns on candles and in lanterns. Empty keeps a plain glowing drop.")]
         public Material CandleFlame;
+        [Tooltip("The broad fire of a hearth, with several tongues.")]
+        public Material HearthFlame;
         [Min(1)] public int FlameColumns = 8;
         [Min(1)] public int FlameRows = 4;
         [Min(1f)] public float TorchFlameFramesPerSecond = 20f;
         [Min(1f)] public float CandleFlameFramesPerSecond = 9f;
+        [Min(1f)] public float HearthFlameFramesPerSecond = 16f;
 
         [Header("Glow inside a held orb, and the light of spells")]
         [Tooltip("A soft round glow on black, drawn facing the eye inside the glass, and as a spell's shot, tail, flash and lightning. Empty keeps plain shapes.")]

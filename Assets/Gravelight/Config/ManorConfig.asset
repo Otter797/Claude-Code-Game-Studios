@@ -1543,8 +1543,8 @@ MonoBehaviour:
     AgainstWall: 0
     InCorner: 0
   - Id: cauldron
-    Position: {x: -21.5, y: 0, z: -15.95}
-    Yaw: 0
+    Position: {x: -22.6, y: 0, z: -15.85}
+    Yaw: 20
     Rest: 0
     AgainstWall: 0
     InCorner: 0
@@ -2604,7 +2604,7 @@ MonoBehaviour:
     Rest: 0
     AgainstWall: 0
     InCorner: 0
-  DecorVersion: 29
+  DecorVersion: 30
   Puddles:
   - Position: {x: -33.85, y: -0.07, z: -20.35}
     Size: 2.6

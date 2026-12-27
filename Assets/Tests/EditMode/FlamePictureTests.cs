@@ -60,7 +60,8 @@ namespace Gravelight.Tests.EditMode
             Assert.Greater(flame.max.y, top + flame.size.y * 0.5f, "most of the flame is over it");
         }
 
-        private static System.Func<float, float, float, Color> Painter(bool torch) => torch ? FlameSheet.TorchAt : (System.Func<float, float, float, Color>)FlameSheet.CandleAt;
+        private static System.Func<float, float, float, Color> Painter(FlamePicture.Kind kind) =>
+            kind == FlamePicture.Kind.Torch ? FlameSheet.TorchAt : kind == FlamePicture.Kind.Hearth ? FlameSheet.HearthAt : (System.Func<float, float, float, Color>)FlameSheet.CandleAt;
 
         // One frame of a sheet, from its bottom left.
         private static Color32[] Frame(Color32[] sheet, int frame)
@@ -72,11 +73,12 @@ namespace Gravelight.Tests.EditMode
             return texels;
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void EveryFrame_HoldsAWholeFlame(bool torch)
+        [TestCase(FlamePicture.Kind.Torch)]
+        [TestCase(FlamePicture.Kind.Candle)]
+        [TestCase(FlamePicture.Kind.Hearth)]
+        public void EveryFrame_HoldsAWholeFlame(FlamePicture.Kind kind)
         {
-            Color32[] sheet = FlameSheet.Paint(Painter(torch), Size);
+            Color32[] sheet = FlameSheet.Paint(Painter(kind), Size);
             for (int f = 0; f < Frames; f++)
             {
                 Color32[] texels = Frame(sheet, f);
@@ -96,11 +98,12 @@ namespace Gravelight.Tests.EditMode
 
         // A flame is drawn brighter than white. Its red is as bright as a screen can show long before its green is, so the
         // brighter, the greener: one painted the yellow that fire looks came out a pale green against the walls it lit.
-        [TestCase(true)]
-        [TestCase(false)]
-        public void AFlame_IsNoGreener_ThanFireDrawnThatBright(bool torch)
+        [TestCase(FlamePicture.Kind.Torch)]
+        [TestCase(FlamePicture.Kind.Candle)]
+        [TestCase(FlamePicture.Kind.Hearth)]
+        public void AFlame_IsNoGreener_ThanFireDrawnThatBright(FlamePicture.Kind kind)
         {
-            Color[] flame = System.Array.ConvertAll(Frame(FlameSheet.Paint(Painter(torch), Size), 0), c => ((Color)c).linear);
+            Color[] flame = System.Array.ConvertAll(Frame(FlameSheet.Paint(Painter(kind), Size), 0), c => ((Color)c).linear);
             int hot = 0;
             for (int i = 0; i < flame.Length; i++)
             {
@@ -116,12 +119,13 @@ namespace Gravelight.Tests.EditMode
 
         // The wall behind a torch is lit nearly as bright as a screen can show, and so is the fire: one that was as bright to its
         // very edge could not be told from the wall, and the torch looked burnt out.
-        [TestCase(true)]
-        [TestCase(false)]
-        public void AFlame_HasARim_MuchDarkerThanItsMiddle(bool torch)
+        [TestCase(FlamePicture.Kind.Torch)]
+        [TestCase(FlamePicture.Kind.Candle)]
+        [TestCase(FlamePicture.Kind.Hearth)]
+        public void AFlame_HasARim_MuchDarkerThanItsMiddle(FlamePicture.Kind kind)
         {
             const int size = 48;   // fine enough for a rim to be more than a texel wide
-            Color32[] sheet = FlameSheet.Paint(Painter(torch), size);
+            Color32[] sheet = FlameSheet.Paint(Painter(kind), size);
             float middle = 0f;   // the brightest it ever burns: that, and the wall, stay as they are while the flame flickers
             foreach (Color32 c in sheet) if (c.a >= 128) middle = Mathf.Max(middle, ((Color)c).linear.grayscale);
             for (int f = 0; f < Frames; f++)
@@ -153,11 +157,12 @@ namespace Gravelight.Tests.EditMode
             }
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void TheLastFrame_RunsOnIntoTheFirst(bool torch)
+        [TestCase(FlamePicture.Kind.Torch)]
+        [TestCase(FlamePicture.Kind.Candle)]
+        [TestCase(FlamePicture.Kind.Hearth)]
+        public void TheLastFrame_RunsOnIntoTheFirst(FlamePicture.Kind kind)
         {
-            Color32[] sheet = FlameSheet.Paint(Painter(torch), Size);
+            Color32[] sheet = FlameSheet.Paint(Painter(kind), Size);
             float usual = 0f, last = 0f;
             for (int f = 0; f < Frames; f++)
             {

@@ -32,10 +32,12 @@ MonoBehaviour:
   ExplosionLumens: 9000
   TorchFlame: {fileID: 2100000, guid: 36639796fd56e3c42985a5451cb491aa, type: 2}
   CandleFlame: {fileID: 2100000, guid: 5a2bfa5a04b77bf4297cade4098874c0, type: 2}
+  HearthFlame: {fileID: 2100000, guid: 670521f09878ad246b8a40ecb68aeec3, type: 2}
   FlameColumns: 8
   FlameRows: 4
   TorchFlameFramesPerSecond: 20
   CandleFlameFramesPerSecond: 9
+  HearthFlameFramesPerSecond: 16
   Glow: {fileID: 2100000, guid: 236b9d4ae1081ed4192eb1f5faec4abb, type: 2}
   GlowSize: 1.05
   GlowStrength: 2.5

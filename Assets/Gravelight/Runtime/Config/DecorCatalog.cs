@@ -85,6 +85,14 @@ namespace Gravelight.Config
         [Tooltip("How much of it falls on the piece itself, lumens: its flames are too close to it for the full light, which would draw it plain white.")]
         [Min(0f)] public float OwnLumens;
         public Color Color;
+        [Tooltip("For a wood fire: where each of its moving flames has its foot, in shares of the piece as above, and (w) how tall it is, metres. A candle's flames are part of its model.")]
+        public Vector4[] Flames;
+        [Tooltip("What glows under the flames, put down as it was made.")]
+        public GameObject Embers;
+        [Tooltip("Where the embers lie, in shares of the piece as above.")]
+        public Vector3 EmbersAt;
+        [Tooltip("On = the piece holds its light in but for its opening, and what stands before it throws a shadow, as at a hearth. Off = the light goes through everything, which does for a few candles.")]
+        public bool Shadows;
     }
 
     /// <summary>One model of the catalogue and how it is fitted.</summary>

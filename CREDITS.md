@@ -160,7 +160,9 @@ a part at a time and every model is scaled to fit; some are not placed in a map 
 - `crystal_ball.glb`: "Crystal Ball" (https://sketchfab.com/3d-models/23e1b3d8c0f843e0960c673d932712f2) by Yanez-Designs (https://sketchfab.com/Yanez-Designs).
 - `cultist.glb`: "Cultist Tpose" (https://sketchfab.com/3d-models/4ed6ff150848409b99ef64f6d61310a9) by bumstrum (https://sketchfab.com/bumstrum).
 - `dungeon_props.glb`: "Modular Dungeon Props" (https://sketchfab.com/3d-models/62ccabc4e78b4822ac8c5af74fe9c66a) by just_polygons (https://sketchfab.com/just_polygons).
-- `fireplace.glb`: "Medieval Fireplace (Free)" (https://sketchfab.com/3d-models/36b73510064943d2b7a08918339dfb99) by wolfgar74 (https://sketchfab.com/wolfgar74).
+- `fireplace.glb`: "Medieval Fireplace (Free)" (https://sketchfab.com/3d-models/36b73510064943d2b7a08918339dfb99) by wolfgar74 (https://sketchfab.com/wolfgar74). Changed: its logs are drawn
+  charred, with embers glowing in their cracks (`Hearth_Logs.mat`), and lie on a bed of our own embers under our own flames, both made
+  by `Assets/Gravelight/Editor/HearthFire.cs`; the downloaded file itself is unchanged.
 - `ghoul.glb`: "Ghoul" (https://sketchfab.com/3d-models/f37f43b23fd541df8a2926571acfce70) by bumstrum (https://sketchfab.com/bumstrum).
 - `gravestones.glb`: "gravestone pack" (https://sketchfab.com/3d-models/915174119a454fa7b2573a9e3bddac8b) by Tardis121 (https://sketchfab.com/Tardis121).
 - `hand_crossbow.glb`: "Medieval Crossbow (Game Model)" (https://sketchfab.com/3d-models/697aa7fee7894ad2aa0e87ebc1b9d631) by makivic (https://sketchfab.com/makivic).

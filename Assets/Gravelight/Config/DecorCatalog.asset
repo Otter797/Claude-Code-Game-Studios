@@ -32,6 +32,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: kitchen_table
     Model: {fileID: 8771091787928289351, guid: 3f8ee2d0aaaaf3841b9c8741053ec539, type: 3}
     Part: 
@@ -49,6 +53,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: counting_table
     Model: {fileID: 6872599850419538944, guid: f11ff9c7a833ae14ba16a4af53e55391, type: 3}
     Part: 
@@ -66,6 +74,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: chair_plain
     Model: {fileID: 809965051430010854, guid: 9bddddc90b2446a43b25d401f2b8fe09, type: 3}
     Part: 
@@ -85,6 +97,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bench
     Model: {fileID: 4224563323536293914, guid: e9afa5bbae5925a4197aaaa7667d37d8, type: 3}
     Part: 
@@ -102,6 +118,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: stool
     Model: {fileID: -3428803532975858841, guid: 010b9f2b736734c4295dead612c67db2, type: 3}
     Part: 
@@ -121,6 +141,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: shelves
     Model: {fileID: 3387847969481698478, guid: 72c114d63ba8fc447af6b6c61eebc4ff, type: 3}
     Part: 
@@ -138,6 +162,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: nightstand
     Model: {fileID: 8771091787928289351, guid: 0929878be8b0e5640a6d95b715ef597c, type: 3}
     Part: 
@@ -155,6 +183,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cabinet
     Model: {fileID: 8771091787928289351, guid: b0eb73992d49b1c479bc954efd407158, type: 3}
     Part: 
@@ -174,6 +206,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cabinet_tall
     Model: {fileID: 8771091787928289351, guid: fcb5f22668511594cb2654a2a1c44be1, type: 3}
     Part: 
@@ -191,6 +227,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: gothic_cabinet
     Model: {fileID: 8771091787928289351, guid: 05e16aa0d41284644a96dde1b2310970, type: 3}
     Part: 
@@ -208,6 +248,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: gothic_bed
     Model: {fileID: 23801869620135870, guid: 5f0e1f76d9c6dcc48912b6f80e149ad4, type: 3}
     Part: 
@@ -225,6 +269,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bookshelf_worn
     Model: {fileID: -8083066977755564604, guid: 96e7055e0ea04db4aac238cd8489db0c, type: 3}
     Part: 
@@ -242,6 +290,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: frame_fancy
     Model: {fileID: 8771091787928289351, guid: 2617deb0e888faf4283f67085697b5b3, type: 3}
     Part: 
@@ -259,6 +311,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bust
     Model: {fileID: 851007600454473606, guid: 1dd86f99b6257fe4fb9ed71b059faafd, type: 3}
     Part: 
@@ -276,6 +332,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: statue
     Model: {fileID: -6619774849321797622, guid: e56cc312e99da8f4ba73c0af3f111866, type: 3}
     Part: 
@@ -293,6 +353,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: brass_pot
     Model: {fileID: -2426140551508973116, guid: 1578d94f951320c41ba75cb73a616566, type: 3}
     Part: 
@@ -310,6 +374,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: brass_pan
     Model: {fileID: -8169281477420550641, guid: 3fedca4a5fc527a49942f9b1d25a0754, type: 3}
     Part: 
@@ -327,6 +395,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: ceramic_pot
     Model: {fileID: 6277607948789218710, guid: 6bda10d08e2fb3f48a455285b936de9d, type: 3}
     Part: 
@@ -344,6 +416,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: jug
     Model: {fileID: -6689036041284674117, guid: 701b0189cf9f0bd45a5b9cc49b347656, type: 3}
     Part: '#7'
@@ -363,6 +439,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: goblets
     Model: {fileID: 8771091787928289351, guid: c432a3dd8bfd98e4592fcfb78efeace7, type: 3}
     Part: 
@@ -380,6 +460,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bucket_tall
     Model: {fileID: 8771091787928289351, guid: e42c23a5732d3e4468612bbc1245ea33, type: 3}
     Part: 
@@ -397,6 +481,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bucket_wide
     Model: {fileID: 8771091787928289351, guid: e1d62b4df57d6434ebc5d5bf064afe04, type: 3}
     Part: 
@@ -414,6 +502,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: broom
     Model: {fileID: 8771091787928289351, guid: 72200532348deb04fbee89eb1d7c402e, type: 3}
     Part: 
@@ -433,6 +525,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: broom_lying
     Model: {fileID: 8771091787928289351, guid: 72200532348deb04fbee89eb1d7c402e, type: 3}
     Part: 
@@ -452,6 +548,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: wine_barrel
     Model: {fileID: 8771091787928289351, guid: 432f0ba30574af741860e7bce5d834af, type: 3}
     Part: 
@@ -469,6 +569,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: barrel_old
     Model: {fileID: 8771091787928289351, guid: 432f0ba30574af741860e7bce5d834af, type: 3}
     Part: 
@@ -486,6 +590,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: crate_long
     Model: {fileID: 8771091787928289351, guid: 9ab959612ef6cd645b5d543319ef6c82, type: 3}
     Part: 
@@ -503,6 +611,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: manhole
     Model: {fileID: 8771091787928289351, guid: 2d56c1600b071dc4da70bb15f51fb442, type: 3}
     Part: 
@@ -520,6 +632,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: war_hammer_flat
     Model: {fileID: 8840165333950093862, guid: 93da0d5496c659f498448e808ab31169, type: 3}
     Part: 
@@ -537,6 +653,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: treasure_chest
     Model: {fileID: 8771091787928289351, guid: 615157c70a4506a4eb5acf79a026398e, type: 3}
     Part: 
@@ -554,6 +674,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: crate
     Model: {fileID: 8771091787928289351, guid: 5ec2f17aba9b53c46aa37c2ced1ad0e1, type: 3}
     Part: 
@@ -571,6 +695,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: lantern_wood
     Model: {fileID: 8771091787928289351, guid: 3bdb3b080d886c5408d3bd3cb40fe857, type: 3}
     Part: 
@@ -590,6 +718,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: lantern_lit
     Model: {fileID: 636115841704299182, guid: b1a4c6ee89ac3a74daa15320b3e0c99b, type: 3}
     Part: 
@@ -609,6 +741,10 @@ MonoBehaviour:
       Range: 4.5
       OwnLumens: 10
       Color: {r: 1, g: 0.72, b: 0.45, a: 1}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: candlestick_wood
     Model: {fileID: 656926328903082335, guid: 56d1ae5b98091314da2f5c7d9b63925e, type: 3}
     Part: 
@@ -626,6 +762,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: candleholders
     Model: {fileID: 8771091787928289351, guid: 1766e9b793c79664299a9bd8dbbc762b, type: 3}
     Part: 
@@ -645,6 +785,10 @@ MonoBehaviour:
       Range: 4
       OwnLumens: 16
       Color: {r: 1, g: 0.72, b: 0.45, a: 1}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: basket
     Model: {fileID: 8771091787928289351, guid: 239948212344af7468acfc9a3c34e3a6, type: 3}
     Part: 
@@ -662,6 +806,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bowl_a
     Model: {fileID: -4957735337344179038, guid: 860bc382694359041a3c7ac266f23bf6, type: 3}
     Part: 
@@ -679,6 +827,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bowl_b
     Model: {fileID: 7837063629944355017, guid: 0ce195dbd041fd14ba413391f66b5414, type: 3}
     Part: 
@@ -696,6 +848,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: plate_carved
     Model: {fileID: -678599067425544680, guid: ca8d8c59c6f23344e88ba44cd7f01aad, type: 3}
     Part: 
@@ -713,6 +869,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: spoon
     Model: {fileID: 3527430989651224954, guid: 29ae71c245cc2774485dc68a255e693b, type: 3}
     Part: 
@@ -730,6 +890,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cutting_board
     Model: {fileID: -7898109644101971442, guid: 63a023f3681b0a044bece10496431faa, type: 3}
     Part: 
@@ -747,6 +911,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: vase_antique
     Model: {fileID: 4909507225377626169, guid: df2b18ecbe2d5ff42b756a5f37a74c83, type: 3}
     Part: 
@@ -764,6 +932,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: hatchet
     Model: {fileID: -1744504511210666742, guid: dbc8b83e93bb9bf4fb17b683f83560ea, type: 3}
     Part: 
@@ -781,6 +953,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: axe_wood
     Model: {fileID: -1744504511210666742, guid: dbc8b83e93bb9bf4fb17b683f83560ea, type: 3}
     Part: 
@@ -798,6 +974,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: axe_old
     Model: {fileID: -3842597123015277810, guid: d50c55bb4a168124783f23e407f49cf7, type: 3}
     Part: 
@@ -815,6 +995,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: chopping_block
     Model: {fileID: 4155434871144233248, guid: eb6a21197b29a6c478bebb05a973dfcb, type: 3}
     Part: 
@@ -832,6 +1016,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: axe_struck
     Model: {fileID: -1744504511210666742, guid: dbc8b83e93bb9bf4fb17b683f83560ea, type: 3}
     Part: 
@@ -849,6 +1037,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: spinning_wheel
     Model: {fileID: 6908507583517201516, guid: 6e3edd900f03f3741aa436b043e75b1d, type: 3}
     Part: 
@@ -866,6 +1058,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: stool_rough
     Model: {fileID: -8080187502458271498, guid: 0e4e964560450ec45aa09c88f221fd6d, type: 3}
     Part: 
@@ -883,6 +1079,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: stool_folding
     Model: {fileID: 1613064324064091258, guid: 0f6646477b02fb2488f6a0d70631cb52, type: 3}
     Part: 
@@ -900,6 +1100,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: chair_wood
     Model: {fileID: -4005269128920414718, guid: 3a401c8d44434ec4d9b2da630b2fb546, type: 3}
     Part: 
@@ -917,6 +1121,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: drawers_old
     Model: {fileID: 8771091787928289351, guid: 3b346689bfd12c84d88997af6514838e, type: 3}
     Part: 
@@ -934,6 +1142,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: gothic_table
     Model: {fileID: 2576657817447932083, guid: f334d725afbc0824d815033522a9e00f, type: 3}
     Part: 
@@ -951,6 +1163,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: mirror
     Model: {fileID: -4831164374064501653, guid: c003b9fa8d0b82f4f8e3bd7e53f89973, type: 3}
     Part: 
@@ -970,6 +1186,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: horse_statue
     Model: {fileID: -4180043567494671267, guid: 8b56a92955a5ad44ca90a3a3e3a3ac8f, type: 3}
     Part: 
@@ -987,6 +1207,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: stone_heap
     Model: {fileID: 8649605309103374362, guid: 32397a31a1bfc474a82c600367030050, type: 3}
     Part: 
@@ -1004,6 +1228,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: rocks_moss_a
     Model: {fileID: 3892738973714577236, guid: ae055c195232f7e46a04737a721ab26d, type: 3}
     Part: 
@@ -1021,6 +1249,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: rocks_moss_b
     Model: {fileID: 5733471503482138936, guid: 45fbdff450d0def48820b01d7e4aca3b, type: 3}
     Part: 
@@ -1038,6 +1270,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: stone
     Model: {fileID: -1112484111229019477, guid: 7a1e8c0c67e2a3f4c913ddbc8476ea89, type: 3}
     Part: 
@@ -1055,6 +1291,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: boulder
     Model: {fileID: -2984254379172062463, guid: 733611ac385e00b47a3e4c754d4fb9ff, type: 3}
     Part: 
@@ -1072,6 +1312,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: tree_stump
     Model: {fileID: 1918600075702336194, guid: 2db8a584d4081894f8e6d5a99e0d1e72, type: 3}
     Part: 
@@ -1089,6 +1333,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: iron_gate
     Model: {fileID: 8771091787928289351, guid: 167a9bfe87cd2a448bc3853dba49a244, type: 3}
     Part: 
@@ -1106,6 +1354,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: street_rat
     Model: {fileID: 6853088574122682917, guid: 415d3989935d94f4fac4ce061af3fd21, type: 3}
     Part: 
@@ -1123,6 +1375,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: armour
     Model: {fileID: 9218252192864258425, guid: 173e70577287ded4ca0d6fcded0ff872, type: 3}
     Part: 
@@ -1144,6 +1400,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bed_plain
     Model: {fileID: -6689036041284674117, guid: 1ade0e3a6568e2d418df66b132ec612a, type: 3}
     Part: 
@@ -1161,6 +1421,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bed_cell
     Model: {fileID: -6689036041284674117, guid: 1ade0e3a6568e2d418df66b132ec612a, type: 3}
     Part: 
@@ -1180,6 +1444,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: anvil
     Model: {fileID: -6689036041284674117, guid: 6b8d72e31edcc6b40b5bb85a3e14871f, type: 3}
     Part: ^Anvil
@@ -1197,6 +1465,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: forge
     Model: {fileID: -6689036041284674117, guid: 6b8d72e31edcc6b40b5bb85a3e14871f, type: 3}
     Part: ^Forge
@@ -1216,6 +1488,10 @@ MonoBehaviour:
       Range: 5
       OwnLumens: 90
       Color: {r: 1, g: 0.42, b: 0.14, a: 1}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: grindstone
     Model: {fileID: -6689036041284674117, guid: 6b8d72e31edcc6b40b5bb85a3e14871f, type: 3}
     Part: ^Grindstone
@@ -1233,6 +1509,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: quench_trough
     Model: {fileID: -6689036041284674117, guid: 6b8d72e31edcc6b40b5bb85a3e14871f, type: 3}
     Part: ^Quench
@@ -1250,6 +1530,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: workbench
     Model: {fileID: -6689036041284674117, guid: 6b8d72e31edcc6b40b5bb85a3e14871f, type: 3}
     Part: ^Workbench
@@ -1267,6 +1551,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: smith_hammers
     Model: {fileID: -6689036041284674117, guid: 6b8d72e31edcc6b40b5bb85a3e14871f, type: 3}
     Part: ^Hammers
@@ -1284,6 +1572,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bookcase_tall
     Model: {fileID: -6689036041284674117, guid: 71bd8006a9f9fa840979d7d95a208782, type: 3}
     Part: ^Victorian Bookcase Tall
@@ -1301,6 +1593,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bookcase_small
     Model: {fileID: -6689036041284674117, guid: 71bd8006a9f9fa840979d7d95a208782, type: 3}
     Part: ^Victorian Bookcase Small
@@ -1318,6 +1614,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: book_pile_a
     Model: {fileID: 1135967002303544544, guid: 18a9304ad58f82d4f9e85d6b9316fc18, type: 3}
     Part: 
@@ -1335,6 +1635,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: book_pile_b
     Model: {fileID: 4245798982715621088, guid: 143fbd4a67282eb4083c540db8d69347, type: 3}
     Part: 
@@ -1352,6 +1656,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: book_pile_c
     Model: {fileID: 7300252551354299971, guid: d3ec3c94d05a38047a83dafd1ce12c42, type: 3}
     Part: 
@@ -1369,6 +1677,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bricks_pile
     Model: {fileID: -6689036041284674117, guid: 3e9f46af011d2c646a1fc64dea527bd1, type: 3}
     Part: 
@@ -1386,6 +1698,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: candelabra
     Model: {fileID: 1445728512648808251, guid: 42d8e19137a45ae45af49dfaa9f051b2, type: 3}
     Part: 
@@ -1403,6 +1719,10 @@ MonoBehaviour:
       Range: 5
       OwnLumens: 24
       Color: {r: 1, g: 0.72, b: 0.45, a: 1}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: candles_a
     Model: {fileID: -6689036041284674117, guid: 592a49fbd7953d544a4083ae5c423302, type: 3}
     Part: Object_3
@@ -1420,6 +1740,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: candles_b
     Model: {fileID: -6689036041284674117, guid: 592a49fbd7953d544a4083ae5c423302, type: 3}
     Part: Object_4
@@ -1437,6 +1761,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: carpet
     Model: {fileID: 8332081964835912558, guid: d6dfc9faf0097274c89a9bb4b068165b, type: 3}
     Part: 
@@ -1454,6 +1782,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cauldron
     Model: {fileID: -6689036041284674117, guid: 64a182a258943684f82f76413dad516c, type: 3}
     Part: 
@@ -1471,6 +1803,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: chair_medieval
     Model: {fileID: -6689036041284674117, guid: 293e1314a715d8244a9dd1f81f47a2fc, type: 3}
     Part: 
@@ -1488,6 +1824,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: chandelier
     Model: {fileID: -6689036041284674117, guid: 605457af5c6da6c4b881e5592bbc0fb6, type: 3}
     Part: 
@@ -1509,6 +1849,10 @@ MonoBehaviour:
       Range: 6
       OwnLumens: 24
       Color: {r: 1, g: 0.72, b: 0.45, a: 1}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: chapel_altar
     Model: {fileID: 6571044580295217457, guid: de4d290cb57306b469b63c1f008a981c, type: 3}
     Part: 
@@ -1526,6 +1870,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: fireplace
     Model: {fileID: -6689036041284674117, guid: 4038489d45075a148a90eda0095ae3b8, type: 3}
     Part: 
@@ -1536,13 +1884,22 @@ MonoBehaviour:
     Sink: 0
     Solid: 1
     Underfoot: 0
-    Swaps: []
+    Swaps:
+    - Named: FirePlaceLogs
+      With: {fileID: 2100000, guid: 5d034007ad984264080f2f77d66e973e, type: 2}
     Fire:
-      At: {x: 0, y: 0, z: 0}
-      Lumens: 0
-      Range: 0
-      OwnLumens: 0
-      Color: {r: 0, g: 0, b: 0, a: 0}
+      At: {x: 0.4661705, y: 0.17499998, z: 0.7922078}
+      Lumens: 850
+      Range: 8
+      OwnLumens: 80
+      Color: {r: 1, g: 0.62, b: 0.33, a: 1}
+      Flames:
+      - {x: 0.4255751, y: 0.0625, z: 0.53246754, w: 0.5}
+      - {x: 0.6014885, y: 0.0625, z: 0.55411255, w: 0.46}
+      - {x: 0.5135318, y: 0.05833333, z: 0.75974023, w: 0.26}
+      Embers: {fileID: 6417643803087842205, guid: dfba521e9f57ad44b8b1495dc756a7ea, type: 3}
+      EmbersAt: {x: 0.5033829, y: 0.033749998, z: 0.5595238}
+      Shadows: 1
   - Id: coffin
     Model: {fileID: -6689036041284674117, guid: 892678b4410512545afc3379b102c471, type: 3}
     Part: coffin1
@@ -1560,6 +1917,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: coin_pile
     Model: {fileID: -6689036041284674117, guid: 95ade50e0fc6f054d92b1e62d6663f55, type: 3}
     Part: 
@@ -1577,6 +1938,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: crystal_ball
     Model: {fileID: 8128668236925612103, guid: d2974e40c47dd6047a2b14f1d4ad6a95, type: 3}
     Part: 
@@ -1594,6 +1959,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: wall_alcove
     Model: {fileID: -6689036041284674117, guid: 9fed9daaf88002546bf632af9a25fa4f, type: 3}
     Part: ^Alcove
@@ -1611,6 +1980,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: gravestone_a
     Model: {fileID: -6689036041284674117, guid: 79ee127494bee134bbbb375df0922b2b, type: 3}
     Part: grave_stone_01
@@ -1628,6 +2001,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: gravestone_b
     Model: {fileID: -6689036041284674117, guid: 79ee127494bee134bbbb375df0922b2b, type: 3}
     Part: grave_stone_02
@@ -1645,6 +2022,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: gravestone_c
     Model: {fileID: -6689036041284674117, guid: 79ee127494bee134bbbb375df0922b2b, type: 3}
     Part: grave_stone_03
@@ -1662,6 +2043,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: gravestone_d
     Model: {fileID: -6689036041284674117, guid: 79ee127494bee134bbbb375df0922b2b, type: 3}
     Part: grave_stone_04
@@ -1679,6 +2064,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: gravestone_e
     Model: {fileID: -6689036041284674117, guid: 79ee127494bee134bbbb375df0922b2b, type: 3}
     Part: grave_stone_05
@@ -1696,6 +2085,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: iron_chest
     Model: {fileID: -6689036041284674117, guid: 92af43d8e13c2ce4eafe89ff23217892, type: 3}
     Part: 
@@ -1713,6 +2106,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: lectern
     Model: {fileID: -6689036041284674117, guid: d1b254195cb1b4343ae057766513ca8a, type: 3}
     Part: 
@@ -1730,6 +2127,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: ornate_box
     Model: {fileID: -6689036041284674117, guid: b427f0c7b74aa97439e344c06a2ccd50, type: 3}
     Part: 
@@ -1747,6 +2148,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: pedestal
     Model: {fileID: -6689036041284674117, guid: c128cac0305ab434b8a86564d58da10e, type: 3}
     Part: '#0'
@@ -1764,6 +2169,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: pew
     Model: {fileID: -6689036041284674117, guid: b3eb4d59ee253f3498c49b8a24892a58, type: 3}
     Part: 
@@ -1781,6 +2190,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: rat
     Model: {fileID: 8128668236925612103, guid: 33f00dcee107eeb4f8730bfb618f521b, type: 3}
     Part: 
@@ -1798,6 +2211,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: sack
     Model: {fileID: -6689036041284674117, guid: 0300d335e7eaa49488c623af7c95e36f, type: 3}
     Part: 
@@ -1815,6 +2232,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: stone_casket_broken
     Model: {fileID: 946469957176944353, guid: 1606790229477fa41941e090e27658fe, type: 3}
     Part: 
@@ -1832,6 +2253,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: stone_casket_cracked
     Model: {fileID: 5124513864458196657, guid: 0185b3965456b82478259076423fc280, type: 3}
     Part: 
@@ -1849,6 +2274,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: stone_casket
     Model: {fileID: 2985688117686599892, guid: d3421979b2fc7494c84fec7b4774e136, type: 3}
     Part: 
@@ -1866,6 +2295,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: candlestand
     Model: {fileID: 5473692648182442934, guid: f439beae0dc758442aebd5b2213de881, type: 3}
     Part: 
@@ -1885,6 +2318,10 @@ MonoBehaviour:
       Range: 4
       OwnLumens: 10
       Color: {r: 1, g: 0.72, b: 0.45, a: 1}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: globe
     Model: {fileID: -6689036041284674117, guid: aa1f692bb5e226b4381bb9b07ccc20c2, type: 3}
     Part: '#5'
@@ -1904,6 +2341,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: scales
     Model: {fileID: -6689036041284674117, guid: aa1f692bb5e226b4381bb9b07ccc20c2, type: 3}
     Part: '#4'
@@ -1923,6 +2364,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: hourglass
     Model: {fileID: 8945204519323053087, guid: 867f1097e06fee240a4f0a63a55764b9, type: 3}
     Part: 
@@ -1940,6 +2385,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: tavern_mug
     Model: {fileID: -6689036041284674117, guid: 701b0189cf9f0bd45a5b9cc49b347656, type: 3}
     Part: '#8'
@@ -1959,6 +2408,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: tavern_plate
     Model: {fileID: -6689036041284674117, guid: 701b0189cf9f0bd45a5b9cc49b347656, type: 3}
     Part: '#9'
@@ -1978,6 +2431,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: tavern_bottle
     Model: {fileID: -6689036041284674117, guid: 701b0189cf9f0bd45a5b9cc49b347656, type: 3}
     Part: '#17'
@@ -1997,6 +2454,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: throne
     Model: {fileID: -6689036041284674117, guid: 42181d29a258a9e4f953c86ba35bff26, type: 3}
     Part: 
@@ -2014,6 +2475,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: war_banner
     Model: {fileID: -6689036041284674117, guid: 30bf6eb3c8959f141b5593763dfeb4f8, type: 3}
     Part: 
@@ -2035,6 +2500,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: wardrobe
     Model: {fileID: -6689036041284674117, guid: 3d8473e7c3187194eab55d1e9eaea332, type: 3}
     Part: 
@@ -2052,6 +2521,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: wash_tub
     Model: {fileID: -6689036041284674117, guid: 0f392296c793b294cb275492e8308d70, type: 3}
     Part: 
@@ -2069,6 +2542,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: weapon_rack
     Model: {fileID: -6689036041284674117, guid: e8b70b82116c0ba4dba2fc74a8b156af, type: 3}
     Part: 
@@ -2090,6 +2567,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: web_a
     Model: {fileID: -6689036041284674117, guid: aa1b3a3c759abff48998a2501bf0b84f, type: 3}
     Part: Web1
@@ -2107,6 +2588,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: web_b
     Model: {fileID: -6689036041284674117, guid: aa1b3a3c759abff48998a2501bf0b84f, type: 3}
     Part: Web2
@@ -2124,6 +2609,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: web_c
     Model: {fileID: -6689036041284674117, guid: aa1b3a3c759abff48998a2501bf0b84f, type: 3}
     Part: Web6
@@ -2141,6 +2630,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: writing_desk
     Model: {fileID: -6689036041284674117, guid: 3957b7dd993eab640b84eb015758241c, type: 3}
     Part: 
@@ -2158,6 +2651,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: feast_table
     Model: {fileID: 6490384333624977683, guid: 40e963e69a3f6954796e94cf0a9d5d1a, type: 3}
     Part: 
@@ -2175,6 +2672,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: oak_table
     Model: {fileID: 4846593272800822592, guid: ab5f80fcac9f6c84f8e6077998d08e61, type: 3}
     Part: 
@@ -2192,6 +2693,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: feast_bench
     Model: {fileID: 1835226919926398155, guid: 2c5fd64bb5700e04683fc20ee131e037, type: 3}
     Part: 
@@ -2209,6 +2714,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: table_candle
     Model: {fileID: 5912725081930241320, guid: 62cda56108b837e4fae869c224a62c14, type: 3}
     Part: 
@@ -2226,6 +2735,10 @@ MonoBehaviour:
       Range: 3
       OwnLumens: 3
       Color: {r: 1, g: 0.72, b: 0.45, a: 1}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: candle_cluster
     Model: {fileID: 4198525075476195417, guid: 5487b02577c37a444a42c29fc28109e9, type: 3}
     Part: 
@@ -2243,6 +2756,10 @@ MonoBehaviour:
       Range: 3.5
       OwnLumens: 8
       Color: {r: 1, g: 0.72, b: 0.45, a: 1}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cloth_red
     Model: {fileID: 4061379884187510563, guid: b8c4542e40674e74c84df167f706285b, type: 3}
     Part: 
@@ -2260,6 +2777,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cloth_green
     Model: {fileID: 7691516225603620276, guid: fbdd8003a94a0434188ddd7982547416, type: 3}
     Part: 
@@ -2277,6 +2798,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cloth_chapel
     Model: {fileID: 6293725221908340092, guid: 9b4783348188c79458a6cf57001c3424, type: 3}
     Part: 
@@ -2294,6 +2819,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: wall_shield
     Model: {fileID: 6712464521689731749, guid: cc43a20e12611b94aad3164742758b30, type: 3}
     Part: 
@@ -2311,6 +2840,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: trophy
     Model: {fileID: 6808539917683063764, guid: dcbed88b9394b5c4ca33abef061b96dc, type: 3}
     Part: 
@@ -2328,6 +2861,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: firewood
     Model: {fileID: 4976385746630680637, guid: 5546d676ed9536546aacd4860adacb53, type: 3}
     Part: 
@@ -2345,6 +2882,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: frame_red_hat
     Model: {fileID: 5023284121321322473, guid: d47f811544f5b2842b8ee795a54e3897, type: 3}
     Part: 
@@ -2362,6 +2903,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: frame_old_man
     Model: {fileID: 6933826071465381219, guid: 9af56391cd9f98343b1920253b1e0119, type: 3}
     Part: 
@@ -2379,6 +2924,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: frame_prayer_book
     Model: {fileID: 8326106732609646795, guid: 5f870c3e1e9bf354f994dba7fe36ec95, type: 3}
     Part: 
@@ -2396,6 +2945,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: frame_wide
     Model: {fileID: 1643178743425210750, guid: fe9fcfd846aa1204d80eb1fc95ac60ed, type: 3}
     Part: 
@@ -2413,6 +2966,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bone_wall
     Model: {fileID: 9096469399978628831, guid: fb770c0a82579bf4489a4d22aae37285, type: 3}
     Part: 
@@ -2430,6 +2987,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: bones_loose
     Model: {fileID: 8014917134484459419, guid: 78646b3b08c70f2468be8c3624d8c5b3, type: 3}
     Part: 
@@ -2447,6 +3008,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cell
     Model: {fileID: 2689075081794446821, guid: 242330d3fc49a37428d3f970ec47a147, type: 3}
     Part: 
@@ -2464,6 +3029,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: drain_grate
     Model: {fileID: 5547325422699320296, guid: baab8b43076f5084c88de1db77389007, type: 3}
     Part: 
@@ -2481,6 +3050,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: basin
     Model: {fileID: 7167257755950297698, guid: 3b3a5ed93764a8147bfd1d6de797a9f0, type: 3}
     Part: 
@@ -2498,6 +3071,10 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   - Id: cask_rack
     Model: {fileID: 4898645035125304250, guid: 29bcb40792bed9c4eb74ac40cff4e883, type: 3}
     Part: 
@@ -2515,5 +3092,9 @@ MonoBehaviour:
       Range: 0
       OwnLumens: 0
       Color: {r: 0, g: 0, b: 0, a: 0}
+      Flames: []
+      Embers: {fileID: 0}
+      EmbersAt: {x: 0, y: 0, z: 0}
+      Shadows: 0
   CullDistance: 30
   Water: {fileID: 2100000, guid: 778b9e5d30c214348ab98fec45ef88f9, type: 2}

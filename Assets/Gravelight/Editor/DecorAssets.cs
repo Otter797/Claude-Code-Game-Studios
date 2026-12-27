@@ -280,6 +280,14 @@ namespace Gravelight.EditorTools
             Fire(Candles.Cluster, new Vector3(0.5f, 1f, 0.5f), 200f, 3.5f, 8f, candlelight);
             Fire(CandleFlames.Lantern, new Vector3(0.5f, 1.35f, 0.5f), 500f, 4.5f, 10f, candlelight);   // over it: from inside, its light would burn what it stands on white
             Fire("forge", new Vector3(0.5f, 0.16f, 1.05f), 700f, 5f, 90f, new Color(1f, 0.42f, 0.14f));
+            int hearth = list.FindIndex(x => x.Id == HearthFire.Piece);
+            if (hearth >= 0)
+            {
+                DecorEntry burning = list[hearth];
+                burning.Fire = HearthFire.Burning(white);
+                list[hearth] = burning;
+                Swap(HearthFire.Piece, HearthFire.LogsNamed, HearthFire.Logs(burning.Model, white));
+            }
 
             catalog.Entries = list.ToArray();
             catalog.Water = WaterWorks.Puddles();
@@ -361,6 +369,7 @@ namespace Gravelight.EditorTools
             if (Mathf.Approximately(fx.FireballSize, 4f)) fx.FireballSize = 2.4f;          // the size for the picture used before
             fx.TorchFlame = Flame(dir + "/Fx_TorchFlame.mat", FlameSheet.Torch(), TorchGlow);
             fx.CandleFlame = Flame(dir + "/Fx_CandleFlame.mat", FlameSheet.Candle(), CandleGlow);
+            fx.HearthFlame = Flame(dir + "/Fx_HearthFlame.mat", FlameSheet.Hearth(), HearthGlow);
             fx.FlameColumns = FlameSheet.Columns;
             fx.FlameRows = FlameSheet.Rows;
             fx.Glow = Glow(dir + "/Fx_Glow.mat", Vfx + "glow_soft.png");
@@ -446,9 +455,10 @@ namespace Gravelight.EditorTools
         /// <summary>
         /// How much brighter than white the hottest of a torch's and of a candle's flame is. Much brighter and all of it is one
         /// white blot; much less and it is lost against the wall it lights. The little flames of a candle stand are seen from
-        /// across a room, a few dots of the screen each, and take more.
+        /// across a room, a few dots of the screen each, and take more. A hearth's fire is large, and one stands before it: it can show its
+        /// orange.
         /// </summary>
-        internal const float TorchGlow = 4f, CandleGlow = 3.4f, StandGlow = 8f;
+        internal const float TorchGlow = 4f, CandleGlow = 3.4f, StandGlow = 8f, HearthGlow = 2.4f;
 
         // A flame's picture as a material. It covers what is behind it (added on, it would not show on a wall its own light has
         // made white) and is drawn before the other see-through things, so a lantern's glass is always in front of the flame in it.

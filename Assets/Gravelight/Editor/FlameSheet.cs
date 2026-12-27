@@ -4,9 +4,10 @@ using UnityEngine;
 namespace Gravelight.EditorTools
 {
     /// <summary>
-    /// Paints the moving pictures of a torch's and a candle's flame (see <see cref="FlamePicture"/>): sheets of
+    /// Paints the moving pictures of a torch's, a candle's and a hearth's flames (see <see cref="FlamePicture"/>): sheets of
     /// frames that run in a ring, made entirely here. A torch burns ragged, with tongues that tear off as they rise; a
-    /// candle burns as a drop with a blue foot and a point that leans a little.
+    /// candle burns as a drop with a blue foot and a point that leans a little; the fire in a hearth is broad, and has several tongues
+    /// that rise and sink out of one hot foot.
     /// <example><code>
     /// string sheet = FlameSheet.Torch();   // an asset path, painted when missing or out of date
     /// </code></example>
@@ -15,7 +16,7 @@ namespace Gravelight.EditorTools
     {
         /// <summary>Frames across and down a sheet.</summary>
         public const int Columns = 8, Rows = 4;
-        private const int FrameSize = 128;
+        private const int FrameSize = 128, HearthFrameSize = 256;
         // A still flame's picture, texels, how much of a frame's width it keeps (a flame fills less than a quarter of it), and when.
         private const int StillWide = 64, StillTall = 128;
         private const float StillShare = 0.45f, StillMoment = 0.3f;
@@ -39,6 +40,9 @@ namespace Gravelight.EditorTools
 
         /// <summary>The sheet of a candle's flame.</summary>
         public static string Candle() => Sheet("flame_candle_8x4.png", CandleAt);
+
+        /// <summary>The sheet of a hearth's fire.</summary>
+        public static string Hearth() => Sheet("flame_hearth_8x4.png", HearthAt, HearthFrameSize, "flame-hearth-v3");
 
         /// <summary>
         /// One moment of a candle's flame, twice as tall as wide and trimmed at its sides: for flames that are cards on a model
@@ -88,6 +92,36 @@ namespace Gravelight.EditorTools
             return new Color(light.x, light.y, light.z, Ramp(0f, 0.25f, inside) * (0.35f + 0.65f * Ramp(0.05f, 0.32f, y)));
         }
 
+        // The tongues of a hearth's fire: where each stands across the picture (-1 to 1), how high it reaches (0 to 1), and half its width.
+        private static readonly (float at, float high, float half)[] Tongues =
+        {
+            (-0.66f, 0.4f, 0.17f), (-0.42f, 0.7f, 0.21f), (-0.15f, 0.95f, 0.25f), (0.12f, 0.84f, 0.23f), (0.38f, 0.7f, 0.21f), (0.65f, 0.42f, 0.17f),
+        };
+
+        /// <summary>A hearth's fire at a point of its picture (see <see cref="TorchAt"/>).</summary>
+        public static Color HearthAt(float u, float v, float t)
+        {
+            float y = (v - FlamePicture.Foot) / (FlamePicture.Tip - FlamePicture.Foot);
+            if (y <= 0f || y >= 1f) return Clear;
+            float body = 0f;
+            for (int k = 0; k < Tongues.Length; k++)
+            {
+                (float at, float high, float half) = Tongues[k];
+                float own = k * 17.3f, up = y / (high * (0.66f + 0.68f * RingNoise.At(own, 0.5f, t * 5f, 1, 5)));   // each rises and sinks by itself
+                if (up >= 1f) continue;
+                float sway = (RingNoise.At(own + 3.7f, up * 1.7f - t * 6f, t * 3f, 6, 3) - 0.5f) * 0.55f * Mathf.Pow(up, 1.3f) * high;
+                float c = u - at * (1f - 0.35f * up) - sway;   // they draw together as they rise
+                body += Mathf.Max(0f, 1f - Mathf.Abs(c) / (half * (0.75f + 0.25f * Ramp(0f, 0.3f, up)) * Mathf.Pow(1f - up, 0.62f)));   // and run into one at the foot
+            }
+            float ragged = RingNoise.Layered(u * 4.6f + 19f, y * 3.4f - t * 12f, t * 4f, 12, 4) - 0.5f;
+            float inside = Mathf.Min(body, 1.15f) + ragged * (0.6f + 2.2f * y) - 0.3f * Ramp(0.35f, 1f, y);
+            float heat = 1.12f * Ramp(0f, 1.1f, inside) - 0.1f - 0.35f * y + ragged * 0.45f;
+            float cover = Ramp(0f, 0.22f, inside) * Ramp(0f, 0.07f, y) * (1f - Ramp(0.9f, 1f, y)) * (1f - Ramp(0.82f, 0.95f, Mathf.Abs(u)));
+            cover *= Ramp(-0.25f, 0.25f, heat);   // what tears off and cools thins out: whole, it was a red smudge on the stone behind
+            Vector3 light = Heat(heat);
+            return new Color(light.x, light.y, light.z, cover);
+        }
+
         /// <summary>A sheet of <paramref name="flame"/>'s frames, each <paramref name="size"/> texels square, first frame top left, as texels from the bottom left.</summary>
         public static Color32[] Paint(System.Func<float, float, float, Color> flame, int size)
         {
@@ -102,11 +136,11 @@ namespace Gravelight.EditorTools
             return texels;
         }
 
-        private static string Sheet(string file, System.Func<float, float, float, Color> flame)
+        private static string Sheet(string file, System.Func<float, float, float, Color> flame, int size = FrameSize, string stamp = Stamp)
         {
             string path = Dir + file;
-            if (!ModelMaterials.IsMade(path, Stamp))
-                ModelMaterials.SavePicture(path, Paint(flame, FrameSize), FrameSize * Columns, FrameSize * Rows, true, true, TextureWrapMode.Clamp, Stamp);
+            if (!ModelMaterials.IsMade(path, stamp))
+                ModelMaterials.SavePicture(path, Paint(flame, size), size * Columns, size * Rows, true, true, TextureWrapMode.Clamp, stamp);
             return path;
         }
 
