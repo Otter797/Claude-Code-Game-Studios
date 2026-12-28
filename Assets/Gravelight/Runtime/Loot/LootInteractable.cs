@@ -76,7 +76,7 @@ namespace Gravelight.Loot
             {
                 switch (_kind)
                 {
-                    case LootKind.Safe: return "Crack the safe";
+                    case LootKind.Safe: return "Crack the strongbox";
                     case LootKind.Pickpocket: return "Pick their pocket";
                     case LootKind.TrappedChest: return "Disarm the trap";
                     case LootKind.HiddenMechanism: return "Search the " + _displayName.ToLowerInvariant();
@@ -161,7 +161,7 @@ namespace Gravelight.Loot
                 {
                     var combo = new int[c.SafeNumbers];
                     for (int i = 0; i < combo.Length; i++) combo[i] = Random.Range(1, c.SafeDialSize);
-                    return new SafeGame(new SafeDialModel(combo, c.SafeDialSize), c.SafeDialPerPixel);
+                    return new SafeGame(new SafeDialModel(combo, c.SafeDialSize), c.SafeDialPerPixel, new SafeLockView.Pictures(c.SafeFront, c.SafeDial, c.SafeHandle, c.SafeShadow));
                 }
                 case LootKind.Pickpocket:
                     return new PickpocketGame(new TimingBarModel(Random.Range(0.25f, 0.75f), c.PickpocketWindow, c.PickpocketSweeps));
@@ -303,7 +303,7 @@ namespace Gravelight.Loot
             switch (_kind)
             {
                 case LootKind.Safe:
-                    SwingSafeDoor(_visual);   // the safe stays put; only its door opens (playtest 2026-12-04)
+                    RaiseLid(_visual);   // the box stays put; only its lid opens (playtest 2026-12-04)
                     break;
                 case LootKind.RuneVault:
                     if (!SwingLeaves(_visual)) SwingOpen(_visual);   // a real door: its two leaves open
@@ -354,8 +354,8 @@ namespace Gravelight.Loot
         public const float LidTurn = 97f;
 
         /// <summary>
-        /// Opens a coffer: the lid under <paramref name="visual"/> turns back about its own X, which is its hinge along the
-        /// coffer's back (the front is +Z). Returns false, moving nothing, when it has no lid of its own.
+        /// Opens a coffer or a strongbox: the lid under <paramref name="visual"/> turns back about its own X, which is its hinge along
+        /// the back (the front is +Z). Returns false, moving nothing, when it has no lid of its own.
         /// </summary>
         public static bool RaiseLid(Transform visual)
         {
@@ -458,36 +458,6 @@ namespace Gravelight.Loot
                 any = true;
             }
             return any;
-        }
-
-        /// <summary>
-        /// Opens the safe model's "Door" part 100 degrees about its "Hinge", outward (the way that
-        /// takes the door away from the safe's middle). A safe without those parts does not move.
-        /// </summary>
-        public static void SwingSafeDoor(Transform visual)
-        {
-            Transform door = null, hinge = null;
-            foreach (Transform t in visual.GetComponentsInChildren<Transform>())
-            {
-                if (door == null && t.name == "Door") door = t;
-                else if (hinge == null && t.name == "Hinge") hinge = t;
-            }
-            if (door == null || hinge == null) return;
-            Vector3 pivot = Centre(hinge);
-            Vector3 middle = visual.position;
-            Vector3 before = door.position;
-            Quaternion rotBefore = door.rotation;
-            float best = float.MinValue, angle = 100f;
-            foreach (float a in new[] { 100f, -100f })
-            {
-                door.SetPositionAndRotation(before, rotBefore);
-                door.RotateAround(pivot, Vector3.up, a);
-                Vector3 c = Centre(door) - middle;
-                float away = new Vector2(c.x, c.z).sqrMagnitude;
-                if (away > best) { best = away; angle = a; }
-            }
-            door.SetPositionAndRotation(before, rotBefore);
-            door.RotateAround(pivot, Vector3.up, angle);
         }
 
         private static Vector3 Centre(Transform t)

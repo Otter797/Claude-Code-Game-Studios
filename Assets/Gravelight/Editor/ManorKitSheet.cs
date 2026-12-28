@@ -376,7 +376,8 @@ namespace Gravelight.EditorTools
             return (corners[1] + corners[2]) * 0.5f;
         }
 
-        private static Color[] Capture(Camera cam, HDAdditionalCameraData hd, RenderTexture rt, Color background)
+        // What a camera sees before a ground of this colour, in linear light, from the lower left.
+        internal static Color[] Capture(Camera cam, HDAdditionalCameraData hd, RenderTexture rt, Color background)
         {
             hd.backgroundColorHDR = background;
             cam.Render();

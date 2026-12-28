@@ -36,7 +36,7 @@ namespace Gravelight.Core
     }
 
     /// <summary>
-    /// Safe cracking (rogue): turn the dial; landing on the next number of the combination "clicks";
+    /// Cracking a strongbox (rogue): turn the dial; landing on the next number of the combination "clicks";
     /// confirming on it sets that number, confirming anywhere else resets the whole sequence.
     /// </summary>
     public sealed class SafeDialModel
@@ -44,7 +44,7 @@ namespace Gravelight.Core
         private readonly int[] _combination;
         private float _dial;
 
-        /// <summary>Creates a safe with <paramref name="combination"/> on a dial of <paramref name="dialSize"/> numbers.</summary>
+        /// <summary>Creates a lock with <paramref name="combination"/> on a dial of <paramref name="dialSize"/> numbers.</summary>
         public SafeDialModel(int[] combination, int dialSize = 40)
         {
             if (combination == null || combination.Length == 0) throw new ArgumentException("A combination is required.", nameof(combination));

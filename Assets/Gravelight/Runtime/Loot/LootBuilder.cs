@@ -107,18 +107,21 @@ namespace Gravelight.Loot
             switch (spot.Kind)
             {
                 case LootKind.Safe:
-                    GameObject body = Part(visual, PrimitiveType.Cube, new Vector3(0f, 0.55f, 0f), new Vector3(0.9f, 1.1f, 0.7f), Vector3.zero, new Color(0.22f, 0.23f, 0.25f), true);
-                    if (config.SafeModel != null)
+                {
+                    GameObject body = Part(visual, PrimitiveType.Cube, new Vector3(0f, 0.4f, 0f), new Vector3(1f, 0.8f, 0.55f), Vector3.zero, new Color(0.3f, 0.2f, 0.12f), true);
+                    if (config.SafeModel == null)
                     {
-                        // The real safe (step 6); the cube stays as its collider.
-                        body.GetComponent<Renderer>().enabled = false;
-                        GameObject safe = Game.ModelFit.Place(config.SafeModel, visual, Game.ModelFit.Measure.Height, 1.1f, config.SafeModelYaw);
-                        Game.ModelFit.Swap(safe, config.SafeSwaps);
-                        if (config.SafeLining != null) Object.Instantiate(config.SafeLining, safe.transform, false).name = "Lining";
+                        Part(visual, PrimitiveType.Cylinder, new Vector3(0f, 0.46f, 0.29f), new Vector3(0.2f, 0.02f, 0.2f), new Vector3(90f, 0f, 0f), new Color(0.7f, 0.65f, 0.5f), false);
+                        break;
                     }
-                    else
-                        Part(visual, PrimitiveType.Cylinder, new Vector3(0f, 0.65f, 0.37f), new Vector3(0.22f, 0.03f, 0.22f), new Vector3(90f, 0f, 0f), new Color(0.7f, 0.65f, 0.5f), false);
+                    body.GetComponent<Renderer>().enabled = false;
+                    GameObject box = Game.ModelFit.Place(config.SafeModel, visual, Game.ModelFit.Measure.Height, config.SafeHeight, 0f);
+                    box.transform.localPosition += Vector3.forward * config.SafeAhead;
+                    Bounds size = Game.ModelFit.LocalBounds(visual, box);
+                    body.transform.localPosition = size.center;   // the block that is bumped into is the model's size
+                    body.transform.localScale = size.size;
                     break;
+                }
                 case LootKind.TrappedChest:
                 {
                     GameObject coffer = Part(visual, PrimitiveType.Cube, new Vector3(0f, 0.3f, 0f), new Vector3(1.1f, 0.6f, 0.7f), Vector3.zero, new Color(0.3f, 0.2f, 0.12f), true);

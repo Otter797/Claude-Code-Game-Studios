@@ -13,7 +13,9 @@ namespace Gravelight.Tests.EditMode
     public sealed class MadeFurnitureTests
     {
         // The most triangles one of them may have. The trophy's two swords are scans; a stack of bones has six hundred of them, and lighter copies for further off.
-        private static int Most(string id) => id == HouseShield.Trophy ? 20000 : id == BoneWall.Wall ? 140000 : id == CaskRack.Id ? 22000 : id == CellCage.Id ? 16000 : id == BoneWall.Loose ? 6000 : 4500;
+        private static int Most(string id) => id == HouseShield.Trophy ? 20000 : id == BoneWall.Wall ? 140000 : id == CaskRack.Id ? 22000 : id == CellCage.Id ? 16000 : id == Box ? 12000 : id == BoneWall.Loose ? 6000 : 4500;
+        // The strongbox is loot, not furniture: it is not in the catalogue.
+        private const string Box = "strongbox";
         private readonly List<GameObject> _made = new List<GameObject>();
 
         [TearDown]
@@ -26,10 +28,12 @@ namespace Gravelight.Tests.EditMode
         private static IEnumerable<string> Pieces() => OakFurniture.Ids.Concat(Candles.Ids).Concat(WallCloth.Ids).Concat(HouseShield.Ids).Append(Firewood.Id)
             .Concat(BoneWall.Ids).Concat(WaterWorks.Ids).Append(CellCage.Id).Append(CaskRack.Id);
 
+        private static IEnumerable<string> PiecesAndBox() => Pieces().Append(Box);
+
         private static GameObject Prefab(string id) =>
             OakFurniture.Ids.Contains(id) ? OakFurniture.Build(id) : Candles.Ids.Contains(id) ? Candles.Build(id) : WallCloth.Ids.Contains(id) ? WallCloth.Build(id)
             : HouseShield.Ids.Contains(id) ? HouseShield.Build(id) : BoneWall.Ids.Contains(id) ? BoneWall.Build(id) : WaterWorks.Ids.Contains(id) ? WaterWorks.Build(id)
-            : id == CellCage.Id ? CellCage.Build() : id == CaskRack.Id ? CaskRack.Build() : Firewood.Build();
+            : id == CellCage.Id ? CellCage.Build() : id == CaskRack.Id ? CaskRack.Build() : id == Box ? Strongbox.Build() : Firewood.Build();
 
         // The piece at the origin, as a map stands it.
         private Transform Stand(string id)
@@ -54,7 +58,15 @@ namespace Gravelight.Tests.EditMode
             Assert.Less(triangles, Most(id), "triangles");
         }
 
-        [TestCaseSource(nameof(Pieces))]
+        [Test]
+        public void TheStrongbox_IsLight_AndStandsOnItsFeet()
+        {
+            MeshFilter[] parts = Prefab(Box).GetComponentsInChildren<MeshFilter>();
+            Assert.Less(parts.Sum(p => p.sharedMesh.triangles.Length / 3), Most(Box), "triangles");
+            Assert.AreEqual(0f, parts.Min(p => p.transform.TransformPoint(p.sharedMesh.bounds.min).y), 0.001f, "its lowest point");
+        }
+
+        [TestCaseSource(nameof(PiecesAndBox))]
         public void EveryFaceOfAPiece_LooksTheWayItsCornersDo(string id)
         {
             foreach (MeshFilter part in Parts(Prefab(id)))
@@ -81,6 +93,7 @@ namespace Gravelight.Tests.EditMode
         [TestCase(OakFurniture.SmallTable, 0.104f)]
         [TestCase(OakFurniture.Bench, 0.046f)]
         [TestCase(Firewood.Id, 0.15f)]
+        [TestCase(Box, 0.07f)]
         public void APieceOfWood_IsSolid(string id, float least)
         {
             float volume = 0f;

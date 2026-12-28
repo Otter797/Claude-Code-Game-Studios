@@ -330,10 +330,14 @@ namespace Gravelight.EditorTools
             l.ShrineTableModel = l.ShrineTableModel != null ? l.ShrineTableModel : SfModel("sacrifice_table");
             l.RelicAltarModel = l.RelicAltarModel != null ? l.RelicAltarModel : SfModel("roman_altar");
             l.TrapChestModel = l.TrapChestModel != null ? l.TrapChestModel : SfModel("old_chest");
-            if (l.SafeModel == null || l.SafeModel == ModelAssets.Safe())
+            // The strongbox is made here. (A steel safe stood for it.)
+            GameObject strongbox = Strongbox.Build();
+            if (strongbox != null && (l.SafeModel == null || AssetDatabase.GetAssetPath(l.SafeModel).Contains("/OldIronSafe/"))) l.SafeModel = strongbox;
+            if (strongbox != null && l.SafeModel == strongbox)
             {
-                l.SafeLining = SafeLining.Build(ModelAssets.Safe());
-                l.SafeSwaps = TrueColours.Worn(ModelAssets.Safe());
+                l.SafeHeight = MadeModel.Tall(strongbox);
+                if (LockPictures.Build())
+                    (l.SafeFront, l.SafeDial, l.SafeHandle, l.SafeShadow) = (LockPictures.Of(LockPictures.FrontPath), LockPictures.Of(LockPictures.DialPath), LockPictures.Of(LockPictures.HandlePath), LockPictures.Of(LockPictures.ShadowPath));
             }
             // The altar's marble is as white as new, and its candle stands right before it: dark with age and smoke instead.
             Material marble = l.RelicAltarModel == SfModel("roman_altar") ? Stained("Altar_OldMarble", l.RelicAltarModel, "Colonna_Altar", new Color(0.78f, 0.74f, 0.68f)) : null;

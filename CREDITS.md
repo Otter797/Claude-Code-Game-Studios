@@ -15,12 +15,9 @@ files themselves are unchanged.
   download has no cut-out, so each card drew as a solid plate. The downloaded files are unchanged.
 - "Old iron safe" (https://sketchfab.com/3d-models/old-iron-safe-8f5ed6f1b2f0400f8630349e7b484a99)
   by Kirilllucas (https://sketchfab.com/Kirill_Rostovtsev), licensed under CC-BY-4.0
-  (http://creativecommons.org/licenses/by/4.0/). Used for the strongbox safe.
-  **Changed (2026-12-25):** its paint and steel are shown worn dull, through a rougher copy of its own metal and roughness
-  picture (`safe_worn.png` in `Assets/Gravelight/Models/Decor/Made/`, material `Assets/Gravelight/Materials/Decor/Safe_Worn.mat`,
-  both made by `Assets/Gravelight/Editor/TrueColours.cs`). The download is a shell without an inside, so the game puts one in it,
-  painted with the rusty plate from the safe's own picture (`safe_lining.prefab`, made by `Assets/Gravelight/Editor/SafeLining.cs`).
-  The downloaded files are unchanged.
+  (http://creativecommons.org/licenses/by/4.0/).
+  **Not used since 2026-12-28:** a safe of its kind is centuries younger than this house. The strongbox in the maps is our own,
+  made in code by `Assets/Gravelight/Editor/Strongbox.cs`. The downloaded files are unchanged.
 
 - "Medieval Longsword - Realistic Game-Ready Asset" (https://sketchfab.com/3d-models/medieval-longsword-realistic-game-ready-asset-e249d41c42e7488fb50b4fbce608870a)
   by mbvisuals1, CC-BY-4.0. Used for the player's sword and enemy swords.
@@ -484,9 +481,10 @@ the timber exit doorway is built by the map builder, and the soft glow of the wi
 Furniture and fittings of our own, shapes and pictures, saved in `Assets/Gravelight/Models/Decor/Made/` and made by the files
 named here in `Assets/Gravelight/Editor/`: the oak tables and benches (`OakFurniture.cs`), candles (`Candles.cs`), the house's arms and
 the cloths and shields that bear them (`HouseArms.cs`, `WallCloth.cs`, `HouseShield.cs`; the two swords behind the shield are the
-Antique Estoc above), firewood (`Firewood.cs`), and under the city the long bones (`OldBones.cs`), the cell (`CellCage.cs`), the
-drains, the basin and the puddles (`WaterWorks.cs`) and the lying casks (`CaskRack.cs`). The wood on them is the hewn oak
-named under Textures; nothing else in them is from a third party.
+Antique Estoc above), firewood (`Firewood.cs`), the strongbox with its lock (`Strongbox.cs`), and under the city the long bones
+(`OldBones.cs`), the cell (`CellCage.cs`), the drains, the basin and the puddles (`WaterWorks.cs`) and the lying casks
+(`CaskRack.cs`). The wood on them is the hewn oak named under Textures; nothing else in them is from a third party. The lock that
+one works on the screen is shown with photographs of that strongbox (`Assets/Gravelight/Textures/Locks/`, taken by `LockPictures.cs`).
 
 What lies behind the ways out, and the city round the manor, are our own as well: their shapes are built with the maps by
 `WaysOut.cs`, `WaysOutside.cs`, `BareTree.cs`, `CityBuilder.cs` and `ExitIron.cs` in `Assets/Gravelight/Runtime/Game/`. The

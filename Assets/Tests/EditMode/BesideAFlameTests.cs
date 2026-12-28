@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Gravelight.Config;
 using Gravelight.EditorTools;
 using Gravelight.Game;
@@ -91,35 +92,36 @@ namespace Gravelight.Tests.EditMode
             Assert.Less(sum / corners, MostOnTheWhole, "how much of its candle's light the altar gives back");
         }
 
+        // It is of three stuffs, each with pictures of its own: oak, iron, and the brass of its dial.
         [Test]
-        public void TheSafe_IsWornDull_AndIsNoMirrorForItsCandle()
+        public void TheStrongbox_IsNoMirrorForItsCandle_NorPaintedLight()
         {
-            float paint = 0f, steel = 0f;
-            int painted = 0, bare = 0;
-            foreach ((Material mat, List<Vector2> uv) in Painted(Loot(LootKind.Safe, "Strongbox")))
+            var wrong = new List<string>();
+            int stuffs = 0;
+            foreach (IGrouping<Material, (Material mat, List<Vector2> uv)> stuff in Painted(Loot(LootKind.Safe, "Strongbox")).GroupBy(p => p.mat))
             {
-                if (!(mat.GetTexture("metallicRoughnessTexture") is Texture2D shine)) continue;
-                Color32[] texels = ModelMaterials.Texels(shine);
-                foreach (Vector2 at in uv)
+                Material mat = stuff.Key;
+                Assert.IsTrue(mat.GetTexture("_BaseColorMap") is Texture2D && mat.GetTexture("_MaskMap") is Texture2D, mat.name + " has pictures of its own");
+                Texture paint = mat.GetTexture("_BaseColorMap"), mask = mat.GetTexture("_MaskMap");
+                Color32[] colours = ModelMaterials.Texels((Texture2D)paint), masks = ModelMaterials.Texels((Texture2D)mask);
+                Vector2 scale = mat.GetTextureScale("_BaseColorMap");
+                float given = 0f, rough = 0f, metal = 0f;
+                int corners = 0;
+                foreach (Vector2 at in stuff.SelectMany(p => p.uv))
                 {
-                    Color c = At(texels, shine, at);
-                    float rough = c.g * mat.GetFloat("roughnessFactor");
-                    if (c.b * mat.GetFloat("metallicFactor") > 0.5f)
-                    {
-                        steel += rough;
-                        bare++;
-                    }
-                    else
-                    {
-                        paint += rough;
-                        painted++;
-                    }
+                    Color c = At(masks, mask, Vector2.Scale(at, scale));
+                    given += GivenBack(At(colours, paint, Vector2.Scale(at, scale)), mat.GetColor("_BaseColor"));
+                    metal += Mathf.Lerp(mat.GetFloat("_MetallicRemapMin"), mat.GetFloat("_MetallicRemapMax"), c.r);
+                    rough += 1f - Mathf.Lerp(mat.GetFloat("_SmoothnessRemapMin"), mat.GetFloat("_SmoothnessRemapMax"), c.a);
+                    corners++;
                 }
+                stuffs++;
+                (given, rough, metal) = (given / corners, rough / corners, metal / corners);
+                if (metal > 0.3f ? rough < RoughSteel : rough < RoughPaint) wrong.Add($"{mat.name} is too smooth: {rough:0.00} rough");
+                if (metal <= 0.3f && given > MostOnTheWhole) wrong.Add($"{mat.name} is too light: it gives back {given:0.00}");
             }
-            Assert.Greater(bare, 0, "it has a steel dial");
-            Assert.Greater(painted, 0, "and painted plates");
-            Assert.Greater(steel / bare, RoughSteel, "how rough its dial, handle and hinges are");
-            Assert.Greater(paint / painted, RoughPaint, "how rough its paint is");
+            Assert.AreEqual(3, stuffs, "oak, iron and brass");
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
         }
 
         // Its glint hangs close over a treasure. How bright it is where it is brightest: right under it, on what the treasure lies on.

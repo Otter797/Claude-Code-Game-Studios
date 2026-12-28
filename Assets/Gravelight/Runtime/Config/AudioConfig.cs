@@ -37,7 +37,7 @@ namespace Gravelight.Config
         public AudioClip PickSnap;
         [Range(0f, 1f)] public float LockpickVolume = 0.6f;
 
-        [Header("Safe dial")]
+        [Header("Strongbox dial")]
         [Tooltip("Each number the dial passes.")]
         public AudioClip DialTick;
         [Tooltip("The dial landing on the number the lock wants.")]

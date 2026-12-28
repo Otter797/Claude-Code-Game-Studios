@@ -8,7 +8,7 @@ namespace Gravelight.Game
     /// Can keep only some named parts of a model (a gate's grate, one barrel of a set) and measure
     /// by one part (a chest's body, not the gold card inside it).
     /// <example><code>
-    /// GameObject safe = ModelFit.Place(prefab, visual, ModelFit.Measure.Height, 1.1f, 180f);
+    /// GameObject shelf = ModelFit.Place(prefab, visual, ModelFit.Measure.Height, 2.3f, 180f);
     /// GameObject grate = ModelFit.Place(gate, bars, ModelFit.Measure.Height, 3.2f, 90f, keepOnly: "GrateGate");
     /// </code></example>
     /// </summary>

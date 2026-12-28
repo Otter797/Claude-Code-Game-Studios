@@ -91,10 +91,10 @@ namespace Gravelight.DebugTools
 
             // 1. Rogue: the strongbox glint and prompt, then the dial.
             yield return Visit(LootKind.Safe, PlayerClass.Rogue, "step4-01-strongbox-prompt");
-            yield return OpenShot("step4-02-safe-dial", 1.2f);
+            yield return OpenShot("step4-02-strongbox-dial", 1.2f);
             yield return SolveSafe();
             yield return new WaitForSeconds(0.4f);
-            yield return Shot("step4-02c-safe-opened");   // the body stays put, the door swings (playtest 2026-12-04)
+            yield return Shot("step4-02c-strongbox-opened");   // the box stays put, its lid lifts (playtest 2026-12-04)
 
             // 2. The wrong class: a rogue at the fighter's puzzle box (no glint, a refusal).
             yield return Visit(LootKind.PuzzleBox, PlayerClass.Rogue, "step4-02b-wrong-class");

@@ -12,12 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2541e42db7fb233478bb9d7b83321df6, type: 3}
   m_Name: LootConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.LootConfig
-  SafeModel: {fileID: -6689036041284674117, guid: c351b8ca8c375d844a3ecc6b3dadac9b, type: 3}
-  SafeModelYaw: 0
-  SafeLining: {fileID: 7015906610196200933, guid: 285bc4209c5a33d4da7f7e4d1af18a15, type: 3}
-  SafeSwaps:
-  - Named: Lambert01
-    With: {fileID: 2100000, guid: cbbc8c125e3888845832a5bca8c802bf, type: 2}
+  SafeModel: {fileID: 9070527472262306401, guid: a85d9d2cb2fdaca4fb996137884d8b56, type: 3}
+  SafeHeight: 0.79734004
+  SafeAhead: 0.08
+  SafeFront: {fileID: 21300000, guid: 507cfbf1ddffcb24388e7e51a5a3be96, type: 3}
+  SafeDial: {fileID: 21300000, guid: c36e21281a4d43148a135f3ef5cecad3, type: 3}
+  SafeHandle: {fileID: 21300000, guid: 921f18e2cf21ed14c8f95486996f1694, type: 3}
+  SafeShadow: {fileID: 21300000, guid: 62fc5024268fbb54085f50f9307aafe2, type: 3}
   AlchemyTableModel: {fileID: -6689036041284674117, guid: 8ecc907645bafc646ba78c6fa8488212, type: 3}
   AlchemyTableYaw: 90
   AlchemyTableHeight: 0.72

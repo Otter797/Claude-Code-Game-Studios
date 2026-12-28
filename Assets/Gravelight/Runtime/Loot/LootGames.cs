@@ -49,33 +49,35 @@ namespace Gravelight.Loot
     }
 
     /// <summary>
-    /// Safe cracking (rogue): a combination lock drawn full screen. The dial ticks past each number
+    /// Cracking a strongbox (rogue): a lock with a dial, drawn full screen. The dial ticks past each number
     /// and catches (a heavier click, a jolt) on the one it wants; LMB sets it.
     /// </summary>
     public sealed class SafeGame : ILootGame
     {
         private readonly SafeDialModel _model;
         private readonly float _perPixel;
+        private readonly SafeLockView.Pictures _shownWith;
         private SafeLockView _picture;
         private int _lastNumber;
 
-        public SafeGame(SafeDialModel model, float numbersPerPixel)
+        public SafeGame(SafeDialModel model, float numbersPerPixel, SafeLockView.Pictures shownWith = default)
         {
             _model = model;
             _perPixel = numbersPerPixel;
+            _shownWith = shownWith;
             _lastNumber = model.Current;
         }
 
         public SafeDialModel Model => _model;
         /// <summary>The lock's picture, once the first frame has drawn it (for tests).</summary>
         public SafeLockView Picture => _picture;
-        public string Title => "SAFE";
+        public string Title => "STRONGBOX";
         public string Help => "Mouse: turn the dial, and feel for the click   LMB: set the number   RMB: leave";
         public PuzzleState State => _model.State;
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
-            if (_picture == null) _picture = new SafeLockView(view.UseStage(), _model.DialSize, _model.Length);
+            if (_picture == null) _picture = new SafeLockView(view.UseStage(), _model.DialSize, _model.Length, _shownWith);
 
             bool caught = Mathf.Abs(input.Pointer.x) > 0f && _model.Turn(input.Pointer.x * _perPixel);
             if (_model.Current != _lastNumber)
@@ -90,7 +92,7 @@ namespace Gravelight.Loot
                 if (_model.Confirm())
                 {
                     view.Sound(MinigameSound.Set);
-                    view.Flash(_model.State == PuzzleState.Solved ? "The door swings open." : "A pin pushes out.");
+                    view.Flash(_model.State == PuzzleState.Solved ? "The lid springs open." : "A pin pushes out.");
                 }
                 else
                 {

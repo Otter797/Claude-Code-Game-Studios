@@ -104,7 +104,7 @@ namespace Gravelight.Tests.PlayMode
             RaidSession raid = StartRaid(PlayerClass.Fighter);
             yield return null;
             LootInteractable safe = Find(raid, LootKind.Safe);
-            Assert.IsFalse(raid.TryStartLoot(safe), "a fighter cannot crack a safe");
+            Assert.IsFalse(raid.TryStartLoot(safe), "a fighter cannot crack a strongbox");
             Assert.IsFalse(raid.LootHost.IsActive);
             Assert.IsFalse(safe.transform.Find("Glint").GetComponent<Renderer>().enabled, "no glint for the wrong class");
             Assert.IsTrue(Find(raid, LootKind.PuzzleBox).transform.Find("Glint").GetComponent<Renderer>().enabled, "the fighter sees the puzzle box");
@@ -122,9 +122,9 @@ namespace Gravelight.Tests.PlayMode
             Assert.IsFalse(raid.LootHost.IsActive);
             Assert.IsTrue(Find(raid, LootKind.Safe).Done);
             Assert.GreaterOrEqual(raid.Carry.LootGold, _configs.Loot.SafeGold.x);
-            // Playtest 2026-12-04: the safe itself stays put when it opens.
-            Assert.Less(Quaternion.Angle(turnBefore, visual.rotation), 0.01f, "the safe did not turn");
-            Assert.Less((visual.position - placeBefore).magnitude, 0.001f, "the safe did not move");
+            // Playtest 2026-12-04: the box itself stays put when it opens.
+            Assert.Less(Quaternion.Angle(turnBefore, visual.rotation), 0.01f, "the strongbox did not turn");
+            Assert.Less((visual.position - placeBefore).magnitude, 0.001f, "the strongbox did not move");
         }
 
         private IEnumerator CrackTheSafe(RaidSession raid)
@@ -147,7 +147,7 @@ namespace Gravelight.Tests.PlayMode
             RaidSession raid = StartRaid(PlayerClass.Rogue);
             yield return Open(raid, LootKind.Safe);
             yield return CrackTheSafe(raid);
-            Assert.AreEqual(1, raid.Carry.LootItems.Count("ruby_brooch"), "the brooch was in the safe");
+            Assert.AreEqual(1, raid.Carry.LootItems.Count("ruby_brooch"), "the brooch was in the strongbox");
             StringAssert.EndsWith(" gold, " + raid.ItemName("ruby_brooch").ToLowerInvariant(), raid.LastMessage);
             Assert.AreEqual("Sapphire brooch", raid.ItemName("ruby_brooch"));
         }

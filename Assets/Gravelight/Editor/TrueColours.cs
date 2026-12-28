@@ -10,8 +10,7 @@ namespace Gravelight.EditorTools
     /// old bronze, half green; the bone die grey as plastic; the holy water purple, in a flask as reflective as a mirror; the
     /// golden relic one flat orange, like clay. The first four stand about the maps, so theirs are materials of the project.
     /// The other two are seen only in their inventory pictures, so theirs are made for the photograph and kept nowhere. The
-    /// strongbox is an old iron safe with the paint and the steel of a new one: it is worn dull (<see cref="Worn"/>). The
-    /// downloaded files are untouched.
+    /// weapon rack's spears are as smooth as mirrors: they are worn dull (<see cref="Spears"/>). The downloaded files are untouched.
     /// (CC-BY: see CREDITS.md.)
     /// <example><code>
     /// treasure.Swaps = TrueColours.Swaps("bronze_bell", bellModel);
@@ -35,11 +34,10 @@ namespace Gravelight.EditorTools
         private static readonly Color Bone = new Color(1.22f, 1.13f, 0.96f);
         // How rough each is, 0..1; the idol is this share of what its file says.
         private const float BronzeRough = 0.36f, GlassRough = 0.06f, GoldRough = 0.3f, IdolRough = 0.6f;
-        // How much rougher than in its file the safe's paint and its steel are. (In a dial as smooth as that one's, the candle before
-        // the safe was as wide as the dial: it stood there as a white lamp.)
+        // How much rougher than in its file what is worn is, where it is painted and where it is steel. (In steel that smooth, a flame
+        // is as wide as the steel: it stood there as a white lamp.)
         private const float PaintWorn = 0.18f, SteelWorn = 0.33f;
-        private const string WornPicture = MadeModel.Folder + "/safe_worn.png", WornMaterial = "Assets/Gravelight/Materials/Decor/Safe_Worn.mat", WornStamp = "safe-worn-v1";
-        // The same for the weapon rack's spears, and what their colours are multiplied by.
+        // The weapon rack's spears, worn, and what their colours are multiplied by.
         private const string SpearPicture = MadeModel.Folder + "/spears_worn.png", SpearMaterial = "Assets/Gravelight/Materials/Decor/Spears_Worn.mat", SpearStamp = "spears-worn-v1";
         private static readonly Color SpearTint = new Color(0.72f, 0.71f, 0.69f);
 
@@ -90,9 +88,6 @@ namespace Gravelight.EditorTools
             return new[] { new MaterialSwap { Named = from.name, With = mat } };
         }
 
-        /// <summary>The swaps that wear the <paramref name="safe"/>'s paint and steel dull. Empty for a model that is not that safe.</summary>
-        public static MaterialSwap[] Worn(GameObject safe) => Worn(safe, SafeLining.MaterialName, WornPicture, WornStamp, WornMaterial, Color.white);
-
         /// <summary>
         /// The swaps that wear the spears of a weapon <paramref name="rack"/> dull: as smooth as mirrors, their blades stood under a
         /// torch like five lit candles. Empty for a model that is not that rack.
@@ -114,7 +109,7 @@ namespace Gravelight.EditorTools
             return new[] { new MaterialSwap { Named = from.name, With = mat } };
         }
 
-        /// <summary>The safe's picture of how rough (green) and how much metal (blue) it is, worn: its steel more than its paint.</summary>
+        /// <summary>A picture of how rough (green) and how much metal (blue) a thing is, worn: its steel more than its paint.</summary>
         public static Color32[] WornDown(Color32[] shine) => Each(shine, c => new Color(c.r, Mathf.Clamp01(c.g + Mathf.Lerp(PaintWorn, SteelWorn, c.b)), c.b));
 
         /// <summary>

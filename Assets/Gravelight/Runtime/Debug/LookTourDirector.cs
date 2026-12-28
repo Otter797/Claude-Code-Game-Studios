@@ -42,7 +42,7 @@ namespace Gravelight.DebugTools
             ("step6-07-treasury", new Vector3(14f, 0f, 0f), 45f, -4f),
             ("step6-08-servants-wing", new Vector3(-14f, 0f, -24f), -80f, -4f),
             ("step6-09-hound-model", new Vector3(1.0f, 0f, -36.2f), 17f, 18f),
-            ("step6-10-safe-model", new Vector3(20.8f, 0f, -21.2f), -18f, 18f),   // in the portrait gallery now
+            ("step6-10-strongbox", new Vector3(20.8f, 0f, -20.6f), -22f, 26f),   // in the portrait gallery
             ("step7-07-postern-door", new Vector3(16.5f, 0f, -6.5f), -20f, 4f),
             // Step 32: looking up at each room's ceiling.
             ("step32-ceiling-great-hall", new Vector3(-9f, 0f, -28f), 30f, -32f),

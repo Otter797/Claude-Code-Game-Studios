@@ -20,7 +20,7 @@ namespace Gravelight.Loot
     /// <summary>
     /// The shared loot minigame panel (display only): a title, a help line, a rich-text body, an
     /// optional track with a marker and a window, an optional progress bar and a flash message.
-    /// Each minigame fills it every frame. A minigame with its own picture (the safe's dial) asks
+    /// Each minigame fills it every frame. A minigame with its own picture (the strongbox's dial) asks
     /// for the <see cref="UseStage"/> instead: a full-screen area behind the help line.
     /// </summary>
     public sealed class MinigameView

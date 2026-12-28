@@ -49,14 +49,14 @@ namespace Gravelight.Config
     public sealed class LootConfig : ScriptableObject
     {
         [Header("Models (build step 6). Null = greybox shapes")]
-        [Tooltip("The safe's model, fitted to 1.1 m tall; the greybox cube stays as its collider.")]
+        [Tooltip("The strongbox. Its front is +Z, and its part called \"Lid\" turns back about its own X once it is opened. The greybox cube stays as its collider, as large as the model.")]
         public GameObject SafeModel;
-        [Tooltip("Turns the safe model so its door faces out of the wall, degrees.")]
-        public float SafeModelYaw;
-        [Tooltip("What is seen inside the safe once its door is open; in the safe model's own measure, so it fits that model only. Null = the model has an inside of its own.")]
-        public GameObject SafeLining;
-        [Tooltip("Materials of the safe's model to replace once it is placed (see ModelFit.Swap): its paint and steel, worn dull. Empty = as imported.")]
-        public MaterialSwap[] SafeSwaps;
+        [Tooltip("How high the strongbox is, metres.")]
+        [Min(0.2f)] public float SafeHeight = 0.79f;
+        [Tooltip("How far in front of its spot the strongbox stands, metres: its lid leans back over the ground behind it once it is open.")]
+        [Min(0f)] public float SafeAhead = 0.08f;
+        [Tooltip("The strongbox's lock as it is shown while it is worked: the front of the box close up, its dial, the handle that turns it, and that handle's shadow. Empty = a dark place.")]
+        public Sprite SafeFront, SafeDial, SafeHandle, SafeShadow;
         [Tooltip("The alchemist's table under the seal.")]
         public GameObject AlchemyTableModel;
         public float AlchemyTableYaw = 90f;
@@ -181,8 +181,10 @@ namespace Gravelight.Config
         [Range(0f, 1f)] public float TreasureChance = 0.5f;
         public string[] Treasures = { "silver_chalice", "jeweled_ring", "gold_candlestick", "ruby_brooch", "ancient_coin" };
 
-        [Header("Safe (rogue)")]
+        [Header("Strongbox (rogue)")]
+        [Tooltip("How many numbers its dial has. The dial of the model is marked with 40.")]
         [Min(10)] public int SafeDialSize = 40;
+        [Tooltip("How many numbers open it. The lock of the model has a pin for each of three.")]
         [Min(1)] public int SafeNumbers = 3;
         [Tooltip("Dial numbers per pixel of mouse movement.")]
         [Min(0.001f)] public float SafeDialPerPixel = 0.08f;

@@ -18,9 +18,8 @@ namespace Gravelight.Tests.EditMode
     {
         // Two things touch when they are this close, metres; a cord drawn tight over planks bridges hollows this deep.
         private const float Touching = 0.006f, Hollow = 0.012f;
-        // The safe's door opening, wide and high, the height of its middle, and how far its handle stands out from its front, metres.
-        private static readonly Vector2 SafeOpening = new Vector2(0.49f, 0.76f);
-        private const float SafeMiddle = 0.54f, SafeHandle = 0.08f;
+        // The strongbox: how high its boards end, and how wide and deep it is between them, metres.
+        private const float BoxRim = 0.73f, BoxWithin = 0.88f, BoxDeep = 0.42f;
         // How high the board is that the coffer's lid lies on, and how far behind the coffer's middle the lid turns, metres.
         private const float CofferBoard = 0.6f, CofferHinge = -0.253f;
         // Two rays that end this close together end at the same thing, metres.
@@ -367,26 +366,65 @@ namespace Gravelight.Tests.EditMode
             Assert.IsFalse(Meets(thing, glint.transform.position, look.normalized, look.magnitude).HasValue, "nothing of the thing is between it and the eyes of who stands in front");
         }
 
-        // Its model is a shell with outsides only: once its door was open, the wall behind the safe was seen through it.
+        // A steel safe stood there before, a shell with outsides only: once its door was open, the wall behind it was seen through it.
         [Test]
-        public void AnOpenedSafe_HasAnInside_AndIsNotSeenThrough()
+        public void AnOpenedStrongbox_HasAnInside_AndIsNotSeenThrough()
         {
-            Assume.That(_game.SafeModel != null, "the game has the safe");
-            Transform spot = Build(LootKind.Safe, "Strongbox", 90f), visual = spot.Find("Visual");
-            Bounds safe = ModelFit.ShownBounds(spot, visual.gameObject);
-            LootInteractable.SwingSafeDoor(visual);
+            Assume.That(_game.SafeModel != null, "the game has the strongbox");
+            Transform spot = Build(LootKind.Safe, "Strongbox", 90f), visual = spot.Find("Visual"), body = Named(visual, "Body"), lid = Named(visual, LootInteractable.LidName);
+            Assert.IsTrue(body != null && lid != null, "it has a lid that opens");
+            Vector3 stood = body.position, hinge = spot.InverseTransformPoint(lid.position);
+            Quaternion turned = body.rotation;
+            float shut = Top(visual);
+            spot.GetComponent<LootInteractable>().ShowOpened();
+
+            Assert.Less(Vector3.Distance(stood, body.position) + Quaternion.Angle(turned, body.rotation), 0.001f, "the box itself stays where it was");
+            Assert.Greater(Top(visual) - shut, 0.4f, "how much higher its lid stands than it did, metres");
             List<MeshCollider> solid = Solid(visual);
-            float across = SafeOpening.x * 0.45f, up = SafeOpening.y * 0.45f, front = safe.max.z - SafeHandle;
-            int seenThrough = 0;
-            foreach (Vector3 eye in new[] { new Vector3(0f, EyeHeight, front + EyeAway), new Vector3(0f, SafeMiddle, front + EyeAway), new Vector3(-0.6f, 1.2f, front + EyeAway), new Vector3(0.6f, 1.2f, front + EyeAway) })
-                for (int i = -2; i <= 2; i++)
-                    for (int k = -2; k <= 2; k++)
+            int looks = 0, stopped = 0, through = 0, inside = 0;
+            float middle = hinge.z + 0.26f;   // of the box: its hinge runs along its back
+            // The last stands as near as one gets to it: from there one looks down to its floor.
+            foreach (Vector3 eye in new[] { new Vector3(0f, EyeHeight, 1.2f), new Vector3(-0.8f, EyeHeight, 1f), new Vector3(0.8f, EyeHeight, 1f), new Vector3(0f, EyeHeight, 0.72f) })
+                for (float x = -0.45f; x <= 0.45f; x += 0.1f)
+                    for (float z = -0.45f; z <= 0.45f; z += 0.1f)
                     {
-                        Vector3 look = new Vector3(across * i * 0.5f, SafeMiddle + up * k * 0.5f, front) - eye;
-                        float toBack = (eye.z - safe.min.z) / -look.z;   // how many times "look" it is to the plane of the safe's back
-                        if (!Meets(solid, spot.TransformPoint(eye), spot.TransformDirection(look.normalized), look.magnitude * toBack - 0.01f).HasValue) seenThrough++;
+                        // Through its mouth, and on as far as its floor.
+                        Vector3 look = new Vector3(x * BoxWithin, BoxRim, middle + z * BoxDeep) - eye;
+                        looks++;
+                        float? met = Meets(solid, spot.TransformPoint(eye), spot.TransformDirection(look.normalized), 5f);
+                        if (!met.HasValue) through++;
+                        else if (met.Value < look.magnitude - 0.05f) stopped++;
+                        else if (met.Value > look.magnitude + 0.1f) inside++;
                     }
-            Assert.AreEqual(0, seenThrough, "of 100 looks in through the open door, how many go out through the back");
+            Assert.AreEqual(0, through, $"of {looks} looks into the open strongbox, how many go right through it");
+            Assert.AreEqual(0, stopped, $"of {looks} looks into the open strongbox, how many end at something before its mouth");
+            Assert.Greater(inside, looks / 2, $"of {looks} looks into the open strongbox, how many go down into it");
+        }
+
+        // The block that one walks into was that of a safe 1.1 m high: over a chest there would be a wall that nobody sees.
+        [Test]
+        public void WhatStopsOneAtTheStrongbox_IsTheStrongbox_AsItIsMade()
+        {
+            Assume.That(_game.SafeModel != null, "the game has the strongbox");
+            Transform visual = Build(LootKind.Safe, "Strongbox", 180f).Find("Visual"), model = visual.Find("Model");
+            Bounds seen = ModelFit.LocalBounds(visual, model.gameObject);
+            Collider[] blocks = visual.GetComponentsInChildren<Collider>();
+
+            Assert.AreEqual(1, blocks.Length, "one block");
+            Assert.Less(Vector3.Distance(blocks[0].transform.localPosition, seen.center) + Vector3.Distance(blocks[0].transform.localScale, seen.size), 0.002f, "it is where the strongbox is, and as large");
+            Assert.AreEqual(1f, model.localScale.y, 0.002f, "neither shrunk nor stretched");
+            Assert.AreEqual(0f, seen.min.y, 0.001f, "it stands on the floor");
+        }
+
+        // The lock that is worked on the screen is the one of the box: its dial is marked, and its pins are drilled, for these numbers.
+        [Test]
+        public void TheStrongboxsLock_IsShownAsItIsBuilt()
+        {
+            Assume.That(_game.SafeModel != null, "the game has the strongbox");
+            Assert.AreEqual(Strongbox.DialNumbers, _game.SafeDialSize, "the numbers on its dial");
+            Assert.AreEqual(Strongbox.Pins, _game.SafeNumbers, "the pins in its plate");
+            foreach ((Sprite shown, string path) in new[] { (_game.SafeFront, LockPictures.FrontPath), (_game.SafeDial, LockPictures.DialPath), (_game.SafeHandle, LockPictures.HandlePath), (_game.SafeShadow, LockPictures.ShadowPath) })
+                Assert.AreEqual(path, AssetDatabase.GetAssetPath(shown), "the picture it is shown with");
         }
 
         // Both of its cases turned about the middle of the two when it opened: half of it went a metre into the wall behind it, and

@@ -7,13 +7,12 @@ namespace Gravelight.EditorTools
 {
     /// <summary>
     /// Build step 6 models: hooks the imported glTF models (see CREDITS.md) up to the configs that use
-    /// them. The dire wolf becomes the hound's body with its own animations; the old iron safe
-    /// replaces the strongbox's greybox body. Missing models leave the greybox shapes in place.
+    /// them. The dire wolf becomes the hound's body with its own animations. Missing models leave the
+    /// greybox shapes in place.
     /// </summary>
     internal static class ModelAssets
     {
         public const string WolfPath = "Assets/Gravelight/Models/DireWolf/DireWolf.gltf";
-        public const string SafePath = "Assets/Gravelight/Models/OldIronSafe/OldIronSafe.gltf";
 
         /// <summary>Puts the wolf model and its clip names on the hound config, if both exist.</summary>
         public static void Fill(BanditConfig hound)
@@ -282,9 +281,6 @@ namespace Gravelight.EditorTools
                 case "ruby_brooch": t.Height = 0.06f; t.FitLongestSide = true; t.ModelTilt = flat; break;
             }
         }
-
-        /// <summary>The safe model, or null.</summary>
-        public static GameObject Safe() => AssetDatabase.LoadAssetAtPath<GameObject>(SafePath);
 
         /// <summary>Logs every clip the wolf import produced (for picking clip names).</summary>
         [MenuItem("Gravelight/Debug/List Wolf Clips")]
