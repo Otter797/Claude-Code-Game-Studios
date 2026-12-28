@@ -18,6 +18,8 @@ namespace Gravelight.Tests.EditMode
 
         public readonly PropModels Props;
         public readonly Transform Root;
+        /// <summary>How high its ceiling is, metres.</summary>
+        public readonly float Height;
         private readonly List<Object> _made = new List<Object>();
 
         /// <summary>A map with every setting as a new one has it.</summary>
@@ -27,6 +29,7 @@ namespace Gravelight.Tests.EditMode
         public LitMap(AtmosphereConfig settings, PropModels props)
         {
             var layout = Made(ScriptableObject.CreateInstance<ManorConfig>());
+            Height = layout.WallHeight;
             layout.Rooms = new[] { new ManorRoom("Hall", Vector2.zero, new Vector2(12f, 10f)), new ManorRoom("Tunnel", new Vector2(30f, 0f), new Vector2(4f, 4f)) };
             layout.Doors = layout.Exits = layout.PosternDoors = new ManorOpening[0];
             layout.UnlitRooms = new[] { "Tunnel" };
@@ -49,6 +52,9 @@ namespace Gravelight.Tests.EditMode
 
         public void Clear()
         {
+            if (Root == null) return;   // cleared already
+            foreach (Light light in Root.GetComponentsInChildren<Light>())
+                if (light.cookie != null) Object.DestroyImmediate(light.cookie);   // made with the map, one for all its torches
             for (int i = _made.Count - 1; i >= 0; i--)
                 if (_made[i] != null) Object.DestroyImmediate(_made[i]);
             _made.Clear();
@@ -61,6 +67,24 @@ namespace Gravelight.Tests.EditMode
                 if (t.name.StartsWith(named)) return t;
             Assert.Fail("the map has no " + named);
             return null;
+        }
+
+        /// <summary>
+        /// How much of its light a fire lets through towards <paramref name="at"/>, 0..1: read from the picture that it shines
+        /// through (see <see cref="TorchShade"/>) in the way the graphics card reads it. 1 when it has none.
+        /// </summary>
+        public static float Through(Light light, Vector3 at)
+        {
+            if (!(light.cookie is Cubemap picture)) return 1f;
+            Vector3 way = light.transform.InverseTransformDirection(at - light.transform.position);
+            float x = Mathf.Abs(way.x), y = Mathf.Abs(way.y), z = Mathf.Abs(way.z);
+            // The side of the picture that it goes through, and where on it: across from the left, down from the top.
+            (CubemapFace side, float across, float down, float ahead) =
+                x >= y && x >= z ? (way.x > 0f ? (CubemapFace.PositiveX, -way.z, -way.y, x) : (CubemapFace.NegativeX, way.z, -way.y, x))
+                : y >= z ? (way.y > 0f ? (CubemapFace.PositiveY, way.x, way.z, y) : (CubemapFace.NegativeY, way.x, -way.z, y))
+                : (way.z > 0f ? (CubemapFace.PositiveZ, way.x, -way.y, z) : (CubemapFace.NegativeZ, -way.x, -way.y, z));
+            int Texel(float where) => Mathf.Clamp((int)((where / ahead + 1f) * 0.5f * picture.width), 0, picture.width - 1);
+            return picture.GetPixel(side, Texel(across), Texel(down)).r;
         }
 
         /// <summary>The drop that stands for the flame of <paramref name="fire"/> until the map loads.</summary>

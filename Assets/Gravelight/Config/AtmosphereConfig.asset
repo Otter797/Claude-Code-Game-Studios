@@ -41,6 +41,7 @@ MonoBehaviour:
   TorchLumens: 640
   TorchLightAhead: 1
   TorchLightRadius: 0.5
+  TorchWallLux: 75
   TorchColor: {r: 1, g: 0.72, b: 0.45, a: 1}
   TorchRange: 10
   TorchFogDimmer: 0.55
@@ -67,4 +68,4 @@ MonoBehaviour:
   Bloom: 0.3
   FilmGrain: 0.22
   ContactShadows: 1
-  LookVersion: 7
+  LookVersion: 8

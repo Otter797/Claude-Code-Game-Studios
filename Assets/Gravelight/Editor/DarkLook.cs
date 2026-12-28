@@ -11,10 +11,10 @@ namespace Gravelight.EditorTools
     public static class DarkLook
     {
         /// <summary>Bump to rewrite the undercity's atmosphere on its next build.</summary>
-        public const int UndercityVersion = 6;
+        public const int UndercityVersion = 7;
 
         /// <summary>Bump to rewrite the manor's atmosphere on its next build.</summary>
-        public const int ManorVersion = 7;
+        public const int ManorVersion = 8;
 
         /// <summary>Poly Haven's "Rogland Moonlit Night" (CC0), a photographed moonlit sky.</summary>
         public const string NightSkyPath = "Assets/Gravelight/Textures/Sky/rogland_moonlit_night_2k.hdr";
@@ -30,6 +30,7 @@ namespace Gravelight.EditorTools
             a.FogMaximumHeight = 5f;
             a.LanternsInUnlitRooms = true;
             a.TorchLightAhead = 1.35f;   // the pale stone here burns white sooner than the manor's plaster
+            a.TorchWallLux = 50f;
             UnityEditor.EditorUtility.SetDirty(a);
         }
 
@@ -104,6 +105,9 @@ namespace Gravelight.EditorTools
             a.TorchLumens = 640f;
             a.TorchLightAhead = 1f;
             a.TorchLightRadius = 0.5f;
+            // Even from there the wall behind it and the ceiling over it got four times this, and were still pale (four limits compared in 21
+            // views of both maps, 2026-12-27: with 100 the stones by a torch are still washed out, with 45 a plastered wall looks flat).
+            a.TorchWallLux = 75f;
             a.TorchColor = Flame;
             a.TorchRange = 8f;
             a.TorchFogDimmer = 0.55f;

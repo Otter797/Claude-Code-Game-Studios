@@ -73,6 +73,8 @@ namespace Gravelight.Config
         [Min(0f)] public float TorchLightAhead = 1f;
         [Tooltip("How wide a torch's light is (its radius, metres): the wider, the gentler on what is close to it. Wider than half a metre, it takes the shine off steel.")]
         [Range(0f, 0.5f)] public float TorchLightRadius = 0.5f;
+        [Tooltip("The most light a torch gives the wall it hangs on and the ceiling over it, lux: with more, they are burnt white. The rest of the room gets what it always got. 0 = no limit.")]
+        [Min(0f)] public float TorchWallLux = 75f;
         public Color TorchColor = new Color(1f, 0.7f, 0.45f);
         [Min(1f)] public float TorchRange = 11f;
         [Tooltip("How much a torch lights the fog around it (0-1). High values turn the air white near torches.")]

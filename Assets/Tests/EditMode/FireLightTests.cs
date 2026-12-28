@@ -24,6 +24,8 @@ namespace Gravelight.Tests.EditMode
         private const float IntoTheRoom = 3f, Clear = 0.3f, Round = 1.5f;
         // How far behind a torch another room still catches much of its light, metres.
         private const float BehindTheWall = 3f;
+        // What begins to wash the stones by a torch out, as a multiple of the light out on the floor and, on the real maps, in lux.
+        private const float Washed = 2.5f, WashedLux = 100f;
 
         private LitMap _map;
 
@@ -48,7 +50,7 @@ namespace Gravelight.Tests.EditMode
             float radius = light.GetComponent<HDAdditionalLightData>().shapeRadius;
             Vector3 way = light.transform.position - at;
             float far = way.sqrMagnitude, fade = Mathf.Max(0f, 1f - Mathf.Pow(far / (light.range * light.range), 2f));
-            return light.intensity * Mathf.Max(0f, Vector3.Dot(way.normalized, facing)) * fade * fade / (far + radius * radius);
+            return LitMap.Through(light, at) * light.intensity * Mathf.Max(0f, Vector3.Dot(way.normalized, facing)) * fade * fade / (far + radius * radius);
         }
 
         // The torchlight on the floor well out into the room: what the eye, and the camera, are set for.
@@ -61,14 +63,65 @@ namespace Gravelight.Tests.EditMode
 
         [TestCase(Manor)]
         [TestCase(Undercity)]
-        public void ATorch_DoesNotBurnOutTheWallItHangsOn(string settings)
+        public void ATorch_DoesNotBurnOutTheWallItHangsOn_NorTheCeilingOverIt(string settings)
         {
             Light(settings);
             Transform torch = _map.Fire(LitMap.Torch);
             Light light = Of(LitMap.Torch);
             Vector3 wall = light.transform.position - torch.forward * Vector3.Dot(light.transform.position - torch.position + torch.forward * 0.12f, torch.forward);
+            var ceiling = new Vector3(light.transform.position.x, _map.Height, light.transform.position.z);
 
-            Assert.Less(Falls(light, wall, torch.forward), OnTheFloor() * 15f, "the wall behind the torch, lux");
+            float room = OnTheFloor();
+            foreach (float aside in new[] { 0f, 0.5f, 1f, 2f })
+            {
+                Assert.Less(Falls(light, wall + torch.right * aside, torch.forward), room * Washed, $"the wall behind the torch, {aside} m aside, lux");
+                Assert.Less(Falls(light, ceiling + torch.right * aside, Vector3.down), room * Washed, $"the ceiling over it, {aside} m aside, lux");
+            }
+            Assert.Greater(Falls(light, wall, torch.forward), room * 0.8f, "but it does light that wall");
+        }
+
+        // It is held back only from what is too near it (2026-12-27): no room is to be darker for that.
+        [TestCase(Manor)]
+        [TestCase(Undercity)]
+        public void TheRestOfTheRoom_GetsAllTheLightOfATorch(string settings)
+        {
+            Light(settings);
+            Transform torch = _map.Fire(LitMap.Torch);
+            Light light = Of(LitMap.Torch);
+            Assert.IsNotNull(light.cookie, "the picture that holds it back from the wall");
+            var foot = new Vector3(torch.position.x, 0f, torch.position.z);
+            foreach ((string what, Vector3 at) in new[]
+            {
+                ("the floor under it", foot + torch.forward), ("the floor out in the room", foot + torch.forward * 5f), ("somebody who comes towards it", foot + torch.forward * 3f + Vector3.up * 1.5f),
+                ("the wall across the room", torch.position + torch.forward * 9f), ("somebody by its own wall", foot + torch.forward * 0.6f + torch.right * 3f + Vector3.up), ("that wall, further along", torch.position - torch.right * 4f),
+            })
+                Assert.Greater(LitMap.Through(light, at), 0.95f, what);
+        }
+
+        // The picture is made for a wall and a ceiling at a certain distance: here are the walls as they were really built.
+        [TestCase("AshfordManorGreybox", 30)]
+        [TestCase("UndercityGreybox", 20)]
+        public void NoTorchOnTheMap_WashesOutTheWallItHangsOn(string map, int atLeast)
+        {
+            Scene scene = EditorSceneManager.OpenScene($"Assets/Gravelight/Scenes/{map}.unity", OpenSceneMode.Additive);
+            try
+            {
+                Light[] torches = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TorchFlicker>()).Select(f => f.GetComponent<Light>())
+                    .Where(l => l.transform.parent.name.StartsWith(LitMap.Torch)).ToArray();
+                Assert.GreaterOrEqual(torches.Length, atLeast, "torches on the map");
+                Physics.SyncTransforms();
+                foreach (Light light in torches)
+                {
+                    Transform torch = light.transform.parent;
+                    Assert.AreEqual($"Assets/Gravelight/Scenes/{map}_Meshes.asset", AssetDatabase.GetAssetPath(light.cookie), $"what {torch.name} shines through is kept beside the map");
+                    Assert.IsTrue(Physics.Raycast(light.transform.position, -torch.forward, out RaycastHit wall, 3f, ~0, QueryTriggerInteraction.Ignore), $"no wall behind {torch.name}");
+                    Assert.Less(Falls(light, wall.point, wall.normal), WashedLux, $"on '{wall.collider.name}' behind {torch.name} at {torch.position}, lux");
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
         }
 
         [TestCase(Manor, LitMap.Candle)]

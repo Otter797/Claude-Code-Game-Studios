@@ -14,6 +14,8 @@ namespace Gravelight.Game
     {
         // The prop models for the build in progress (set by Build; builders run on the main thread only).
         private static PropModels _props;
+        // What its torches shine through (TorchShade): one picture for all of them, since they all hang alike.
+        private static Cubemap _shade;
 
         // How far over the lantern on the floor its light stands, metres: from inside it, it would burn the floor white.
         private const float LanternLightOver = 0.2f;
@@ -73,6 +75,8 @@ namespace Gravelight.Game
             flame.AddComponent<FlamePicture>().Configure(kind, size.y);
         }
 
+        // How far off the wall a torch's spot is, metres.
+        private const float OffTheWall = 0.12f;
         // How far behind a torch another room still catches much of its light, metres.
         private const float BehindATorch = 3f;
 
@@ -93,6 +97,7 @@ namespace Gravelight.Game
         public static void Build(Transform root, ManorConfig layout, AtmosphereConfig a, ArenaMaterials m, PropModels props = null)
         {
             _props = props;
+            _shade = null;
             var parent = new GameObject("Lighting").transform;
             parent.SetParent(root, false);
             parent.gameObject.AddComponent<TorchShadows>().Configure(a.ShadowPicturesPerFrame);
@@ -135,7 +140,7 @@ namespace Gravelight.Game
                 List<TorchSpot> spots = TorchSpots(layout, room, a);
                 bool[] shadows = Shadowed(layout, room, spots, a);
                 for (int i = 0; i < spots.Count; i++)
-                    BuildTorch(parent, $"Torch_{room.Name}_{i}", spots[i], a, m, shadows[i], index++);
+                    BuildTorch(parent, $"Torch_{room.Name}_{i}", spots[i], a, m, shadows[i], index++, layout.WallHeight);
             }
         }
 
@@ -254,7 +259,7 @@ namespace Gravelight.Game
         public static List<TorchSpot> TorchSpots(ManorConfig layout, ManorRoom room, AtmosphereConfig a)
         {
             var spots = new List<TorchSpot>();
-            float inset = layout.WallInset + 0.12f;
+            float inset = layout.WallInset + OffTheWall;
             Vector2 c = room.Center, h = room.Size * 0.5f;
             var candidates = new (Vector2 wall, Vector2 inward)[]
             {
@@ -314,7 +319,7 @@ namespace Gravelight.Game
             return false;
         }
 
-        private static void BuildTorch(Transform parent, string name, TorchSpot spot, AtmosphereConfig a, ArenaMaterials m, bool shadows, int index)
+        private static void BuildTorch(Transform parent, string name, TorchSpot spot, AtmosphereConfig a, ArenaMaterials m, bool shadows, int index, float ceiling)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -375,6 +380,12 @@ namespace Gravelight.Game
             HdData(light).lightlayersMask = FireHolder.RoomLight(FireHolder.Kind.WallTorch);
             FireHolder.Widen(HdData(light), a.TorchLightRadius);
             HdData(light).SetShadowResolutionOverride(false);   // as large as the quality level makes the least of its shadows
+            if (a.TorchWallLux > 0f)
+            {
+                Vector3 at = lightGo.transform.localPosition;
+                if (_shade == null) _shade = TorchShade.Picture(a.TorchLumens, a.TorchLightRadius, at.z + OffTheWall, ceiling - spot.Position.y - at.y, a.TorchWallLux);
+                TorchShade.Put(light, _shade);
+            }
             lightGo.AddComponent<TorchFlicker>().Configure(a.TorchLumens, a.FlickerAmount, a.FlickerSpeed, index * 3.7f, crackles: false);   // silent (playtest 2026-12-04)
         }
     }
