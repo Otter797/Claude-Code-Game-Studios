@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -45,6 +46,21 @@ namespace Gravelight.EditorTools
         }
 
         private const string Colour = "_colour.png", Mask = "_mask.png", Bumps = "_normal.png";
+
+        /// <summary>The texels of a scan's picture, <paramref name="size"/> wide and high, from its foot up. Null when it is missing or not that large.</summary>
+        internal static Color32[] Scan(string path, int size)
+        {
+            if (!File.Exists(path)) return null;
+            var picture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                return picture.LoadImage(File.ReadAllBytes(path)) && picture.width == size && picture.height == size ? picture.GetPixels32() : null;
+            }
+            finally
+            {
+                Object.DestroyImmediate(picture);
+            }
+        }
 
         internal static float Ramp(float from, float to, float x) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, x));
         internal static byte Byte(float x) => (byte)Mathf.RoundToInt(Mathf.Clamp01(x) * 255f);

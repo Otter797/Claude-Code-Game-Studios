@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 using static Gravelight.EditorTools.MadeSurface;
@@ -74,7 +73,7 @@ namespace Gravelight.EditorTools
         internal static bool Make(bool force = false)
         {
             if (!force && ModelMaterials.IsMade(Flags + Colours, Stamp) && ModelMaterials.IsMade(Flags + Bumps, Stamp) && ModelMaterials.IsMade(Flags + Shades, Stamp)) return true;
-            Color32[] colours = Read(Paving + Colours), bumps = Read(Paving + Bumps), shades = Read(Paving + Shades);
+            Color32[] colours = Scan(Paving + Colours, Size), bumps = Scan(Paving + Bumps, Size), shades = Scan(Paving + Shades, Size);
             if (colours == null || bumps == null || shades == null) return false;
             Paint(colours, bumps, shades, out Color32[] colour, out Color32[] bump, out Color32[] shade);
             ModelMaterials.SavePicture(Flags + Colours, colour, Size, Size, true, false, TextureWrapMode.Repeat, Stamp);
@@ -82,20 +81,6 @@ namespace Gravelight.EditorTools
             ModelMaterials.SavePicture(Flags + Shades, shade, Size, Size, false, false, TextureWrapMode.Repeat, Stamp);
             AssetDatabase.DeleteAsset(Flags + "_mask.png");   // made from the last ones: ManorArt makes it again
             return true;
-        }
-
-        private static Color32[] Read(string path)
-        {
-            if (!File.Exists(path)) return null;
-            var picture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            try
-            {
-                return picture.LoadImage(File.ReadAllBytes(path)) && picture.width == Size && picture.height == Size ? picture.GetPixels32() : null;
-            }
-            finally
-            {
-                Object.DestroyImmediate(picture);
-            }
         }
 
         // ---- Which flag shows what ----
@@ -300,7 +285,7 @@ namespace Gravelight.EditorTools
         }
 
         // How steeply it rises from one texel to the next but one.
-        private static float Rise(float[] high, int x0, int y0, int x1, int y1)
+        internal static float Rise(float[] high, int x0, int y0, int x1, int y1)
         {
             float from = high[(y0 + Size) % Size * Size + (x0 + Size) % Size], to = high[y1 % Size * Size + x1 % Size];
             return Mathf.Clamp((to - from) * Metre * 0.5f, -Steepest, Steepest);

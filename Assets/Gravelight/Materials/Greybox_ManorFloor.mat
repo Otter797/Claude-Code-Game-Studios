@@ -57,7 +57,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BaseColorMap:
-        m_Texture: {fileID: 2800000, guid: 197c1205a56175742aa6cdd86bbc0681, type: 3}
+        m_Texture: {fileID: 2800000, guid: d5c9b554b0b7bc3428c129a9114baff7, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BentNormalMap:
@@ -121,11 +121,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 197c1205a56175742aa6cdd86bbc0681, type: 3}
+        m_Texture: {fileID: 2800000, guid: d5c9b554b0b7bc3428c129a9114baff7, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MaskMap:
-        m_Texture: {fileID: 2800000, guid: 41a1623ee6c911b4a841224feb1796d6, type: 3}
+        m_Texture: {fileID: 2800000, guid: aed64285f58054448b29fd0e6f977015, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
@@ -133,7 +133,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMap:
-        m_Texture: {fileID: 2800000, guid: b8fd22692888f58459ec642ff94a0941, type: 3}
+        m_Texture: {fileID: 2800000, guid: 10048a0d580ebac45a54265b109a2429, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMapOS:
@@ -345,7 +345,7 @@ Material:
     - _SubsurfaceRadius: 1
     - _SupportDecals: 1
     - _SurfaceType: 0
-    - _TexWorldScale: 0.4
+    - _TexWorldScale: 0.25
     - _TexWorldScaleEmissive: 1
     - _Thickness: 1
     - _ThicknessMultiplier: 1

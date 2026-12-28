@@ -357,7 +357,8 @@ gatehouse's cobbles and stone, and the walls and floors of the Undercity's rooms
   house are cut from (`flagstones/`, by `Assets/Gravelight/Editor/Flagstones.cs`).
 - **Mossy Stone Wall** by Amal Kumar (https://polyhaven.com/a/mossy_stone_wall): the tunnels, the Sewer Gate and the Flooded Vault.
 - **Old Stone Wall** by Charlotte Baglioni (https://polyhaven.com/a/old_stone_wall): the city's stone walls, the Old Cells and the Ossuary.
-- **Old Wooden Floor 02** by Charlotte Baglioni, Jenelle van Heerden (https://polyhaven.com/a/old_wooden_floor_02).
+- **Old Wooden Floor 02** by Charlotte Baglioni, Jenelle van Heerden (https://polyhaven.com/a/old_wooden_floor_02). Not used
+  since 2026-12-28.
 - **Plastered Wall 04** by Rob Tuytel (https://polyhaven.com/a/plastered_wall_04).
 - **Rock Wall 08** by Amal Kumar (https://polyhaven.com/a/rock_wall_08): the manor's crypt, chapel and treasury, the Undercroft and the Reliquary.
 - **White Plaster Rough 02** by Rob Tuytel (https://polyhaven.com/a/white_plaster_rough_02): the Cistern.
@@ -437,7 +438,8 @@ free for use in games, retargeted to the model by `Assets/Gravelight/Editor/Band
 
 From Poly Haven (https://polyhaven.com), CC0 (public domain), 2K colour, normal (OpenGL) and
 AO/roughness/metal maps in `Assets/Gravelight/Textures/Ceilings/`. Credit isn't required; it's given with thanks.
-- **Dark Wooden Planks** by Amal Kumar (https://polyhaven.com/a/dark_wooden_planks): the ceiling boards, the wooden floors, and
+- **Dark Wooden Planks** by Amal Kumar (https://polyhaven.com/a/dark_wooden_planks): the ceiling boards, what the wooden floors
+  are made from (`../Scans/oak_floor/`, by `Assets/Gravelight/Editor/FloorBoards.cs`), and
   what the hewn oak of beams, frames and our own furniture is made from (`hewn_oak_*`, by `Assets/Gravelight/Editor/HewnOak.cs`).
 - **Castle Wall Slates** by Rob Tuytel (https://polyhaven.com/a/castle_wall_slates): the stone of the vaults and of the Catacombs, its odd bright
   stones evened out (`castle_wall_slates_even_*`, by `Assets/Gravelight/Editor/VaultSlates.cs`).

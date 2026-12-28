@@ -27,8 +27,7 @@ namespace Gravelight.EditorTools
         {
             Step1GreyboxMenu.EnsureFolder(Dir);
             Apply(m.Floor, Surface.Flagstone, 1f, 1.2f);
-            ApplyScanned(m.Floor, "dark_wooden_planks", 2f, 1f);   // wooden floors; the flagstones stay if the set is missing
-            ApplyScanned(m.Floor, "old_wooden_floor_02", 2.5f, 1f);   // worn townhouse boards, when the city sets are in
+            if (FloorBoards.Make()) ApplyScanned(m.Floor, FloorBoards.Set, FloorBoards.Metres, 1f);   // the flagstones stay if the scan of the boards is missing
             Apply(m.Wall, Surface.Ashlar, 1f, 1.1f);
             Apply(m.Pillar, Surface.Ashlar, 2f, 1.1f);   // half-size blocks, close to the kit's bricks
             Apply(m.Roof, Surface.Wood, 1f, 1f);

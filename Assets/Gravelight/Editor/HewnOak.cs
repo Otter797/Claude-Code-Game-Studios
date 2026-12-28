@@ -1,4 +1,3 @@
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 using static Gravelight.EditorTools.MadeSurface;
@@ -17,7 +16,10 @@ namespace Gravelight.EditorTools
         /// <summary>What its pictures are called.</summary>
         internal const string Set = "hewn_oak";
 
-        private const string Dir = "Assets/Gravelight/Textures/Ceilings/", Boards = Dir + "dark_wooden_planks", Oak = Dir + Set;
+        /// <summary>The scan of sawn boards that it is made from, and so are the floors (see <see cref="FloorBoards"/>).</summary>
+        internal const string Boards = Dir + "dark_wooden_planks";
+
+        private const string Dir = "Assets/Gravelight/Textures/Ceilings/", Oak = Dir + Set;
         private const string Colours = "_diff_2k.jpg", Bumps = "_nor_gl_2k.jpg", Shades = "_arm_2k.jpg";
         // Raised whenever the recipe below changes, so that the pictures are made again.
         private const string Stamp = "hewn-oak-v1";
@@ -26,8 +28,8 @@ namespace Gravelight.EditorTools
         private const float Metre = Size / 2f;   // texels: the scan covers two
 
         // The boards of the scan that serve: the middle row of each, from its foot. Every one is clear of its joints for Reach rows either way.
-        private static readonly int[] Middles = { 1607, 1379, 1146, 909, 677, 453 };
-        private const int Reach = 94;
+        internal static readonly int[] Middles = { 1607, 1379, 1146, 909, 677, 453 };
+        internal const int Reach = 94;
         // The strips laid side by side, each of one board; no two of one board touch, the last and the first neither.
         private static readonly int[] Strips = { 0, 3, 5, 1, 4, 2, 0, 5, 3, 1, 4, 2, 5, 3, 1 };
         // How far the line between two strips wanders, and how far on either side of it one passes into the other, texels.
@@ -49,7 +51,7 @@ namespace Gravelight.EditorTools
         internal static bool Make(bool force = false)
         {
             if (!force && ModelMaterials.IsMade(Oak + Colours, Stamp) && ModelMaterials.IsMade(Oak + Bumps, Stamp) && ModelMaterials.IsMade(Oak + Shades, Stamp)) return true;
-            Color32[] colours = Read(Boards + Colours), bumps = Read(Boards + Bumps), shades = Read(Boards + Shades);
+            Color32[] colours = Scan(Boards + Colours, Size), bumps = Scan(Boards + Bumps, Size), shades = Scan(Boards + Shades, Size);
             if (colours == null || bumps == null || shades == null) return false;
             Paint(colours, bumps, shades, out Color32[] colour, out Color32[] bump, out Color32[] shade);
             ModelMaterials.SavePicture(Oak + Colours, colour, Size, Size, true, false, TextureWrapMode.Repeat, Stamp);
@@ -58,20 +60,6 @@ namespace Gravelight.EditorTools
             // What was made from the last ones: ManorArt makes it again.
             foreach (string made in new[] { "_mask.png", "_turned_diff.png", "_turned_nor.png", "_turned_mask.png" }) AssetDatabase.DeleteAsset(Oak + made);
             return true;
-        }
-
-        private static Color32[] Read(string path)
-        {
-            if (!File.Exists(path)) return null;
-            var picture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            try
-            {
-                return picture.LoadImage(File.ReadAllBytes(path)) && picture.width == Size && picture.height == Size ? picture.GetPixels32() : null;
-            }
-            finally
-            {
-                Object.DestroyImmediate(picture);
-            }
         }
 
         private static void Paint(Color32[] colours, Color32[] bumps, Color32[] shades, out Color32[] colour, out Color32[] bump, out Color32[] shade)
@@ -135,7 +123,7 @@ namespace Gravelight.EditorTools
         }
 
         // The mean colour of each board in linear light, some of the way to that of them all: what a texel is held against.
-        private static Vector3[] Shade(Color32[] colours, float[] light)
+        internal static Vector3[] Shade(Color32[] colours, float[] light)
         {
             var means = new Vector3[Middles.Length];
             Vector3 all = Vector3.zero;
@@ -158,7 +146,7 @@ namespace Gravelight.EditorTools
         }
 
         // How far a normal leans to the right and up.
-        private static Vector2 Lean(Color32 n) => new Vector2(n.r / 127.5f - 1f, n.g / 127.5f - 1f) / Mathf.Max(0.2f, n.b / 127.5f - 1f);
+        internal static Vector2 Lean(Color32 n) => new Vector2(n.r / 127.5f - 1f, n.g / 127.5f - 1f) / Mathf.Max(0.2f, n.b / 127.5f - 1f);
 
         // How steeply the wood rises from one texel to the next but one.
         private static float Rise(float[] high, int x0, int y0, int x1, int y1)
