@@ -89,11 +89,14 @@ namespace Gravelight.EditorTools
 
         /// <summary>
         /// A round thing turned on a lathe, standing at <paramref name="foot"/>: from its foot up, <paramref name="line"/> says how
-        /// far out it reaches and how high that is. Bends of less than fifty degrees are drawn round.
+        /// far out it reaches and how high that is. Bends of less than fifty degrees are drawn round. A ring goes from its outer
+        /// foot over its top to its inner one.
         /// </summary>
         internal void Turned(Vector3 foot, IReadOnlyList<Vector2> line, int around)
         {
             const float round = 50f;
+            Vector2 end = line[line.Count - 1];
+            if (line[0].y == end.y && line[0].x < end.x && line[0].x > 0.001f) throw new System.ArgumentException("a ring drawn from the inside out faces into itself, and is not seen");
             Vector2 Facing(int stretch)
             {
                 Vector2 d = line[stretch + 1] - line[stretch];

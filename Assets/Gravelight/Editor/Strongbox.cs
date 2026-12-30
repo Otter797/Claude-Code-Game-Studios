@@ -4,6 +4,7 @@ using Gravelight.Loot;
 using UnityEditor;
 using UnityEngine;
 using static Gravelight.EditorTools.MadeSurface;
+using static Gravelight.EditorTools.Smithy;
 
 namespace Gravelight.EditorTools
 {
@@ -31,7 +32,7 @@ namespace Gravelight.EditorTools
         public const string OakPath = Materials + "Strongbox_Oak.mat", IronPath = Materials + "Strongbox_Iron.mat", BrassPath = Materials + "Strongbox_Dial.mat";
 
         // Raised whenever the shapes or the pictures below change, so that they are made again.
-        private const string Stamp = "strongbox-v2", DialStamp = "strongbox-dial-v3", IronStamp = "strongbox-iron-v3";
+        private const string Stamp = "strongbox-v3", DialStamp = "strongbox-dial-v3", IronStamp = "strongbox-iron-v3";
         private const string Materials = "Assets/Gravelight/Materials/Decor/";
         private const int DialPixels = 1024, IronPixels = 1024;
         // How much of the iron its picture covers.
@@ -62,12 +63,6 @@ namespace Gravelight.EditorTools
                 new MadeModel.Part(DialName, Saved(DialShape(), "dial"), new[] { brass }, DialAt, ahead, Vector3.one),
                 new MadeModel.Part(HandleName, Saved(HandleShape(), "handle"), new[] { iron }, DialAt + Vector3.forward * DialThick, ahead, Vector3.one));
         }
-
-        // A number for something of a piece's part, 0..1.
-        private static float Chance(int part, int what) => RingNoise.At(part, what * 7, 4, 997, 997);
-
-        // Every part shows its own stretch of the wood or the iron.
-        private static void From(MeshPen pen, int part) => pen.PictureFrom = new Vector2(3f * Chance(part, 1), 3f * Chance(part, 2));
 
         // One mesh of these, each with a material of its own.
         private static Mesh Joined(string name, params Mesh[] each)
@@ -259,7 +254,7 @@ namespace Gravelight.EditorTools
             // Round the dial, a ring.
             var lathe = new MeshPen();
             From(lathe, ++part);
-            lathe.Turned(Vector3.zero, new[] { new Vector2(0.1005f, 0f), new Vector2(0.1005f, 0.0075f), new Vector2(0.103f, 0.0105f), new Vector2(0.1085f, 0.0105f), new Vector2(0.112f, 0.0065f), new Vector2(0.112f, 0f) }, 64);
+            lathe.Turned(Vector3.zero, new[] { new Vector2(0.112f, 0f), new Vector2(0.112f, 0.0065f), new Vector2(0.1085f, 0.0105f), new Vector2(0.103f, 0.0105f), new Vector2(0.1005f, 0.0075f), new Vector2(0.1005f, 0f) }, 64);
             return With(pen.ToMesh("iron"), lathe.ToMesh("ring"), Matrix4x4.TRS(DialAt, Quaternion.Euler(90f, 0f, 0f), Vector3.one));
         }
 
@@ -371,41 +366,6 @@ namespace Gravelight.EditorTools
             return bent.ToArray();
         }
 
-        // The head of a nail, hammered to a low point: none is quite square, and none sits as the next does.
-        private static void Nail(MeshPen pen, Vector3 at, Vector3 outward, float wide, int which)
-        {
-            Vector3 up = Mathf.Abs(outward.y) > 0.5f ? Vector3.forward : Vector3.up, across = Vector3.Cross(up, outward).normalized;
-            float turn = 45f + 26f * (Chance(which, 5) - 0.5f);
-            var foot = new Vector3[4];
-            for (int k = 0; k < 4; k++)
-            {
-                float a = (turn + 90f * k) * Mathf.Deg2Rad, far = wide * (0.62f + 0.13f * Chance(which * 5 + k, 6));
-                foot[k] = at - outward * 0.0004f + (across * Mathf.Cos(a) + up * Mathf.Sin(a)) * far;
-            }
-            Vector3 tip = at + outward * (wide * 0.34f) + (across * (Chance(which, 7) - 0.5f) + up * (Chance(which, 8) - 0.5f)) * (wide * 0.22f);
-            for (int k = 0; k < 4; k++)
-            {
-                Vector3 next = foot[(k + 1) % 4];
-                pen.Face(outward * wide + (foot[k] + next) * 0.5f - at, foot[k], next, tip);
-            }
-        }
-
-        // The corners of an outline that goes round against the clock, each moved in as far as brings its two edges in by this much.
-        private static Vector2[] Inset(Vector2[] outline, float by)
-        {
-            int n = outline.Length;
-            Vector2 Out(int i)
-            {
-                Vector2 along = outline[(i + 1) % n] - outline[i];
-                return new Vector2(along.y, -along.x).normalized;
-            }
-            return outline.Select((p, i) =>
-            {
-                Vector2 before = Out((i + n - 1) % n), after = Out(i);
-                return p - (before + after) * (by / (1f + Vector2.Dot(before, after)));
-            }).ToArray();
-        }
-
         // A flat plate with its back at "at", its front edges filed off by "cut". Its outline goes round against the clock, across and up; its front is where across x up points.
         private static void Plate(MeshPen pen, Vector3 at, Vector3 across, Vector3 up, float thick, float cut, params Vector2[] outline)
         {
@@ -466,16 +426,8 @@ namespace Gravelight.EditorTools
         {
             float x = (u - 0.5f) * 2f * DialRadius, y = (v - 0.5f) * 2f * DialRadius, reach = Mathf.Sqrt(x * x + y * y);
             float cut = Cut(x, y, reach), beside = Cut(x + 0.0005f, y - 0.0004f, reach) + Cut(x - 0.0005f, y + 0.0004f, reach);
-            float clouds = RingNoise.Layered(3.3f, u * 6f, v * 6f, 997, 997), blots = RingNoise.Layered(8.1f, u * 23f, v * 23f, 997, 997), grain = RingNoise.At(5.7f, u * 260f, v * 260f, 997, 997);
-            float turned = RingNoise.At(12.4f, reach * 2600f, 0.5f, 99991, 997), scratch = Mathf.Max(0f, RingNoise.At(6.2f, (u + v * 0.35f) * 190f, (v - u * 0.35f) * 7f, 997, 997) - 0.78f) * 4f;
-            // Tarnished brown in clouds and in the corners of what is cut into it, and bright where hands and the ring rub it.
-            float rubbed = Ramp(0.083f, 0.099f, reach) * 0.22f + Ramp(0.06f, 0.03f, reach) * 0.1f;
-            float tarnish = Ramp(0.3f, 0.72f, 0.62f * clouds + 0.3f * blots + 0.08f * grain + 0.2f * Mathf.Min(1f, beside) - rubbed);
-            Vector3 brass = Vector3.Lerp(new Vector3(0.77f, 0.64f, 0.4f), new Vector3(0.5f, 0.39f, 0.24f), tarnish) * (0.9f + 0.1f * turned + 0.08f * grain) * (1f + 0.1f * scratch);
-            Vector3 colour = Vector3.Lerp(brass, new Vector3(0.062f, 0.05f, 0.04f), cut);
-            float smooth = Mathf.Lerp(Mathf.Lerp(0.48f, 0.28f, tarnish) + 0.06f * (turned - 0.5f), 0.22f, cut);
-            float height = -0.00035f * cut + 0.000012f * turned - 0.00002f * scratch - 0.00006f * Ramp(0.6f, 0.8f, blots);
-            return (Stored(colour), new Color32(Byte(1f - cut), Byte(1f - 0.45f * cut), 0, Byte(smooth)), height);
+            float rubbed = Ramp(0.083f, 0.099f, reach) * 0.22f + Ramp(0.06f, 0.03f, reach) * 0.1f;   // by hands, and by the ring
+            return Smithy.Brass(u, v, reach, cut, beside, rubbed);
         }
 
         // How far a line half as wide as "half" covers a point this far from its middle, 0..1.

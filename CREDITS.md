@@ -485,6 +485,8 @@ Antique Estoc above), firewood (`Firewood.cs`), the strongbox with its lock (`St
 (`OldBones.cs`), the cell (`CellCage.cs`), the drains, the basin and the puddles (`WaterWorks.cs`) and the lying casks
 (`CaskRack.cs`). The wood on them is the hewn oak named under Textures; nothing else in them is from a third party. The lock that
 one works on the screen is shown with photographs of that strongbox (`Assets/Gravelight/Textures/Locks/`, taken by `LockPictures.cs`).
+The lock that one picks, with its pick and wrench, is photographed in the same way (`ChestLock.cs`): shapes, iron, brass and steel are
+ours, and its boards and the wrench's handle are that hewn oak.
 
 What lies behind the ways out, and the city round the manor, are our own as well: their shapes are built with the maps by
 `WaysOut.cs`, `WaysOutside.cs`, `BareTree.cs`, `CityBuilder.cs` and `ExitIron.cs` in `Assets/Gravelight/Runtime/Game/`. The

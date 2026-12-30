@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Gravelight.Config;
 using Gravelight.EditorTools;
 using Gravelight.Game;
@@ -364,6 +366,41 @@ namespace Gravelight.Tests.EditMode
             Vector3 eye = spot.TransformPoint(new Vector3(0f, EyeHeight, spot.InverseTransformPoint(shown.ClosestPoint(spot.position + spot.forward * 5f)).z + EyeAway));
             Vector3 look = eye - glint.transform.position;
             Assert.IsFalse(Meets(thing, glint.transform.position, look.normalized, look.magnitude).HasValue, "nothing of the thing is between it and the eyes of who stands in front");
+        }
+
+        // It was drawn inside out once: only its shadow was seen.
+        [Test]
+        public void TheRingRoundTheStrongboxsDial_StandsOutOfItsPlate()
+        {
+            Assume.That(_game.SafeModel != null, "the game has the strongbox");
+            Transform spot = Build(LootKind.Safe, "Strongbox", 90f), visual = spot.Find("Visual"), dial = Named(visual, Strongbox.DialName);
+            List<MeshCollider> solid = Solid(visual);
+            const float before = 0.3f;
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 way = Quaternion.AngleAxis(15f + 30f * i, spot.forward) * spot.up;   // between them is the pointer
+                float? met = Meets(solid, dial.position + way * (Strongbox.DialRadius + 0.0057f) + spot.forward * before, -spot.forward, 1f);
+                Assert.IsTrue(met.HasValue, "something is there");
+                Assert.That(before - met.Value, Is.InRange(0.008f, 0.012f), $"how far the ring stands off the plate, metres, {15 + 30 * i} degrees round");
+            }
+        }
+
+        // The photograph was once taken of the box as it had been before.
+        [Test]
+        public void TheRingRoundTheStrongboxsDial_IsOnItsPhotographToo()
+        {
+            var picture = new Texture2D(2, 2);
+            Assert.IsTrue(picture.LoadImage(File.ReadAllBytes(LockPictures.FrontPath)), "the photograph");
+            // The light comes from the top left: there the ring's rounded shoulder throws it toward one, and is brighter than the plate beside it.
+            float Bright(float reach) => Enumerable.Range(10, 60).Average(degrees =>
+            {
+                float round = -degrees * Mathf.Deg2Rad;
+                Vector2 at = new Vector2(Mathf.Sin(round), Mathf.Cos(round)) * (reach * SafeLockView.PerMetre) / SafeLockView.FrontSize;
+                return picture.GetPixelBilinear(0.5f + at.x, 0.5f + at.y).grayscale;
+            });
+            float shoulder = Bright(Strongbox.DialRadius + 0.0068f), plate = Bright(Strongbox.DialRadius + 0.0155f);
+            Object.DestroyImmediate(picture);
+            Assert.Greater(shoulder, plate * 1.3f, "how bright the ring's shoulder is, and beside it the plate");
         }
 
         // A steel safe stood there before, a shell with outsides only: once its door was open, the wall behind it was seen through it.

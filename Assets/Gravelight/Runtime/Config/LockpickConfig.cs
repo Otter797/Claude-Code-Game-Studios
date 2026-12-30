@@ -3,6 +3,20 @@ using UnityEngine;
 
 namespace Gravelight.Config
 {
+    /// <summary>The photographs that the lock on the screen is made of (see LockpickView). Without one its place stays dark.</summary>
+    [System.Serializable]
+    public struct LockpickPictures
+    {
+        [Tooltip("The lock's plate on its boards, without what turns in it.")]
+        public Sprite Front;
+        [Tooltip("The brass rose that turns in the plate, and by itself what is cut into it: its flower and the keyhole.")]
+        public Sprite Rose, Cuts;
+        [Tooltip("The wrench as it hangs from the keyhole, and its shadow.")]
+        public Sprite Wrench, WrenchShadow;
+        [Tooltip("The pick as it stands in the keyhole, and its shadow.")]
+        public Sprite Pick, PickShadow;
+    }
+
     /// <summary>
     /// Tuning for the lockpicking minigame (brief Reference B: "find the sweet spot by feel").
     /// Mouse moves the pick, holding LMB turns the cylinder; forcing a stuck cylinder wears the pick.
@@ -49,8 +63,12 @@ namespace Gravelight.Config
         [Min(0.001f)] public float MouseDegreesPerPixel = 0.25f;
         [Tooltip("Pick degrees per second at full gamepad stick.")]
         [Min(1f)] public float StickDegreesPerSecond = 120f;
-        [Tooltip("Pixels the lock panel shakes while the pick strains.")]
+        [Tooltip("Pixels the pick shakes in the lock while it strains.")]
         [Min(0f)] public float StrainShakePixels = 6f;
+
+        [Header("How it looks")]
+        [Tooltip("The photographs that the lock on the screen is made of. The map builder fills them in.")]
+        public LockpickPictures Pictures;
 
         /// <summary>Copies the values the pure model needs.</summary>
         public LockpickSettings ToSettings() => new LockpickSettings

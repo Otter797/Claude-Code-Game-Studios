@@ -90,6 +90,7 @@ namespace Gravelight.EditorTools
                 EditorUtility.SetDirty(l);
                 DecorAssets.FillLoot(l);
             }
+            if (configs.Lockpick != null) ChestLock.Fill(configs.Lockpick);
             DecorAssets.FillCatalog(p);
             DecorAssets.FillFx();
 

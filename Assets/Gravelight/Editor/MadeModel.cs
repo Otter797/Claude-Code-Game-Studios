@@ -58,6 +58,7 @@ namespace Gravelight.EditorTools
                 AssetDatabase.CreateAsset(made, path);
                 return made;
             }
+            saved.Clear();   // or, if it has been drawn already, it is drawn and photographed in its old shape until Unity is started again
             EditorUtility.CopySerialized(made, saved);
             Object.DestroyImmediate(made);
             EditorUtility.SetDirty(saved);

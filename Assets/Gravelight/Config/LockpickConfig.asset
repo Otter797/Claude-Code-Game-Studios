@@ -20,6 +20,35 @@ MonoBehaviour:
   TurnSpeed: 0.9
   ReturnSpeed: 2.5
   PickDurability: 0.9
+  Tiers:
+  - SweetSpotHalfWidth: 16
+    PickDurability: 1.4
+    GoldMultiplier: 1
+    Weight: 25
+  - SweetSpotHalfWidth: 11
+    PickDurability: 1.1
+    GoldMultiplier: 1.25
+    Weight: 30
+  - SweetSpotHalfWidth: 7
+    PickDurability: 0.9
+    GoldMultiplier: 1.6
+    Weight: 25
+  - SweetSpotHalfWidth: 4.5
+    PickDurability: 0.7
+    GoldMultiplier: 2.1
+    Weight: 15
+  - SweetSpotHalfWidth: 2.5
+    PickDurability: 0.5
+    GoldMultiplier: 3
+    Weight: 5
   MouseDegreesPerPixel: 0.25
   StickDegreesPerSecond: 120
   StrainShakePixels: 6
+  Pictures:
+    Front: {fileID: 21300000, guid: 564b5509ef205fa4ba6913495b3e644e, type: 3}
+    Rose: {fileID: 21300000, guid: 49086d917bdb2d74e80650435d925b20, type: 3}
+    Cuts: {fileID: 21300000, guid: fe79f42161eacff47b7f6fa036d00629, type: 3}
+    Wrench: {fileID: 21300000, guid: 59b61aacf0eedb6439f63b10a79e1381, type: 3}
+    WrenchShadow: {fileID: 21300000, guid: 84fb6616d9b3ab143b2172cb7c2a1c30, type: 3}
+    Pick: {fileID: 21300000, guid: dbdc4c8e87d356447b1624487bd7e3e0, type: 3}
+    PickShadow: {fileID: 21300000, guid: 6c03f59f410530c4ead7270a6564a0e7, type: 3}

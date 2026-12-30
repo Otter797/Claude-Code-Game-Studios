@@ -68,6 +68,41 @@ namespace Gravelight.UI
             rt.sizeDelta = size;
         }
 
+        /// <summary>A point <paramref name="position"/> from the middle of <paramref name="parent"/>, to hang pictures on: turned, they go round it.</summary>
+        public static RectTransform MakePivot(RectTransform parent, string name, Vector2 position)
+        {
+            var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            var middle = new Vector2(0.5f, 0.5f);
+            Anchor(rt, middle, position, Vector2.zero, middle);
+            return rt;
+        }
+
+        /// <summary>Shows <paramref name="sprite"/> at <paramref name="place"/>, measured from the middle of <paramref name="parent"/>. Without one its place is dark.</summary>
+        public static Image MakePicture(RectTransform parent, string name, Sprite sprite, Rect place)
+        {
+            Image image = MakeImage(parent, name, sprite != null ? Color.white : new Color(0.05f, 0.04f, 0.03f, 1f));
+            image.sprite = sprite;
+            var middle = new Vector2(0.5f, 0.5f);
+            Anchor(image.rectTransform, middle, place.center, place.size, middle);
+            return image;
+        }
+
+        /// <summary>
+        /// Shows <paramref name="sprite"/> at <paramref name="place"/> as something that is lit close by in the dark: from
+        /// <paramref name="fades"/> off its edges it fades out, and the world behind it is dark there, so that it does not show through.
+        /// </summary>
+        public static Image MakeCloseUp(RectTransform parent, string name, Sprite sprite, Rect place, float fades)
+        {
+            const float beyond = 90f, dark = 0.92f;
+            Image night = MakePicture(parent, name + "Night", null, new Rect(place.x - beyond, place.y - beyond, place.width + 2f * beyond, place.height + 2f * beyond));
+            night.color = new Color(0f, 0f, 0f, dark);
+            night.gameObject.AddComponent<FadedEdges>().Over = beyond + fades;
+            Image picture = MakePicture(parent, name, sprite, place);
+            picture.gameObject.AddComponent<FadedEdges>().Over = fades;
+            return picture;
+        }
+
         /// <summary>Stretches a rect over its parent.</summary>
         public static void Stretch(RectTransform rt)
         {

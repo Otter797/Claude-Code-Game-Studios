@@ -90,7 +90,14 @@ namespace Gravelight.DebugTools
             while (!model.IsStraining && Time.time - t0 < 3f) yield return null;
             Log($"Off the sweet spot: turn {model.Turn:0.00}, straining {model.IsStraining}, pick health {model.PickHealth:0.00}.");
             yield return Shot("lockpick-01-straining");
+            bool snapped = false;
+            minigame.PickSnapped += () => snapped = true;
+            t0 = Time.time;
+            while (!snapped && Time.time - t0 < 6f) yield return null;
             picks.TensionHeld = false;
+            Log($"Forced on: the pick snapped {snapped}, after {Time.time - t0:0.0} s.");
+            yield return new WaitForSeconds(0.2f);
+            yield return Shot("lockpick-03-snapped");
             yield return new WaitForSeconds(0.5f);
 
             picks.TargetAngle = model.SweetSpotAngle;
