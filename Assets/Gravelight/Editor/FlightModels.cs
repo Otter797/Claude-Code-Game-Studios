@@ -15,8 +15,8 @@ namespace Gravelight.EditorTools
         /// <summary>How long an arrow is, a crossbow's bolt and a throwing knife, metres.</summary>
         public const float ArrowLength = 0.75f, BoltLength = 0.4f, KnifeLength = 0.25f;
 
-        private const string ArrowFile = "Assets/Gravelight/Models/Decor/arrow.glb", KnifeFile = "Assets/Gravelight/Models/Decor/throwing_knife.glb";
-        // Raised whenever a recipe below changes, so that all three are made again.
+        private const string ArrowFile = "Assets/Gravelight/Models/Decor/arrow.glb";
+        // Raised whenever a recipe below changes, so that both are made again.
         private const string Stamp = "flight-v3";
 
         // The arrow along its length, from its point (0) to its end (1): where the head ends and where the feathers begin; and the same of the bolt.
@@ -30,8 +30,8 @@ namespace Gravelight.EditorTools
         /// <summary>The bolt; null when the arrow's model is not in the project.</summary>
         public static GameObject Bolt() => Build("flight_bolt", ArrowFile, BoltLength, BoltHeadEnds, Shorten);
 
-        /// <summary>The throwing knife; null when its model is not in the project.</summary>
-        public static GameObject Knife() => Build("flight_knife", KnifeFile, KnifeLength, 0f, null);
+        /// <summary>The throwing knife, the same that is held.</summary>
+        public static GameObject Knife() => WeaponModels.ThrowingKnife();
 
         // "head" is how much of its length is its head, which is given steel of its own (the downloaded arrow's was sharpened wood).
         private static GameObject Build(string name, string file, float length, float head, System.Action<Vector3[], Vector3[]> reshape)

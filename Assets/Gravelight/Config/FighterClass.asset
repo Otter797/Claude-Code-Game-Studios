@@ -33,15 +33,17 @@ MonoBehaviour:
     HeadTint: {r: 0, g: 0, b: 0, a: 0}
     Shield: 0
     Twin: 0
-  HeldModel: {fileID: 0}
+  Arms: {fileID: 1558041179947496924, guid: c614a201461fbe04a994706bfef43920, type: 3}
+  Hands: {fileID: 11400000, guid: 281044599b1501140abcce70710de0ce, type: 2}
+  HeldModel: {fileID: -6689036041284674117, guid: b07c8cb0f7eeedf45b86c50cc3d0a11a, type: 3}
   HeldParts: 
   HeldGripPart: handle
   HeldTipPart: blade
-  HeldLength: 0.32
+  HeldLength: 1.251
   HeldGripAt: 0
-  HeldFlip: 0
+  HeldFlip: 1
   HeldYaw: 0
-  HeldOffset: {x: 0, y: -0.12, z: 0}
+  HeldOffset: {x: 0, y: -0.164, z: 0}
   Held:
     Square: 0
     Raise: 0
@@ -51,6 +53,35 @@ MonoBehaviour:
     OffHand: {fileID: 0}
     OffHandSize: 0
     OffHandTurn: {x: 0, y: 0, z: 0}
+    Hands:
+      Right:
+        Holds: 1
+        At: {x: 0, y: 0.045, z: 0}
+        Along: {x: 0, y: 0, z: 0}
+        Knuckles: {x: 0, y: 0, z: 0}
+        Thick: 0.0115
+        Play: 0
+        Hovers: 0
+      Left:
+        Holds: 1
+        At: {x: 0, y: -0.055, z: 0}
+        Along: {x: 0, y: 0, z: 0}
+        Knuckles: {x: 0, y: 0, z: 0}
+        Thick: 0.0115
+        Play: 0
+        Hovers: 0
+      Rest: {x: 0.17, y: -0.17, z: 0.45}
+      RestPoints: {x: -0.15, y: 0.86, z: 0.48}
+      RestFaces: {x: 0, y: 0, z: 0}
+      Guard: {x: 0.19, y: -0.12, z: 0.42}
+      GuardPoints: {x: -0.84, y: 0.46, z: 0.3}
+      GuardFaces: {x: 0, y: 0, z: 0}
+      Heavy: 1
+      String: {x: 0, y: 0, z: 0}
+      Pull: {x: 0, y: 0, z: 0}
+      Lies: {x: 0, y: 0, z: 0}
+      ShotLength: 0
+      Written: 4
   Bow: {fileID: 0}
   ExtraLoadout: []
   StarterExtras: []

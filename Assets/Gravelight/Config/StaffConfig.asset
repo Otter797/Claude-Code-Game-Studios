@@ -40,6 +40,7 @@ MonoBehaviour:
   ArmorCounts: 1
   ManaPerHit: 0
   StaggerBonus: 0
+  HitPause: 0.05
   SweetSpotStart: 0.5
   HiltDamage: 0.7
   HeldMoveSpeed: 0.95

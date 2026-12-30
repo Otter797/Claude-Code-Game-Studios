@@ -34,6 +34,7 @@ namespace Gravelight.Tests.PlayMode
         [SetUp]
         public void SetUp()
         {
+            Time.captureDeltaTime = 1f / 60f;   // the same frames on every computer
             _configs = new ArenaConfigs
             {
                 Fighter = Make<FighterConfig>(),
@@ -60,6 +61,7 @@ namespace Gravelight.Tests.PlayMode
         [TearDown]
         public void TearDown()
         {
+            Time.captureDeltaTime = 0f;
             if (_arena?.Root != null) Object.Destroy(_arena.Root);
             foreach (ArrowProjectile a in Object.FindObjectsByType<ArrowProjectile>(FindObjectsSortMode.None)) Object.Destroy(a.gameObject);
             foreach (Object o in _made) Object.Destroy(o);
@@ -167,14 +169,14 @@ namespace Gravelight.Tests.PlayMode
 
         // ---------- the drawn weapon is the hitbox ----------
 
-        private ClassConfig Dagger()
+        private ClassConfig Dagger(float blade = 0.22f)
         {
             LongswordConfig moves = Make<LongswordConfig>();
             moves.Steps = new[] { Step(SwingPath.SlashRightToLeft) };
             WeaponConfig dagger = Make<WeaponConfig>();
             dagger.ItemId = "test_dagger";
             dagger.Melee = moves;
-            dagger.Visual = new WeaponVisual { BladeLength = 0.22f, BladeWidth = 0.03f, BladeThickness = 0.01f, GripLength = 0.1f, Crossguard = true, StandIn = true, Tint = Color.gray, HeadTint = Color.gray };
+            dagger.Visual = new WeaponVisual { BladeLength = blade, BladeWidth = 0.03f, BladeThickness = 0.01f, GripLength = 0.1f, Crossguard = true, StandIn = true, Tint = Color.gray, HeadTint = Color.gray };
             _class.Weapons = new[] { dagger };
             ClassConfig armed = _class.WithWeapon("test_dagger");
             _made.Add(armed);
@@ -225,11 +227,58 @@ namespace Gravelight.Tests.PlayMode
             _input.PressAttack();
             while (!sword.IsActive) yield return null;
             yield return null;
-            Vector3 drawnFist = view.position, drawnTip = view.TransformPoint(0f, sword.BladeLength, 0f);
-            Transform eyes = _arena.Player.Eyes;
-            Vector3 shoulder = eyes.position + eyes.rotation * LongswordAttack.ShoulderOffset;
-            Assert.AreEqual(LongswordAttack.ArmLength, (drawnFist - shoulder).magnitude, 0.02f, "the drawn fist swings at arm's length");
-            Assert.AreEqual(sword.Reach, (drawnTip - shoulder).magnitude, 0.03f, "the drawn tip is the traced tip");
+            int looked = 0;
+            for (; sword.IsActive; looked++)
+            {
+                Vector3 shoulder = _arena.Player.Eyes.TransformPoint(LongswordAttack.ShoulderOffset);
+                Vector3 drawn = view.TransformPoint(0f, sword.BladeLength, 0f) - shoulder;
+                float off = float.MaxValue, near = float.MaxValue;
+                for (int i = 0; i <= 400; i++)
+                {
+                    LongswordAttack.WeaponPose(_arena.Player.Eyes, SwingPath.SlashRightToLeft, i / 400f, sword.BladeLength, out Vector3 fist, out Quaternion turn);
+                    Vector3 traced = fist + turn * Vector3.up * sword.BladeLength - shoulder;
+                    off = Mathf.Min(off, Vector3.Angle(traced, drawn));
+                    near = Mathf.Min(near, Vector3.Distance(traced, drawn));
+                }
+                Assert.Less(off, 0.5f, "degrees from the drawn tip to the line from the shoulder that hits are traced along");
+                Assert.Less(near, Vector3.Angle(_arena.Player.Eyes.forward, drawn) < 30f ? 0.02f : 0.14f, "metres from the drawn tip to the traced one: next to none where one looks");
+                yield return null;
+            }
+            Assert.Greater(looked, 0, "moments of the blow looked at");
+        }
+
+        // Found on 2026-12-29: hits were traced from the hand that is drawn, which stays before the eyes. Close in, it touched an arm
+        // before the blade did, and a dagger, an axe and a short sword did less than half of their damage.
+        [UnityTest]
+        public IEnumerator CloseIn_AShortWeaponCutsWithItsBlade_NotWithTheHandThatHoldsIt([Values(0.15f, 0.3f, 0.5f)] float blade,
+            [Values(SwingPath.SlashRightToLeft, SwingPath.SlashLeftToRight)] SwingPath path, [Values(24, 60, 144)] int framesPerSecond)
+        {
+            const float near = 0.78f, atTheChest = 20f;   // metres: as near as two bodies get; degrees down
+            // A straight arm brings more of the blade than this to the middle of a body so near, the hand that is drawn less.
+            float outer = blade < 0.2f ? 0.95f : blade < 0.4f ? 0.68f : 0.39f;
+            Time.captureDeltaTime = 1f / framesPerSecond;
+            Build(new Vector3(0f, 0f, 1.5f));
+            ClassConfig armed = Dagger(blade);
+            armed.Weapon.Steps = new[] { Step(path) };
+            armed.Weapon.SweetSpotStart = outer;
+            armed.Weapon.HiltDamage = 0.5f;
+            _caster.ApplyClass(armed, new SkillId[0], new PerkId[0]);
+            yield return null;
+            LongswordAttack sword = _arena.Player.Sword;
+            StandBandit(near);
+            // It stays exactly there: a few centimetres of height decide between its head and its chest.
+            Transform it = _arena.Bandits[0].transform;
+            it.GetComponent<CharacterController>().enabled = false;
+            it.position = new Vector3(0f, 0f, near);
+            _arena.Player.SetViewAngles(0f, atTheChest);
+            yield return new WaitForSeconds(0.2f);
+
+            _input.PressAttack();
+            yield return new WaitForSeconds(0.5f);
+
+            Assert.Greater(sword.LastAlongBlade, outer, "how far up the blade it cut, 0 at the hand and 1 at the tip");
+            Assert.AreEqual(HitZone.Torso, _arena.Bandits[0].LastHitZone, "a cut that goes in at the arm carries on into the chest");
+            Assert.AreEqual(20f, Lost(0), Tolerance(), "all of its damage");
         }
 
         // ---------- sweet spot and weight ----------

@@ -48,4 +48,33 @@ MonoBehaviour:
     OffHand: {fileID: 0}
     OffHandSize: 0
     OffHandTurn: {x: 0, y: 0, z: 0}
+    Hands:
+      Right:
+        Holds: 1
+        At: {x: 0, y: -0.08, z: 0}
+        Along: {x: 0, y: 0, z: 0}
+        Knuckles: {x: 0, y: 0, z: 0}
+        Thick: 0.0045
+        Play: 0
+        Hovers: 0
+      Left:
+        Holds: 0
+        At: {x: 0, y: 0, z: 0}
+        Along: {x: 0, y: 0, z: 0}
+        Knuckles: {x: 0, y: 0, z: 0}
+        Thick: 0
+        Play: 0
+        Hovers: 0
+      Rest: {x: 0.2, y: -0.12, z: 0.47}
+      RestPoints: {x: -0.2, y: 0.5, z: 0.84}
+      RestFaces: {x: 0, y: 0, z: 0}
+      Guard: {x: 0, y: 0, z: 0}
+      GuardPoints: {x: 0, y: 0, z: 0}
+      GuardFaces: {x: 0, y: 0, z: 0}
+      Heavy: 0.6
+      String: {x: 0, y: 0, z: 0}
+      Pull: {x: 0, y: 0, z: 0}
+      Lies: {x: 0, y: 0, z: 0}
+      ShotLength: 0
+      Written: 4
   ExtraLoadout: []

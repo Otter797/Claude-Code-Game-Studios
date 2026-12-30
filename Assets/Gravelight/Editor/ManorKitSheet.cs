@@ -103,8 +103,6 @@ namespace Gravelight.EditorTools
         private static readonly Dictionary<string, string[]> ItemOnlyParts = new Dictionary<string, string[]>
         {
             { "arrows", new[] { "Box001", "Box009", "Box013" } },
-            // The knife without its sheath: what the rogue holds (ClassConfig.HeldParts "_knife").
-            { "daggers", new[] { "blade_Low", "handle_Low" } },
         };
 
         // Hides every part the picture leaves out and returns the parts it keeps.
@@ -198,6 +196,7 @@ namespace Gravelight.EditorTools
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string id = Path.GetFileNameWithoutExtension(path);
+                if (id == "daggers") path = WeaponModels.DaggerPath;   // the one that is held
                 ItemTilts.TryGetValue(id, out Vector3 tilt);
                 ItemTints.TryGetValue(id, out Color tint);
                 shots.Add((id, path, ModelAssets.ItemIconDir, tilt, tint, TrueColours.ForThePhotograph(id, AssetDatabase.LoadAssetAtPath<GameObject>(path))));

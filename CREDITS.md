@@ -82,8 +82,11 @@ files themselves are unchanged.
 - Gear and relics (chosen 2026-12-05), each CC-BY-4.0, by Sketchfab user. Photographed for the
   inventory pictures in `Assets/Gravelight/Icons/Items/`:
   - "Dagger (game-ready)" (https://sketchfab.com/3d-models/dagger-game-ready-7fb4219b990d474abcfd83478d608be5) by Delandi: daggers.
+    **Not used since 2026-12-29:** the rogue's daggers are the Ornate Medieval Dagger (below), in the hand and in the picture.
   - "Wizard Staff" (https://sketchfab.com/3d-models/wizard-staff-58f829b40e2a4054a1b5bcaa1b12add3) by Gw1p: staff.
   - "Wooden Bow Free" (https://sketchfab.com/3d-models/wooden-bow-free-a762abcffc27478caf19dfaac086485d) by Red_Ilya: longbow.
+    **Changed (2026-12-29):** the bow in the ranger's hands is a copy with a second shape, its string drawn and its limbs bent
+    (`held_longbow.prefab`, made by `Assets/Gravelight/Editor/WeaponModels.cs` in `Assets/Gravelight/Models/Decor/Made/`); the downloaded file itself is unchanged.
   - "Quiver and Arrows" (https://sketchfab.com/3d-models/quiver-and-arrows-078aa762143e4c399edcf4529e76340e) by Finley Searle: arrows.
   - "Lockpick set" (https://sketchfab.com/3d-models/lockpick-set-5708718ee0834e458d07c605be20d137) by Leiona Chung: lockpick.
   - "PBR Crowbar Game Ready" (https://sketchfab.com/3d-models/pbr-crowbar-game-ready-7be0661092ae444882d19814e5de2853) by Eric Wallbank: pry bar (recoloured).
@@ -154,8 +157,12 @@ a part at a time and every model is scaled to fit; some are not placed in a map 
 - `coffins.glb`: "Wooden Coffins (Free)" (https://sketchfab.com/3d-models/23f49c5ab417455a9d8fca828919354e) by Shaddy (https://sketchfab.com/Shaddy).
 - `coin_pile.glb`: "Pile of Coins (3)" (https://sketchfab.com/3d-models/8c7efafa0470436688b67c90a5b423fb) by SebastianSosnowski (https://sketchfab.com/SebastianSosnowski).
 - `crossbow.glb`: "Medieval Crossbow" (https://sketchfab.com/3d-models/cc36ed347db340d59bd2ec7b06ae0d63) by iedalton (https://sketchfab.com/iedalton).
+  **Changed (2026-12-29):** the one in the player's hands is a copy with a second shape, its string drawn and its bow bent
+  (`held_crossbow.prefab`, made by `Assets/Gravelight/Editor/WeaponModels.cs` in `Assets/Gravelight/Models/Decor/Made/`); the downloaded file itself is unchanged.
 - `crystal_ball.glb`: "Crystal Ball" (https://sketchfab.com/3d-models/23e1b3d8c0f843e0960c673d932712f2) by Yanez-Designs (https://sketchfab.com/Yanez-Designs).
 - `cultist.glb`: "Cultist Tpose" (https://sketchfab.com/3d-models/4ed6ff150848409b99ef64f6d61310a9) by bumstrum (https://sketchfab.com/bumstrum).
+  **Changed (2026-12-29):** the arms that the wizard sees as their own are cut out of it, smoothed, and their sleeves drawn out
+  (`gloves_*.asset` in `Assets/Gravelight/Models/Arms/`, made by `Assets/Gravelight/Editor/ArmsModel.cs`); the downloaded file itself is unchanged.
 - `dungeon_props.glb`: "Modular Dungeon Props" (https://sketchfab.com/3d-models/62ccabc4e78b4822ac8c5af74fe9c66a) by just_polygons (https://sketchfab.com/just_polygons).
 - `fireplace.glb`: "Medieval Fireplace (Free)" (https://sketchfab.com/3d-models/36b73510064943d2b7a08918339dfb99) by wolfgar74 (https://sketchfab.com/wolfgar74). Changed: its logs are drawn
   charred, with embers glowing in their cracks (`Hearth_Logs.mat`), and lie on a bed of our own embers under our own flames, both made
@@ -163,6 +170,8 @@ a part at a time and every model is scaled to fit; some are not placed in a map 
 - `ghoul.glb`: "Ghoul" (https://sketchfab.com/3d-models/f37f43b23fd541df8a2926571acfce70) by bumstrum (https://sketchfab.com/bumstrum).
 - `gravestones.glb`: "gravestone pack" (https://sketchfab.com/3d-models/915174119a454fa7b2573a9e3bddac8b) by Tardis121 (https://sketchfab.com/Tardis121).
 - `hand_crossbow.glb`: "Medieval Crossbow (Game Model)" (https://sketchfab.com/3d-models/697aa7fee7894ad2aa0e87ebc1b9d631) by makivic (https://sketchfab.com/makivic).
+  **Changed (2026-12-29):** the one in the player's hand is a copy with a second shape, its string drawn and its bow bent
+  (`held_hand_crossbow.prefab`, made by `WeaponModels.cs` like the crossbow's); the downloaded file itself is unchanged.
 - `iron_chest.glb`: "Medieval Chest" (https://sketchfab.com/3d-models/037b03a3e0274279be4b93b7c7cedf01) by aiv (https://sketchfab.com/aiv).
 - `lectern.glb`: "lectern" (https://sketchfab.com/3d-models/17562d27f70b4b4a834cd778cd5e6c06) by distant_voices (https://sketchfab.com/distant_voices).
 - `mace_iedalton.glb`: "Medieval One Handed Mace" (https://sketchfab.com/3d-models/112423ffd5ba441f80dcca5083dc4f71) by iedalton (https://sketchfab.com/iedalton).
@@ -182,6 +191,8 @@ a part at a time and every model is scaled to fit; some are not placed in a map 
   **Changed (2026-12-25):** under the cursed relic its marble is shown darker, as if by age and candle smoke (`Altar_OldMarble.mat` in
   `Assets/Gravelight/Materials/Decor/`, made by `Assets/Gravelight/Editor/DecorAssets.cs`); the downloaded file itself is unchanged.
 - `round_shield.glb`: "Medieval Shield" (https://sketchfab.com/3d-models/b98b8f64d935415aab0fe9b70074511f) by CGArtem (https://sketchfab.com/CGArtem).
+  **Changed (2026-12-29):** the player's own has an iron handle on its back, made in code (`held_shield.prefab`, made by
+  `Assets/Gravelight/Editor/WeaponModels.cs` in `Assets/Gravelight/Models/Decor/Made/`); the downloaded file itself is unchanged.
 - `sack.glb`: "Sack_v2" (https://sketchfab.com/3d-models/74f60f70effb486faf645519b3dae1a9) by thedrone (https://sketchfab.com/thedrone).
 - `sacrifice_table.glb`: "Sacrifice Table" (https://sketchfab.com/3d-models/99d4eff5fe0544b9bf22b7a0b69cb169) by DivyeSh.PanchAl (https://sketchfab.com/DivyeSh.PanchAl).
   **Changed (2026-12-26):** its skulls and its jaw are also stacked, with long bones of our own, into the bone walls under the
@@ -209,8 +220,7 @@ a part at a time and every model is scaled to fit; some are not placed in a map 
   (`Small_Props2_Solid.mat`, `SmallProps_Solid.mat`); the downloaded file itself is unchanged.
 - `throne.glb`: "Throne" (https://sketchfab.com/3d-models/bfc6d2989bb0411d9572733d35c3e6d1) by Folkeir (https://sketchfab.com/Folkeir).
 - `throwing_knife.glb`: "Throwing Knife" (https://sketchfab.com/3d-models/8e47c2ff42894aa1bac12af46d08aced) by Ericwallbank (https://sketchfab.com/Ericwallbank).
-  **Changed (2026-12-25):** the knives in flight are a copy of it, turned to point along their flight
-  (`Assets/Gravelight/Editor/FlightModels.cs`); the downloaded file itself is unchanged.
+  **Not used since 2026-12-29:** the knives that are thrown are our own, made in code (below).
 - `wand.glb`: "Bloody Wizard Wand" (https://sketchfab.com/3d-models/be18e1bc036944e08ede31b0d812f666) by muhammet.gndl (https://sketchfab.com/muhammet.gndl).
 - `war_banner.glb`: "War Banner" (https://sketchfab.com/3d-models/daa954221277419c90262ca44b1fb62b) by iceboxX708 (https://sketchfab.com/iceboxX708).
   **Changed (2026-12-25):** its cloth and the earth it stands in, marked see-through in the file, are cut out by their picture
@@ -278,7 +288,7 @@ From Poly Haven (https://polyhaven.com), CC0 (public domain), glTF with 1K textu
 - **Wooden Crate 02** by James Ray Cock, Jurita Burger (https://polyhaven.com/a/wooden_crate_02).
 - **Large Castle Door** by Tina (https://polyhaven.com/a/large_castle_door). Also the warded vault's door.
 - **Ornate Medieval Mace** by Ulan Cabanilla (https://polyhaven.com/a/ornate_medieval_mace).
-- **Ornate Medieval Dagger** by Sofia Pahaoja (https://polyhaven.com/a/ornate_medieval_dagger).
+- **Ornate Medieval Dagger** by Sofia Pahaoja (https://polyhaven.com/a/ornate_medieval_dagger). Without its scabbard also the rogue's own dagger.
 - **Ornate War Hammer** by James Ray Cock, Ulan Cabanilla (https://polyhaven.com/a/ornate_war_hammer).
 - **Antique Estoc** by James Ray Cock, Ulan Cabanilla (https://polyhaven.com/a/antique_estoc).
 - **Kite Shield** by Ulan Cabanilla (https://polyhaven.com/a/kite_shield).
@@ -407,6 +417,8 @@ Wooden Crate 01, Wooden Barrels 01. Used for exit lanterns, loot candles and roo
   with Rodin. Commercial use depends on the plan a model was made on, so this repository's own licence does not cover him.
   `Thief_mask.png` is packed from his metallic and roughness pictures by `Assets/Gravelight/Editor/ThiefImport.cs`.
   His dagger moves are from Adobe Mixamo and are not part of this repository.
+  The arms that a fighter, a ranger and a rogue see as their own are cut out of him (`bracers_*.asset` in
+  `Assets/Gravelight/Models/Arms/`, made by `Assets/Gravelight/Editor/ArmsModel.cs`).
 
 ## Animations
 
@@ -486,7 +498,7 @@ Antique Estoc above), firewood (`Firewood.cs`), the strongbox with its lock (`St
 (`CaskRack.cs`). The wood on them is the hewn oak named under Textures; nothing else in them is from a third party. The lock that
 one works on the screen is shown with photographs of that strongbox (`Assets/Gravelight/Textures/Locks/`, taken by `LockPictures.cs`).
 The lock that one picks, with its pick and wrench, is photographed in the same way (`ChestLock.cs`): shapes, iron, brass and steel are
-ours, and its boards and the wrench's handle are that hewn oak.
+ours, and its boards and the wrench's handle are that hewn oak. The throwing knives are ours too (`WeaponModels.cs`).
 
 What lies behind the ways out, and the city round the manor, are our own as well: their shapes are built with the maps by
 `WaysOut.cs`, `WaysOutside.cs`, `BareTree.cs`, `CityBuilder.cs` and `ExitIron.cs` in `Assets/Gravelight/Runtime/Game/`. The

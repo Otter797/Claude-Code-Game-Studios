@@ -193,11 +193,13 @@ namespace Gravelight.Skills
             if (_fighter.Sword != null) _fighter.Sword.SetRestRaise(config.Held.Raise);
             if (bow && _viewModel != null)
             {
-                _viewModel.localRotation = LongswordAttack.RestRotation;
+                _viewModel.localRotation = config.Held.Aimed ? Quaternion.identity : LongswordAttack.RestRotation;   // what is aimed is put in the hand level
                 ranged.SetViewHome(LongswordAttack.RestPosition(config.Held.Raise));
             }
             ApplyVisual(config.Visual);
             ApplyHeldModel(config);
+            if (!TryGetComponent(out WeaponView view)) view = gameObject.AddComponent<WeaponView>();
+            view.Show(config, _fighter, _viewModel, _held != null ? _held : _standIn);   // takes the second of a pair away to the other hand
             if (_fighter.Sword != null) _fighter.Sword.FitBladeToModel();   // the drawn weapon is the hitbox
 
             _equippedPerks.Clear();

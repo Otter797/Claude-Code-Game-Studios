@@ -74,6 +74,7 @@ namespace Gravelight.Tests.PlayMode
                 WizardSpells = Make<WizardSpellsConfig>(),
                 RangerSkills = Make<RangerSkillsConfig>(),
                 RogueSkills = Make<RogueSkillsConfig>(),
+                FighterSkills = Make<FighterSkillsConfig>(),
             };
             configs.Bandit.AttackCooldown = new Vector2(100f, 100f);
             configs.Bandit.MaxHealth = 100000f;

@@ -198,7 +198,7 @@ MonoBehaviour:
     Model: {fileID: -6689036041284674117, guid: dfb2464d1612470419de8fd6039ecd1a, type: 3}
   - ItemId: daggers
     Icon: {fileID: 21300000, guid: ee9ddd2985abbf848b6c74b1175e286b, type: 3}
-    Model: {fileID: -6689036041284674117, guid: b7f37882159b18e44821e9b534006ffe, type: 3}
+    Model: {fileID: 2664386095669163775, guid: efff8013bdde70c4c9af4748a8944523, type: 3}
   - ItemId: disarm_kit
     Icon: {fileID: 21300000, guid: 02d5f37511b159c49a9e6fdc0db000d5, type: 3}
     Model: {fileID: -6689036041284674117, guid: ddac2fe783e663242bd616ff4a40ddd4, type: 3}

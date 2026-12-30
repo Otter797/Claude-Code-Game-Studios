@@ -88,6 +88,23 @@ namespace Gravelight.Core
             return Math.Max(1, (int)Math.Ceiling(amount / StepDegrees));
         }
 
+        /// <summary>
+        /// How far round the blade is at <paramref name="t"/>, degrees: 0 straight ahead. Before 0 and after 1 it goes on the same way,
+        /// for a blade that is drawn back and one that runs on. Always 0 for a thrust.
+        /// </summary>
+        public static float Angle(SwingPath path, float t)
+        {
+            Arc a = ArcOf(path);
+            return a.From + (a.To - a.From) * t;
+        }
+
+        /// <summary>Which way something points that is so many degrees round a path (see <see cref="Angle"/>).</summary>
+        public static Vec3 Way(SwingPath path, float degrees)
+        {
+            Arc a = ArcOf(path);
+            return Direction(a.Roll, a.Pitch, degrees);
+        }
+
         // A unit direction at angle `theta` round the swing's plane. The plane starts flat (theta 0
         // forward, +90 to the right), tips down by `pitch`, then rolls about the forward axis.
         private static Vec3 Direction(float roll, float pitch, float theta)

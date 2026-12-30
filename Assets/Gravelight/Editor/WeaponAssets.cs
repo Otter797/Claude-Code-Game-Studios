@@ -283,7 +283,12 @@ namespace Gravelight.EditorTools
                 Headed(0.05f, 0.03f, 0.1f, Wood, WeaponHead.Orb, new Vector3(0.16f, 0.16f, 0.16f), new Color(0.75f, 0.4f, 1f)), null);
 
             // The classes' own weapons keep their models.
-            wLongsword.HeldModel = fighter.HeldModel;
+            // The longsword is stood in the hand as the others are: as the prop that hung there it struck with its flat.
+            if (Held(wLongsword, "Longsword/Longsword.glb", 1.251f, 0f))
+            {
+                wLongsword.HeldFlip = true;   // its file stands on its point
+                CopyToClass(wLongsword, fighter);
+            }
             CopyHeld(ranger, wLongbow);
             CopyHeld(rogue, wDaggers);
             CopyHeld(wizard, wStaff);
@@ -293,7 +298,7 @@ namespace Gravelight.EditorTools
             Held(wMace, "DecorPH/ornate_medieval_mace/ornate_medieval_mace_2k.gltf", 0.7f, 0.08f);
             Held(wSpear, "Decor/spear.glb", 2.0f, 0.3f);
             Held(wShortSword, "Decor/short_sword.glb", 0.78f, 0.1f);
-            Held(wThrowing, "Decor/throwing_knife.glb", 0.26f, 0.1f);
+            if (FlightModels.Knife() != null) Held(wThrowing, "Decor/Made/flight_knife.prefab", 0.26f, 0.1f);
             Held(wWand, "Decor/wand.glb", 0.4f, 0.1f);
             Held(wRitual, "Decor/ritual_dagger.glb", 0.38f, 0.1f);
             // How each file lies, set every build (it follows the file, not taste): the greatsword's hilt is at
@@ -317,18 +322,32 @@ namespace Gravelight.EditorTools
                 wAxeShield.HeldGripPart = "handle";
                 wAxeShield.HeldTipPart = "";
                 wAxeShield.Held.Square = true;
-                wAxeShield.Held.OffHand = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Decor/round_shield.glb");
+                wAxeShield.Held.OffHand = WeaponModels.Shield();
+                wAxeShield.Held.OffHandTurn = new Vector3(0f, 180f, 0f);   // one sees the back of one's own shield, and one's hand on its handle
                 wAxeShield.Held.OffHandSize = 0.5f;
             }
             if (Held(wKnives, "Decor/seax.glb", 0.44f, 0f)) wKnives.Held.Square = true;   // a pair: Visual.Twin puts the second in the other fist
-            if (Held(wCrossbow, "Decor/crossbow.glb", 0.72f, 0.3f)) Aim(wCrossbow, 0.1f, Vector3.zero);
-            if (Held(wHandCrossbow, "Decor/hand_crossbow.glb", 0.36f, 0.3f)) Aim(wHandCrossbow, 0.12f, new Vector3(0f, 180f, 0f));   // the file points backwards
+            if (WeaponModels.Crossbow() != null && Held(wCrossbow, "Decor/Made/held_crossbow.prefab", 0.72f, 0.3f)) Aim(wCrossbow, 0.1f, Vector3.zero);
+            if (WeaponModels.HandCrossbow() != null && Held(wHandCrossbow, "Decor/Made/held_hand_crossbow.prefab", 0.36f, 0.3f)) Aim(wHandCrossbow, 0.12f, new Vector3(0f, 180f, 0f));   // the file points backwards
             if (Held(wOrb, "Decor/crystal_ball.glb", 0.2f, 0f))
             {
-                // The ball on its stand, without the mist shell (it draws black); the glass is lit from inside.
-                wOrb.HeldParts = "Ball,Stand";
+                // The ball alone, without its stand and the mist shell (it draws black), over the open palm; the glass is lit from inside.
+                wOrb.HeldParts = "Ball";
+                wOrb.HeldLength = 0.13f;
+                wOrb.HeldGripAt = 0.5f;
+                wOrb.HeldOffset = Vector3.zero;
                 wOrb.Held.GlowPart = "Ball";
                 Raise(wOrb, 0.2f);
+            }
+
+            // The player's own arms and hands.
+            WeaponHands.Fill(wLongsword, wGreatsword, wMace, wAxeShield, wLongbow, wCrossbow, wKnives, wSpear, wDaggers, wShortSword, wThrowing, wHandCrossbow, wStaff, wWand, wRitual, wOrb);
+            foreach ((ClassConfig who, WeaponConfig own) in new[] { (fighter, wLongsword), (ranger, wLongbow), (rogue, wDaggers), (wizard, wStaff) }) who.Held.Hands = own.Held.Hands;
+            var hands = LoadOrCreate<HandsConfig>("HandsConfig", _ => { });
+            foreach (ClassConfig who in new[] { fighter, ranger, rogue, wizard })
+            {
+                who.Hands = hands;
+                who.Arms = who == wizard ? ArmsModel.InGloves() : ArmsModel.InBracers();
             }
 
             fighter.Weapons = new[] { wLongsword, wGreatsword, wMace, wAxeShield };
@@ -443,6 +462,20 @@ namespace Gravelight.EditorTools
             w.Held.Turn = turn;
             w.HeldOffset = Vector3.zero;
             Raise(w, raise);
+        }
+
+        private static void CopyToClass(WeaponConfig from, ClassConfig to)
+        {
+            from.HeldOffset = new Vector3(0f, -0.164f, 0f);
+            to.HeldModel = from.HeldModel;
+            to.HeldParts = from.HeldParts;
+            to.HeldGripPart = from.HeldGripPart;
+            to.HeldTipPart = from.HeldTipPart;
+            to.HeldLength = from.HeldLength;
+            to.HeldGripAt = from.HeldGripAt;
+            to.HeldFlip = from.HeldFlip;
+            to.HeldYaw = from.HeldYaw;
+            to.HeldOffset = from.HeldOffset;
         }
 
         private static void CopyHeld(ClassConfig from, WeaponConfig to)

@@ -90,9 +90,9 @@ namespace Gravelight.EditorTools
             fighter.Weapon = longsword;
             ranger.Weapon = longsword;
             rogue.Weapon = daggers;
-            // The rogue holds the knife from the daggers model (its icon and lobby showcase show the same knife).
-            rogue.HeldModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/daggers.glb");
-            if (string.IsNullOrEmpty(rogue.HeldParts)) rogue.HeldParts = "_knife";
+            // The rogue holds a dagger of the time (its icon and lobby showcase show the same one); the first was a modern knife.
+            rogue.HeldModel = WeaponModels.Dagger();
+            rogue.HeldParts = rogue.HeldGripPart = rogue.HeldTipPart = "";
             // A bigger knife (the old 0.32 m one looked and reached like a penknife).
             if (Mathf.Approximately(rogue.HeldLength, 0.32f)) rogue.HeldLength = 0.46f;
             // Held higher on screen: at the longsword's height only the top of the blade showed.
@@ -111,7 +111,7 @@ namespace Gravelight.EditorTools
                 ranger.HeldLength = 1.4f;
                 ranger.HeldGripAt = 0.5f;
             }
-            ranger.HeldModel = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/longbow.glb");
+            ranger.HeldModel = WeaponModels.Longbow();   // its string can be drawn
             // The bow was held side-on (string to the left); turned so its belly faces the target
             // and its string is towards you (90 put the belly towards you).
             if (Mathf.Approximately(ranger.HeldYaw, 0f) || Mathf.Approximately(ranger.HeldYaw, 90f)) ranger.HeldYaw = -90f;

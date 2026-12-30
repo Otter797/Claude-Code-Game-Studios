@@ -45,7 +45,36 @@ MonoBehaviour:
     Aimed: 0
     Turn: {x: 0, y: 0, z: 0}
     GlowPart: 
-    OffHand: {fileID: -6689036041284674117, guid: ae244cc8c81f5f1469855167b7f12f25, type: 3}
+    OffHand: {fileID: 8624040136909739784, guid: b3d0124f03c957840b1d33f3cb2b22be, type: 3}
     OffHandSize: 0.5
-    OffHandTurn: {x: 0, y: 0, z: 0}
+    OffHandTurn: {x: 0, y: 180, z: 0}
+    Hands:
+      Right:
+        Holds: 1
+        At: {x: 0, y: -0.02, z: 0}
+        Along: {x: 0, y: 0, z: 0}
+        Knuckles: {x: 0, y: 0, z: 0}
+        Thick: 0.016
+        Play: 0
+        Hovers: 0
+      Left:
+        Holds: 0
+        At: {x: 0, y: 0, z: 0}
+        Along: {x: 0, y: 0, z: 0}
+        Knuckles: {x: 0, y: 0, z: 0}
+        Thick: 0
+        Play: 0
+        Hovers: 0
+      Rest: {x: 0.24, y: -0.19, z: 0.46}
+      RestPoints: {x: -0.1, y: 0.8, z: 0.6}
+      RestFaces: {x: 0, y: 0, z: 0}
+      Guard: {x: 0, y: 0, z: 0}
+      GuardPoints: {x: 0, y: 0, z: 0}
+      GuardFaces: {x: 0, y: 0, z: 0}
+      Heavy: 1.15
+      String: {x: 0, y: 0, z: 0}
+      Pull: {x: 0, y: 0, z: 0}
+      Lies: {x: 0, y: 0, z: 0}
+      ShotLength: 0
+      Written: 4
   ExtraLoadout: []

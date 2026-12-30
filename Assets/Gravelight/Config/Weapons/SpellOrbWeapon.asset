@@ -31,14 +31,14 @@ MonoBehaviour:
     Shield: 0
     Twin: 0
   HeldModel: {fileID: 8128668236925612103, guid: d2974e40c47dd6047a2b14f1d4ad6a95, type: 3}
-  HeldParts: Ball,Stand
+  HeldParts: Ball
   HeldGripPart: handle
   HeldTipPart: blade
-  HeldLength: 0.2
-  HeldGripAt: 0
+  HeldLength: 0.13
+  HeldGripAt: 0.5
   HeldFlip: 0
   HeldYaw: 0
-  HeldOffset: {x: 0, y: -0.12, z: 0}
+  HeldOffset: {x: 0, y: 0, z: 0}
   Held:
     Square: 0
     Raise: 0.2
@@ -48,4 +48,33 @@ MonoBehaviour:
     OffHand: {fileID: 0}
     OffHandSize: 0
     OffHandTurn: {x: 0, y: 0, z: 0}
+    Hands:
+      Right:
+        Holds: 1
+        At: {x: 0, y: 0, z: 0}
+        Along: {x: 0, y: 0, z: 0}
+        Knuckles: {x: 0, y: 0, z: 0}
+        Thick: 0
+        Play: 0
+        Hovers: 0.1
+      Left:
+        Holds: 0
+        At: {x: 0, y: 0, z: 0}
+        Along: {x: 0, y: 0, z: 0}
+        Knuckles: {x: 0, y: 0, z: 0}
+        Thick: 0
+        Play: 0
+        Hovers: 0
+      Rest: {x: 0.17, y: -0.1, z: 0.5}
+      RestPoints: {x: 0, y: 1, z: 0}
+      RestFaces: {x: 0, y: 0, z: 0}
+      Guard: {x: 0, y: 0, z: 0}
+      GuardPoints: {x: 0, y: 0, z: 0}
+      GuardFaces: {x: 0, y: 0, z: 0}
+      Heavy: 0.8
+      String: {x: 0, y: 0, z: 0}
+      Pull: {x: 0, y: 0, z: 0}
+      Lies: {x: 0, y: 0, z: 0}
+      ShotLength: 0
+      Written: 4
   ExtraLoadout: []

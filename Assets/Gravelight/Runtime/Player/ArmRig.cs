@@ -1,0 +1,240 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Gravelight.Player
+{
+    /// <summary>What a hand holds, in the world: a round bar.</summary>
+    public struct HandGrip
+    {
+        /// <summary>The middle of the bar, where the middle of the fist goes.</summary>
+        public Vector3 At;
+        /// <summary>Which way the bar runs on the side of the thumb (up a blade).</summary>
+        public Vector3 Along;
+        /// <summary>Which way the knuckles face: on a blade, the way it cuts.</summary>
+        public Vector3 Edge;
+        /// <summary>Half the bar's thickness, metres.</summary>
+        public float Radius;
+        /// <summary>How far the hand may turn round the bar to keep the wrist straight, degrees either way.</summary>
+        public float Play;
+        /// <summary>How far the fingers are opened from the bar, 0 to 1 (a hand that lets go).</summary>
+        public float Open;
+    }
+
+    /// <summary>
+    /// One of the player's arms, seen from inside: puts its hand on what it holds, closes the fingers round that, and lets the wrist,
+    /// the elbow and the shoulder follow. Its joints all lie the same way (made by ArmsModel in the editor): z runs on to the
+    /// next joint and y out of the back of the hand. Main thread only.
+    /// <example><code>
+    /// arm.Hold(new HandGrip { At = fist, Along = blade.up, Edge = -blade.right, Radius = 0.015f, Play = 45f }, shoulder, elbow);
+    /// </code></example>
+    /// </summary>
+    public sealed class ArmRig : MonoBehaviour
+    {
+        /// <summary>Joints of a finger, and fingers of a hand: the thumb first, then from the first finger to the little one.</summary>
+        public const int FingerJoints = 3, Fingers = 5;
+
+        [Tooltip("A left arm: its thumb is on the other side.")]
+        public bool Left;
+        public Transform Upper, Fore, Hand;
+        [Tooltip("Three joints for each finger from its root on: the thumb, then from the first finger to the little one.")]
+        public Transform[] Joints = new Transform[0];
+        [Tooltip("How long the last joint of each finger is, metres.")]
+        public float[] Tips = new float[0];
+        [Tooltip("Half the thickness of each finger, metres.")]
+        public float[] Thick = new float[0];
+        [Tooltip("How far the skin of the palm lies under the line from the wrist to the knuckles, metres.")]
+        public float Palm = 0.016f;
+
+        // Bars lie across the palm a little aslant, more so when the blade points ahead, degrees.
+        private const float LeastSlant = 4f, MostSlant = 42f, SlantAtEase = 14f, SlantShare = 0.45f;
+        // The bar lies so far in front of the knuckle of the middle finger, and so far towards the ring finger, metres.
+        private const float BeforeKnuckle = 0.001f, TowardsRing = 0.006f;
+        private const int Slants = 9;
+        // An elbow keeps the wrist straight for so much, and for the rest hangs where it is at ease.
+        private const float WristShare = 0.6f;
+        private const float Stretched = 0.985f;
+
+        private Quaternion[] _thumb;
+        private float[][] _holds;   // for each slant, how far each joint is bent
+        private float[] _thumbAside;
+        private int _holdsFor = -1;
+        private readonly Dictionary<int, (float[][] holds, float[] thumbAside)> _known = new Dictionary<int, (float[][], float[])>();   // by thickness, tenths of a millimetre
+
+        /// <summary>How far the wrist is bent now, degrees.</summary>
+        public float WristBend => Vector3.Angle(Fore.forward, Hand.forward);
+        /// <summary>From the shoulder to the wrist when the arm is stretched, metres.</summary>
+        public float Length => Fore.localPosition.z + Hand.localPosition.z;
+
+        private float Side => Left ? 1f : -1f;   // where the thumb is, along x
+
+        /// <summary>
+        /// Holds <paramref name="grip"/>. When it is out of reach, the shoulder comes along, as it does when one leans into a blow.
+        /// </summary>
+        /// <param name="shoulder">Where the shoulder is, in the world.</param>
+        /// <param name="elbow">Where the elbow is when the arm is at ease.</param>
+        public void Hold(in HandGrip grip, Vector3 shoulder, Vector3 elbow)
+        {
+            Vector3 along = grip.Along.normalized, edge = Vector3.ProjectOnPlane(grip.Edge, along).normalized;
+            Vector3 forearm = (grip.At - elbow).normalized;
+            float slant = Mathf.Clamp(SlantAtEase + SlantShare * (90f - Vector3.Angle(forearm, along) - SlantAtEase), LeastSlant, MostSlant);
+
+            // The hand turns round the bar, as far as it may, until the wrist is straight.
+            Vector3 straight = Vector3.ProjectOnPlane(forearm, along);
+            if (straight.sqrMagnitude > 0.01f)
+                edge = Quaternion.AngleAxis(Mathf.Clamp(Vector3.SignedAngle(edge, straight, along), -grip.Play, grip.Play), along) * edge;
+
+            Vector3 barAlong = Along(slant);
+            Quaternion turn = Quaternion.LookRotation(edge, along) * Quaternion.Inverse(Quaternion.LookRotation(new Vector3(-Side * barAlong.z, 0f, Side * barAlong.x), barAlong));
+            Vector3 wrist = grip.At - turn * Bar(grip.Radius);
+
+            Bend(shoulder, elbow, wrist, turn);
+            Curl(grip.Radius, slant, grip.Open);
+        }
+
+        /// <summary>Puts the hand somewhere by itself, its fingers bent by <paramref name="bends"/> (three for each finger, degrees; the thumb's from where it is at ease).</summary>
+        public void Rest(Vector3 wrist, Quaternion hand, Vector3 shoulder, Vector3 elbow, float[] bends)
+        {
+            Bend(shoulder, elbow, wrist, hand);
+            RememberThumb();
+            for (int f = 0; f < Fingers; f++)
+                for (int j = 0; j < FingerJoints; j++)
+                {
+                    Quaternion bent = Quaternion.Euler(bends[f * FingerJoints + j], 0f, 0f);
+                    Joint(f, j).localRotation = f == 0 ? _thumb[j] * bent : bent;
+                }
+        }
+
+        // Where a bar lies in the hand, and which way it runs on the side of the thumb.
+        private Vector3 Bar(float radius) => new Vector3(-Side * TowardsRing, -(Palm + radius), Knuckle(2).z + BeforeKnuckle);
+
+        private Vector3 Along(float slant) => new Vector3(Side * Mathf.Cos(slant * Mathf.Deg2Rad), 0f, Mathf.Sin(slant * Mathf.Deg2Rad));
+
+        // The shoulder, the elbow and the wrist.
+        private void Bend(Vector3 shoulder, Vector3 elbow, Vector3 wrist, Quaternion hand)
+        {
+            float upper = Fore.localPosition.z, fore = Hand.localPosition.z;
+            Vector3 way = wrist - shoulder;
+            float far = way.magnitude, most = (upper + fore) * Stretched, least = Mathf.Abs(upper - fore) + 0.02f;
+            way = far > 1e-4f ? way / far : Vector3.forward;
+            if (far > most || far < least)
+            {
+                shoulder = wrist - way * Mathf.Clamp(far, least, most);
+                far = Mathf.Clamp(far, least, most);
+            }
+            float on = (upper * upper - fore * fore + far * far) / (2f * far);
+            Vector3 middle = shoulder + way * on;
+            Vector3 AwayFrom(Vector3 point) => Vector3.ProjectOnPlane(point - middle, way).normalized;
+            Vector3 out_ = AwayFrom(wrist - hand * Vector3.forward * fore) * WristShare + AwayFrom(elbow) * (1f - WristShare);
+            out_ = Vector3.ProjectOnPlane(out_, way);
+            if (out_.sqrMagnitude < 1e-4f) out_ = AwayFrom(elbow);
+            Vector3 at = middle + out_.normalized * Mathf.Sqrt(Mathf.Max(0f, upper * upper - on * on));
+
+            Vector3 back = hand * Vector3.up;
+            Upper.SetPositionAndRotation(shoulder, Quaternion.LookRotation(at - shoulder, back));
+            Fore.SetPositionAndRotation(at, Quaternion.LookRotation(wrist - at, back));   // turned as the hand is, so that the sleeve does not wring at the wrist
+            Hand.SetPositionAndRotation(wrist, hand);
+        }
+
+        // How the fingers lie on a bar of this thickness, for each slant that it can have: worked out once, for it takes a while.
+        private void Learn(float radius)
+        {
+            _holds = new float[Slants][];
+            _thumbAside = new float[Slants];
+            _known[_holdsFor] = (_holds, _thumbAside);
+            RememberThumb();
+            var lengths = new float[FingerJoints];
+            var bends = new float[FingerJoints];
+            Vector4 thumb = Vector4.zero;
+            for (int i = 0; i < Slants; i++)
+            {
+                float slant = Mathf.Lerp(LeastSlant, MostSlant, i / (Slants - 1f));
+                Vector3 bar = Bar(radius), along = Along(slant);
+                var hold = new float[Fingers * FingerJoints];
+                for (int f = 1; f < Fingers; f++)
+                {
+                    for (int j = 0; j < FingerJoints; j++) lengths[j] = j + 1 < FingerJoints ? Joint(f, j + 1).localPosition.z : Tips[f];
+                    Grasp.Close(Knuckle(f), lengths, Thick[f], bar, along, radius, bends);
+                    for (int j = 0; j < FingerJoints; j++) hold[f * FingerJoints + j] = bends[j];
+                }
+                thumb = Thumb(bar, along, radius, thumb);
+                hold[0] = thumb.x;
+                hold[1] = thumb.z;
+                hold[2] = thumb.w;
+                _thumbAside[i] = thumb.y;
+                _holds[i] = hold;
+            }
+        }
+
+        private void Curl(float radius, float slant, float open)
+        {
+            int thickness = Mathf.RoundToInt(radius * 10000f);
+            if (thickness != _holdsFor)
+            {
+                _holdsFor = thickness;
+                if (_known.TryGetValue(thickness, out (float[][] holds, float[] thumbAside) known)) (_holds, _thumbAside) = known;
+                else Learn(radius);
+            }
+            float at = Mathf.InverseLerp(LeastSlant, MostSlant, slant) * (Slants - 1);
+            int low = Mathf.Min((int)at, Slants - 2);
+            float Bend(int i) => Mathf.Lerp(_holds[low][i], _holds[low + 1][i], at - low);
+            float shut = 1f - 0.8f * open;
+            for (int f = 1; f < Fingers; f++)
+                for (int j = 0; j < FingerJoints; j++) Joint(f, j).localRotation = Quaternion.Euler(Bend(f * FingerJoints + j) * shut, 0f, 0f);
+            Joint(0, 0).localRotation = _thumb[0] * Quaternion.Euler(Bend(0) * shut, Mathf.Lerp(_thumbAside[low], _thumbAside[low + 1], at - low) * shut, 0f);
+            Joint(0, 1).localRotation = _thumb[1] * Quaternion.Euler(Bend(1) * shut, 0f, 0f);
+            Joint(0, 2).localRotation = _thumb[2] * Quaternion.Euler(Bend(2) * shut, 0f, 0f);
+        }
+
+        // The thumb goes round the other way and lies on the bar beside the first finger. How is found by trying, beginning from `best`:
+        // its root bent and turned aside, then its second and its third joint bent.
+        private Vector4 Thumb(Vector3 bar, Vector3 along, float radius, Vector4 best)
+        {
+            Vector3 root = Knuckle(0);
+            float second = Joint(0, 1).localPosition.z, third = Joint(0, 2).localPosition.z, thick = Thick[0];
+            Vector3 beyond = Vector3.ProjectOnPlane(new Vector3(0f, -0.9f, -0.35f), along).normalized;
+            float beside = Vector3.Dot(Knuckle(1) - bar, along) + Thick[1] + thick * 0.6f;
+            Vector3 goal = bar + along * beside + beyond * (radius + thick);
+            float Cost(Vector4 p)
+            {
+                Quaternion a = _thumb[0] * Quaternion.Euler(p.x, p.y, 0f), b = a * _thumb[1] * Quaternion.Euler(p.z, 0f, 0f), d = b * _thumb[2] * Quaternion.Euler(p.w, 0f, 0f);
+                Vector3 one = root + a * Vector3.forward * second, two = one + b * Vector3.forward * third, tip = two + d * Vector3.forward * Tips[0];
+                float Off(Vector3 at)
+                {
+                    float off = Grasp.FromLine(at, bar, along) - radius - thick;
+                    return off < 0f ? -4f * off : off;
+                }
+                return 1.5f * (tip - goal).magnitude + Off((one + two) * 0.5f) + Off(two) + Off((two + tip) * 0.5f)
+                       + 0.00006f * (Mathf.Abs(p.x) + Mathf.Abs(p.y) + Mathf.Abs(p.z) + Mathf.Abs(p.w));
+            }
+            float cost = Cost(best);
+            for (float step = 24f; step > 1f; step *= 0.5f)
+                for (int round = 0; round < 8; round++)
+                {
+                    bool better = false;
+                    for (int i = 0; i < 4; i++)
+                        for (int sign = -1; sign <= 1; sign += 2)
+                        {
+                            Vector4 tried = best;
+                            tried[i] = Mathf.Clamp(tried[i] + sign * step, i == 0 ? -50f : i == 1 ? -60f : -15f, i == 0 ? 60f : i == 1 ? 60f : i == 2 ? 65f : 80f);
+                            float costs = Cost(tried);
+                            if (costs >= cost) continue;
+                            (best, cost, better) = (tried, costs, true);
+                        }
+                    if (!better) break;
+                }
+            return best;
+        }
+
+        // The thumb as it was made, which is how it is at ease.
+        private void RememberThumb()
+        {
+            if (_thumb != null && _thumb.Length == FingerJoints) return;
+            _thumb = Array.ConvertAll(new[] { 0, 1, 2 }, j => Joint(0, j).localRotation);
+        }
+
+        private Transform Joint(int finger, int joint) => Joints[finger * FingerJoints + joint];
+
+        private Vector3 Knuckle(int finger) => Joint(finger, 0).localPosition;   // under the hand itself
+    }
+}

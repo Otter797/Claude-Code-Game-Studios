@@ -68,6 +68,57 @@ namespace Gravelight.Config
         [Min(0f)] public float OffHandSize;
         [Tooltip("Turns the other hand's model once its face is towards you, degrees.")]
         public Vector3 OffHandTurn;
+        [Tooltip("How the player's own hands hold it, and where it rests before the eyes.")]
+        public HandHold Hands;
+    }
+
+    /// <summary>One hand on a weapon, in the space of its view model: y runs up the blade, x to the edge that cuts.</summary>
+    [Serializable]
+    public struct HandAt
+    {
+        [Tooltip("This hand is on the weapon. The right one always is.")]
+        public bool Holds;
+        [Tooltip("The middle of the handle where the fist closes on it, metres.")]
+        public Vector3 At;
+        [Tooltip("Which way the handle runs on the side of the thumb. Zero = up the blade.")]
+        public Vector3 Along;
+        [Tooltip("Which way the knuckles face. Zero = as the edge does.")]
+        public Vector3 Knuckles;
+        [Tooltip("Half the thickness of the handle there, metres.")]
+        [Min(0f)] public float Thick;
+        [Tooltip("How far the hand may turn round the handle to keep its wrist straight, degrees either way. Zero = 75.")]
+        [Min(0f)] public float Play;
+        [Tooltip("Not held but borne: it hovers so far over the open palm, metres from there to the point above. Zero = it is held.")]
+        [Min(0f)] public float Hovers;
+    }
+
+    /// <summary>How the player's own hands hold a weapon, and where it is kept before the eyes. All of it is only for the look.</summary>
+    [Serializable]
+    public struct HandHold
+    {
+        public HandAt Right;
+        public HandAt Left;
+        [Tooltip("Where the weapon rests before the eyes, metres: right, up, ahead. Zero = as an older weapon did.")]
+        public Vector3 Rest;
+        [Tooltip("Which way it points there.")]
+        public Vector3 RestPoints;
+        [Tooltip("Which way its edge faces there; of a weapon that shoots, which way its front does. Zero = as usual.")]
+        public Vector3 RestFaces;
+        [Tooltip("The same while it is held up to guard, or raised to shoot. Zero = it stays where it rests.")]
+        public Vector3 Guard;
+        public Vector3 GuardPoints;
+        public Vector3 GuardFaces;
+        [Tooltip("How heavy it is to the hand, for a longsword's 1: it takes longer to raise and hangs further behind.")]
+        [Min(0f)] public float Heavy;
+        [Header("A weapon with a string")]
+        [Tooltip("The middle of the string when it is not drawn, and how far it comes back when it is, metres.")]
+        public Vector3 String;
+        public Vector3 Pull;
+        [Tooltip("From the undrawn string, another point on the weapon that the arrow or the bolt lies on.")]
+        public Vector3 Lies;
+        [Tooltip("How long the arrow or the bolt is drawn there, metres. Zero = as long as it flies.")]
+        [Min(0f)] public float ShotLength;
+        [HideInInspector] public int Written;   // by which recipe the editor filled it
     }
 
     /// <summary>
@@ -96,6 +147,12 @@ namespace Gravelight.Config
             BladeLength = 1.05f, BladeWidth = 0.055f, BladeThickness = 0.012f, GripLength = 0.2f, Crossguard = true,
             Tint = new Color(0.75f, 0.76f, 0.8f),
         };
+
+        [Header("The player's own hands")]
+        [Tooltip("The arms that one sees (ArmsModel in the editor makes them). Null = the weapon alone.")]
+        public GameObject Arms;
+        [Tooltip("How they move and how they are lit.")]
+        public HandsConfig Hands;
 
         [Header("First-person model")]
         [Tooltip("The model held in first person. Null = the prop longsword (PropModels), or the greybox shape above.")]

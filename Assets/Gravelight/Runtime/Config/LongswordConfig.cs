@@ -60,6 +60,10 @@ namespace Gravelight.Config
         [Tooltip("Extra stagger power on top of the damage (blunt weapons).")]
         [Min(0f)] public float StaggerBonus;
 
+        [Header("Weight of a blow")]
+        [Tooltip("Seconds that a blade hangs in what it hits before it runs on. The blow as a whole takes no longer for it: it recovers sooner by as much.")]
+        [Min(0f)] public float HitPause = 0.05f;
+
         [Header("Sweet spot (see SweetSpot.Multiplier)")]
         [Tooltip("Share of the blade, from the hilt, before hits do full damage (a spear: most of it is shaft; a dagger: 0).")]
         [Range(0f, 1f)] public float SweetSpotStart;

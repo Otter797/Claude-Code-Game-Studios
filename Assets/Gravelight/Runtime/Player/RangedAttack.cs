@@ -56,6 +56,8 @@ namespace Gravelight.Player
         public float Reload => _config == null || _config.ReloadTime <= 0f ? 1f : 1f - Mathf.Clamp01(_reload / _config.ReloadTime);
         /// <summary>Thrown weapons in hand (thrown mode only).</summary>
         public int InHand => _inHand;
+        /// <summary>What shows the weapon and the hands; null = the weapon is only slid back a little here.</summary>
+        public WeaponView View { get; set; }
         /// <summary>The ranged tuning.</summary>
         public BowConfig Config => _config;
         /// <summary>Raised when an arrow, bolt, knife or spell is loosed.</summary>
@@ -107,7 +109,7 @@ namespace Gravelight.Player
             Transform eyes = _owner.Eyes;
             Vector3 velocity = eyes.forward * (BowMath.Speed(s, draw) * _owner.Modifiers.ArrowSpeed);
             // It flies from the eyes, where the crosshair points, and is seen to leave the weapon.
-            Vector2 weapon = _viewModel != null ? (Vector2)eyes.InverseTransformPoint(_viewModel.position) : Vector2.zero;
+            Vector2 weapon = View != null ? View.ShotFrom : _viewModel != null ? (Vector2)eyes.InverseTransformPoint(_viewModel.position) : Vector2.zero;
             ArrowProjectile arrow = ArrowProjectile.Loose(_owner, eyes.position + eyes.forward * 0.5f, velocity, BowMath.Damage(s, draw), _config, weapon);
             if (_config.Mode == RangedMode.Magic) arrow.Kind = DamageKind.Lightning;
             if (_config.Mode == RangedMode.Thrown) arrow.PickUpBy = this;
@@ -148,7 +150,7 @@ namespace Gravelight.Player
             _held = 0f;
             IsAiming = false;
             if (_camera != null && _baseFov > 0f) _camera.fieldOfView = _baseFov;
-            if (_viewModel != null && _viewHomeSet) _viewModel.localPosition = _viewHome;
+            if (_viewModel != null && _viewHomeSet && View == null) _viewModel.localPosition = _viewHome;
         }
 
         /// <summary>
@@ -197,7 +199,7 @@ namespace Gravelight.Player
             }
             _wasHeld = input.AttackHeld;
 
-            if (_viewModel != null && _viewHomeSet)
+            if (_viewModel != null && _viewHomeSet && View == null)
             {
                 float back = _config.Mode == RangedMode.Draw ? -0.18f * Draw : (IsReloading ? -0.12f * (1f - Reload) : 0f);
                 _viewModel.localPosition = _viewHome + new Vector3(0f, IsReloading ? -0.08f * (1f - Reload) : 0f, back);

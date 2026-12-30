@@ -30,7 +30,7 @@ MonoBehaviour:
     HeadTint: {r: 0.42, g: 0.43, b: 0.46, a: 1}
     Shield: 0
     Twin: 0
-  HeldModel: {fileID: -6689036041284674117, guid: 476cc8ac392264941921a37bf9cfe25a, type: 3}
+  HeldModel: {fileID: 5465957089833393355, guid: a409f043bc4dd48448101553b4e49c33, type: 3}
   HeldParts: 
   HeldGripPart: handle
   HeldTipPart: blade
@@ -48,6 +48,35 @@ MonoBehaviour:
     OffHand: {fileID: 0}
     OffHandSize: 0
     OffHandTurn: {x: 0, y: 0, z: 0}
+    Hands:
+      Right:
+        Holds: 1
+        At: {x: 0, y: 0.0175, z: -0.05}
+        Along: {x: 0, y: 0, z: 1}
+        Knuckles: {x: -1, y: 0, z: 0}
+        Thick: 0.0185
+        Play: 0
+        Hovers: 0
+      Left:
+        Holds: 1
+        At: {x: 0, y: -0.003, z: 0.14}
+        Along: {x: 0, y: 0, z: 1}
+        Knuckles: {x: 1, y: 0, z: 0}
+        Thick: 0.018
+        Play: 0
+        Hovers: 0
+      Rest: {x: 0.12, y: -0.16, z: 0.36}
+      RestPoints: {x: 0, y: 1, z: 0}
+      RestFaces: {x: -0.03, y: 0.03, z: 1}
+      Guard: {x: 0, y: -0.1, z: 0.3}
+      GuardPoints: {x: 0, y: 1, z: 0}
+      GuardFaces: {x: 0, y: 0.01, z: 1}
+      Heavy: 1.2
+      String: {x: 0, y: 0.0475, z: 0.236}
+      Pull: {x: 0, y: 0, z: -0.0954}
+      Lies: {x: 0, y: 0, z: 0.3}
+      ShotLength: 0.38
+      Written: 4
   ExtraLoadout:
   - ItemId: bolts
     Count: 15

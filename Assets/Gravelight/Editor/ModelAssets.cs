@@ -247,7 +247,8 @@ namespace Gravelight.EditorTools
         // A gear item's model: Models/Items/<id>.glb, or the longsword's own folder; null when there is none.
         private static GameObject ItemModel(string itemId)
         {
-            string path = itemId == "longsword" ? "Assets/Gravelight/Models/Longsword/Longsword.glb" : "Assets/Gravelight/Models/Items/" + itemId + ".glb";
+            string path = itemId == "longsword" ? "Assets/Gravelight/Models/Longsword/Longsword.glb"
+                : itemId == "daggers" ? WeaponModels.DaggerPath : "Assets/Gravelight/Models/Items/" + itemId + ".glb";
             return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 

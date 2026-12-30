@@ -21,20 +21,12 @@ namespace Gravelight.Player
     {
         private enum Phase { Idle, Windup, Active, Recovery }
 
-        private struct Pose
-        {
-            public Vector3 Position;
-            public Quaternion Rotation;
-            public Pose(Vector3 p, Vector3 euler) { Position = p; Rotation = Quaternion.Euler(euler); }
-            public Pose(Vector3 p, Quaternion r) { Position = p; Rotation = r; }
-        }
-
-        private static readonly Pose IdlePose = new Pose(new Vector3(0.32f, -0.38f, 0.55f), new Vector3(35f, 0f, -15f));
-        private static readonly Pose BlockPose = new Pose(new Vector3(0.05f, -0.12f, 0.55f), new Vector3(10f, 0f, 82f));
+        // For a weapon that does not say where it rests.
+        private static readonly HeldPose Resting = HeldPose.Of(new Vector3(0.25f, -0.27f, 0.48f), new Vector3(-0.1f, 0.82f, 0.56f), new Vector3(-0.2f, -0.45f, 0.85f));
         /// <summary>Where swings turn about, in the eyes' frame: the right shoulder.</summary>
-        public static readonly Vector3 ShoulderOffset = new Vector3(0.18f, -0.25f, 0f);
+        public static Vector3 ShoulderOffset => SwingMotion.Shoulder;
         /// <summary>Shoulder to fist in a swing, metres: the fist travels at this distance round the shoulder.</summary>
-        public const float ArmLength = 0.62f;
+        public const float ArmLength = SwingMotion.ArmLength;
         /// <summary>Where the striking part starts above the fist, metres (the hilt and guard do not cut).</summary>
         public const float HiltClearance = 0.06f;
         private static readonly RaycastHit[] WallHits = new RaycastHit[8];
@@ -51,8 +43,10 @@ namespace Gravelight.Player
         private float _phaseTime;
         private float _bufferTimer;
         private int _step;
-        private bool _bash;
+        private bool _bash, _bounced;
         private float _traced;
+        private HeldPose _from;              // where the weapon was when the blow began
+        private float _paused, _owed;        // how much longer it hangs in what it hit, and how much sooner it recovers for that
         private bool _initialized;
 
         /// <summary>Raised when a swing starts, with its combo step (0-based; -1 for a shield bash).</summary>
@@ -70,6 +64,22 @@ namespace Gravelight.Player
         public bool IsActive => _phase == Phase.Active;
         /// <summary>Combo step of the current or last swing (0-based).</summary>
         public int CurrentStep => _step;
+        /// <summary>The path of the current or last swing.</summary>
+        public SwingPath CurrentPath => Current.Path;
+        /// <summary>What says where the weapon rests; null = it rests where a plain sword does.</summary>
+        public WeaponView View { get; set; }
+        /// <summary>The blow in progress is the left hand's (the second of a pair).</summary>
+        public bool StrikesLeft => _phase != Phase.Idle && LeftStrikes(Current.Path);
+        /// <summary>Where the striking weapon is drawn now, in the camera's frame.</summary>
+        public HeldPose Drawn { get; private set; }
+        /// <summary>How far the shield is pushed out in a bash, 0 to 1.</summary>
+        public float Bash => !_bash ? 0f : _phase switch
+        {
+            Phase.Windup => -0.25f * Mathf.Sin(Mathf.Clamp01(_phaseTime / Mathf.Max(0.01f, Current.Windup)) * Mathf.PI * 0.5f),
+            Phase.Active => Mathf.Lerp(-0.25f, 1f, Mathf.Clamp01(_phaseTime / Current.Active)),
+            Phase.Recovery => 1f - Mathf.SmoothStep(0f, 1f, _phaseTime / Mathf.Max(0.01f, Current.Recovery)),
+            _ => 0f,
+        };
         /// <summary>The zone the last hit landed on.</summary>
         public HitZone LastZone { get; private set; }
 
@@ -92,10 +102,10 @@ namespace Gravelight.Player
         public float Reach => ArmLength + _bladeTo;
 
         /// <summary>Where a held weapon rests in the view, in the eyes' frame, <paramref name="raise"/> metres higher than a longsword.</summary>
-        public static Vector3 RestPosition(float raise = 0f) => IdlePose.Position + Vector3.up * Mathf.Max(0f, raise);
+        public static Vector3 RestPosition(float raise = 0f) => Resting.Fist + Vector3.up * Mathf.Max(0f, raise);
 
         /// <summary>How a held weapon is turned at rest, in the eyes' frame.</summary>
-        public static Quaternion RestRotation => IdlePose.Rotation;
+        public static Quaternion RestRotation => Resting.Turn;
 
         /// <summary>
         /// Lifts where the weapon rests on screen (a short one would show only its tip). Swings, blocks and
@@ -172,14 +182,21 @@ namespace Gravelight.Player
             FitBladeToModel();
         }
 
-        private SwingStep Current => _bash ? _config.ShieldBash : _config.Steps[_step];
+        private SwingStep Current => _bash ? _config.ShieldBash : _config.Steps[Mathf.Clamp(_step, 0, _config.Steps.Length - 1)];
+
+        // Of a pair, the left one cuts from the left.
+        private bool LeftStrikes(SwingPath path) =>
+            !_bash && View != null && View.Twin && (path == SwingPath.SlashLeftToRight || path == SwingPath.DiagonalLeftToRight);
 
         private void Update()
         {
             if (!_initialized || _owner.Health == null) return;
             float dt = Time.deltaTime;
             _bufferTimer -= dt;
-            _phaseTime += dt;
+            float hangs = _phase == Phase.Active ? Mathf.Min(_paused, dt) * (1f - HangingSpeed) : 0f;
+            _paused = Mathf.Max(0f, _paused - dt);
+            _owed += hangs;
+            _phaseTime += dt - hangs;
 
             if (_owner.IsDead)
             {
@@ -205,7 +222,7 @@ namespace Gravelight.Player
                     if (_phase == Phase.Active && _phaseTime >= s.Active) Enter(Phase.Recovery);
                     break;
                 case Phase.Recovery:
-                    float recovery = s.Recovery * _owner.Modifiers.SwingRecovery;   // Relentless
+                    float recovery = RecoveryOf(s);
                     if (_phaseTime >= recovery)
                     {
                         if (!_bash) _combo.EndAttack(Time.time);
@@ -224,15 +241,30 @@ namespace Gravelight.Player
             UpdatePose(dt);
         }
 
+        // How fast a blade still goes while it hangs in what it hit, for its own speed.
+        private const float HangingSpeed = 0.12f;
+
+        private float RecoveryOf(SwingStep s) => Mathf.Max(0.05f, s.Recovery * _owner.Modifiers.SwingRecovery - _owed);   // Relentless
+
+        private void Begin()
+        {
+            _bufferTimer = 0f;
+            _hitCounts.Clear();
+            _bounced = false;
+            _paused = _owed = 0f;
+            Transform hand = _viewModel;
+            _from = hand == null ? Resting : new HeldPose(hand.localPosition, hand.localRotation);
+            if (LeftStrikes(Current.Path)) _from = _from.Mirrored;
+            Enter(Phase.Windup);
+        }
+
         private void TryStartSwing()
         {
             // With a shield raised, LMB bashes instead of swinging.
             if (_config.Shield && _owner.IsBlocking && !_owner.IsDead && !_owner.IsStunned)
             {
                 _bash = true;
-                _bufferTimer = 0f;
-                _hitCounts.Clear();
-                Enter(Phase.Windup);
+                Begin();
                 OnSwingStarted?.Invoke(-1);
                 return;
             }
@@ -241,9 +273,7 @@ namespace Gravelight.Player
             _combo.BeginAttack(Time.time);
             _step = step;
             _bash = false;
-            _bufferTimer = 0f;
-            _hitCounts.Clear();
-            Enter(Phase.Windup);
+            Begin();
             OnSwingStarted?.Invoke(step);
         }
 
@@ -254,48 +284,20 @@ namespace Gravelight.Player
         }
 
         /// <summary>
-        /// The swing frame in the world: the shoulder, turned so the path's centre line meets the
-        /// crosshair at <see cref="AimAt"/> of the attack's reach (an overhead lands where you look).
+        /// Where hits are traced at <paramref name="t"/> through an attack, in the world: the fist (<paramref name="grip"/>) at the end of
+        /// a straight arm, and a rotation whose +Y runs up the blade and whose +X edge leads (see <see cref="SwingMotion.Traced"/>).
         /// </summary>
-        public static void SwingFrame(Transform eyes, float reach, out Vector3 shoulder, out Quaternion aim)
+        public static void WeaponPose(Transform eyes, SwingPath path, float t, float bladeLength, out Vector3 grip, out Quaternion rotation, bool left = false)
         {
-            shoulder = eyes.position + eyes.rotation * ShoulderOffset;
-            Vector3 target = eyes.position + eyes.forward * Mathf.Max(0.5f, reach * AimAt);
-            aim = Quaternion.LookRotation(target - shoulder, eyes.up);
-        }
-
-        /// <summary>Share of the reach at which a swing's centre line crosses the crosshair.</summary>
-        public const float AimAt = 0.75f;
-
-        /// <summary>
-        /// The held weapon at <paramref name="t"/> through an attack, in the world: the fist
-        /// (<paramref name="grip"/>) and a rotation whose +Y runs up the blade and whose -X edge leads.
-        /// Arcs carry the fist round the shoulder at arm's length; a thrust drives it straight out.
-        /// </summary>
-        public static void WeaponPose(Transform eyes, SwingPath path, float t, float bladeLength, out Vector3 grip, out Quaternion rotation)
-        {
-            SwingFrame(eyes, ArmLength + bladeLength, out Vector3 shoulder, out Quaternion aim);
-            Vector3 dir = aim * Direction(path, t);
-            float handOut = path == SwingPath.Thrust ? Mathf.Lerp(0.2f, ArmLength + 0.1f, Mathf.Clamp01(t)) : ArmLength;
-            grip = shoulder + dir * handOut;
-            Vector3 motion = path == SwingPath.Thrust ? Vector3.zero : aim * Direction(path, Mathf.Min(1f, t + 0.05f)) - dir;
-            if (motion.sqrMagnitude < 1e-6f) motion = eyes.right;
-            Vector3 forward = Vector3.Cross(motion.normalized, dir);
-            if (forward.sqrMagnitude < 1e-6f) forward = eyes.forward;
-            rotation = Quaternion.LookRotation(forward.normalized, dir);
-        }
-
-        // The unit direction of the blade at `t` along a path, in the swing frame.
-        private static Vector3 Direction(SwingPath path, float t)
-        {
-            BladePath.At(path, t, 1f, 0f, out Vec3 h, out Vec3 p);
-            return (HitBody.ToVector(p) - HitBody.ToVector(h)).normalized;
+            HeldPose p = SwingMotion.Traced(path, Mathf.Clamp01(t), bladeLength, left);
+            grip = eyes.position + eyes.rotation * p.Fist;
+            rotation = eyes.rotation * p.Turn;
         }
 
         // The striking part of the blade at `t`: from just above the fist to the tip.
         private void BladeAt(SwingStep s, float t, out Vector3 fist, out Vector3 hand, out Vector3 tip)
         {
-            WeaponPose(_owner.Eyes, s.Path, t, _bladeTo, out fist, out Quaternion r);
+            WeaponPose(_owner.Eyes, s.Path, t, _bladeTo, out fist, out Quaternion r, LeftStrikes(s.Path));
             Vector3 up = r * Vector3.up;
             hand = fist + up * HiltClearance;
             tip = fist + up * _bladeTo;
@@ -401,6 +403,7 @@ namespace Gravelight.Player
             }
             if (_config.ManaPerHit > 0f && result.HealthDamage > 0f && _owner.TryGetComponent(out Skills.SkillCaster caster))
                 caster.Mana?.Restore(_config.ManaPerHit);
+            _paused = Mathf.Max(_paused, _config.HitPause);
             OnHitLanded?.Invoke(target, result);
         }
 
@@ -434,6 +437,7 @@ namespace Gravelight.Player
         private void Bounce(Vector3 at)
         {
             Enter(Phase.Recovery);
+            _bounced = true;
             _combo.Reset();
             _bufferTimer = 0f;
             _owner.Recoil();
@@ -445,41 +449,37 @@ namespace Gravelight.Player
         private void UpdatePose(float dt)
         {
             if (_viewModel == null) return;
+            HeldPose home = View != null ? View.Home : new HeldPose(RestPosition(_restRaise), RestRotation), now = home;
             SwingStep s = Current;
-            switch (_phase)
+            bool left = StrikesLeft;
+            if (!_bash)
             {
-                case Phase.Windup:
-                    Blend(HeldPose(s, 0f), s.Windup > 0f ? Mathf.Clamp01(_phaseTime / s.Windup) : 1f);
-                    break;
-                case Phase.Active:
-                    // Exactly where the blade was traced this frame: what you see is what hits.
-                    Pose p = HeldPose(s, Mathf.Min(_traced, Mathf.Clamp01(_phaseTime / s.Active)));
-                    _viewModel.localPosition = p.Position;
-                    _viewModel.localRotation = p.Rotation;
-                    break;
-                default:
-                    Pose rest = _owner.IsBlocking ? BlockPose : IdlePose;
-                    Vector3 at = _owner.IsBlocking ? rest.Position : RestPosition(_restRaise);
-                    float k = 1f - Mathf.Exp(-14f * dt);
-                    _viewModel.localPosition = Vector3.Lerp(_viewModel.localPosition, at, k);
-                    _viewModel.localRotation = Quaternion.Slerp(_viewModel.localRotation, rest.Rotation, k);
-                    break;
+                HeldPose own = left ? home.Mirrored : home;
+                switch (_phase)
+                {
+                    case Phase.Windup:
+                        now = SwingMotion.Raise(_from, s.Path, _phaseTime, s.Windup, s.Active, _bladeTo, left);
+                        break;
+                    case Phase.Active:
+                        // Its tip is where the blade was traced this frame: what you see is what hits.
+                        now = SwingMotion.Strike(s.Path, Mathf.Min(_traced, Mathf.Clamp01(_phaseTime / s.Active)), _bladeTo, left);
+                        break;
+                    case Phase.Recovery:
+                        now = SwingMotion.Recover(s.Path, _bounced ? _traced : 1f, own, _phaseTime, RecoveryOf(s), s.Active, _bladeTo, left, _bounced);
+                        break;
+                }
             }
+            Drawn = InView(now);
+            HeldPose shown = left ? home : Drawn;
+            _viewModel.SetLocalPositionAndRotation(shown.Fist, shown.Turn);
         }
 
-        // The held weapon at `t` along the attack, in its parent's frame: the same pose the hits are traced with.
-        private Pose HeldPose(SwingStep s, float t)
+        // From the eyes' frame to that of what the weapon hangs on: the camera may be shaken for a moment.
+        private HeldPose InView(HeldPose p)
         {
-            WeaponPose(_owner.Eyes, s.Path, t, _bladeTo, out Vector3 grip, out Quaternion rotation);
-            Transform parent = _viewModel.parent;
-            if (parent == null) return new Pose(grip, rotation);
-            return new Pose(parent.InverseTransformPoint(grip), Quaternion.Inverse(parent.rotation) * rotation);
-        }
-
-        private void Blend(Pose target, float t)
-        {
-            _viewModel.localPosition = Vector3.Lerp(_viewModel.localPosition, target.Position, t);
-            _viewModel.localRotation = Quaternion.Slerp(_viewModel.localRotation, target.Rotation, t);
+            Transform parent = _viewModel.parent, eyes = _owner.Eyes;
+            if (_phase != Phase.Active || parent == null || eyes == null) return p;
+            return new HeldPose(parent.InverseTransformPoint(eyes.position + eyes.rotation * p.Fist), Quaternion.Inverse(parent.rotation) * (eyes.rotation * p.Turn));
         }
     }
 }

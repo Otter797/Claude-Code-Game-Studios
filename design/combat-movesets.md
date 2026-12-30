@@ -105,10 +105,30 @@ overhead you sidestep hits nothing.
 
 ## 5. Models
 
-Twelve weapons have no model yet: the greatsword, mace, axe, shield, crossbow, hunting knives, spear,
+*(As planned on 2026-12-06; all of them have models since.)* Twelve weapons have no model yet: the greatsword, mace, axe, shield, crossbow, hunting knives, spear,
 short sword, throwing knives, hand crossbow, wand, ritual dagger and spell orb. Each gets a greybox
 stand-in (built from simple shapes, shaped and sized right) so it plays now. Real models come later
 from a list for you to find (CC-BY or CC0 only, since the repo is public).
+
+### In the player's hands (2026-12-29)
+
+All 16 are shown by models now, held by the player's own arms. What hits has not changed: damage, times and paths are those above.
+
+- **At rest** each weapon has its own place before the eyes, in the hand or hands that hold it. It hangs a little behind when the
+  head turns, moves with each step and with the breath, and a heavy one is slower to follow.
+- **RMB** raises it to guard; a shield comes up before the body and is pushed out to bash.
+- **A blow** is drawn back, falls into its path, runs on a little and comes home. Hits are traced as before, along a straight arm
+  (the left one for a left knife) and the blade on from it. The tip that is drawn is where that blade's tip is; only at the edges
+  of the picture it falls some centimetres short. The hand goes a shorter way, so that it stays in sight: nothing is hit with it.
+- **A hit** holds the weapon for a moment (0.05 s, taken off its recovery: the blow as a whole takes no longer); a wall throws it back.
+- **Twin knives** strike in turn: the left one from the left, the right one from the right.
+- **The longbow** is drawn by its string: the hand lets go, fetches an arrow and lays it on. **Crossbows** are loaded in the reload
+  time: the string is pulled back, a bolt fetched and laid in the groove. **A throwing knife** leaves the hand, which comes
+  back with the next. **The wand** is flicked, **the orb** hovers over the open palm and is pushed forward.
+- **A skill** moves the hands as well: what is thrown or pushed goes forward, what lies on the ground down, a ward or a cry up; a whirlwind
+  swings the weapon all the way across. What the skill does, and when, is unchanged.
+
+Where the hands are on each weapon is in its own asset (`Held > Hands`), how it sways and is lit in `HandsConfig`.
 
 ## 6. Build order
 
