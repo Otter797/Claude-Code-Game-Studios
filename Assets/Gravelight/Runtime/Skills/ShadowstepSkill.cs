@@ -78,8 +78,9 @@ namespace Gravelight.Skills
                 Vector3 facing = Quaternion.Euler(0f, turn, 0f) * f;
                 (float x, float z) = ZoneMath.BehindPoint(t.x, t.z, facing.x, facing.z, Tuning.ShadowstepBehind);
                 var spot = new Vector3(x, Fighter.transform.position.y, z);
-                Vector3 bottom = spot + Vector3.up * (radius + 0.05f);
-                Vector3 top = spot + Vector3.up * (height - radius);
+                Vector3 foot = spot + (cc != null ? cc.center + Vector3.down * height * 0.5f : Vector3.zero);   // the capsule's, not the body's
+                Vector3 bottom = foot + Vector3.up * (radius + 0.05f);
+                Vector3 top = foot + Vector3.up * (height - radius);
                 if (cc != null) cc.enabled = false;
                 bool blocked = Physics.CheckCapsule(bottom, top, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 if (cc != null) cc.enabled = true;

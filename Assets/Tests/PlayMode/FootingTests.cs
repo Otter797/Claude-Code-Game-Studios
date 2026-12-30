@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Gravelight.Combat;
 using Gravelight.Config;
 using Gravelight.Core;
 using Gravelight.Enemies;
@@ -15,7 +16,8 @@ namespace Gravelight.Tests.PlayMode
 {
     /// <summary>
     /// The player begins a raid at exactly the height of the floor, and the frames right after a map is loaded are long. From there
-    /// one long step could take a body of the player's height right through the floor, about once in sixteen.
+    /// one long step could take a body of the player's height right through the floor, about once in sixteen. And whoever stands or
+    /// walks has their feet on it, not over it.
     /// </summary>
     public sealed class FootingTests : EffectStage
     {
@@ -23,6 +25,8 @@ namespace Gravelight.Tests.PlayMode
         private static readonly float[] Frames = { 0.16f, 0.19f, 0.22f, 0.25f, 0.2676f, 0.29f, 0.31f, 0.333f };
         // A body stands a skin's width over the floor, or on it. Lower than this it is on its way down, metres.
         private const float Under = -0.1f;
+        // How far off the floor the feet of whoever stands or walks may be, metres.
+        private const float OnTheFloor = 0.005f;
 
         private static FighterConfig Player => AssetDatabase.LoadAssetAtPath<FighterConfig>(Config + "FighterConfig.asset");
 
@@ -50,6 +54,7 @@ namespace Gravelight.Tests.PlayMode
         }
 
         private static IEnumerable<string> Everyone => Bodies.Keys.OrderBy(name => name, System.StringComparer.Ordinal);
+        private static IEnumerable<string> Enemies => Everyone.Where(name => name.EndsWith("Config"));
 
         private static void Size(CharacterController body, float height)
         {
@@ -135,6 +140,89 @@ namespace Gravelight.Tests.PlayMode
                 under += enemies.Count(e => e.transform.position.y < Under);
             }
             Assert.AreEqual(0, under, $"of {posts.Length * Frames.Length} set down, how many fell through the floor");
+        }
+
+        // Found on 2026-12-29: all of them hovered 8 cm over it, as far as physics keeps a capsule off what it stands on.
+        [UnityTest]
+        public IEnumerator EveryEnemy_HasItsFeetOnTheFloor([ValueSource(nameof(Enemies))] string who, [Values(false, true)] bool fromAnOlderMap)
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            Build(PlayerClass.Fighter, new SkillId[0]);
+            Arena.Player.Config.MaxHealth = 100000f;
+            var type = AssetDatabase.LoadAssetAtPath<BanditConfig>(Config + who + ".asset");
+            BanditAI enemy = ArenaBuilder.SpawnBandit(type, Make<ArenaConfig>(), Arena.Player, new Vector3(2.5f, 0f, 6f), Arena.Root.transform, null, null, false);
+            if (fromAnOlderMap)
+            {
+                // The maps hold bodies whose capsule begins at their feet.
+                GameObject saved = enemy.gameObject;
+                Size(saved.GetComponent<CharacterController>(), type.BodyHeight);
+                enemy = Object.Instantiate(saved, saved.transform.parent).GetComponent<BanditAI>();
+                Object.DestroyImmediate(saved);
+            }
+            for (int i = 0; i < 20; i++) yield return null;
+            Assert.AreEqual(0f, enemy.transform.position.y, OnTheFloor, "standing, metres over the floor");
+            Vector3 from = enemy.transform.position;
+            enemy.Alert();
+            float worst = 0f;
+            for (int i = 0; i < 60; i++)
+            {
+                yield return null;
+                if (Mathf.Abs(enemy.transform.position.y) > Mathf.Abs(worst)) worst = enemy.transform.position.y;
+            }
+            Assert.Greater(Vector3.Distance(from, enemy.transform.position), 0.3f, "metres it walked");
+            Assert.AreEqual(0f, worst, OnTheFloor, "walking, metres over the floor");
+        }
+
+        [UnityTest]
+        public IEnumerator ThePlayer_HasTheirFeetOnTheFloor_StandingWalkingAndCrouching()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            Build(PlayerClass.Fighter, new SkillId[0]);
+            FighterConfig sizes = Arena.Player.Config;
+            (sizes.StandingHeight, sizes.CrouchHeight, sizes.EyeOffsetFromTop) = (Player.StandingHeight, Player.CrouchHeight, Player.EyeOffsetFromTop);
+            foreach ((bool crouched, float speed) in new[] { (false, 0f), (false, 1f), (true, 1f), (true, 0f), (false, -1f) })
+            {
+                (Keys.CrouchHeld, Keys.Move) = (crouched, new Vector2(0f, speed));
+                float worst = 0f;
+                for (int i = 0; i < 40; i++)
+                {
+                    yield return null;
+                    if (Mathf.Abs(Arena.Player.transform.position.y) > Mathf.Abs(worst)) worst = Arena.Player.transform.position.y;
+                }
+                string how = $"crouched {crouched}, walking {speed}";
+                float high = crouched ? sizes.CrouchHeight : sizes.StandingHeight;
+                Assert.AreEqual(0f, worst, OnTheFloor, "metres over the floor, " + how);
+                Assert.AreEqual(high - sizes.EyeOffsetFromTop, Arena.Player.Eyes.position.y, OnTheFloor, "how high the eyes are, metres, " + how);
+                // What can be hit of someone without bones is as high as they are.
+                float top = 0f, low = 1f;
+                foreach (ZoneCapsule zone in Arena.Player.GetComponent<HitBody>().Zones())
+                {
+                    top = Mathf.Max(top, Mathf.Max(zone.A.Y, zone.B.Y) + zone.Radius);
+                    low = Mathf.Min(low, Mathf.Min(zone.A.Y, zone.B.Y) - zone.Radius);
+                }
+                Assert.AreEqual(high, top, 0.02f, "the top of the head that is hit, metres, " + how);
+                Assert.AreEqual(0f, low, 0.02f, "the soles that are hit, metres, " + how);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheWolf_HasItsFeetOnTheFloor()
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            Build(PlayerClass.Ranger, new SkillId[0]);
+            var tuning = Make<RangerSkillsConfig>();
+            tuning.WolfDuration = 1e6f;
+            WolfCompanion wolf = WolfCompanion.Summon(Arena.Player, tuning);
+            SetDown(wolf, new Vector3(4f, 0f, 5f));
+            Vector3 from = wolf.transform.position;
+            float worst = 0f;
+            for (int i = 0; i < 60; i++)
+            {
+                yield return null;
+                if (Mathf.Abs(wolf.transform.position.y) > Mathf.Abs(worst)) worst = wolf.transform.position.y;
+            }
+            Assert.Greater(Vector3.Distance(from, wolf.transform.position), 0.5f, "metres it ran to its owner");
+            Assert.AreEqual(0f, worst, OnTheFloor, "metres over the floor");
         }
 
         [UnityTest]

@@ -76,7 +76,6 @@ namespace Gravelight.Combat
                 _layoutHeight = height;
             }
             Vector3 feet = transform.position;
-            if (_controller != null) feet = transform.TransformPoint(_controller.center) - Vector3.up * (_controller.height * 0.5f * transform.lossyScale.y);
             Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
             foreach (ZoneCapsule z in _layout)
                 _world.Add(new ZoneCapsule(ToVec(feet + yaw * ToVector(z.A)), ToVec(feet + yaw * ToVector(z.B)), z.Radius, z.Zone));

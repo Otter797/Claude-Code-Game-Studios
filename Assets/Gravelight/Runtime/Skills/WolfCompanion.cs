@@ -46,8 +46,7 @@ namespace Gravelight.Skills
             go.transform.position = owner.transform.position + owner.transform.right * 1.2f;
             var cc = go.AddComponent<CharacterController>();
             cc.radius = 0.3f;
-            cc.height = 0.9f;
-            cc.center = new Vector3(0f, 0.45f, 0f);
+            Footing.Stand(cc, 0.9f);
             cc.minMoveDistance = 0f;
             cc.enabled = false;   // rebuild the capsule from the size just set
             cc.enabled = true;

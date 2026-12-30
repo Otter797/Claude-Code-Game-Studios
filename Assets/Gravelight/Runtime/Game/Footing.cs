@@ -7,6 +7,7 @@ namespace Gravelight.Game
     /// the player's are when a raid begins, can pass through it in one step longer than the floor is thick, so a long frame is walked
     /// in short steps.
     /// <example><code>
+    /// Footing.Stand(_controller, 1.8f);
     /// Footing.Move(_controller, walk, ref _verticalVelocity, _config.Gravity, Time.deltaTime);
     /// </code></example>
     /// </summary>
@@ -16,6 +17,18 @@ namespace Gravelight.Game
         private const float Held = -2f;
         // From rest a body drops 15 cm in this time, seconds. The thinnest floor in the game is half a metre.
         private const float LongestStep = 0.05f;
+
+        /// <summary>
+        /// Gives <paramref name="body"/> its height, with its feet on the floor: those are where its transform is. Physics keeps a
+        /// capsule its skin's width off all that it stands on, so it sits that much higher in the body. Main thread only.
+        /// </summary>
+        /// <param name="height">In the body's own measure: a body twice the size stands twice as high.</param>
+        public static void Stand(CharacterController body, float height)
+        {
+            body.height = height;
+            // The skin is in metres, whatever the size of the body.
+            body.center = Vector3.up * (height * 0.5f + body.skinWidth / body.transform.lossyScale.y);
+        }
 
         /// <summary>Moves <paramref name="body"/> for <paramref name="dt"/> seconds. Main thread only.</summary>
         /// <param name="walk">Its way over the ground, metres a second.</param>

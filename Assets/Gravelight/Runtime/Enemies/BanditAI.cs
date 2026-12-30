@@ -334,6 +334,8 @@ namespace Gravelight.Enemies
         {
             if (_initialized || _config == null) return;
             _controller = GetComponent<CharacterController>();
+            Game.Footing.Stand(_controller, _controller.height);
+            Game.ArenaBuilder.RebuildCapsule(_controller);
             _block = new MaterialPropertyBlock();
             Health = new HealthModel(_config.MaxHealth);
             Health.OnDied += HandleDied;

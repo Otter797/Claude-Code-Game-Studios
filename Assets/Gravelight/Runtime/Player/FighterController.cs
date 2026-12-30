@@ -360,8 +360,7 @@ namespace Gravelight.Player
         private void ApplyHeight()
         {
             if (_controller == null) _controller = GetComponent<CharacterController>();
-            _controller.height = _height;
-            _controller.center = new Vector3(0f, _height * 0.5f, 0f);
+            Game.Footing.Stand(_controller, _height);
             if (_eyes != null) _eyes.localPosition = new Vector3(0f, _height - _config.EyeOffsetFromTop, 0f);
         }
 

@@ -332,8 +332,7 @@ namespace Gravelight.Game
             // At high frame rates a frame's step is under the 1 mm default and would be dropped.
             cc.minMoveDistance = 0f;
             float h = config.BodyHeight;
-            cc.height = h;
-            cc.center = new Vector3(0f, h * 0.5f, 0f);
+            Footing.Stand(cc, h);
             RebuildCapsule(cc);
 
             GameObject body;
@@ -448,8 +447,7 @@ namespace Gravelight.Game
             cc.radius = 0.35f;
             // At high frame rates a frame's step is under the 1 mm default and would be dropped.
             cc.minMoveDistance = 0f;
-            cc.height = f.StandingHeight;
-            cc.center = new Vector3(0f, f.StandingHeight * 0.5f, 0f);
+            Footing.Stand(cc, f.StandingHeight);
             cc.stepOffset = 0.3f;
             RebuildCapsule(cc);
 
