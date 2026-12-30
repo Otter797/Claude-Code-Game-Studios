@@ -26,7 +26,12 @@ namespace Gravelight.EditorTools
         private sealed class Spec
         {
             public string Name, ModelPath, Weapon, Shield;
-            public float Height, WeaponLength, ShieldHeight, ShieldYaw;
+            public float Height, WeaponLength, ShieldHeight;
+            /// <summary>
+            /// Where the arm lies on the back of its shield: so far above the shield's middle, as a share of its length.
+            /// A kite shield's straps are high up, so it covers from chin to knee. 0 = its middle, where a round one's grip is.
+            /// </summary>
+            public float ShieldArm;
             /// <summary>A second weapon for the left hand (the thief's other knife). Null = none.</summary>
             public string LeftWeapon;
             /// <summary>Turns the model's bone names into Mixamo's.</summary>
@@ -67,7 +72,7 @@ namespace Gravelight.EditorTools
         private static readonly Spec Knight = new Spec
         {
             Name = "GraveKnight", ModelPath = Models + "Enemies/SkeletonLord/SkeletonLord.glb", Height = 1.8f,
-            Weapon = Models + "Longsword/Longsword.glb", WeaponLength = 0.6f, Shield = Models + "KiteShield/KiteShield.glb", ShieldHeight = 0.5f, ShieldYaw = -90f,
+            Weapon = Models + "Longsword/Longsword.glb", WeaponLength = 0.6f, Shield = Models + "KiteShield/KiteShield.glb", ShieldHeight = 0.5f, ShieldArm = 0.23f,
             Key = BumstrumHandsKey, Fists = true, LeftFist = true, Remove = HipSword,
         };
         private static readonly Spec Ghoul = new Spec { Name = "Ghoul", ModelPath = Models + "Enemies/Ghoul/Ghoul.glb", Height = 1.75f };
@@ -275,7 +280,7 @@ namespace Gravelight.EditorTools
             if (spec.LeftWeapon != null)
                 Hold(body, rig, "LeftHand", "LeftForeArm", spec.LeftWeapon, height * spec.WeaponLength, height, false, report, findHandle: true,
                     fist: spec.Fists && spec.LeftFist ? "Left" : null, fistCurl: spec.FistCurl);
-            if (spec.Shield != null) Hold(body, rig, "LeftHand", "LeftForeArm", spec.Shield, height * spec.ShieldHeight, height, true, report, spec.ShieldYaw);
+            if (spec.Shield != null) Hold(body, rig, "LeftHand", "LeftForeArm", spec.Shield, height * spec.ShieldHeight, height, true, report, spec.ShieldArm);
 
             Directory.CreateDirectory(Prefabs);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(body, Prefabs + spec.Name + ".prefab");
@@ -314,7 +319,7 @@ namespace Gravelight.EditorTools
         /// </summary>
         /// <param name="fist">"Right" or "Left" when that hand closes into a fist (<see cref="Spec.Fists"/>): the grip goes inside it. Null = the open hand.</param>
         private static void Hold(GameObject body, BanditModel.Rig rig, string hand, string forearm, string modelPath, float size, float height, bool shield,
-            System.Text.StringBuilder report, float shieldYaw = 0f, bool findHandle = false, string fist = null, float fistCurl = 1f)
+            System.Text.StringBuilder report, float shieldArm = 0f, bool findHandle = false, string fist = null, float fistCurl = 1f)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (model == null) { report.AppendLine($"   {Path.GetFileName(modelPath)}: MISSING"); return; }
@@ -332,7 +337,7 @@ namespace Gravelight.EditorTools
                 // along the arm, so shields floated beside the shoulder.
                 Vector3 outward = Vector3.ProjectOnPlane(Vector3.up, along).normalized;
                 holder.SetPositionAndRotation(Vector3.Lerp(elbow, wrist, 0.55f), Quaternion.LookRotation(outward, along));
-                Strap(model, holder, size, height, report);
+                Strap(model, holder, size, height, shieldArm, report);
             }
             else
             {
@@ -467,15 +472,24 @@ namespace Gravelight.EditorTools
 
         /// <summary>
         /// Puts a shield model on <paramref name="holder"/> (Z = out from the arm, Y = along the forearm
-        /// toward the hand): its thinnest side becomes its face, the side its boss bulges to faces out,
-        /// a long shield's narrow end points to the hand, and it is sized so its longest side is
-        /// <paramref name="size"/>, centred on the arm and set just off it.
+        /// toward the hand).
         /// </summary>
-        private static void Strap(GameObject model, Transform holder, float size, float height, System.Text.StringBuilder report)
+        private static void Strap(GameObject model, Transform holder, float size, float height, float arm, System.Text.StringBuilder report)
         {
             GameObject s = Object.Instantiate(model, holder);
             s.name = "ShieldModel";
             foreach (Animation a in s.GetComponentsInChildren<Animation>(true)) Object.DestroyImmediate(a);
+            FitShield(s, holder, size, height, arm, report);
+        }
+
+        /// <summary>
+        /// Turns, sizes and sets a shield on its <paramref name="holder"/>: its thinnest side becomes its face, the side it
+        /// bulges to faces out, a long shield's narrow end hangs down from the arm, and it is sized so its longest side is
+        /// <paramref name="size"/>. The arm lies on its back, <paramref name="arm"/> of its length above its middle.
+        /// </summary>
+        private static void FitShield(GameObject s, Transform holder, float size, float height, float arm, System.Text.StringBuilder report)
+        {
+            s.transform.localScale = Vector3.one;
             s.transform.localPosition = Vector3.zero;
             s.transform.localRotation = Quaternion.identity;
             // 1. The thinnest side onto Z.
@@ -489,8 +503,7 @@ namespace Gravelight.EditorTools
             // 3. Size by its longest side.
             b = VertexBounds(holder, s);
             s.transform.localScale *= size / Mathf.Max(Mathf.Max(b.size.x, b.size.y), 0.0001f);
-            // 4. The boss out (+Z): the rim sits at the back, so the face bulges away from the rim's depth.
-            //    A long shield's narrow end to the hand (+Y).
+            // 4. Its front out (+Z): the rim sits at the back, so the face bulges away from the rim's depth.
             if (ShieldShape(holder, s, out float rimDepth, out float centreDepth, out float topWidth, out float bottomWidth))
             {
                 if (centreDepth < rimDepth) s.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * s.transform.localRotation;
@@ -499,9 +512,10 @@ namespace Gravelight.EditorTools
                 if (b.size.x > b.size.y * 1.15f && ShieldShape(holder, s, out _, out _, out float rightWidth, out float leftWidth, acrossX: true) && rightWidth > leftWidth)
                     s.transform.localRotation = Quaternion.Euler(0f, 0f, 180f) * s.transform.localRotation;
             }
-            // 5. Centred on the arm, its back just clear of the forearm.
+            // 5. The arm where its straps are, its boards just clear of the forearm and the fist.
             b = VertexBounds(holder, s);
-            s.transform.localPosition -= new Vector3(b.center.x, b.center.y, b.min.z - height * 0.035f);
+            s.transform.localPosition -= new Vector3(b.center.x - arm * b.size.x, b.center.y, 0f);
+            s.transform.localPosition -= Vector3.forward * ((Boards(holder, s) ?? b.min.z) - height * 0.035f);
             report.AppendLine($"   Shield strapped: {b.size.x / height:0.00} x {b.size.y / height:0.00} of body height, {b.size.z / height:0.000} thick");
         }
 
@@ -531,19 +545,23 @@ namespace Gravelight.EditorTools
         /// A shield's shape on the holder: the mean depth (Z) of its rim (outer fifth by distance from
         /// the centre) and of its middle, and the width of its top (+Y) and bottom quarters (with
         /// <paramref name="acrossX"/>, of its +X and -X quarters). False without a readable mesh.
+        /// The depths are told by how much surface lies there, not by how many vertices: the straps and studs behind a kite
+        /// shield have ten times those of its boards, and the grave knight wore it inside out (playtest 2026-12-29).
         /// </summary>
         private static bool ShieldShape(Transform holder, GameObject shield, out float rimDepth, out float centreDepth, out float topWidth, out float bottomWidth, bool acrossX = false)
         {
             rimDepth = centreDepth = topWidth = bottomWidth = 0f;
             var points = new List<Vector3>();
-            foreach (MeshFilter mf in shield.GetComponentsInChildren<MeshFilter>())
+            var surface = new List<(Vector3 at, float size)>();
+            foreach ((Vector3[] at, int[] corners) in Parts(holder, shield))
             {
-                if (mf.sharedMesh == null) continue;
-                Matrix4x4 m = holder.worldToLocalMatrix * mf.transform.localToWorldMatrix;
-                foreach (Vector3 v in mf.sharedMesh.vertices)
+                if (acrossX)
+                    for (int i = 0; i < at.Length; i++) at[i] = new Vector3(at[i].y, at[i].x, at[i].z);   // swap so "top" reads +X
+                points.AddRange(at);
+                for (int i = 0; i < corners.Length; i += 3)
                 {
-                    Vector3 p = m.MultiplyPoint3x4(v);
-                    points.Add(acrossX ? new Vector3(p.y, p.x, p.z) : p);   // swap so "top" reads +X
+                    Vector3 a = at[corners[i]], u = at[corners[i + 1]], v = at[corners[i + 2]];
+                    surface.Add(((a + u + v) / 3f, Vector3.Cross(u - a, v - a).magnitude));
                 }
             }
             if (points.Count < 8) return false;
@@ -551,22 +569,73 @@ namespace Gravelight.EditorTools
             foreach (Vector3 p in points) b.Encapsulate(p);
             float far = 0f;
             foreach (Vector3 p in points) far = Mathf.Max(far, new Vector2((p.x - b.center.x) / b.extents.x, (p.y - b.center.y) / Mathf.Max(b.extents.y, 1e-6f)).magnitude);
-            float rimSum = 0f, midSum = 0f; int rim = 0, mid = 0;
+            float rimSum = 0f, midSum = 0f, rim = 0f, mid = 0f;
+            foreach ((Vector3 p, float piece) in surface)
+            {
+                float r = new Vector2((p.x - b.center.x) / Mathf.Max(b.extents.x, 1e-6f), (p.y - b.center.y) / Mathf.Max(b.extents.y, 1e-6f)).magnitude / Mathf.Max(far, 1e-6f);
+                if (r > 0.8f) { rimSum += p.z * piece; rim += piece; }
+                else if (r < 0.3f) { midSum += p.z * piece; mid += piece; }
+            }
             float topMin = float.MaxValue, topMax = float.MinValue, botMin = float.MaxValue, botMax = float.MinValue;
             foreach (Vector3 p in points)
             {
-                float r = new Vector2((p.x - b.center.x) / Mathf.Max(b.extents.x, 1e-6f), (p.y - b.center.y) / Mathf.Max(b.extents.y, 1e-6f)).magnitude / Mathf.Max(far, 1e-6f);
-                if (r > 0.8f) { rimSum += p.z; rim++; }
-                else if (r < 0.3f) { midSum += p.z; mid++; }
                 if (p.y > b.max.y - b.size.y * 0.25f) { topMin = Mathf.Min(topMin, p.x); topMax = Mathf.Max(topMax, p.x); }
                 if (p.y < b.min.y + b.size.y * 0.25f) { botMin = Mathf.Min(botMin, p.x); botMax = Mathf.Max(botMax, p.x); }
             }
-            if (rim == 0 || mid == 0) return false;
+            if (rim <= 0f || mid <= 0f) return false;
             rimDepth = rimSum / rim;
             centreDepth = midSum / mid;
             topWidth = topMax - topMin;
             bottomWidth = botMax - botMin;
             return true;
+        }
+
+        /// <summary>
+        /// How far out (Z on the holder) the boards of a shield begin along the arm on its back (X = 0, all the way along Y).
+        /// They are its largest part: straps and grip stand out behind them. Null without a readable mesh there.
+        /// </summary>
+        private static float? Boards(Transform holder, GameObject shield)
+        {
+            const int Steps = 40;
+            float most = 0f;
+            (Vector3[] at, int[] corners) boards = default;
+            foreach ((Vector3[] at, int[] corners) in Parts(holder, shield))
+            {
+                float size = 0f;
+                for (int i = 0; i < corners.Length; i += 3)
+                    size += Vector3.Cross(at[corners[i + 1]] - at[corners[i]], at[corners[i + 2]] - at[corners[i]]).magnitude;
+                if (size > most) (most, boards) = (size, (at, corners));
+            }
+            if (most <= 0f) return null;
+            float low = float.MaxValue, high = float.MinValue;
+            foreach (Vector3 p in boards.at) (low, high) = (Mathf.Min(low, p.y), Mathf.Max(high, p.y));
+            float? nearest = null;
+            for (int step = 0; step <= Steps; step++)
+            {
+                float y = Mathf.Lerp(low, high, step / (float)Steps);
+                for (int i = 0; i < boards.corners.Length; i += 3)
+                {
+                    Vector3 a = boards.at[boards.corners[i]], u = boards.at[boards.corners[i + 1]] - a, v = boards.at[boards.corners[i + 2]] - a;
+                    float d = u.x * v.y - v.x * u.y;
+                    if (Mathf.Abs(d) < 1e-9f) continue;
+                    float p = (v.x * (a.y - y) - a.x * v.y) / d, q = (a.x * u.y - u.x * (a.y - y)) / d;
+                    if (p < 0f || q < 0f || p + q > 1f) continue;
+                    float z = a.z + u.z * p + v.z * q;
+                    if (nearest == null || z < nearest) nearest = z;
+                }
+            }
+            return nearest;
+        }
+
+        /// <summary>The meshes of a model: where their vertices are on <paramref name="holder"/>, and their triangles.</summary>
+        private static IEnumerable<(Vector3[] at, int[] corners)> Parts(Transform holder, GameObject model)
+        {
+            foreach (MeshFilter mf in model.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh == null) continue;
+                Matrix4x4 m = holder.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                yield return (mf.sharedMesh.vertices.Select(v => m.MultiplyPoint3x4(v)).ToArray(), mf.sharedMesh.triangles);
+            }
         }
 
         /// <summary>
