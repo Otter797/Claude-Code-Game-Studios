@@ -37,6 +37,14 @@ MonoBehaviour:
   DialClick: {fileID: 8300000, guid: 3eba4ebebfd46544086a44b6aabf830a, type: 3}
   DialReset: {fileID: 8300000, guid: 528b31d6d461f6b4bb133da2670c5d82, type: 3}
   DialVolume: 0.7
+  TautCord: {fileID: 8300000, guid: 2c9c953c439ff6d43a0a82e67ee860fc, type: 3}
+  SlackCord: {fileID: 8300000, guid: 8dffe85293cacbb4cbc1f32aec041c49, type: 3}
+  Snip: {fileID: 8300000, guid: 437d028161b4ee742be39acb9d851584, type: 3}
+  MatchLit: {fileID: 8300000, guid: 73196930d8249be44a3ffbff3d25f3ac, type: 3}
+  MatchBurns: {fileID: 8300000, guid: b00e6cbd4c45c0f4ab7443b8218a3173, type: 3}
+  Bang: {fileID: 8300000, guid: 8d3d6ec8db912d347be7a24a211460e2, type: 3}
+  LidRises: {fileID: 8300000, guid: d0efe0a6844146f46bffed7724c6adca, type: 3}
+  TrapVolume: 0.7
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

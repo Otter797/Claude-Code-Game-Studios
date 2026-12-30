@@ -24,6 +24,7 @@ namespace Gravelight.UI
         private Text _engaged;
         private Text _death;
         private Image _flash;
+        private Image _cross;
         private float _flashTimer;
         private bool _built;
 
@@ -63,6 +64,9 @@ namespace Gravelight.UI
 
         /// <summary>Show the built-in "YOU DIED" message. The raid layer turns it off and shows its own summary.</summary>
         public bool ShowDeathMessage { get; set; } = true;
+
+        /// <summary>True while the player works on something up close: what is only for fighting (the crosshair, the skills) is out of the way. How hurt they are still shows.</summary>
+        public bool Quiet { get; set; }
 
         /// <summary>True while the Overwhelmed indicator is visible (for tests and the demo).</summary>
         public bool IsOverwhelmedShown => _overwhelmed != null && _overwhelmed.enabled;
@@ -119,6 +123,7 @@ namespace Gravelight.UI
             var cross = MakeImage(root, "Crosshair", new Color(1f, 0.97f, 0.88f, 0.7f));
             cross.sprite = UiSkin.Reticle;
             Anchor(cross.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f), new Vector2(0.5f, 0.5f));
+            _cross = cross;
 
             BuildSkillUi(root, font);
             BuildDamageIndicators(root);
@@ -190,6 +195,7 @@ namespace Gravelight.UI
 
         private void UpdateSkillUi()
         {
+            _cross.enabled = !Quiet;
             ResourcePool mana = _caster != null ? _caster.Mana : null;
             _manaBar.gameObject.SetActive(mana != null);
             if (mana != null) SetFill(_manaFill, mana.Normalized);
@@ -199,7 +205,7 @@ namespace Gravelight.UI
             {
                 PlayerSkill skill = _caster != null && i < _caster.Slots.Count ? _caster.Slots[i] : null;
                 SkillSlotView view = _slotViews[i];
-                view.Root.SetActive(skill != null && !_fighter.IsDead);
+                view.Root.SetActive(skill != null && !_fighter.IsDead && !Quiet);
                 if (skill == null) continue;
                 CooldownTimer cd = skill.Cooldown;
                 float remaining = cd != null ? cd.Remaining : 0f;
@@ -231,7 +237,7 @@ namespace Gravelight.UI
             if (_wardLabel.enabled) _wardLabel.text = $"WARD {Mathf.CeilToInt(_fighter.Ward.Amount)}";
             UpdateArcaneSight();
 
-            bool drawing = _bow != null && _bow.enabled && _bow.IsDrawing && !_fighter.IsDead;
+            bool drawing = _bow != null && _bow.enabled && _bow.IsDrawing && !_fighter.IsDead && !Quiet;
             _drawBar.gameObject.SetActive(drawing);
             if (drawing) SetFill(_drawFill, _bow.Draw);
 

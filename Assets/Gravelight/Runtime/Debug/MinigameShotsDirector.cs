@@ -83,7 +83,7 @@ namespace Gravelight.DebugTools
             LockpickModel model = minigame.Model;
             Log($"Chest {chest.name}: {LockTiers.Name(chest.Tier)} lock, sweet spot {model.SweetSpotAngle:0} degrees.");
 
-            picks.TargetAngle = Mathf.Clamp(model.SweetSpotAngle + 30f, 0f, 180f);
+            picks.TargetAngle = model.SweetSpotAngle + (model.SweetSpotAngle > 90f ? -30f : 30f);   // well beside it, on the side that has the room
             yield return new WaitForSeconds(0.4f);
             picks.TensionHeld = true;
             float t0 = Time.time;

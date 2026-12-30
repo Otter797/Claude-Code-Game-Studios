@@ -65,6 +65,23 @@ MonoBehaviour:
   - {r: 0.05, g: 0.1, b: 0.38, a: 1}
   - {r: 0.06, g: 0.24, b: 0.07, a: 1}
   - {r: 0.5, g: 0.34, b: 0.05, a: 1}
+  TrapMatchModel: {fileID: 3904826443973547088, guid: 5b841fb2887126a4fb726d093b142b86, type: 3}
+  ShearsModel: {fileID: 383901525147153467, guid: 415f3d759db05fe478de8b79d689d2a7, type: 3}
+  TrapEyes: {x: 0, y: 0.64, z: 1.03}
+  TrapLooksAt: {x: 0, y: 0.43, z: 0.25}
+  CloseUp:
+    LeanIn: 0.55
+    LeanBack: 0.4
+    ThrownBack: 0.16
+    ViewAngle: 48
+    MetresPerPixel: 0.0007
+    CandleAt: {x: -0.33, y: -0.17, z: 0.56}
+    LampAt: {x: -0.4, y: 0.28, z: 0.22}
+    LampCandela: 46
+    LampRange: 6
+    LampColor: {r: 1, g: 0.72, b: 0.42, a: 1}
+    HandsLampAt: {x: -0.55, y: 0.5, z: 0.05}
+    HandsLampCandela: 40
   GateModel: {fileID: 8128668236925612103, guid: 6e1bfdcd2bcd3b948804190811848809, type: 3}
   GateGratePart: GrateGate
   GateWinchPart: Winch1

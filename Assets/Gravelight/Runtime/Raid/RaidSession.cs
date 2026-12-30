@@ -444,6 +444,7 @@ namespace Gravelight.Raid
             {
                 if (l == null) continue;
                 l.Roll();
+                l.Ready(_loot);
                 if (ChosenClass != null) l.ShowGlintFor(ChosenClass.Class);
             }
 

@@ -46,6 +46,18 @@ namespace Gravelight.Config
         public AudioClip DialReset;
         [Range(0f, 1f)] public float DialVolume = 0.7f;
 
+        [Header("Trapped chest")]
+        public AudioClip TautCord;
+        public AudioClip SlackCord;
+        public AudioClip Snip;
+        [Tooltip("The slow match catches fire; and burns, played over and over.")]
+        public AudioClip MatchLit;
+        public AudioClip MatchBurns;
+        [Tooltip("The powder goes off.")]
+        public AudioClip Bang;
+        public AudioClip LidRises;
+        [Range(0f, 1f)] public float TrapVolume = 0.7f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

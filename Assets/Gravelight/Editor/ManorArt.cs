@@ -174,6 +174,13 @@ namespace Gravelight.EditorTools
             a.DialTick = a.DialTick != null ? a.DialTick : Clip("dial_tick");
             a.DialClick = a.DialClick != null ? a.DialClick : Clip("dial_click");
             a.DialReset = a.DialReset != null ? a.DialReset : Clip("dial_reset");
+            a.TautCord = a.TautCord != null ? a.TautCord : Clip("cord_taut");
+            a.SlackCord = a.SlackCord != null ? a.SlackCord : Clip("cord_slack");
+            a.Snip = a.Snip != null ? a.Snip : Clip("shears_snip");
+            a.MatchLit = a.MatchLit != null ? a.MatchLit : Clip("match_lit");
+            a.MatchBurns = a.MatchBurns != null ? a.MatchBurns : Clip("match_burns");
+            a.Bang = a.Bang != null ? a.Bang : Clip("powder_bang");
+            a.LidRises = a.LidRises != null ? a.LidRises : Clip("lid_rises");
             EditorUtility.SetDirty(a);
             return a;
         }

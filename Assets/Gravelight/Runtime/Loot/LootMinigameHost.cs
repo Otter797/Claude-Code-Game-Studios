@@ -7,7 +7,7 @@ namespace Gravelight.Loot
     /// <summary>
     /// Runs one loot minigame at a time on the shared panel: reads input, ticks the game, and ends
     /// when it is solved, failed or left. The world keeps running; the owner closes it when the
-    /// player is hit.
+    /// player is hit. One that is played on the thing itself may still show its end once it is decided (see <see cref="IWorldGame"/>).
     /// </summary>
     public sealed class LootMinigameHost : MonoBehaviour
     {
@@ -47,8 +47,8 @@ namespace Gravelight.Loot
             _view.SetVisible(true);
         }
 
-        /// <summary>Closes the minigame as left (the player walked away or was hit).</summary>
-        public void Close() => End(PuzzleState.Working);
+        /// <summary>Breaks the minigame off (the player walked away or was hit): it counts as left, or as it was decided if its end is still being shown.</summary>
+        public void Close() => End(thrown: true);
 
         private void Update()
         {
@@ -58,17 +58,19 @@ namespace Gravelight.Loot
             _view.Tick(dt);
             if (input.Cancel && Time.frameCount > _startFrame)
             {
-                End(PuzzleState.Working);
+                End(thrown: false);
                 return;
             }
             _view.ClearFrame();
             _game.Tick(dt, input, _ctx, _view);
-            if (_game != null && _game.State != PuzzleState.Working) End(_game.State);
+            if (_game != null && _game.State != PuzzleState.Working && !(_game is IWorldGame shown && shown.Lingers)) End(thrown: _game.State == PuzzleState.Failed);
         }
 
-        private void End(PuzzleState state)
+        private void End(bool thrown)
         {
             if (_game == null) return;
+            PuzzleState state = _game.State;
+            (_game as IWorldGame)?.End(thrown);
             _game = null;
             _view.SetVisible(false);
             Action<PuzzleState> done = _onEnd;

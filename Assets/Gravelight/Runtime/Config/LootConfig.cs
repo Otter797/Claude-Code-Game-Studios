@@ -122,6 +122,15 @@ namespace Gravelight.Config
         public float TrapCordHeight = 0.38f;
         [Tooltip("The cords' dyes, from left to right.")]
         public Color[] TrapCordColors = { new Color(0.42f, 0.045f, 0.035f), new Color(0.05f, 0.1f, 0.38f), new Color(0.06f, 0.24f, 0.07f), new Color(0.5f, 0.34f, 0.05f) };
+        [Tooltip("The trap's slow match, the staples that hold it and the pot of powder that it burns to, laid out about the middle of the coffer's foot, its front to +Z. Put on when a raid begins. Null = none is seen.")]
+        public GameObject TrapMatchModel;
+        [Tooltip("The shears that the cords are felt and cut with: the fist at 0, their points up +Y. Their parts whose names begin with \"Left\" and \"Right\" open about their own places. Null = no hand is seen.")]
+        public GameObject ShearsModel;
+        [Tooltip("Where the eyes go to work on the coffer and what they look at, metres from the middle of its foot. Who stands before it has +X on the left.")]
+        public Vector3 TrapEyes = new Vector3(0f, 0.64f, 1.03f);
+        public Vector3 TrapLooksAt = new Vector3(0f, 0.43f, 0.25f);
+        [Tooltip("How the player goes up close to what they work on.")]
+        public CloseUpLook CloseUp = new CloseUpLook();
         [Tooltip("A gate model with a grate and a winch: the grate becomes the portcullis, the winch the fighter's winch.")]
         public GameObject GateModel;
         public string GateGratePart = "GrateGate";

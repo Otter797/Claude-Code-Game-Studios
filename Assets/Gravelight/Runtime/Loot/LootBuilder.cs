@@ -14,6 +14,8 @@ namespace Gravelight.Loot
     {
         /// <summary>Where loot that hangs on a wall expects the wall's face: this far behind its spot, metres.</summary>
         public const float WallBehind = 0.15f;
+        /// <summary>How wide the trapped coffer is, metres.</summary>
+        public const float CofferWide = 1.1f;
 
         /// <summary>
         /// True when the cache at <paramref name="spot"/> is hidden by a heap on the floor (loose stones) and not by
@@ -129,7 +131,7 @@ namespace Gravelight.Loot
                     if (config.TrapChestModel != null)
                     {
                         coffer.GetComponent<Renderer>().enabled = false;
-                        GameObject chest = Game.ModelFit.Place(config.TrapChestModel, visual, Game.ModelFit.Measure.LongestHorizontal, 1.1f, config.TrapChestYaw);
+                        GameObject chest = Game.ModelFit.Place(config.TrapChestModel, visual, Game.ModelFit.Measure.LongestHorizontal, CofferWide, config.TrapChestYaw);
                         if (config.TrapCordModel != null)
                         {
                             TieCords(visual, chest, config);

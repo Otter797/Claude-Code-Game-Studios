@@ -178,7 +178,7 @@ namespace Gravelight.Game
             foreach (LootSpot s in layout.LootSpots)
             {
                 if (s.Position == Vector3.zero) continue;
-                var go = new GameObject("Candle_" + s.Name);
+                var go = new GameObject(Loot.LootInteractable.CandleName + s.Name);
                 go.transform.SetParent(parent, false);
                 go.transform.position = CandleSpot(s);
 

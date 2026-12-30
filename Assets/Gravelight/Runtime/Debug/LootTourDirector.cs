@@ -26,6 +26,9 @@ namespace Gravelight.DebugTools
         /// <summary>EditorPrefs key: quit the editor when the tour ends.</summary>
         public const string EditorExitKey = "Gravelight.LootTour.ExitEditor";
 
+        // What the loot spots take.
+        internal static readonly string[] LootTools = { "disarm_kit", "pry_bar", "reagents", "ritual_candles", "holy_water" };
+
         private readonly StringBuilder _log = new StringBuilder();
         private string _dir;
         private bool _exitEditor;
@@ -86,7 +89,7 @@ namespace Gravelight.DebugTools
             // Calm, sturdy run: the tour is about the loot, not the fighting.
             foreach (BanditAI b in new System.Collections.Generic.List<BanditAI>(BanditAI.Living))
                 if (!b.IsAsleep) b.gameObject.SetActive(false);
-            foreach (string tool in new[] { "disarm_kit", "pry_bar", "reagents", "ritual_candles", "holy_water" }) _raid.Carry.Gear.Add(tool, 3);
+            foreach (string tool in LootTools) _raid.Carry.Gear.Add(tool, 3);
             yield return new WaitForSeconds(0.5f);
 
             // 1. Rogue: the strongbox glint and prompt, then the dial.
@@ -112,7 +115,7 @@ namespace Gravelight.DebugTools
                 _mini.PressNumber(w + 1);
                 yield return null;
                 _mini.PressPrimary();
-                yield return WaitWhile(() => trap.Model.Probing >= 0, 3f);
+                yield return WaitWhile(() => !trap.Model.IsProbed(w), 3f);
                 if (trap.Model.IsSlack(w)) break;
             }
             yield return Shot("step4-03-trapped-coffer");

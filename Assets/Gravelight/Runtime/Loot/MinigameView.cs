@@ -15,13 +15,30 @@ namespace Gravelight.Loot
         Set,
         /// <summary>A mistake that undoes progress.</summary>
         Reset,
+        /// <summary>A tight cord that is plucked.</summary>
+        TautCord,
+        /// <summary>A slack one.</summary>
+        SlackCord,
+        /// <summary>Shears go through a cord.</summary>
+        Snip,
+        /// <summary>A slow match catches fire.</summary>
+        MatchLit,
+        /// <summary>It burns: asked for again and again as long as it does.</summary>
+        MatchBurns,
+        /// <summary>The cover falls on a pot of powder.</summary>
+        CoverFalls,
+        /// <summary>The powder goes off.</summary>
+        Bang,
+        /// <summary>A heavy lid goes up.</summary>
+        LidRises,
     }
 
     /// <summary>
     /// The shared loot minigame panel (display only): a title, a help line, a rich-text body, an
     /// optional track with a marker and a window, an optional progress bar and a flash message.
     /// Each minigame fills it every frame. A minigame with its own picture (the strongbox's dial) asks
-    /// for the <see cref="UseStage"/> instead: a full-screen area behind the help line.
+    /// for the <see cref="UseStage"/> instead: a full-screen area behind the help line. One that is played on the thing itself, in
+    /// the world, leaves it in view (<see cref="UseWorld"/>).
     /// </summary>
     public sealed class MinigameView
     {
@@ -114,6 +131,18 @@ namespace Gravelight.Loot
             return _stage;
         }
 
+        /// <summary>
+        /// Leaves the world in view for a minigame that is played in it: nothing of the panel stays but the help line and the flash message,
+        /// at the foot of the screen. Returns the empty screen before the world, for what is written beside things.
+        /// </summary>
+        public RectTransform UseWorld()
+        {
+            RectTransform screen = UseStage();
+            _help.rectTransform.anchoredPosition = new Vector2(0f, -146f);
+            _message.rectTransform.anchoredPosition = new Vector2(0f, -494f);
+            return screen;
+        }
+
         /// <summary>Asks for a sound (played by the audio system, if any is listening).</summary>
         public void Sound(MinigameSound sound) => SoundRequested?.Invoke(sound);
 
@@ -125,6 +154,7 @@ namespace Gravelight.Loot
             _title.enabled = true;
             _body.enabled = true;
             _message.rectTransform.anchoredPosition = new Vector2(0f, 26f);
+            _help.rectTransform.anchoredPosition = new Vector2(0f, 26f);
         }
 
         /// <summary>Clears the optional parts before a minigame draws.</summary>

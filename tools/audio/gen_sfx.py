@@ -224,6 +224,63 @@ def main():
                [s * 0.6 for s in mul(bandpass(noise(c, rng), 500, 2600), env_ad(c, 0.001, 6.0))])
     write("dial_reset", drop, 0.55)
 
+    # The trapped chest (added last, as above).
+    # A tight cord that is plucked: a short hard twang, its overtones gone first. A slack one: a dull thud and a low flutter.
+    c = n(0.42)
+    taut = add(*[mul([s * amp for s in sine(330 * k * (1 + 0.0009 * k * k), c)], env_ad(c, 0.0012, 5.0 + 2.2 * k)) for k, amp in ((1, 1.0), (2, 0.55), (3, 0.42), (4, 0.2), (5, 0.16), (7, 0.08))])
+    write("cord_taut", add(taut, [s * 0.35 for s in mul(bandpass(noise(c, rng), 1200, 5200), env_ad(c, 0.0006, 26.0))]), 0.6)
+    c = n(0.5)
+    flutter = [0.5 + 0.5 * math.cos(2 * math.pi * 11 * i / RATE) for i in range(c)]
+    slack = add(mul(chirp(104, 74, c), env_ad(c, 0.004, 5.5)),
+                [s * 0.7 for s in mul(mul(bandpass(noise(c, rng), 160, 900), flutter), env_ad(c, 0.004, 3.2))])
+    write("cord_slack", slack, 0.6)
+
+    # Shears through a cord: the blades slide on each other, bite, and click shut.
+    c = n(0.24)
+    slide = mul(bandpass(noise(c, rng), 3200, 9500), env_ad(c, 0.05, 5.0))
+    shut = [0.0] * n(0.055) + add(mul(sine(2350, n(0.12)), env_ad(n(0.12), 0.0006, 9.0)), mul(sine(3720, n(0.12)), env_ad(n(0.12), 0.0006, 12.0)),
+                                  [s * 1.3 for s in mul(bandpass(noise(n(0.12), rng), 900, 6000), env_ad(n(0.12), 0.0008, 14.0))])
+    write("shears_snip", add([s * 0.8 for s in slide], [s * 0.7 for s in shut]), 0.6)
+
+    # A slow match catches: a spit, then a hiss that settles. And how it goes on: a soft hiss that crackles, faded at both ends
+    # so that one can begin before the last has gone.
+    c = n(0.9)
+    flare = mul(bandpass(noise(c, rng), 1500, [9000 - 5500 * i / c for i in range(c)]), env_ad(c, 0.02, 2.4))
+    write("match_lit", add(flare, [s * 0.8 for s in mul(bandpass(noise(c, rng), 300, 1500), env_ad(c, 0.004, 16.0))]), 0.55)
+    c = n(0.95)
+    hiss = bandpass(noise(c, rng), 2200, 6500)
+    spits = [0.0] * c
+    for _ in range(13):
+        at = rng.randrange(0, c - n(0.012))
+        size = n(rng.uniform(0.002, 0.009))
+        amp = rng.uniform(0.4, 1.6)
+        for i in range(size):
+            spits[at + i] += amp * rng.uniform(-1, 1) * (1 - i / size) ** 2
+    swell = [math.sin(math.pi * i / c) ** 0.7 for i in range(c)]
+    write("match_burns", mul(add([s * 0.5 for s in hiss], bandpass(spits, 900, 7000)), swell), 0.4)
+
+    # A small pot of powder goes off in a closed room: a crack, a thump, and what comes back from the walls.
+    c = n(1.7)
+    crack = mul(noise(c, rng), env_ad(c, 0.0004, 60.0))
+    body = mul(lowpass(noise(c, rng), [2600 * math.exp(-5.0 * i / c) + 90 for i in range(c)]), env_ad(c, 0.002, 7.0))
+    thump = mul(chirp(96, 34, c), env_ad(c, 0.003, 6.0))
+    boom = add([s * 0.9 for s in crack], [s * 3.2 for s in body], [s * 0.9 for s in thump])
+    for late, much in ((0.043, 0.34), (0.081, 0.26), (0.137, 0.2), (0.212, 0.14), (0.305, 0.09)):
+        soft = lowpass(boom, 1500)
+        boom = add(boom, [0.0] * n(late) + [s * much for s in soft[:c - n(late)]])
+    write("powder_bang", [math.tanh(1.4 * s) for s in boom], 0.95)
+
+    # A heavy lid goes up on dry hinges: a wooden groan that climbs, in small jerks, and a knock where it comes to rest.
+    c = n(1.0)
+    groan, ph = [], 0.0
+    for i in range(c):
+        t = i / c
+        ph += (74 + 58 * t + 9 * math.sin(2 * math.pi * 3.1 * t)) / RATE
+        groan.append((2.0 * (ph % 1.0) - 1.0) * (0.55 + 0.45 * math.sin(2 * math.pi * 17 * t * (1 + 0.4 * t))))
+    groan = mul(bandpass(groan, 260, 1500), [math.sin(math.pi * min(1.0, i / (0.78 * c))) ** 0.8 if i < 0.78 * c else 0.0 for i in range(c)])
+    knock = [0.0] * n(0.74) + mul(add(chirp(150, 88, n(0.2)), [s * 0.6 for s in bandpass(noise(n(0.2), rng), 200, 1400)]), env_ad(n(0.2), 0.002, 7.0))
+    write("lid_rises", add(groan, [s * 0.75 for s in knock]), 0.6)
+
     print("Wrote", len(os.listdir(OUT)), "files to", OUT)
 
 

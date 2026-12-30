@@ -217,6 +217,14 @@ namespace Gravelight.Game
                 case Gravelight.Loot.MinigameSound.DialClick: Play(_config.DialClick, LockPoint, _config.DialVolume, Random.Range(0.97f, 1.03f)); break;
                 case Gravelight.Loot.MinigameSound.Set: Play(_config.LockOpen, LockPoint, _config.DialVolume); break;
                 case Gravelight.Loot.MinigameSound.Reset: Play(_config.DialReset, LockPoint, _config.DialVolume); break;
+                case Gravelight.Loot.MinigameSound.TautCord: Play(_config.TautCord, LockPoint, _config.TrapVolume, Random.Range(0.94f, 1.08f)); break;
+                case Gravelight.Loot.MinigameSound.SlackCord: Play(_config.SlackCord, LockPoint, _config.TrapVolume); break;
+                case Gravelight.Loot.MinigameSound.Snip: Play(_config.Snip, LockPoint, _config.TrapVolume); break;
+                case Gravelight.Loot.MinigameSound.MatchLit: Play(_config.MatchLit, LockPoint, _config.TrapVolume); break;
+                case Gravelight.Loot.MinigameSound.MatchBurns: Play(_config.MatchBurns, LockPoint, _config.TrapVolume * 0.45f, Random.Range(0.92f, 1.08f)); break;
+                case Gravelight.Loot.MinigameSound.CoverFalls: Play(_config.DialReset, LockPoint, _config.TrapVolume, 1.35f); break;
+                case Gravelight.Loot.MinigameSound.Bang: Play(_config.Bang, LockPoint, 1f); break;
+                case Gravelight.Loot.MinigameSound.LidRises: Play(_config.LidRises, LockPoint, _config.TrapVolume); break;
             }
         }
 

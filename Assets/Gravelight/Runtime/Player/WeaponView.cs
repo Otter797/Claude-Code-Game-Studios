@@ -26,6 +26,9 @@ namespace Gravelight.Player
         // How far behind the middle of a shield its handle is, metres.
         private const float ShieldGrip = 0.071f;
 
+        // A weapon is put away so much faster than it is taken out.
+        private const float PutsAway = 2.2f;
+
         private static HandsConfig _usual;
 
         private HandsConfig _config;
@@ -42,13 +45,16 @@ namespace Gravelight.Player
         private float _heavy = 1f, _raised, _stride, _walks, _time;
         private Vector2 _lag;
         private Jolt _jolt, _head;
-        private bool _headTurned;
+        private bool _headTurned, _outOfSight;
 
         /// <summary>Where the weapon goes when nothing is done with it, or while it is held up to guard; in the camera's frame.</summary>
         public HeldPose Home => Cleaves ? Cleave() : Moved(_base, 1f);
 
         /// <summary>The left hand holds a second weapon, and strikes with it in turn.</summary>
         public bool Twin => _twin;
+
+        /// <summary>True while the hands have something else to do: the weapon is put away, and is taken out again when that is over.</summary>
+        public bool Away { get; set; }
 
         /// <summary>The arms, or null when the class has none.</summary>
         public Transform Arms => _arms != null ? _arms.transform : null;
@@ -77,6 +83,7 @@ namespace Gravelight.Player
         /// <param name="held">What was put under <paramref name="viewModel"/> for it, or null for what is always there.</param>
         public void Show(ClassConfig config, FighterController owner, Transform viewModel, Transform held)
         {
+            OutOfSight(false);
             Drop();
             if (config == null || owner == null || viewModel == null || viewModel.parent == null) return;
             if (_usual == null) _usual = ScriptableObject.CreateInstance<HandsConfig>();
@@ -176,6 +183,14 @@ namespace Gravelight.Player
 
         private void OnDestroy() => Drop();
 
+        private void OutOfSight(bool gone)
+        {
+            if (_outOfSight == gone) return;
+            _outOfSight = gone;
+            foreach (Transform it in new[] { _view, _leftView, _shield, _arms != null ? _arms.transform : null, _light != null ? _light.transform : null })
+                if (it != null) it.gameObject.SetActive(!gone);
+        }
+
         // Lights for the hands and what they hold, which reach nothing else: one over the shoulder, and one ahead for the steel to mirror.
         private void Lit(float weaponLength)
         {
@@ -234,7 +249,8 @@ namespace Gravelight.Player
             _sinceGesture += dt;
             _sinceCleave += dt;
             bool dead = _owner.IsDead;
-            _raised = Mathf.MoveTowards(_raised, dead ? 0f : 1f, dt / (_config.RaiseSeconds * _heavy));
+            _raised = Mathf.MoveTowards(_raised, dead || Away ? 0f : 1f, dt / (_config.RaiseSeconds * _heavy) * (Away ? PutsAway : 1f));
+            OutOfSight(Away && _raised <= 0f);
 
             FighterInputFrame input = _owner.LastInput;
             if (!dead) _lag += input.LookDegrees * _config.LookLag;
@@ -277,7 +293,7 @@ namespace Gravelight.Player
 
         private void LateUpdate()
         {
-            if (_view == null || _owner == null) return;
+            if (_view == null || _owner == null || _outOfSight) return;
             if (_leftView != null)
             {
                 HeldPose left = _melee != null && _melee.StrikesLeft ? _melee.Drawn : Moved(_leftBase, -1f);

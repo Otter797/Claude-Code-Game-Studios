@@ -105,6 +105,13 @@ namespace Gravelight.Game
             return path;
         }
 
+        /// <summary>A spot of light that lights nothing itself, <paramref name="size"/> metres across and so much brighter than white: an ember, a spark. Null without an effects library.</summary>
+        internal static Flipbook Spot(Transform holder, Color color, float size, float strength)
+        {
+            FxLibrary fx = FxLibrary.Instance;
+            return fx == null || fx.Glow == null ? null : Picture(holder, fx, "Spot", size, color, strength);
+        }
+
         private static Flipbook Picture(Transform holder, FxLibrary fx, string name, float size, Color color, float strength)
         {
             Flipbook glow = Flipbook.Make(holder, fx.Glow, 1, 1, size, 0f, true);
@@ -113,8 +120,10 @@ namespace Gravelight.Game
             return glow;
         }
 
-        private static void Kindle(Flipbook glow, Color color, float strength)
+        /// <summary>Makes a glow brighter or dimmer.</summary>
+        internal static void Kindle(Flipbook glow, Color color, float strength)
         {
+            if (glow == null) return;
             var light = new MaterialPropertyBlock();
             light.SetVector(EmissiveId, color.linear * strength);   // a block does not convert the colour of a light
             glow.GetComponent<Renderer>().SetPropertyBlock(light);

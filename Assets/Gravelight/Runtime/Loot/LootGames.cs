@@ -49,6 +49,19 @@ namespace Gravelight.Loot
     }
 
     /// <summary>
+    /// A loot minigame that is played on the thing itself, in the world. It may go on for a moment once it is decided, to show what comes of
+    /// it; what it pays or costs follows when that is over, or at once when it is broken off.
+    /// </summary>
+    public interface IWorldGame : ILootGame
+    {
+        /// <summary>True while it is decided and its end is still being shown.</summary>
+        bool Lingers { get; }
+        /// <summary>It is over: what it moved is put back, and what was decided is so, shown or not. Called once.</summary>
+        /// <param name="thrown">True when the player is torn away from it, not when they step back.</param>
+        void End(bool thrown);
+    }
+
+    /// <summary>
     /// Cracking a strongbox (rogue): a lock with a dial, drawn full screen. The dial ticks past each number
     /// and catches (a heavier click, a jolt) on the one it wants; LMB sets it.
     /// </summary>
@@ -129,23 +142,39 @@ namespace Gravelight.Loot
         }
     }
 
-    /// <summary>Trap disarming (ranger, disarm kit).</summary>
-    public sealed class WireTrapGame : ILootGame
+    /// <summary>
+    /// Trap disarming (ranger, disarm kit): feel the cords for the slack one and cut it before the match has burnt down. It is played on the
+    /// coffer where that has a <see cref="TrapRig"/>, and in words on the panel where it has none.
+    /// </summary>
+    public sealed class WireTrapGame : IWorldGame
     {
         private static readonly string[] Colors = { "Red", "Blue", "Green", "Yellow", "White", "Black" };
         private readonly WireTrapModel _model;
         private readonly StringBuilder _sb = new StringBuilder();
+        private readonly TrapRig _rig;
+        private TrapWork _work;
         private int _selected;
 
-        public WireTrapGame(WireTrapModel model) => _model = model;
+        public WireTrapGame(WireTrapModel model, TrapRig rig = null) => (_model, _rig) = (model, rig);
 
         public WireTrapModel Model => _model;
         public string Title => "TRAPPED CHEST";
-        public string Help => "1-" + _model.Wires + ": choose a wire   LMB: probe it   Space: cut it   RMB: leave";
+        public string Help => _rig != null ? "Mouse: choose a cord   LMB: feel it   Space: cut it   RMB: leave" : "1-" + _model.Wires + ": choose a wire   LMB: probe it   Space: cut it   RMB: leave";
         public PuzzleState State => _model.State;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>The cord that would be felt or cut now.</summary>
+        public int Chosen => _work != null ? _work.Chosen : _selected;
+
+        public void End(bool thrown) => _work?.End(thrown);
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
+            if (_rig != null)
+            {
+                _work ??= new TrapWork(_model, _rig, ctx, view);
+                _work.Tick(dt, input);
+                return;
+            }
             if (input.Number >= 1 && input.Number <= _model.Wires) _selected = input.Number - 1;
             if (input.Primary) _model.Probe(_selected);
             if (input.Alternate) _model.Cut(_selected);

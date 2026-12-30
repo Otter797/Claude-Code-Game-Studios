@@ -122,7 +122,7 @@ Answers to the questions (2026-11-30):
 | Lockpicking (chests, doors) | anyone | lockpick (can break) | find the sweet spot by feel |
 | Safe cracking | rogue only | none *(guessed)* | turn the dial, feel for clicks |
 | Pickpocketing | rogue only | none | sneak up, timing lift on sleeping or distracted enemies |
-| Trap disarming | ranger only | disarm kit *(guessed)* | cut the right wire, jam the plate; failure fires the trap |
+| Trap disarming | ranger only | disarm kit *(guessed)* | played on the chest itself: lean in, feel its cords with the shears, and cut the slack one before the slow match burns down to the powder; failure fires the trap |
 | Hidden mechanisms (paintings, levers, bookshelves) | ranger only | pry bar for nailed frames *(guessed)* | examine the room for the latch |
 | Alchemist's seal | wizard only | reagents *(guessed)* | mix the right reagents from nearby clues |
 | Ritual skulls | wizard only | ritual candles *(guessed)* | light or place offerings in the right order from clues |

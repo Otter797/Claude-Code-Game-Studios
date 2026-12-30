@@ -33,6 +33,7 @@ namespace Gravelight.Loot
         private static Camera _camera;
         private float _glintPhase;
         private float _glintSize;
+        private TrapRig _rig;   // the trap on a coffer, once a raid has begun
 
         /// <summary>Which interaction.</summary>
         public LootKind Kind => _kind;
@@ -150,6 +151,17 @@ namespace Gravelight.Loot
             }
         }
 
+        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder.</summary>
+        public void Ready(LootConfig config)
+        {
+            if (_kind != LootKind.TrappedChest || _visual == null || config == null) return;
+            GameObject candle = GameObject.Find(CandleName + _displayName);
+            _rig = TrapRig.Fit(_visual, config, candle != null ? candle.transform : null);
+        }
+
+        /// <summary>What the name of the candle that stands before a loot spot begins with; the spot's own name follows.</summary>
+        public const string CandleName = "Candle_";
+
         /// <summary>The minigame for this attempt.</summary>
         public ILootGame CreateGame(LootContext ctx)
         {
@@ -166,7 +178,7 @@ namespace Gravelight.Loot
                 case LootKind.Pickpocket:
                     return new PickpocketGame(new TimingBarModel(Random.Range(0.25f, 0.75f), c.PickpocketWindow, c.PickpocketSweeps));
                 case LootKind.TrappedChest:
-                    return new WireTrapGame(new WireTrapModel(c.TrapWires, Random.Range(0, c.TrapWires), c.TrapFuse, c.TrapProbeTime));
+                    return new WireTrapGame(new WireTrapModel(c.TrapWires, Random.Range(0, c.TrapWires), c.TrapFuse, c.TrapProbeTime), _rig != null && _rig.Cords == c.TrapWires ? _rig : null);
                 case LootKind.HiddenMechanism:
                     return new LatchGame(new LatchSearchModel(3, 3, Random.Range(0, 9), c.LatchProbeTime), _displayName.ToLowerInvariant());
                 case LootKind.AlchemistSeal:
@@ -313,7 +325,8 @@ namespace Gravelight.Loot
                     Hide(_visual.Find(PlugName));
                     break;
                 case LootKind.TrappedChest:
-                    CutCords(_visual);
+                    if (_rig == null || !_rig.Safe) CutCords(_visual);   // one that was drawn before one's eyes stays as it was left
+                    if (_rig != null) _rig.Spend();
                     RaiseLid(_visual);
                     break;
                 case LootKind.PuzzleBox:
@@ -378,7 +391,7 @@ namespace Gravelight.Loot
             return true;
         }
 
-        private static Transform PartOf(Transform visual, string name)
+        internal static Transform PartOf(Transform visual, string name)
         {
             foreach (Transform t in visual.GetComponentsInChildren<Transform>())
                 if (t.name == name) return t;
@@ -476,7 +489,7 @@ namespace Gravelight.Loot
             Transform glint = _glint.transform;
             if (_glintSize <= 0f) _glintSize = glint.localScale.x;   // as large as it was built is as large as it grows
             float beat = Mathf.Sin(_glintPhase * GlintBeat);
-            glint.localScale = Vector3.one * (_glintSize * (0.75f + 0.25f * beat));
+            glint.localScale = _rig != null && _rig.Worked ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
             if (_camera == null) _camera = Camera.main;
             if (_camera != null) glint.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, GlintSway * beat);
         }

@@ -164,6 +164,9 @@ namespace Gravelight.Player
         /// <summary>The player's look-speed setting (1 = the tuned default).</summary>
         public float LookSensitivityScale { get; set; } = 1f;
 
+        /// <summary>The camera's own angle from top to bottom, degrees, which all that zooms comes back to. 0 = not set yet.</summary>
+        public float OwnViewAngle { get; private set; }
+
         /// <summary>Sets the camera's field of view (the bow's aim zoom returns to it).</summary>
         public void SetFieldOfView(float degrees)
         {
@@ -173,6 +176,7 @@ namespace Gravelight.Player
             _fovAspect = cam.aspect;
             float vertical = ViewAngle.Vertical(degrees, cam.aspect);
             cam.fieldOfView = vertical;
+            OwnViewAngle = vertical;
             var bow = GetComponent<RangedAttack>();
             if (bow != null) bow.SetBaseFieldOfView(vertical);
         }

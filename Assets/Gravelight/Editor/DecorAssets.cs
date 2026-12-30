@@ -343,6 +343,8 @@ namespace Gravelight.EditorTools
             Material marble = l.RelicAltarModel == SfModel("roman_altar") ? Stained("Altar_OldMarble", l.RelicAltarModel, "Colonna_Altar", new Color(0.78f, 0.74f, 0.68f)) : null;
             l.RelicAltarSwaps = marble != null ? new[] { new MaterialSwap { Named = "Colonna_Altar", With = marble } } : new MaterialSwap[0];
             l.TrapCordModel = TrapCord.Build();
+            l.TrapMatchModel = TrapFuse.Build(l.TrapChestModel, l.TrapChestYaw);
+            l.ShearsModel = SpringShears.Build();
             l.CluePaper = CluePaper.Build();
             l.WinchModel = l.WinchModel != null ? l.WinchModel : SfModel("winch");
             l.VaultDoorModel = l.VaultDoorModel != null ? l.VaultDoorModel : PhModel("large_castle_door");
