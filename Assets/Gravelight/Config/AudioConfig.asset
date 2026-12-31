@@ -94,6 +94,12 @@ MonoBehaviour:
   RelicYields: {fileID: 8300000, guid: a2612c9390d93364b91ea81597bdab14, type: 3}
   RelicFalls: {fileID: 8300000, guid: 0080bf1aeff16624fa71823432ce92f3, type: 3}
   RelicVolume: 0.8
+  PurseSwings: {fileID: 8300000, guid: cd3ee9c2010cca64eb15d4a268f53341, type: 3}
+  SleeperBreathes: {fileID: 8300000, guid: 37ff1b7039f29b04ba7e64c558a481f3, type: 3}
+  PurseCaught: {fileID: 8300000, guid: a77af7c22b2eb6a4db79e970affac365, type: 3}
+  PurseCut: {fileID: 8300000, guid: 843c8e0797f0efd4dbc0b3a9b49d604e, type: 3}
+  PurseMissed: {fileID: 8300000, guid: 590dc0127580dd045b5ec3f744ea7d16, type: 3}
+  PurseVolume: 0.7
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

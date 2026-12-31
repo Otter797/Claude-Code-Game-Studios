@@ -119,6 +119,15 @@ namespace Gravelight.Config
         public AudioClip RelicFalls;
         [Range(0f, 1f)] public float RelicVolume = 0.8f;
 
+        [Header("Pickpocketing")]
+        [Tooltip("The coins in the purse as it turns at the end of its swing; the sleeper breathes; a hand closes on the purse; its cord is cut; the hand closes on nothing, and the sleeper starts.")]
+        public AudioClip PurseSwings;
+        public AudioClip SleeperBreathes;
+        public AudioClip PurseCaught;
+        public AudioClip PurseCut;
+        public AudioClip PurseMissed;
+        [Range(0f, 1f)] public float PurseVolume = 0.7f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

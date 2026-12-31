@@ -27,7 +27,7 @@ namespace Gravelight.Loot
         // They lie so deep in the dust of the table, and a candle's foot so deep in its own wax, metres.
         private const float Dust = 0.0015f, InWax = 0.003f;
         // What they say is written so far below the table's edge, metres.
-        private const float WordsUnder = 0.03f;
+        private const float WordsUnder = 0.02f;
         // The glow in a socket: how wide, metres, how bright (1 = white), and the light it throws, candela, how far before the face, and how far that reaches, metres.
         private const float GlowWide = 0.052f, GlowBright = 2.6f, LightCandela = 0.85f, LightBefore = 0.075f, LightRange = 1.8f, LightSeen = 16f;
         // Nobody is at it: how brightly they glow, how much that swells and sinks, and how fast, radians a second.

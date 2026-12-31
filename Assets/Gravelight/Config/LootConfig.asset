@@ -133,6 +133,12 @@ MonoBehaviour:
   RelicLookAt: {x: 0, y: 0.17, z: 0}
   HolyWaterModel: {fileID: 4437927369993837512, guid: 421498449e6b356498789abbed6fc984, type: 3}
   HolyWaterDrops: {fileID: 2100000, guid: 2f58f4aa1854bf640a0d982b010d571d, type: 2}
+  PurseModel: {fileID: 4035377102393614063, guid: 8d2543714c657ae47a54c9ac5503648c, type: 3}
+  PurseBlade: {fileID: 2664386095669163775, guid: efff8013bdde70c4c9af4748a8944523, type: 3}
+  PurseAt: {x: -24, y: 0.93}
+  PurseSwings: 35
+  PurseEyes: {x: 0.02, y: 0.2, z: -0.52}
+  PurseLookAt: {x: 0, y: -0.15, z: 0}
   VaultDoorModel: {fileID: 8771091787928289351, guid: 4caf4c02c6faaff44bb0d91347ba3739, type: 3}
   VaultDoorYaw: 0
   VaultDark: {fileID: 2100000, guid: 4316520c89f1c89468f1a80ba3957171, type: 2}

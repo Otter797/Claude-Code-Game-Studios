@@ -119,6 +119,10 @@ namespace Gravelight.Config
         public string AttackClip = "";
         public string HitClip = "";
         public string DeathClip = "";
+        [Tooltip("Asleep on their feet they only nod: the idle clip goes to and fro between these two moments of it, seconds. Both the same = the whole clip is played.")]
+        public Vector2 SleepStretch = new Vector2(1.2f, 1.7f);
+        [Tooltip("How long one such nod down and up again takes, seconds.")]
+        [Min(0.5f)] public float SleepNod = 3.4f;
         [Tooltip("Metres the model is set lower than its measured bounds say: a skinned model's bounds are padded, which would leave it standing (and lying dead) above the floor.")]
         [Min(0f)] public float ModelSink;
         [Tooltip("Metres the model is lifted as its death clip plays, so the body comes to rest on the floor and not in it (0 = none). Measured when the model is built.")]

@@ -359,6 +359,8 @@ namespace Gravelight.EditorTools
             l.SealDishModel = AlchemyTable.BuildDish();
             l.HolyWaterModel = HeldFlask.Build();
             l.HolyWaterDrops = HeldFlask.Drops();
+            l.PurseModel = BeltPurse.Build();
+            l.PurseBlade = WeaponModels.Dagger();
             l.RelicIdolModel = l.RelicIdolModel != null ? l.RelicIdolModel : AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/cursed_relic.glb");
             if (l.ShrineTableParts == "Table_low,Bone,Jaw") l.ShrineTableParts = "Table_low,Bone,Jaw,Skull";   // the table's own skulls rest on it; loose ones hung in the air
             SigilAssets.Fill(l);

@@ -21,6 +21,8 @@ namespace Gravelight.Enemies
         private Vector3 _lastPosition;
         private float _speed;
         private float _standingHeight;
+        private bool _dozes;
+        private SleepPose _sleeps;
 
         private BodySkin _skin;
         private Transform[] _skinBones;
@@ -161,6 +163,29 @@ namespace Gravelight.Enemies
                     Play(_speed > run ? _run : _speed > 0.3f ? _walk : _idle);
                     break;
             }
+            Doze();
+        }
+
+        // Asleep on their feet they only nod: the idle clip goes slowly to and fro in a calm stretch of it. Woken, they go on from there.
+        private void Doze()
+        {
+            if (_idle == null || _ai.Config == null) return;
+            AnimationState idle = _animation[_idle];
+            Vector2 calm = _ai.Config.SleepStretch;
+            bool dozes = _ai.IsAsleep && _playing == _idle && calm.y > calm.x && calm.y <= idle.length;
+            if (dozes) idle.time = Mathf.Lerp(calm.x, calm.y, 0.5f - 0.5f * Mathf.Cos(Time.time * 2f * Mathf.PI / _ai.Config.SleepNod));
+            if (dozes != _dozes) idle.speed = dozes ? 0f : 1f;
+            _dozes = dozes;
+        }
+
+        // Someone who sleeps on their feet does not stand as if to fight.
+        private void LateUpdate()
+        {
+            if (_ai == null || _animation == null || _model == null) return;
+            bool asleep = _ai.IsAsleep;
+            if (_sleeps == null && !asleep) return;
+            _sleeps ??= new SleepPose(_ai.transform, _model.transform);
+            _sleeps.Stand(asleep, Time.deltaTime);
         }
 
         // The death clips were made for another body, so this one ends partly under the floor: lift it

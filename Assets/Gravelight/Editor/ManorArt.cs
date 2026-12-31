@@ -213,6 +213,11 @@ namespace Gravelight.EditorTools
             a.RelicWrithes = a.RelicWrithes != null ? a.RelicWrithes : Clip("relic_writhes");
             a.RelicYields = a.RelicYields != null ? a.RelicYields : Clip("relic_yields");
             a.RelicFalls = a.RelicFalls != null ? a.RelicFalls : Clip("relic_falls");
+            a.PurseSwings = a.PurseSwings != null ? a.PurseSwings : Clip("purse_swings");
+            a.SleeperBreathes = a.SleeperBreathes != null ? a.SleeperBreathes : Clip("sleeper_breathes");
+            a.PurseCaught = a.PurseCaught != null ? a.PurseCaught : Clip("purse_caught");
+            a.PurseCut = a.PurseCut != null ? a.PurseCut : Clip("purse_cut");
+            a.PurseMissed = a.PurseMissed != null ? a.PurseMissed : Clip("purse_missed");
             EditorUtility.SetDirty(a);
             return a;
         }

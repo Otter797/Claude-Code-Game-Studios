@@ -238,6 +238,34 @@ namespace Gravelight.Tests.EditMode
         }
 
         // It was as shut after its trap was drawn as before, with all four cords as tight.
+        [Test]
+        public void ThePurse_IsAsItsRigTakesItToBe()
+        {
+            // The rig keeps the bag out of the body, and the hand on it, by its own idea of how large that is.
+            Assert.IsNotNull(_game.PurseModel, "the game has a model of it");
+            Vector3[] Places(string part)
+            {
+                Transform t = _game.PurseModel.transform.Find(part);
+                Assert.IsNotNull(t, $"it has a part {part}");
+                Quaternion turned = Quaternion.AngleAxis(180f, Vector3.up);   // it is made facing +Z, and hangs facing who stands behind the sleeper
+                return System.Array.ConvertAll(t.GetComponent<MeshFilter>().sharedMesh.vertices, p => turned * t.TransformPoint(p));
+            }
+            foreach (Vector3 place in Places(PurseRig.Bag))
+            {
+                float below = -PurseRig.NeckAt - place.y;
+                if (below > 0.012f) Assert.That(PurseRig.Off(place), Is.InRange(below > 0.045f ? -0.004f : -0.01f, 0.004f), $"the leather at {place:F3}, metres");   // higher up it is drawn into folds
+            }
+            Assert.AreEqual(-PurseRig.Long, Places(PurseRig.Bag).Min(p => p.y), 0.002f, "how low it hangs, metres");
+            Assert.AreEqual(PurseRig.StrapHigh, Places(PurseRig.Strap).Max(p => p.y), 0.01f, "how high the strap goes over the belt, metres");
+            Assert.Greater(Places(PurseRig.Strap).Max(p => p.z), -0.0005f, "its back is where the belt is, metres");
+            // Cut through, the cord is in two: what is left on the ring ends where what goes with the bag began.
+            Assert.AreEqual(-PurseRig.CutAt, Places(PurseRig.Stub).Min(p => p.y), 0.002f);
+            Assert.AreEqual(-PurseRig.CutAt, Places(PurseRig.Cords).Max(p => p.y), 0.002f);
+            Assert.Less(Places(PurseRig.Cords).Min(p => p.y), -PurseRig.NeckAt + 0.004f, "the cord goes down to the neck");
+            foreach (string part in new[] { PurseRig.Rivets, PurseRig.Ring, PurseRig.Ends, PurseRig.Wound }) Assert.IsNotEmpty(Places(part));
+            Assert.IsNotNull(_game.PurseBlade, "and there is a dagger for its cord");
+        }
+
         [TestCase(0f)]
         [TestCase(90f)]
         public void ADisarmedCoffer_HasItsCordsCut_AndItsLidUp(float yaw)

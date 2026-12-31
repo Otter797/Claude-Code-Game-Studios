@@ -765,7 +765,96 @@ def relic():
     write("relic_falls", echoes(out, VAULT[:4]), 0.8)
 
 
-SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal, "relic": relic}
+def purse():
+    rng = random.Random(38)
+
+    def put(out, at, what, much=1.0):
+        first = n(at)
+        for i in range(min(len(what), len(out) - first)):
+            out[first + i] += much * what[i]
+        return out
+
+    def coin(high=1.0):
+        """One coin against another: a short bright ring, none of its notes in tune."""
+        f, k = high * rng.uniform(2900, 4700), n(0.13)
+        dies = rng.uniform(30, 60)
+        out = [0.0] * k
+        for ratio, share in ((1.0, 1.0), (1.47, 0.6), (2.09, 0.35), (2.76, 0.2)):
+            put(out, 0.0, [share * s * math.exp(-(i / RATE) * dies * ratio) for i, s in enumerate(sine(f * ratio, k))])
+        return out
+
+    def coins(out, at, count, spread, much, high=1.0):
+        for _ in range(count):
+            put(out, at + spread * rng.random() ** 1.4, coin(high), much * rng.uniform(0.25, 1.0))
+
+    def leather(k, low, top):
+        return bandpass(noise(k, rng), low, top)
+
+    # The purse turns at the end of its swing: coins shift under leather, and the cord creaks.
+    out = [0.0] * n(0.42)
+    coins(out, 0.03, 7, 0.16, 0.5)
+    out = lowpass(out, 3600)
+    k = n(0.2)
+    put(out, 0.0, mul(leather(k, 300, 1500), env_ad(k, 0.05, 2.4)), 0.5)
+    put(out, 0.02, mul(resonate(noise(k, rng), [760 + 240 * math.sin(i / k * 9) for i in range(k)], 60), env_ad(k, 0.06, 2.2)), 0.9)
+    write("purse_swings", out, 0.42)
+
+    # Asleep: a breath drawn in through the nose with a rattle in it, a little rest, and a long one out.
+    out = [0.0] * n(2.7)
+    k = n(1.05)
+    rattle = [0.62 + 0.38 * math.sin(2 * math.pi * (27 + 3 * math.sin(i / RATE * 5)) * i / RATE) for i in range(k)]
+    drawn = add(resonate(noise(k, rng), [430 + 160 * i / k for i in range(k)], 150), [0.5 * s for s in resonate(noise(k, rng), [1350 + 250 * i / k for i in range(k)], 260)])
+    put(out, 0.0, mul(mul(drawn, rattle), [math.sin(math.pi * min(1.0, i / k)) ** 1.3 for i in range(k)]), 1.0)
+    k = n(1.3)
+    gone = add(resonate(noise(k, rng), [520 - 170 * i / k for i in range(k)], 260), [0.35 * s for s in bandpass(noise(k, rng), 900, 2600)])
+    put(out, 1.3, mul(gone, [min(1.0, (i / k) / 0.12) * (1.0 - i / k) ** 1.5 for i in range(k)]), 0.75)
+    write("sleeper_breathes", lowpass(out, 3000), 0.5)
+
+    # A hand closes on it: leather gives, and the coins in it are pressed together.
+    out = [0.0] * n(0.45)
+    k = n(0.16)
+    put(out, 0.0, mul(leather(k, 220, 1700), env_ad(k, 0.012, 3.2)), 1.5)
+    put(out, 0.0, mul(chirp(150, 88, k), env_ad(k, 0.006, 4.2)), 0.7)
+    crunch = [0.0] * n(0.45)
+    coins(crunch, 0.012, 16, 0.1, 0.55)
+    write("purse_caught", add(out, lowpass(crunch, 4300)), 0.62)
+
+    # The blade goes through the cord: it hisses along it, a strand snaps, and the purse is heavy in the hand.
+    out = [0.0] * n(0.75)
+    k = n(0.17)
+    put(out, 0.0, mul(bandpass(noise(k, rng), 3000, 9000), [(i / k) ** 1.6 * (1.0 if i < k * 0.93 else (k - i) / (k * 0.07)) for i in range(k)]), 0.8)
+    k = n(0.03)
+    put(out, 0.165, mul(bandpass(noise(k, rng), 700, 5200), env_ad(k, 0.0005, 5.0)), 1.9)
+    for f, share in ((3130, 0.10), (4790, 0.06), (7010, 0.04)):
+        k = n(0.4)
+        put(out, 0.03, [share * s * math.exp(-(i / RATE) * 8) * min(1.0, i / n(0.05)) for i, s in enumerate(sine(f, k))])
+    fall = [0.0] * n(0.75)
+    coins(fall, 0.235, 14, 0.13, 0.5)
+    k = n(0.12)
+    put(fall, 0.225, mul(leather(k, 180, 1300), env_ad(k, 0.004, 3.6)), 1.2)
+    write("purse_cut", add(out, lowpass(fall, 4600)), 0.66)
+
+    # The hand closes on nothing: a slap of cloth, coins thrown about, and the sleeper starts with a grunt.
+    out = [0.0] * n(0.95)
+    k = n(0.09)
+    put(out, 0.0, mul(leather(k, 350, 3400), env_ad(k, 0.002, 4.4)), 1.7)
+    thrown = [0.0] * n(0.95)
+    coins(thrown, 0.03, 18, 0.32, 0.75, 1.06)
+    k = n(0.55)
+    ph, voice = 0.0, []
+    shake = lowpass(noise(k, rng), 30)
+    top = max(1e-9, max(abs(s) for s in shake))
+    for i in range(k):
+        t = i / k
+        ph += (96 + 62 * math.sin(math.pi * min(1.0, t * 1.25)) - 18 * t) * (1.0 + 0.06 * shake[i] / top) / RATE
+        voice.append(2.0 * (ph % 1.0) - 1.0)
+    first, second = [560 - 190 * i / k for i in range(k)], [1120 - 160 * i / k for i in range(k)]
+    grunt = add(resonate(voice, first, 110), [0.5 * s for s in resonate(voice, second, 170)], [0.35 * s for s in resonate(noise(k, rng), first, 240)])
+    put(out, 0.13, mul(grunt, [min(1.0, (i / k) / 0.08) * (1.0 - i / k) ** 1.1 for i in range(k)]), 5.0)
+    write("purse_missed", add(out, lowpass(thrown, 5200)), 0.85)
+
+
+SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal, "relic": relic, "purse": purse}
 
 
 if __name__ == "__main__":

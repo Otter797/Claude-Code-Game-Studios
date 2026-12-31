@@ -121,7 +121,7 @@ Answers to the questions (2026-11-30):
 |---|---|---|---|
 | Lockpicking (chests, doors) | anyone | lockpick (can break) | find the sweet spot by feel |
 | Safe cracking | rogue only | none *(guessed)* | turn the dial, feel for clicks |
-| Pickpocketing | rogue only | none | sneak up, timing lift on sleeping or distracted enemies |
+| Pickpocketing | rogue only | none | played on the sleeper themself: sneak up behind a sleeping or distracted enemy, whose purse swings on their belt over the thief's open hand; closed as it swings over it, the hand has it, and the dagger cuts it loose; closed at any other moment, it wakes them. One try |
 | Trap disarming | ranger only | disarm kit *(guessed)* | played on the chest itself: lean in, feel its cords with the shears, and cut the slack one before the slow match burns down to the powder; failure fires the trap |
 | Hidden mechanisms (paintings, levers, bookshelves) | ranger only | pry bar for nailed frames *(guessed)* | played on the thing itself: lean in with a candle, feel along it with a bare hand and press where its catch may be; it gives more the nearer that is, and the flame leans to it. It cannot fail |
 | Alchemist's seal | wizard only | reagents *(guessed)* | played on the table itself: five painted jars stand before a glowing seal; the hand takes one and pours from it into the dish in the middle, and the sign of that lights up in the seal. After three it shows: the right three in the right order, which a note in the room tells, burn the seal out and leave gold in the dish; any others boil over and sting. Each mixture uses up one of the reagents |

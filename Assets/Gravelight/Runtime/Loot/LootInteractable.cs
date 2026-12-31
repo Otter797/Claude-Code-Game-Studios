@@ -41,6 +41,7 @@ namespace Gravelight.Loot
         private PuzzleRig _box;   // the puzzle box with its rings, once a raid has begun
         private SealRig _seal;   // the alchemist's table with its jars, likewise
         private RelicRig _relic;   // the cursed relic, likewise
+        private PurseRig _purse;   // the purse on a sleeper's belt, likewise
         private Vector2? _catch;   // where its catch is: it stays there for as long as the raid lasts
 
         /// <summary>Which interaction.</summary>
@@ -118,12 +119,14 @@ namespace Gravelight.Loot
         {
             if (Done) return false;
             if (_kind != LootKind.Pickpocket) return true;
-            if (_victim == null || _victim.IsDead) return false;
-            if (!_victim.IsAsleep && _victim.IsAware) return false;
+            if (IsLost) return false;
             Vector3 fromVictim = player.transform.position - _victim.transform.position;
             fromVictim.y = 0f;
             return Vector3.Angle(_victim.transform.forward, fromVictim) >= config.PickpocketBehindAngle;
         }
+
+        /// <summary>It cannot be gone on with: the one whose pocket is being picked has woken, or is dead.</summary>
+        public bool IsLost => _kind == LootKind.Pickpocket && (_victim == null || _victim.IsDead || !_victim.IsAsleep && _victim.IsAware);
 
         /// <summary>Rolls this raid's hidden values (the seal's order, how many skulls lie) and writes the clue note.</summary>
         public void Roll()
@@ -160,9 +163,10 @@ namespace Gravelight.Loot
             }
         }
 
-        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, the ward on a vault's doors, what glows in the ritual skulls, the catch on the winch, the rings on the puzzle box, what stands on the alchemist's table, and what looks out of the cursed relic.</summary>
+        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, the ward on a vault's doors, what glows in the ritual skulls, the catch on the winch, the rings on the puzzle box, what stands on the alchemist's table, what looks out of the cursed relic, and the purse on a sleeper's belt.</summary>
         public void Ready(LootConfig config)
         {
+            if (_kind == LootKind.Pickpocket) _purse = PurseRig.Fit(_victim, config);
             if (_visual == null || config == null) return;
             if (_kind == LootKind.TrappedChest) _rig = TrapRig.Fit(_visual, config, FindCandle());
             if (_kind == LootKind.RitualSkulls) _skulls = SkullsRig.Fit(_visual, config);
@@ -198,7 +202,7 @@ namespace Gravelight.Loot
                     return new SafeGame(new SafeDialModel(combo, c.SafeDialSize), c.SafeDialPerPixel, new SafeLockView.Pictures(c.SafeFront, c.SafeDial, c.SafeHandle, c.SafeShadow));
                 }
                 case LootKind.Pickpocket:
-                    return new PickpocketGame(new TimingBarModel(Random.Range(0.25f, 0.75f), c.PickpocketWindow, c.PickpocketSweeps));
+                    return new PickpocketGame(new TimingBarModel(Random.Range(0.25f, 0.75f), c.PickpocketWindow, c.PickpocketSweeps), _purse != null && _purse.Placed ? _purse : null);
                 case LootKind.TrappedChest:
                     return new WireTrapGame(new WireTrapModel(c.TrapWires, Random.Range(0, c.TrapWires), c.TrapFuse, c.TrapProbeTime), _rig != null && _rig.Cords == c.TrapWires ? _rig : null);
                 case LootKind.HiddenMechanism:
@@ -265,7 +269,7 @@ namespace Gravelight.Loot
                         string half = GiveLoot(ctx, 0.5f);
                         return "The trap fires! Half the loot is ruined. " + half;
                     case LootKind.Pickpocket:
-                        MarkDone();
+                        MarkDone(taken: false);
                         if (_victim != null)
                         {
                             _victim.Wake();
@@ -339,10 +343,12 @@ namespace Gravelight.Loot
             return RingPuzzleModel.Scramble(PuzzleRig.Rings, PuzzleRig.Signs, RingLinks, moves);
         }
 
-        private void MarkDone()
+        // What was in it or on it is taken, or it is spent and stays as it is.
+        private void MarkDone(bool taken = true)
         {
             Done = true;
             if (_glint != null) _glint.enabled = false;
+            if (taken && _purse != null) _purse.Settle();
             if (_visual == null) return;
             switch (_kind)
             {

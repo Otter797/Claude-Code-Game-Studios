@@ -51,6 +51,28 @@ namespace Gravelight.EditorTools
                 }
         }
 
+        /// <summary>
+        /// A skin closed round like that of a bag: <paramref name="at"/> says where it is, for a share of the way round it and one of the way from its
+        /// first ring to its last. Seen from the last ring its outside goes round against the clock. Its picture is laid on once round and once along.
+        /// </summary>
+        internal void Skin(System.Func<float, float, Vector3> at, int around, int along)
+        {
+            const float near = 0.002f;
+            int first = _points.Count, row = around + 1;
+            for (int i = 0; i <= along; i++)
+                for (int k = 0; k <= around; k++)
+                {
+                    float u = k / (float)around, v = i / (float)along, facing = Mathf.Clamp(v, 3f * near, 1f - 3f * near);   // where it comes to a point it faces as it does just before that
+                    Vector3 round = at(Mathf.Repeat(u + near, 1f), facing) - at(Mathf.Repeat(u - near, 1f), facing), on = at(u, facing + near) - at(u, facing - near);
+                    _points.Add(at(u, v));
+                    _normals.Add(Vector3.Cross(round, on).normalized);
+                    _picture.Add(PictureFrom + new Vector2(u, v));
+                    if (i == 0 || k == 0) continue;
+                    int c = first + i * row + k;
+                    _corners.AddRange(new[] { c - row - 1, c - row, c, c - row - 1, c, c - 1 });
+                }
+        }
+
         /// <summary>A round bar with flat ends, the edges of its ends cut off by <paramref name="cut"/>.</summary>
         internal void Rod(Vector3 from, Vector3 to, float radius, float cut, int around)
         {

@@ -203,7 +203,7 @@ namespace Gravelight.Loot
                 c.a = i == _words.Count - 1 ? 1f : 0.6f;
                 text.color = c;
                 Vector3 place = eye.WorldToScreenPoint(_rig.At(at) + _rig.Front.Frame.rotation * Vector3.up * WordOver);
-                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_screen, place, null, out Vector2 there)) UiKit.Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), there, new Vector2(240f, 40f), new Vector2(0.5f, 0f));
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_screen, place, text.canvas.worldCamera, out Vector2 there)) UiKit.Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), there, new Vector2(240f, 40f), new Vector2(0.5f, 0f));
             }
         }
 

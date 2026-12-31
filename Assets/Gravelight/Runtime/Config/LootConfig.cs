@@ -194,6 +194,17 @@ namespace Gravelight.Config
         [Tooltip("The flask of holy water as the right hand holds it: the fist at 0, its lip up +Y. Null = none is seen. And what its water looks like.")]
         public GameObject HolyWaterModel;
         public Material HolyWaterDrops;
+        [Tooltip("The purse on the belt of someone asleep, in its parts: where its ring hangs at 0, the bag down -Y, +Z away from the body. Put on when a raid begins. Null = none is seen, and the minigame is a dark panel.")]
+        public GameObject PurseModel;
+        [Tooltip("The dagger that its cord is cut with, as the left hand holds it: the fist at 0, its point up +Y. Null = none is seen.")]
+        public GameObject PurseBlade;
+        [Tooltip("Where it hangs: how far round the body from straight behind it, degrees, more than 0 to the sleeper's right; and how high the ring is, metres.")]
+        public Vector2 PurseAt = new Vector2(-24f, 0.93f);
+        [Tooltip("How far it swings to each side while someone tries for it, degrees.")]
+        [Range(15f, 45f)] public float PurseSwings = 35f;
+        [Tooltip("Where the eyes go to take it and what they look at, from where the ring hangs: to the right of who stands behind the sleeper, up, and away from them, metres.")]
+        public Vector3 PurseEyes = new Vector3(0.02f, 0.2f, -0.52f);
+        public Vector3 PurseLookAt = new Vector3(0f, -0.15f, 0f);
         [Tooltip("The warded vault's door: a frame with two leaves whose names end in _left and _right, each hinged at its own origin (fitted to 2.6 m tall). Null = a slab.")]
         public GameObject VaultDoorModel;
         public float VaultDoorYaw;

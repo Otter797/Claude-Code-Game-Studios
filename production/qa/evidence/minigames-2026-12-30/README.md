@@ -76,7 +76,33 @@ nothing.
   classes), `LootTryTests` (both maps, and that it is heard), `LootPieceTests` (the glow is right before its sockets). Fifteen things that were
   broken on purpose were noticed, one of them only after its test was made stricter.
 
+## Pickpocketing (`--try-loot Pickpocket`)
+
+[pickpocket.jpg](pickpocket.jpg): a sleeper on their feet, the purse swings over the hand that waits for it, the hand has closed on it, the
+dagger goes to its cord (manor).
+
+- A purse of tan leather hangs from the sleeper's belt behind them, on a strap with a ring. Under the thief's eyes it swings from side to side;
+  the open hand waits below its path, where it has to be caught, and the other hand has the dagger ready.
+- Closed as the purse swings over it, the hand has it: the dagger goes through the cord, and the hand takes the purse away. The strap and the ring
+  stay on the belt, and they sleep on.
+- Closed at any other moment the hand knocks it aside, and they wake up. There is one try, as before.
+- Whoever backs off wakes nobody and may try again. When something else wakes the sleeper meanwhile, the hands are taken back.
+- The sleepers look asleep now: the head is bowed and nods slowly, and the point of their sword is on the floor. Woken, they take it up.
+- The strap is laid along the body by feeling for its skin, so that it fits whatever model the sleepers have. In their first nod the purse
+  learns how near the body comes to it, and from then on it is never in it, neither while they nod nor as it swings. Nothing of it is saved
+  in their model.
+- Tests: `PurseWorkTests` (also that the blade does not go into the sleeper, that the purse brushes neither the hand nor the blade while it
+  swings, and that a sleeper who is killed keeps it on them), `LootTryTests` (both maps, and that it is heard), `LootPieceTests` (its model is as
+  the game takes it to be). Nineteen things that were broken on purpose were noticed.
+
 ## For all of them
 
 On screens that are narrower than 16:9 as much is seen across as on a wide one, where it matters (so that no skull and nothing they say is out of the picture);
 and the help line is at the foot of the screen whatever its shape (on very wide ones it was below it).
+
+No words lie on other words, on the help line or on the health bar, on a common, an old and a very wide screen, and there is always room for a
+message: `MinigameWordsTests`, for all nine that are played on the thing itself. It was needed: the first skull's words lay under the line that
+counts one's enemies, which is out of the way now unless there is one, and the middle jar's name on the help line; it stands beside its jar now.
+(In the pictures of the skulls and the seal here they are still where they were.)
+
+The purse is hung on in about 9 ms when a raid begins, takes 0.6 ms a frame through the sleeper's first nod, and next to nothing after that.

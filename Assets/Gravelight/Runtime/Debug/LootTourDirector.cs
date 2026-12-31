@@ -151,20 +151,20 @@ namespace Gravelight.DebugTools
             yield return Visit(LootKind.AlchemistSeal, PlayerClass.Wizard, null);
             yield return Open();
             var sealGame = (SequenceGame)_raid.LootHost.Game;
-            _mini.PressNumber(sealGame.Model.Answer[0] + 1);
-            yield return null;
-            yield return Shot("step4-05-alchemist-seal");
-            for (int i = 1; i < sealGame.Model.Length; i++)
+            for (int i = 0; i < sealGame.Model.Length; i++)
             {
+                int poured = i;
+                yield return WaitWhile(() => !sealGame.Ready, 4f);
                 _mini.PressNumber(sealGame.Model.Answer[i] + 1);
-                yield return null;
+                yield return WaitWhile(() => sealGame.Model.Entered.Count == poured && sealGame.State == PuzzleState.Working, 4f);
+                if (i == 0) yield return Shot("step4-05-alchemist-seal");
             }
             yield return WaitClosed();
             Log($"Alchemist's seal: {Outcome(LootKind.AlchemistSeal)}");
 
             // 7. Fighter: the puzzle box.
             yield return Visit(LootKind.PuzzleBox, PlayerClass.Fighter, "step4-06-puzzle-box-prompt");
-            yield return OpenShot("step4-07-puzzle-box", 0.5f);
+            yield return OpenShot("step4-07-puzzle-box", 1.5f);
             _raid.LootHost.Close();
             yield return null;
 
@@ -174,9 +174,9 @@ namespace Gravelight.DebugTools
             var winch = (WinchGame)_raid.LootHost.Game;
             int cranks = 0;
             float t0 = Time.time;
-            while (_raid.LootHost.IsActive && Time.time - t0 < 25f)
+            while (_raid.LootHost.IsActive && Time.time - t0 < 40f)
             {
-                if (winch.Model.Bar.InWindow)
+                if (winch.Ready && winch.State == PuzzleState.Working && winch.Model.Bar.InWindow)
                 {
                     _mini.PressPrimary();
                     cranks++;
@@ -229,7 +229,7 @@ namespace Gravelight.DebugTools
                 bool shot = false;
                 while (_raid.LootHost.IsActive && Time.time - t0 < 20f)
                 {
-                    _mini.Pointer = new Vector2(-relic.Model.Mark / _raid.LootContext().Config.RelicPerPixel * 0.5f, 0f);
+                    if (relic.Ready) _mini.Pointer = new Vector2(-relic.Model.Mark / _raid.LootContext().Config.RelicPerPixel * 0.5f, 0f);
                     if (!shot && relic.Model.Progress > 0.4f) { yield return Shot("step4-11-cursed-relic"); shot = true; }
                     yield return null;
                 }
@@ -271,8 +271,10 @@ namespace Gravelight.DebugTools
             _raid.TryStartLoot(pocket);
             yield return null;
             var game = (PickpocketGame)_raid.LootHost.Game;
-            yield return WaitWhile(() => !game.Bar.InWindow, 5f);
+            yield return WaitWhile(() => !game.Ready || !game.Bar.InWindow, 8f);
             _mini.PressPrimary();
+            yield return new WaitForSeconds(0.25f);
+            yield return Shot("step4-12b-purse-caught");
             yield return WaitClosed();
             Log($"Pickpocket: {Outcome(LootKind.Pickpocket)}; victim still asleep {victim.IsAsleep}");
         }

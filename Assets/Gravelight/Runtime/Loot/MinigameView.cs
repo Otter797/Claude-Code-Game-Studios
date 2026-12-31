@@ -103,6 +103,16 @@ namespace Gravelight.Loot
         RelicYields,
         /// <summary>It is let go, and falls back on its altar.</summary>
         RelicFalls,
+        /// <summary>The coins in a sleeper's purse, as it turns at the end of its swing.</summary>
+        PurseSwings,
+        /// <summary>The sleeper draws a breath, and lets it go.</summary>
+        SleeperBreathes,
+        /// <summary>A hand closes on the purse.</summary>
+        PurseCaught,
+        /// <summary>Its cord is cut.</summary>
+        PurseCut,
+        /// <summary>The hand closes on nothing, and the sleeper starts.</summary>
+        PurseMissed,
     }
 
     /// <summary>
@@ -214,8 +224,8 @@ namespace Gravelight.Loot
             RectTransform screen = UseStage();
             // The panel is in the middle of the screen, however high that is; these two are at its foot.
             float lower = (screen.rect.height - LaidOutFor) * 0.5f;
-            _help.rectTransform.anchoredPosition = new Vector2(0f, -146f - lower);
-            _message.rectTransform.anchoredPosition = new Vector2(0f, -494f - lower);
+            _help.rectTransform.anchoredPosition = new Vector2(0f, -164f - lower);
+            _message.rectTransform.anchoredPosition = new Vector2(0f, -516f - lower);
             return screen;
         }
 

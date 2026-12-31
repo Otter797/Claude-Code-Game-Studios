@@ -117,25 +117,46 @@ namespace Gravelight.Loot
         }
     }
 
-    /// <summary>Pickpocketing (rogue): one timed lift; a miss wakes the victim.</summary>
-    public sealed class PickpocketGame : ILootGame
+    /// <summary>
+    /// Pickpocketing (rogue): one timed lift; a miss wakes the victim. It is played on the purse at their belt where they have a
+    /// <see cref="PurseRig"/>: it swings as the marker goes, and the hand waits where the window is. It is a bar on the panel where they have none.
+    /// </summary>
+    public sealed class PickpocketGame : IWorldGame
     {
         private readonly TimingBarModel _bar;
+        private readonly PurseRig _rig;
+        private PurseWork _work;
         private PuzzleState _state;
 
-        public PickpocketGame(TimingBarModel bar) => _bar = bar;
+        public PickpocketGame(TimingBarModel bar, PurseRig rig = null) => (_bar, _rig) = (bar, rig);
 
         public TimingBarModel Bar => _bar;
         public string Title => "PICKPOCKET";
-        public string Help => "LMB: lift when the marker is in the green   RMB: back off";
+        public string Help => _rig != null ? "LMB: close your hand as the purse swings over it   RMB: back off" : "LMB: lift when the marker is in the green   RMB: back off";
         public PuzzleState State => _state;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>The hand waits, and the purse swings over it. False on the plain panel.</summary>
+        public bool Ready => _work != null && _work.Ready;
+
+        internal const string Note = "One try: a clumsy hand wakes them.";
+
+        // The one try.
+        internal void Lift() => _state = _bar.InWindow ? PuzzleState.Solved : PuzzleState.Failed;
+
+        public void End(bool thrown) => _work?.End(thrown);
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
+            if (_rig != null)
+            {
+                _work ??= new PurseWork(this, _rig, ctx, view);
+                _work.Tick(dt, input);
+                return;
+            }
             if (_state == PuzzleState.Working)
             {
                 _bar.Tick(dt);
-                if (input.Primary) _state = _bar.InWindow ? PuzzleState.Solved : PuzzleState.Failed;
+                if (input.Primary) Lift();
             }
             view.Body("Ease the purse loose while they are not looking.\n<size=18>One try: a clumsy lift wakes them.</size>");
             view.Track(_bar.Marker, _bar.WindowCentre, _bar.WindowWidth, new Color(0.3f, 0.75f, 0.4f, 0.9f));

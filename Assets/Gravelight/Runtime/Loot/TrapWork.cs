@@ -242,7 +242,7 @@ namespace Gravelight.Loot
                 number.color = i == _chosen ? new Color(1f, 0.82f, 0.36f) : new Color(ivory.r, ivory.g, ivory.b, 0.85f);
                 Vector3 cord = _rig.CordAt(i), at = eye.WorldToScreenPoint(_rig.transform.TransformPoint(cord + new Vector3(0f, NumberOver, NumberOut)));
                 at.x = eye.WorldToScreenPoint(_rig.transform.TransformPoint(cord + Vector3.up * UpperEnd)).x;
-                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_screen, at, null, out Vector2 place)) UiKit.Anchor(number.rectTransform, new Vector2(0.5f, 0.5f), place, new Vector2(180f, 44f), new Vector2(0.5f, 0.5f));
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_screen, at, number.canvas.worldCamera, out Vector2 place)) UiKit.Anchor(number.rectTransform, new Vector2(0.5f, 0.5f), place, new Vector2(180f, 44f), new Vector2(0.5f, 0.5f));
             }
         }
 

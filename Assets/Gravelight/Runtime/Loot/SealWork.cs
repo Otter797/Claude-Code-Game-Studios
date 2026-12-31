@@ -361,7 +361,10 @@ namespace Gravelight.Loot
                 Color name = meant || waits ? NameMeant : UiSkin.Ivory;
                 name.a = seen * (meant || waits ? 1f : chooses ? 0.8f : 0.35f);
                 _names[i].color = name;
-                if (_eyes.Eye != null) MinigameView.WriteAt(_names[i], _eyes.Eye, _rig.Frame.TransformPoint(_rig.HomeOf(i) + Vector3.back * NameBefore), new Vector2(0.5f, 1f));
+                if (_eyes.Eye == null) continue;
+                // The name is before its jar; that of the one in the middle is beside it, for before that are the help line and the messages.
+                bool beside = i == SealRig.Jars / 2;
+                MinigameView.WriteAt(_names[i], _eyes.Eye, _rig.Frame.TransformPoint(_rig.HomeOf(i) + (beside ? Vector3.right : Vector3.back) * NameBefore), beside ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 1f));
             }
             _note.text = _game.Note + "\n<color=#CFC6A6>" + (_poured > 0 ? InDish() : _game.StuffLeft(_ctx)) + "</color>";
             _note.enabled = _eyes.Arrived && _step < Step.Breaks;

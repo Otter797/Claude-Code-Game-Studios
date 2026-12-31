@@ -108,11 +108,15 @@ namespace Gravelight.DebugTools
             return null;
         }
 
+        // How far behind someone whose pocket is to be picked, metres.
+        private const float Behind = 1.3f;
+
         private static void StandBefore(LootInteractable loot, FighterController player)
         {
             var body = player.GetComponent<CharacterController>();
             body.enabled = false;
-            player.transform.position = loot.transform.position + loot.transform.forward * Before;
+            player.transform.position = loot.Victim != null ? loot.Victim.transform.position - loot.Victim.transform.forward * Behind   // someone's pocket is picked from behind them
+                : loot.transform.position + loot.transform.forward * Before;
             body.enabled = true;
             Vector3 to = loot.InteractPoint - player.Eyes.position;
             player.SetViewAngles(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg);

@@ -268,7 +268,7 @@ namespace Gravelight.Loot
             Vector2 at = WardFigure.RuneAt(_counted);
             float side = at.x < -CountBeside ? -1f : 1f;   // beside the highest and the lowest it is on the right
             Vector3 place = _eyes.Eye.WorldToScreenPoint(_rig.World(_rig.On(at) + Vector3.right * (side * CountBeside)));
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_screen, place, null, out Vector2 there))
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_screen, place, _count.canvas.worldCamera, out Vector2 there))
                 UiKit.Anchor(_count.rectTransform, new Vector2(0.5f, 0.5f), there, new Vector2(_count.preferredWidth, _count.preferredHeight), new Vector2(side < 0f ? 1f : 0f, 0f));
         }
 

@@ -406,6 +406,7 @@ namespace Gravelight.UI
             int threshold = _fighter.Overwhelmed.Threshold;
             _engaged.text = $"Engaged: {_fighter.EngagedCount} / {threshold - 1} fair";
             _engaged.color = overwhelmed ? _config.OverwhelmedColor : UiSkin.Ivory;
+            _engaged.enabled = !Quiet || _fighter.EngagedCount > 0;   // up close there may be words where it stands, so there it is only a warning
 
             UpdateSkillUi();
 

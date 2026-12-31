@@ -53,6 +53,7 @@ namespace Gravelight.Raid
         [SerializeField] private LootInteractable[] _lootSpots = new LootInteractable[0];
         [SerializeField] private ClueNote[] _clues = new ClueNote[0];
         private LootMinigameHost _lootHost;
+        private LootInteractable _looted;   // what is or was last tried there
         private SkillCaster _caster;
         private int _classIndex;
         private StashScreen _stashScreen;
@@ -518,6 +519,7 @@ namespace Gravelight.Raid
             }
             LootContext ctx = LootContext();
             TakePlayerInput();
+            _looted = loot;
             _lootHost.Begin(loot.CreateGame(ctx), ctx, state =>
             {
                 RestorePlayerInput();
@@ -719,6 +721,7 @@ namespace Gravelight.Raid
 
         private void UpdateRaid()
         {
+            if (_lootHost != null && _lootHost.IsActive && _looted != null && _looted.IsLost) _lootHost.Close();   // a sleeper that something else has woken
             if (_minigame.IsActive || _player.IsDead || (_lootHost != null && _lootHost.IsActive))
             {
                 Target = null;

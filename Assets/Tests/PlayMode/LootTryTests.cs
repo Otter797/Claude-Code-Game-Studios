@@ -113,7 +113,7 @@ namespace Gravelight.Tests.PlayMode
 
         // What is played on the thing itself and where there is one, who can do it, and what is heard of it in its first moments when they click: one of these.
         private const string House = "AshfordManorGreybox", Catacombs = "UndercityGreybox";
-        private static readonly (LootKind kind, string map)[] OnTheThing = { (LootKind.RitualSkulls, House), (LootKind.RitualSkulls, Catacombs), (LootKind.Winch, House), (LootKind.PuzzleBox, House), (LootKind.PuzzleBox, Catacombs), (LootKind.AlchemistSeal, House), (LootKind.AlchemistSeal, Catacombs), (LootKind.CursedRelic, House), (LootKind.CursedRelic, Catacombs) };
+        private static readonly (LootKind kind, string map)[] OnTheThing = { (LootKind.RitualSkulls, House), (LootKind.RitualSkulls, Catacombs), (LootKind.Winch, House), (LootKind.PuzzleBox, House), (LootKind.PuzzleBox, Catacombs), (LootKind.AlchemistSeal, House), (LootKind.AlchemistSeal, Catacombs), (LootKind.CursedRelic, House), (LootKind.CursedRelic, Catacombs), (LootKind.Pickpocket, House), (LootKind.Pickpocket, Catacombs) };
 
         private static (PlayerClass who, AudioClip[] heard) Of(LootKind kind)
         {
@@ -124,6 +124,7 @@ namespace Gravelight.Tests.PlayMode
                 case LootKind.PuzzleBox: return (PlayerClass.Fighter, new[] { audio.BoxTurns });
                 case LootKind.Winch: return (PlayerClass.Fighter, new[] { audio.WinchHauls, audio.WinchSlips });
                 case LootKind.AlchemistSeal: return (PlayerClass.Wizard, new[] { audio.JarPours });
+                case LootKind.Pickpocket: return (PlayerClass.Rogue, new[] { audio.PurseMissed, audio.PurseCaught });
                 case LootKind.CursedRelic: return (PlayerClass.Fighter, new[] { audio.RelicWakes, audio.RelicBeats });
                 default: throw new System.ArgumentException(kind.ToString());
             }
@@ -175,7 +176,7 @@ namespace Gravelight.Tests.PlayMode
             Assert.AreEqual(kind, (raid.Target as LootInteractable)?.Kind, "the player looks at it");
             if (named != null) Assert.AreEqual(named, ((LootInteractable)raid.Target).DisplayName);
             Assert.IsFalse(((LootInteractable)raid.Target).Done);
-            Assert.IsEmpty(BanditAI.Living.Select(b => b.name), "nobody disturbs them");
+            Assert.IsEmpty(BanditAI.Living.Where(b => b != ((LootInteractable)raid.Target).Victim).Select(b => b.name), "nobody disturbs them");
         }
     }
 }
