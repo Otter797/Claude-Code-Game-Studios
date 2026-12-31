@@ -5,12 +5,16 @@ design/model-list.md section 9 is sourced. Run from the repo root:
 
     python tools/audio/gen_sfx.py
 
-Writes Assets/Gravelight/Audio/*.wav (overwrites).
+Writes Assets/Gravelight/Audio/*.wav (overwrites). With names of sets (see SETS at the end)
+only those are made:
+
+    python tools/audio/gen_sfx.py skulls
 """
 import math
 import os
 import random
 import struct
+import sys
 import wave
 
 RATE = 44100
@@ -370,8 +374,126 @@ def main():
     howl = mul(add(sine([196 - 60 * i / c for i in range(c)], c), sine([277 - 90 * i / c for i in range(c)], c)), [0.5 * d for d in draws])
     write("ward_flares", [math.tanh(1.3 * s) for s in add([s * 1.5 for s in wind], [s * 1.1 for s in strike], [s * 0.6 for s in howl])], 0.92)
 
+    for made in SETS.values():
+        made()
     print("Wrote", len(os.listdir(OUT)), "files to", OUT)
 
 
+# ---------------------------------------------------------------------------------------------
+# Sets for the minigames that are played on the things themselves. Each has its own dice, so that a
+# new one changes nothing about the others.
+
+def resonate(x, f, width):
+    """What a throat does to breath: it lets through what is near `f` (Hz, scalar or per-sample list)."""
+    r = math.exp(-math.pi * width / RATE)
+    out, a, b = [], 0.0, 0.0
+    for i, s in enumerate(x):
+        y = (1.0 - r) * s + 2.0 * r * math.cos(2.0 * math.pi * (f[i] if isinstance(f, list) else f) / RATE) * a - r * r * b
+        out.append(y)
+        a, b = y, a
+    return out
+
+
+def echoes(x, times, soft=1700):
+    """A vault answers: later, weaker and duller. `times` = (seconds, share)."""
+    out = list(x) + [0.0] * n(max(t for t, _ in times))
+    dull = lowpass(x, soft)
+    for late, much in times:
+        k = n(late)
+        for i, s in enumerate(dull):
+            out[k + i] += much * s
+    return out
+
+
+VAULT = ((0.047, 0.3), (0.083, 0.26), (0.131, 0.22), (0.197, 0.17), (0.283, 0.12), (0.391, 0.08), (0.52, 0.05))
+VOWELS = {"a": (820, 1250, 2600), "e": (520, 1850, 2550), "i": (330, 2250, 2950), "o": (480, 880, 2400), "u": (340, 760, 2250)}
+HISSES = {"s": (4600, 9000, 0.075), "sh": (2100, 5200, 0.09), "f": (1500, 7000, 0.06), "th": (1200, 6000, 0.05), "t": (2600, 8000, 0.022)}
+
+
+def whisper(rng, syllables, throat):
+    """Words without a voice: breath through a mouth. `syllables` = (consonant, vowel, seconds); a larger `throat` is a deeper one."""
+    levels, tones, hisses = [], ([], [], []), []
+    for consonant, vowel, seconds in syllables:
+        at = len(levels)
+        if consonant in HISSES:
+            lo, hi, long = HISSES[consonant]
+            hisses.append((at, consonant))
+            pause = n(long)
+            levels += [0.06] * pause
+            for k in range(3):
+                tones[k].extend([VOWELS[vowel][k] / throat] * pause)
+        c = n(seconds)
+        levels += [math.sin(math.pi * (i + 0.5) / c) ** 0.6 for i in range(c)]
+        for k in range(3):
+            tones[k].extend([VOWELS[vowel][k] / throat] * c)
+    count = len(levels)
+    breath = mul(noise(count, rng), lowpass(levels, 30))
+    glide = [lowpass([t - row[0] for t in row], 14) for row in tones]
+    out = [0.0] * count
+    for row, first, width, share in zip(glide, (tones[k][0] for k in range(3)), (110, 150, 210), (1.0, 0.75, 0.5)):
+        part = resonate(breath, [g + first for g in row], width)
+        out = [o + share * p for o, p in zip(out, part)]
+    top = max(1e-9, max(abs(s) for s in out))
+    out = [s / top for s in out]
+    for at, consonant in hisses:
+        lo, hi, long = HISSES[consonant]
+        c = n(long * 1.5)
+        hiss = mul(bandpass(noise(c, rng), lo / throat ** 0.5, hi), [math.sin(math.pi * (i + 0.5) / c) for i in range(c)])
+        for i, s in enumerate(hiss):
+            if at + i < count:
+                out[at + i] += 0.55 * s
+    return highpass(out, 180)
+
+
+def skulls():
+    rng = random.Random(21)
+    voices = {
+        "monk": (1.12, [("th", "e", 0.1), ("f", "e", 0.2), ("s", "i", 0.12), ("", "o", 0.17), ("", "i", 0.27)]),
+        "knight": (1.0, [("s", "i", 0.12), ("", "o", 0.13), ("t", "e", 0.14), ("sh", "a", 0.25), ("", "e", 0.2)]),
+        "maiden": (0.8, [("sh", "i", 0.15), ("", "e", 0.1), ("s", "a", 0.2), ("t", "i", 0.12), ("", "i", 0.3)]),
+        "king": (1.32, [("f", "o", 0.22), ("", "a", 0.18), ("s", "o", 0.16), ("th", "u", 0.36)]),
+    }
+    for name, (throat, words) in voices.items():
+        said = whisper(rng, words, throat)
+        # Under it the bone hums, so low that it is felt more than heard.
+        c = len(said)
+        hum = mul(add(sine(74.0 / throat, c), [0.6 * s for s in sine(76.3 / throat, c)]), [math.sin(math.pi * (i + 0.5) / c) for i in range(c)])
+        write("skull_" + name, echoes(add(said, [s * 0.22 for s in hum]), VAULT), 0.62)
+
+    # A candle is set on a skull: wax on bone, which is hollow.
+    c = n(0.16)
+    tock = mul(add(chirp(430, 330, c), [0.5 * s for s in chirp(905, 760, c)]), env_ad(c, 0.0015, 14.0))
+    scrape = mul(bandpass(noise(c, rng), 700, 3400), env_ad(c, 0.004, 9.0))
+    write("candle_set", echoes(add(tock, [s * 0.7 for s in scrape]), ((0.047, 0.16), (0.09, 0.1), (0.15, 0.06))), 0.5)
+
+    # The true flame leaps up: a warm gust, and the bone rings with it.
+    c = n(1.7)
+    gust = [min(1.0, i / n(0.07)) * (1.0 - i / c) ** 2.2 for i in range(c)]
+    fire = mul(lowpass(noise(c, rng), [260 + 3300 * g for g in gust]), gust)
+    flutter = [0.75 + 0.25 * math.sin(2 * math.pi * (11 + 5 * i / c) * i / RATE) for i in range(c)]
+    ring = add(*[[share * s for s in mul(sine(f, c, k), env_ad(c, 0.05 + 0.03 * k, 2.0 + 0.5 * k))] for k, (f, share) in enumerate(((220.0, 0.5), (330.0, 0.4), (440.6, 0.3), (659.0, 0.16), (881.0, 0.08)))])
+    write("flame_leaps", echoes(add([s * 2.4 for s in mul(fire, flutter)], [s * 0.42 for s in ring]), VAULT[:4]), 0.75)
+
+    # A false one turns cold: it hisses out, and something groans under it.
+    c = n(1.5)
+    out = [(1.0 - i / c) ** 1.6 for i in range(c)]
+    hiss = mul(lowpass(highpass(noise(c, rng), 900), [900 + 6500 * o for o in out]), [o * min(1.0, i / n(0.02)) for i, o in enumerate(out)])
+    groan = [0.0] * c
+    for f, share in ((98.0, 1.0), (103.7, 0.8), (147.3, 0.35)):
+        ph = 0.0
+        for i in range(c):
+            ph += f * (1.0 - 0.36 * i / c) / RATE
+            groan[i] += share * (math.sin(2 * math.pi * ph) + 0.35 * math.sin(6 * math.pi * ph))
+    groan = mul(groan, [math.sin(math.pi * min(1.0, (i + 0.5) / c)) ** 0.7 for i in range(c)])
+    write("flame_dies", echoes(add([s * 0.8 for s in hiss], [s * 0.34 for s in groan]), VAULT[:5]), 0.8)
+
+
+SETS = {"skulls": skulls}
+
+
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1:
+        for wanted in sys.argv[1:]:
+            SETS[wanted]()
+    else:
+        main()

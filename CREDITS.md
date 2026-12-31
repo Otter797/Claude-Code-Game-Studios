@@ -487,7 +487,8 @@ Their frames are our own (`Assets/Gravelight/Editor/PictureFrames.cs`).
 
 The ward that is burnt into the vault's doors is drawn by `Assets/Gravelight/Editor/WardAssets.cs`, after the figure in
 `Assets/Gravelight/Runtime/Loot/WardFigure.cs` (its six signs are runes of the old Germanic alphabet), and the glass and the cord of
-the relic that one touches it with are made by `HeldRelic.cs`. The alchemist's seal is drawn by `SigilAssets.cs`,
+the relic that one touches it with are made by `HeldRelic.cs`. The candle that is offered to the ritual skulls is made by
+`Candles.cs`. The alchemist's seal is drawn by `SigilAssets.cs`,
 the timber exit doorway is built by the map builder, and the soft glow of the wizard's spell orb
 (`Assets/Gravelight/Textures/Vfx/glow_soft.png`) is drawn by `Assets/Gravelight/Editor/DecorAssets.cs`
 (no third-party sources).

@@ -50,6 +50,13 @@ MonoBehaviour:
   ShrineTableParts: Table_low,Bone,Jaw,Skull
   ShrineTableYaw: 0
   ShrineTableWidth: 2.7
+  RitualCandleModel: {fileID: 7834907472504182023, guid: 95bb71e1dcd7f424d92ca9ab4abe2b62, type: 3}
+  SkullsRow: {x: 1.02, y: 0.25}
+  SkullsEyes: {x: 0, y: 1.46, z: 1.17}
+  SkullsLookAt: {x: 0, y: 1.165, z: 0.27}
+  SkullsBone: {r: 0.4, g: 0.335, b: 0.25, a: 1}
+  SkullsColor: {r: 0.22, g: 0.95, b: 0.66, a: 1}
+  SkullsFire: {r: 1, g: 0.56, b: 0.17, a: 1}
   RelicAltarModel: {fileID: -6689036041284674117, guid: bb1882ffeeed0de43ae3df1f54073dbc, type: 3}
   RelicAltarPart: ^altar_
   RelicAltarSwaps:

@@ -56,6 +56,17 @@ namespace Gravelight.Loot
         WardBreaks,
         /// <summary>A ward flares up against who touched it wrongly.</summary>
         WardFlares,
+        /// <summary>The first of the ritual skulls whispers, and so on: each has its own voice.</summary>
+        Skull1,
+        Skull2,
+        Skull3,
+        Skull4,
+        /// <summary>A candle is set on one.</summary>
+        CandleSet,
+        /// <summary>It was the right one: its flame leaps up.</summary>
+        FlameLeaps,
+        /// <summary>It was not: its flame turns cold and goes out.</summary>
+        FlameDies,
     }
 
     /// <summary>
@@ -85,6 +96,8 @@ namespace Gravelight.Loot
         /// <summary>Raised when a minigame asks for a sound.</summary>
         public event System.Action<MinigameSound> SoundRequested;
         private const float TrackWidth = 640f;
+        // How high the screen is that all this is laid out for, pixels.
+        private const float LaidOutFor = 1080f;
 
         /// <summary>Builds the (hidden) panel under <paramref name="root"/>.</summary>
         public MinigameView(RectTransform root)
@@ -163,9 +176,22 @@ namespace Gravelight.Loot
         public RectTransform UseWorld()
         {
             RectTransform screen = UseStage();
-            _help.rectTransform.anchoredPosition = new Vector2(0f, -146f);
-            _message.rectTransform.anchoredPosition = new Vector2(0f, -494f);
+            // The panel is in the middle of the screen, however high that is; these two are at its foot.
+            float lower = (screen.rect.height - LaidOutFor) * 0.5f;
+            _help.rectTransform.anchoredPosition = new Vector2(0f, -146f - lower);
+            _message.rectTransform.anchoredPosition = new Vector2(0f, -494f - lower);
             return screen;
+        }
+
+        /// <summary>Puts a text of that screen (see <see cref="UseWorld"/>) beside a place in the world, as <paramref name="eye"/> sees it.</summary>
+        /// <param name="pivot">Which point of the text lies there, 0..1: (0, 0) = its lower left corner.</param>
+        /// <param name="wide">How wide it may get before it goes on in the next line. 0 = it stays in one.</param>
+        public static void WriteAt(Text text, Camera eye, Vector3 place, Vector2 pivot, float wide = 0f)
+        {
+            Vector3 seen = eye.WorldToScreenPoint(place);
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)text.transform.parent, seen, text.canvas.worldCamera, out Vector2 there)) return;
+            text.horizontalOverflow = wide > 0f ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            UiKit.Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), there, new Vector2(wide > 0f ? wide : text.preferredWidth, text.preferredHeight), pivot);
         }
 
         /// <summary>Asks for a sound (played by the audio system, if any is listening).</summary>

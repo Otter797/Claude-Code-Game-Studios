@@ -308,51 +308,103 @@ namespace Gravelight.Loot
     /// <summary>
     /// Ritual skulls (wizard): a truth-teller riddle. Each skull whispers where the true flame
     /// is; the room's note says how many speak true. Placing the offering uses a ritual candle;
-    /// the wrong skull curses the wizard and the skulls whisper a new riddle.
+    /// the wrong skull curses the wizard and the skulls whisper a new riddle. It is played on the skulls' table where that has a
+    /// <see cref="SkullsRig"/>, and in words on the panel where it has none.
     /// </summary>
-    public sealed class SkullRiddleGame : ILootGame
+    public sealed class SkullRiddleGame : IWorldGame
     {
         private readonly Func<SkullRiddleModel> _newRiddle;
         private readonly string[] _names;
         private readonly string _itemId;
         private readonly float _failDamage;
         private readonly Func<bool> _clueKnown;
+        private readonly SkullsRig _rig;
         private readonly StringBuilder _sb = new StringBuilder();
+        private SkullsWork _work;
         private PuzzleState _state;
 
-        public SkullRiddleGame(Func<SkullRiddleModel> newRiddle, string[] names, string itemId, float failDamage, Func<bool> clueKnown)
+        public SkullRiddleGame(Func<SkullRiddleModel> newRiddle, string[] names, string itemId, float failDamage, Func<bool> clueKnown, SkullsRig rig = null)
         {
             _newRiddle = newRiddle;
             _names = names;
             _itemId = itemId;
             _failDamage = failDamage;
             _clueKnown = clueKnown;
+            _rig = rig;
             Riddle = newRiddle();
         }
 
         /// <summary>The riddle on the altar now.</summary>
         public SkullRiddleModel Riddle { get; private set; }
         public string Title => "RITUAL SKULLS";
-        public string Help => "1-" + _names.Length + ": place the offering in that skull   RMB: leave";
+        public string Help => _rig != null ? "Mouse: choose a skull   LMB: set the candle on it   RMB: leave" : "1-" + _names.Length + ": place the offering in that skull   RMB: leave";
         public PuzzleState State => _state;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>The skull that a click would set the candle on now, or -1.</summary>
+        public int Chosen => _work != null ? _work.Chosen : -1;
+        /// <summary>The skulls are still whispering: nothing can be chosen yet.</summary>
+        public bool Whispering => _work != null && _work.Whispering;
+        /// <summary>How far the mouse has to go to choose a skull, pixels. For tours and tests.</summary>
+        public Vector2 WayTo(int skull) => _work != null ? _work.WayTo(skull) : Vector2.zero;
+
+        public void End(bool thrown) => _work?.End(thrown);
+
+        /// <summary>What the skulls are called; the first is on the left.</summary>
+        internal System.Collections.Generic.IReadOnlyList<string> Names => _names;
+        internal string NameOf(int skull, bool alone = true) => alone ? "The " + _names[skull] : _names[skull];
+        /// <summary>What is known about how many of them lie.</summary>
+        internal string Note => _clueKnown != null && _clueKnown() ? "Your note: " + TruthLine(Riddle.Truthful, _names.Length) : "How many of them lie? A note may lie somewhere in this room.";
+        internal bool HasOffering(LootContext ctx) => ctx.Has(_itemId);
+        internal string OfferingsLeft(LootContext ctx)
+        {
+            int left = ctx.Carry != null ? ctx.Carry.Gear.Count(_itemId) : 0;
+            return left == 1 ? "1 ritual candle left" : left + " ritual candles left";
+        }
+
+        /// <summary>Uses up a candle for that skull. Solved when the true flame is in it; when not, <see cref="Curse"/> is what follows.</summary>
+        internal PuzzleState Offer(int skull, LootContext ctx, MinigameView view)
+        {
+            if (!ctx.Consume(_itemId))
+            {
+                GiveUp(view);
+                return _state;
+            }
+            PuzzleState came = Riddle.Choose(skull);
+            if (came == PuzzleState.Solved) _state = came;
+            return came;
+        }
+
+        /// <summary>The skull lied: it bites, and all of them whisper a new riddle.</summary>
+        internal void Curse(int skull, LootContext ctx, MinigameView view)
+        {
+            ctx.Hurt(_failDamage);
+            view.Flash($"The {_names[skull]} lied. Its cold curse bites, and the skulls whisper anew.", _rig != null ? 3.2f : 1.4f);
+            Riddle = _newRiddle();
+        }
+
+        /// <summary>There is nothing left to offer.</summary>
+        internal void GiveUp(MinigameView view)
+        {
+            view.Flash("You have no ritual candles left.", _rig != null ? 3f : 1.4f);
+            _state = PuzzleState.Failed;
+        }
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
+            if (_rig != null)
+            {
+                _work ??= new SkullsWork(this, _rig, ctx, view);
+                _work.Tick(dt, input);
+                return;
+            }
             if (_state == PuzzleState.Working && input.Number >= 1 && input.Number <= _names.Length)
             {
-                if (!ctx.Consume(_itemId))
+                PuzzleState came = Offer(input.Number - 1, ctx, view);
+                if (_state == PuzzleState.Failed) return;
+                if (came != PuzzleState.Solved)
                 {
-                    view.Flash("You have no ritual candles left.");
-                    _state = PuzzleState.Failed;
-                    return;
-                }
-                if (Riddle.Choose(input.Number - 1) == PuzzleState.Solved) _state = PuzzleState.Solved;
-                else
-                {
-                    ctx.Hurt(_failDamage);
-                    view.Flash($"The {_names[input.Number - 1]} lied. Its cold curse bites, and the skulls whisper anew.");
+                    Curse(input.Number - 1, ctx, view);
                     view.Shake(8f);
-                    Riddle = _newRiddle();
                 }
             }
 
@@ -362,11 +414,10 @@ namespace Gravelight.Loot
                 _sb.Append(i + 1).Append(". <b>").Append(_names[i]).Append("</b>  ").Append(Riddle.Claims[i].Describe(_names)).Append('\n');
             _sb.Append('\n');
             if (_clueKnown != null && _clueKnown())
-                _sb.Append("<color=#D9C9A0>Your note: ").Append(TruthLine(Riddle.Truthful, _names.Length)).Append("</color>");
+                _sb.Append("<color=#D9C9A0>").Append(Note).Append("</color>");
             else
-                _sb.Append("<size=18><color=#999999>How many of them lie? A note may lie somewhere in this room.</color></size>");
-            _sb.Append("\n<size=18>").Append(ctx.Carry != null ? ctx.Carry.Gear.Count(_itemId) : 0)
-                .Append(" ritual candles left; each offering uses one.</size>");
+                _sb.Append("<size=18><color=#999999>").Append(Note).Append("</color></size>");
+            _sb.Append("\n<size=18>").Append(OfferingsLeft(ctx)).Append("; each offering uses one.</size>");
             view.Body(_sb.ToString());
         }
 

@@ -19,6 +19,10 @@ namespace Gravelight.EditorTools
         public static readonly string[] Ids = { Stick, Cluster };
         /// <summary>The one that is not furniture (see <see cref="Gravelight.Config.PropModels.Candlestick"/>). It has no flame of its own: the map gives it one.</summary>
         public const string Wooden = "wood_candle";
+        /// <summary>The candle that is offered to the ritual skulls, without a flame of its own either. It does not stand on y = 0: the fist that holds it is there.</summary>
+        public const string Ritual = "ritual_candle";
+        // How far below the fist its foot is, how high it is over that, and half its thickness, metres.
+        private const float RitualFoot = 0.056f, RitualHigh = 0.176f, RitualRadius = 0.0122f;
 
         // Raised whenever a shape or a material below changes, so that they are made again.
         private const string Stamp = "candles-v6";
@@ -52,7 +56,7 @@ namespace Gravelight.EditorTools
             if (id == Stick) Part("Brass", StickShape(), brass);
             if (id == Wooden) Part("Wood", WoodShape(), Wood());
             Part("Wax", WaxShape(id, flames), wax);
-            if (id != Wooden) Part("Flames", CandleFlames.Cards(flames), flame);
+            if (id != Wooden && id != Ritual) Part("Flames", CandleFlames.Cards(flames), flame);
             return MadeModel.SavePrefab(PathOf(id), Stamp, parts.ToArray());
         }
 
@@ -95,6 +99,7 @@ namespace Gravelight.EditorTools
         {
             var pen = new MeshPen();
             if (id == Wooden) Candle(pen, flames, new Vector3(0f, 0.1775f, 0f), 0.0135f, 0.115f, 12, false, 0.04f);
+            else if (id == Ritual) Candle(pen, flames, Vector3.down * RitualFoot, RitualRadius, RitualHigh, 4, true, 0.045f);
             else if (id == Stick) Candle(pen, flames, new Vector3(0f, 0.146f, 0f), 0.0112f, 0.15f, 1, false, 0.043f);
             else
             {

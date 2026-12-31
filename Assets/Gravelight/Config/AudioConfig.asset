@@ -63,6 +63,15 @@ MonoBehaviour:
   WardBreaks: {fileID: 8300000, guid: 5546afb00a6619e4aaea456d3203f0bf, type: 3}
   WardFlares: {fileID: 8300000, guid: b24c2544485a68f42b7232090fde51b0, type: 3}
   WardVolume: 0.6
+  SkullWhispers:
+  - {fileID: 8300000, guid: 25c69c87ecae43a4db1ead082c3cf811, type: 3}
+  - {fileID: 8300000, guid: 11cc0e5dbe2c6744ca66d56b1f34331f, type: 3}
+  - {fileID: 8300000, guid: a32c8de350ed28447a89abf875536c65, type: 3}
+  - {fileID: 8300000, guid: 5641da92a83e7d24192578a93fa27abc, type: 3}
+  CandleSet: {fileID: 8300000, guid: b208459f06a498c46b410696a7c9ac4c, type: 3}
+  FlameLeaps: {fileID: 8300000, guid: 250113edfd94a9942be9f8dd9c02dbe8, type: 3}
+  FlameDies: {fileID: 8300000, guid: a753925dad15b424c8d141d3c0e8e289, type: 3}
+  SkullsVolume: 0.65
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

@@ -190,6 +190,11 @@ namespace Gravelight.EditorTools
             a.RuneTone = a.RuneTone != null ? a.RuneTone : Clip("rune_tone");
             a.WardBreaks = a.WardBreaks != null ? a.WardBreaks : Clip("ward_breaks");
             a.WardFlares = a.WardFlares != null ? a.WardFlares : Clip("ward_flares");
+            if (a.SkullWhispers == null || a.SkullWhispers.Length == 0 || System.Array.Exists(a.SkullWhispers, w => w == null))
+                a.SkullWhispers = new[] { Clip("skull_monk"), Clip("skull_knight"), Clip("skull_maiden"), Clip("skull_king") };
+            a.CandleSet = a.CandleSet != null ? a.CandleSet : Clip("candle_set");
+            a.FlameLeaps = a.FlameLeaps != null ? a.FlameLeaps : Clip("flame_leaps");
+            a.FlameDies = a.FlameDies != null ? a.FlameDies : Clip("flame_dies");
             EditorUtility.SetDirty(a);
             return a;
         }

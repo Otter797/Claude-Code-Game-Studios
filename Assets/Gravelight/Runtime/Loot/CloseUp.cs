@@ -13,8 +13,9 @@ namespace Gravelight.Loot
     /// <summary>
     /// Takes the player up close to a thing that they work on with their hands, and back again. The eyes lean in to it, the weapon is put
     /// away, the left hand takes up the candle that stands before it, and the right one holds a tool whose point goes where
-    /// <see cref="Reach"/> says, or feels along the thing with nothing in it, where <see cref="Touch"/> says. It is all before the player's
-    /// own eyes: they stand where they stood, and are hit there. One for each player, see <see cref="Of"/>. Main thread only.
+    /// <see cref="Reach"/> says, or feels along the thing with nothing in it, where <see cref="Touch"/> says. Either hand can also be told each
+    /// frame what it holds, or how it lies on a thing (<see cref="Grip"/>, <see cref="Lay"/>). It is all before the player's own eyes: they
+    /// stand where they stood, and are hit there. One for each player, see <see cref="Of"/>. Main thread only.
     /// <example><code>
     /// CloseUp eyes = CloseUp.Of(player);
     /// eyes.Begin(before, at, config.CloseUp, config.ShearsModel, candle);
@@ -42,6 +43,8 @@ namespace Gravelight.Loot
         private const float ComesUp = 0.45f, TouchComesUp = 1.1f;
         // The candle in a draught: how far its flame leans, degrees, how much of that it shivers, how fast, and how much darker it gets.
         private const float FlameLeans = 34f, FlameShivers = 0.45f, ShiverBeat = 9f, FlameDims = 0.35f;
+        // What is wide is laid out for a screen of this shape, see `wide`. On a narrow one so much of what is seen more is above it.
+        private const float WideShape = 16f / 9f, MoreAbove = 0.42f;
         // Nobody holds quite still: how far the eyes sway, metres, and how fast, radians a second.
         private const float Sway = 0.0018f, SwayBeat = 1.4f;
         // Being thrown back shakes the view: how far, degrees, how fast, and for how long, seconds.
@@ -64,7 +67,19 @@ namespace Gravelight.Loot
         private Vector3 _moved;
         private float _firm, _aside;
         private float _near, _seconds = 1f, _ownAngle, _toolLong, _shake;
-        private bool _in;
+        private bool _in, _wide;
+        private Held _rightHolds, _leftHolds;
+
+        // What a hand was told to do.
+        private struct Held
+        {
+            internal bool Grips, Lies;
+            internal HandGrip Grip;
+            internal Transform Carried;
+            internal Pose Wrist;
+            internal float[] Bends, Fan;
+            internal Vector3 Elbow, Shoulder;
+        }
 
         /// <summary>How close the eyes are: 0 = where they belong, 1 = before the thing.</summary>
         public float Near => _near;
@@ -78,6 +93,11 @@ namespace Gravelight.Loot
         public float Draught { get; set; }
         /// <summary>True for a flat tool: its broad side, which is +Z, is turned to the eyes as far as that goes. Otherwise it faces up.</summary>
         public bool ShowsFace { get; set; }
+        /// <summary>Where the candle's light comes from, in the world. Null = from where it is held beside the eyes.</summary>
+        public Vector3? ShinesFrom { get; set; }
+        /// <summary>How much brighter than at the beginning that light is, and its colour (null = a candle's own).</summary>
+        public float Shine { get; set; } = 1f;
+        public Color? ShineColor { get; set; }
 
         /// <summary>The one of <paramref name="player"/>.</summary>
         public static CloseUp Of(FighterController player) => player.TryGetComponent(out CloseUp own) ? own : player.gameObject.AddComponent<CloseUp>();
@@ -89,7 +109,8 @@ namespace Gravelight.Loot
         /// <param name="candle">A candle that stands about there, for the left hand. Null = that is not seen.</param>
         /// <param name="front">What the right hand feels along when it has no tool.</param>
         /// <param name="light">How bright the candle is there: less than 1 for a thing that is pale.</param>
-        public void Begin(Vector3 from, Vector3 to, CloseUpLook look, GameObject tool, Transform candle, TouchField front = null, float light = 1f)
+        /// <param name="wide">True = as much is seen across on any screen. A narrow one shows more above it, and hardly more below.</param>
+        public void Begin(Vector3 from, Vector3 to, CloseUpLook look, GameObject tool, Transform candle, TouchField front = null, float light = 1f, bool wide = false)
         {
             float near = _kit != null ? _near : 0f;   // still on the way back from the last one
             PutBack();
@@ -97,7 +118,7 @@ namespace Gravelight.Loot
             _camera = GetComponentInChildren<Camera>();
             _weapon = GetComponent<WeaponView>();
             if (_hud == null) _hud = FindFirstObjectByType<CombatHud>();
-            _look = look;
+            (_look, _wide) = (look, wide);
             Look(from, to);
             (_in, _near, _seconds) = (true, near, look.LeanIn);
             _ownPlace = _camera.transform.localPosition;
@@ -120,6 +141,72 @@ namespace Gravelight.Loot
 
         /// <summary>Puts the tool's point there, in the world.</summary>
         public void Reach(Vector3 tip) => _tip = tip;
+
+        /// <summary>
+        /// Closes a hand round a bar in the world. It is asked for each frame for as long as it lasts; the hand comes into view with the first
+        /// time, and stays as it was told last until <see cref="Drop"/>.
+        /// </summary>
+        /// <param name="carried">What goes with the hand: its own 0 is where the fist is, its +Y runs along the bar and its +Z the way of the knuckles. Null = the bar moves by itself.</param>
+        /// <param name="elbow">How far the elbow hangs from the fist, in the frame of the eyes. 0 = as it does with a tool.</param>
+        /// <param name="shoulder">Where the shoulder is, in the frame of the eyes. 0 = as it is with a tool. For a hand that is far off, see <see cref="Under"/>.</param>
+        public void Grip(bool left, in HandGrip grip, Transform carried = null, Vector3 elbow = default, Vector3 shoulder = default) =>
+            Tell(left, new Held { Grips = true, Grip = grip, Carried = carried, Elbow = elbow, Shoulder = shoulder });
+
+        /// <summary>A shoulder for a hand that is far from the eyes: the arm leaves the picture by the shortest way, so that nobody sees where the sleeve ends. In the frame of the eyes.</summary>
+        /// <param name="hand">Where the hand is, in the world.</param>
+        /// <param name="aside">How far to the right of it the arm comes from, metres for each that it is long.</param>
+        public Vector3 Under(Vector3 hand, float aside)
+        {
+            // Straight to the plane through the eyes and the lower edge of the picture.
+            float half = Angle * 0.5f * Mathf.Deg2Rad;
+            return Quaternion.Inverse(Sight) * (hand - _at) + new Vector3(aside, -Mathf.Cos(half), -Mathf.Sin(half));
+        }
+
+        /// <summary>How the head is turned when the eyes are there: in its frame, z is ahead.</summary>
+        public Quaternion Sight => _turn * Quaternion.Euler((_look.ViewAngle - Angle) * MoreAbove, 0f, 0f);
+
+        // How much is seen from top to bottom there, degrees.
+        private float Angle => !_wide || _camera.aspect >= WideShape ? _look.ViewAngle
+            : 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(_look.ViewAngle * 0.5f * Mathf.Deg2Rad) * WideShape / _camera.aspect);
+
+        /// <summary>Lays a hand on something in the world, each frame like <see cref="Grip"/>. See <see cref="ArmRig.Rest"/> for its fingers.</summary>
+        public void Lay(bool left, Pose wrist, float[] bends, float[] fan = null, Vector3 elbow = default, Vector3 shoulder = default) =>
+            Tell(left, new Held { Lies = true, Wrist = wrist, Bends = bends, Fan = fan, Elbow = elbow, Shoulder = shoulder });
+
+        /// <summary>That hand is not seen any more.</summary>
+        public void Drop(bool left)
+        {
+            Tell(left, default);
+            if ((left ? _left : _right) is ArmRig arm && arm != null) arm.gameObject.SetActive(false);
+        }
+
+        /// <summary>Takes something up for a hand to carry (see <see cref="Grip"/>). It is gone when the eyes are back, unless it was left somewhere.</summary>
+        public Transform Take(GameObject model)
+        {
+            Transform thing = Instantiate(model, _kit.transform).transform;
+            foreach (Renderer r in thing.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = (uint)HandsLayer;
+            return thing;
+        }
+
+        /// <summary>Leaves what was taken up where it is now: it belongs to <paramref name="place"/> from here on, and is lit like what is there.</summary>
+        public void Leave(Transform thing, Transform place)
+        {
+            thing.SetParent(place, true);
+            uint lit = place.GetComponentInChildren<Renderer>() is Renderer other && other != null ? other.renderingLayerMask : (uint)LightLayers.RenderingLayer1;
+            foreach (Renderer r in thing.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = lit;
+            if (_rightHolds.Carried == thing) _rightHolds.Carried = null;
+            if (_leftHolds.Carried == thing) _leftHolds.Carried = null;
+        }
+
+        /// <summary>Shakes the view as when the player is thrown back, by a share of that.</summary>
+        public void Shake(float share) => _shake = Mathf.Max(_shake, share);
+
+        private void Tell(bool left, in Held held)
+        {
+            if (left) _leftHolds = held;
+            else _rightHolds = held;
+            if ((held.Grips || held.Lies) && (left ? _left : _right) is ArmRig arm && arm != null && !arm.gameObject.activeSelf) arm.gameObject.SetActive(true);
+        }
 
         /// <summary>Which way the tool points when its point is at <paramref name="tip"/>, both in the world.</summary>
         public Vector3 Pointing(Vector3 tip) => (tip - (_at + _turn * PointsFrom)).normalized;
@@ -202,9 +289,11 @@ namespace Gravelight.Loot
             float t = Mathf.SmoothStep(0f, 1f, _near), beat = Time.time * SwayBeat;
             Transform own = _owner.Eyes, eye = _camera.transform;
             Vector3 there = _at + _turn * new Vector3(Mathf.Sin(beat * 0.7f), Mathf.Sin(beat), 0f) * Sway;
-            eye.SetPositionAndRotation(Vector3.Lerp(own.TransformPoint(_ownPlace), there, t), Quaternion.Slerp(own.rotation, _turn, t) * Shaking());
-            _camera.fieldOfView = Mathf.Lerp(OwnAngle, _look.ViewAngle, t);
-            _lamp.intensity *= t;   // a flame's light is set anew each frame, before this
+            eye.SetPositionAndRotation(Vector3.Lerp(own.TransformPoint(_ownPlace), there, t), Quaternion.Slerp(own.rotation, Sight, t) * Shaking());
+            _camera.fieldOfView = Mathf.Lerp(OwnAngle, Angle, t);
+            _lamp.intensity *= t * Shine;   // a flame's light is set anew each frame, before this
+            _lamp.transform.position = ShinesFrom ?? eye.TransformPoint(_look.LampAt);
+            _lamp.color = ShineColor ?? _look.LampColor;
             if (_candleLight != null) _candleLight.intensity *= 1f - t;
             bool seen = t > 0.02f;
             if (_kit.activeSelf != seen) _kit.SetActive(seen);
@@ -212,6 +301,23 @@ namespace Gravelight.Loot
             Blow(t);
             if (_tool != null) Work(eye, t);
             else if (_feels != null) Feel(eye, there, t);
+            DoAsTold(_right, _rightHolds, eye, t, RightShoulder, RightElbow);
+            DoAsTold(_left, _leftHolds, eye, t, LeftShoulder, LeftElbow);
+        }
+
+        // A hand comes up from below as the eyes lean in, whatever it does.
+        private static void DoAsTold(ArmRig arm, in Held held, Transform eye, float t, Vector3 shoulder, Vector3 elbow)
+        {
+            Vector3 low = eye.up * (ComesUp * (1f - t)), hangs = eye.TransformVector(held.Elbow == Vector3.zero ? elbow : held.Elbow);
+            Vector3 from = eye.TransformPoint(held.Shoulder == Vector3.zero ? shoulder : held.Shoulder);
+            if (held.Grips)
+            {
+                HandGrip grip = held.Grip;
+                grip.At -= low;
+                if (held.Carried != null) held.Carried.SetPositionAndRotation(grip.At, Quaternion.LookRotation(Vector3.ProjectOnPlane(grip.Edge, grip.Along), grip.Along));
+                if (arm != null) arm.Hold(grip, from, grip.At + hangs);
+            }
+            else if (held.Lies && arm != null) arm.Rest(held.Wrist.position - low, held.Wrist.rotation, from, held.Wrist.position - low + hangs, held.Bends, held.Fan);
         }
 
         // The arm belongs to who looks: it comes and goes with the eyes, and only lies still on the thing once they are there.
@@ -271,7 +377,8 @@ namespace Gravelight.Loot
             _kit.SetActive(false);
             Destroy(_kit);
             (_kit, _right, _left, _tool, _candle, _lamp, _candleLight, _flame, _feels) = (null, null, null, null, null, null, null, null, null);
-            (Draught, ShowsFace) = (0f, false);
+            (_rightHolds, _leftHolds) = (default, default);
+            (Draught, ShowsFace, ShinesFrom, Shine, ShineColor) = (0f, false, null, 1f, null);
         }
 
         private void OnDisable()

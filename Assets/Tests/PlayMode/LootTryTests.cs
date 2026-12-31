@@ -5,6 +5,7 @@ using Gravelight.Core;
 using Gravelight.DebugTools;
 using Gravelight.Enemies;
 using Gravelight.Loot;
+using Gravelight.Player;
 using Gravelight.Raid;
 using NUnit.Framework;
 using UnityEngine;
@@ -110,6 +111,44 @@ namespace Gravelight.Tests.PlayMode
             Assert.IsFalse(room.enabled, "but it does not stay before the ward");
         }
 
+        // What is played on the thing itself, who can do it, and what is heard of it in its first moments when they click.
+        private static readonly LootKind[] OnTheThing = { LootKind.RitualSkulls };
+
+        private static (PlayerClass who, AudioClip heard) Of(LootKind kind)
+        {
+            var audio = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioConfig>("Assets/Gravelight/Config/AudioConfig.asset");
+            switch (kind)
+            {
+                case LootKind.RitualSkulls: return (PlayerClass.Wizard, audio.SkullWhispers[0]);
+                default: throw new System.ArgumentException(kind.ToString());
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator EachIsPlayedOnTheThingItself_InEitherMap_AndIsHeard([ValueSource(nameof(OnTheThing))] LootKind kind, [Values("AshfordManorGreybox", "UndercityGreybox")] string map)
+        {
+            (PlayerClass who, AudioClip heard) = Of(kind);
+            yield return Load(map);
+            var raid = Object.FindFirstObjectByType<RaidSession>();
+            _try = LootTryDirector.Try(kind);
+            yield return Ready(raid, kind, null, who);
+            var mini = new ScriptedMinigameInput();
+            raid.LootHost.SetInput(mini);
+            Assert.IsTrue(raid.TryStartLoot((LootInteractable)raid.Target), "it can be tried");
+            CloseUp eyes = CloseUp.Of(Object.FindFirstObjectByType<FighterController>());
+            for (float t = 0f; !eyes.Arrived; t += Time.deltaTime)
+            {
+                Assert.Less(t, 2f, "the eyes go up to it");
+                yield return null;
+            }
+            for (float t = 0f; !Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(s => s.clip == heard); t += Time.deltaTime)
+            {
+                Assert.Less(t, 3f, $"{heard.name} is heard");
+                mini.PressPrimary();
+                yield return null;
+            }
+        }
+
         // How long a map takes to load is a matter of the clock on the wall.
         private static IEnumerator Gone(RaidSession raid)
         {
@@ -128,7 +167,7 @@ namespace Gravelight.Tests.PlayMode
             Assert.AreEqual(RaidSession.Phase.Raid, raid.CurrentPhase);
             Assert.AreEqual(who, raid.ChosenClass.Class);
             Assert.AreEqual(kind, (raid.Target as LootInteractable)?.Kind, "the player looks at it");
-            Assert.AreEqual(named, ((LootInteractable)raid.Target).DisplayName);
+            if (named != null) Assert.AreEqual(named, ((LootInteractable)raid.Target).DisplayName);
             Assert.IsFalse(((LootInteractable)raid.Target).Done);
             Assert.IsEmpty(BanditAI.Living.Select(b => b.name), "nobody disturbs them");
         }

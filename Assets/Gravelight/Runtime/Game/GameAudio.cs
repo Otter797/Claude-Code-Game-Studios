@@ -250,6 +250,18 @@ namespace Gravelight.Game
                 }
                 case Gravelight.Loot.MinigameSound.WardBreaks: Play(_config.WardBreaks, LockPoint, _config.WardVolume); break;
                 case Gravelight.Loot.MinigameSound.WardFlares: Play(_config.WardFlares, LockPoint, 1f); break;
+                case Gravelight.Loot.MinigameSound.Skull1:
+                case Gravelight.Loot.MinigameSound.Skull2:
+                case Gravelight.Loot.MinigameSound.Skull3:
+                case Gravelight.Loot.MinigameSound.Skull4:
+                {
+                    int skull = sound - Gravelight.Loot.MinigameSound.Skull1;
+                    if (_config.SkullWhispers != null && skull < _config.SkullWhispers.Length) Play(_config.SkullWhispers[skull], LockPoint, _config.SkullsVolume, Random.Range(0.96f, 1.04f));
+                    break;
+                }
+                case Gravelight.Loot.MinigameSound.CandleSet: Play(_config.CandleSet, LockPoint, _config.SkullsVolume, Random.Range(0.96f, 1.04f)); break;
+                case Gravelight.Loot.MinigameSound.FlameLeaps: Play(_config.FlameLeaps, LockPoint, _config.SkullsVolume); break;
+                case Gravelight.Loot.MinigameSound.FlameDies: Play(_config.FlameDies, LockPoint, _config.SkullsVolume); break;
             }
         }
 

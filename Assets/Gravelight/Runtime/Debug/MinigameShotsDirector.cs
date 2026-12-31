@@ -127,9 +127,14 @@ namespace Gravelight.DebugTools
             yield return new WaitForSeconds(0.3f);
             var game = (SkullRiddleGame)raid.LootHost.Game;
             Log($"Riddle answer: skull {game.Riddle.Target + 1}.");
-            yield return Shot("skulls-01-riddle");
+            t0 = Time.time;
+            while (game.Whispering && Time.time - t0 < 8f) yield return null;
             input.PressNumber(game.Riddle.Target + 1);
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.8f);
+            yield return Shot("skulls-01-riddle");
+            input.PressPrimary();
+            t0 = Time.time;
+            while (raid.LootHost.IsActive && Time.time - t0 < 6f) yield return null;
             Log($"Skulls done: {skulls.Done}.");
 
             // The ranger's wolf companion next to an enemy dire hound: same model, told apart by size and colour.

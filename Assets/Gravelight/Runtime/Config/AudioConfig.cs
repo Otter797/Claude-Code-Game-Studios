@@ -76,6 +76,15 @@ namespace Gravelight.Config
         public AudioClip WardFlares;
         [Range(0f, 1f)] public float WardVolume = 0.6f;
 
+        [Header("Ritual skulls")]
+        [Tooltip("The voices of the skulls, from the left.")]
+        public AudioClip[] SkullWhispers;
+        [Tooltip("A candle is set on one; its flame leaps up in the right one; it turns cold and goes out on any other.")]
+        public AudioClip CandleSet;
+        public AudioClip FlameLeaps;
+        public AudioClip FlameDies;
+        [Range(0f, 1f)] public float SkullsVolume = 0.65f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

@@ -107,6 +107,18 @@ namespace Gravelight.Config
         public float ShrineTableYaw;
         [Tooltip("How wide the steps under the skulls' table are, metres. The skulls on it are life-size at 2.7.")]
         [Min(0.5f)] public float ShrineTableWidth = 2.7f;
+        [Tooltip("The candle that is offered to the skulls, as the right hand holds it: the fist at 0, upright along +Y, its foot below. It is lit in the game. Null = they are heard in words on a panel.")]
+        public GameObject RitualCandleModel;
+        [Tooltip("How the skulls lie during a raid: how long their row is, from the middle of the first to that of the last, and how far before the table's own middle it is, metres.")]
+        public Vector2 SkullsRow = new Vector2(1.02f, 0.25f);
+        [Tooltip("Where the eyes go to hear the skulls and what they look at, metres from the middle of the table's foot.")]
+        public Vector3 SkullsEyes = new Vector3(0f, 1.46f, 1.17f);
+        public Vector3 SkullsLookAt = new Vector3(0f, 1.165f, 0.27f);
+        [Tooltip("What the colour of the model's bone is multiplied with: these are not fresh.")]
+        public Color SkullsBone = new Color(0.4f, 0.335f, 0.25f);
+        [Tooltip("What glows in their sockets when they whisper and when they curse, and once the true flame burns in one.")]
+        public Color SkullsColor = new Color(0.22f, 0.95f, 0.66f);
+        public Color SkullsFire = new Color(1f, 0.56f, 0.17f);
         [Tooltip("The stone altar the cursed relic stands on.")]
         public GameObject RelicAltarModel;
         public string RelicAltarPart = "^altar_";
