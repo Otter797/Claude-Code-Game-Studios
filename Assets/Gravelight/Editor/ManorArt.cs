@@ -207,6 +207,12 @@ namespace Gravelight.EditorTools
             a.SealDrinks = a.SealDrinks != null ? a.SealDrinks : Clip("seal_drinks");
             a.SealBreaks = a.SealBreaks != null ? a.SealBreaks : Clip("seal_breaks");
             a.SealFumes = a.SealFumes != null ? a.SealFumes : Clip("seal_fumes");
+            a.RelicHisses = a.RelicHisses != null ? a.RelicHisses : Clip("relic_hisses");
+            a.RelicWakes = a.RelicWakes != null ? a.RelicWakes : Clip("relic_wakes");
+            a.RelicBeats = a.RelicBeats != null ? a.RelicBeats : Clip("relic_beats");
+            a.RelicWrithes = a.RelicWrithes != null ? a.RelicWrithes : Clip("relic_writhes");
+            a.RelicYields = a.RelicYields != null ? a.RelicYields : Clip("relic_yields");
+            a.RelicFalls = a.RelicFalls != null ? a.RelicFalls : Clip("relic_falls");
             EditorUtility.SetDirty(a);
             return a;
         }

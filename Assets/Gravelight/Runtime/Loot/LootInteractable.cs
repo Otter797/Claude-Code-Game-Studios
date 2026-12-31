@@ -40,6 +40,7 @@ namespace Gravelight.Loot
         private WinchRig _winch;   // the winch with its catch, once a raid has begun
         private PuzzleRig _box;   // the puzzle box with its rings, once a raid has begun
         private SealRig _seal;   // the alchemist's table with its jars, likewise
+        private RelicRig _relic;   // the cursed relic, likewise
         private Vector2? _catch;   // where its catch is: it stays there for as long as the raid lasts
 
         /// <summary>Which interaction.</summary>
@@ -159,7 +160,7 @@ namespace Gravelight.Loot
             }
         }
 
-        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, the ward on a vault's doors, what glows in the ritual skulls, the catch on the winch, the rings on the puzzle box, and what stands on the alchemist's table.</summary>
+        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, the ward on a vault's doors, what glows in the ritual skulls, the catch on the winch, the rings on the puzzle box, what stands on the alchemist's table, and what looks out of the cursed relic.</summary>
         public void Ready(LootConfig config)
         {
             if (_visual == null || config == null) return;
@@ -167,6 +168,7 @@ namespace Gravelight.Loot
             if (_kind == LootKind.RitualSkulls) _skulls = SkullsRig.Fit(_visual, config);
             if (_kind == LootKind.Winch) _winch = WinchRig.Fit(_visual, config, _portcullis);
             if (_kind == LootKind.AlchemistSeal) _seal = SealRig.Fit(_visual, config, FindCandle());
+            if (_kind == LootKind.CursedRelic) _relic = RelicRig.Fit(_visual, _visual.Find(RelicName), config, FindCandle());
             if (_kind == LootKind.PuzzleBox && _box == null)
             {
                 _box = PuzzleRig.Fit(_visual, config, FindCandle());
@@ -230,7 +232,7 @@ namespace Gravelight.Loot
                 {
                     bool holy = ctx.Consume(c.HolyWaterId);
                     return new RelicGame(new CursedRelicModel(c.RelicSeconds, c.RelicCircle, c.RelicDrift, c.RelicDrainPerSecond,
-                        holy ? c.HolyWaterDrain : 1f, seed), c.RelicPerPixel, holy);
+                        holy ? c.HolyWaterDrain : 1f, seed), c.RelicPerPixel, holy, _relic);
                 }
             }
         }
@@ -374,6 +376,7 @@ namespace Gravelight.Loot
                     if (_seal != null) _seal.Settle();
                     break;
                 case LootKind.CursedRelic:
+                    if (_relic != null) _relic.Settle();
                     Hide(_visual.Find(RelicName));   // it is in their pack now
                     break;
             }
@@ -537,7 +540,8 @@ namespace Gravelight.Loot
             if (_glintSize <= 0f) _glintSize = glint.localScale.x;   // as large as it was built is as large as it grows
             float beat = Mathf.Sin(_glintPhase * GlintBeat);
             bool worked = (_rig != null && _rig.Worked) || (_latch != null && _latch.Worked) || (_ward != null && _ward.Worked)
-                || (_skulls != null && _skulls.Worked) || (_winch != null && _winch.Worked) || (_box != null && _box.Worked) || (_seal != null && _seal.Worked);
+                || (_skulls != null && _skulls.Worked) || (_winch != null && _winch.Worked) || (_box != null && _box.Worked) || (_seal != null && _seal.Worked)
+                || (_relic != null && _relic.Worked);
             glint.localScale = worked ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
             if (_camera == null) _camera = Camera.main;
             if (_camera != null) glint.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, GlintSway * beat);

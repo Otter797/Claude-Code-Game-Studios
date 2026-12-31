@@ -637,27 +637,50 @@ namespace Gravelight.Loot
         }
     }
 
-    /// <summary>Cursed relic (anyone): hold the mark steady while the curse drains you.</summary>
-    public sealed class RelicGame : ILootGame
+    /// <summary>
+    /// Cursed relic (anyone): it bites whoever holds it and writhes in their hands; held upright for long enough, the curse lets go of it. With
+    /// a <see cref="RelicRig"/> it is played on the relic itself; without one a mark is kept inside a circle on the panel.
+    /// </summary>
+    public sealed class RelicGame : IWorldGame
     {
         private readonly CursedRelicModel _model;
         private readonly float _perPixel;
         private readonly bool _holyWater;
+        private readonly RelicRig _rig;
+        private RelicWork _work;
 
-        public RelicGame(CursedRelicModel model, float perPixel, bool holyWater)
+        public RelicGame(CursedRelicModel model, float perPixel, bool holyWater, RelicRig rig = null)
         {
             _model = model;
             _perPixel = perPixel;
             _holyWater = holyWater;
+            _rig = rig;
         }
 
         public CursedRelicModel Model => _model;
         public string Title => "CURSED RELIC";
-        public string Help => "Mouse: keep the mark inside the circle   RMB: let go";
+        public string Help => _rig != null ? "Mouse left, right: hold it upright   RMB: let go" : "Mouse: keep the mark inside the circle   RMB: let go";
         public PuzzleState State => _model.State;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>The hands have it, and the curse is at work. False on the plain panel.</summary>
+        public bool Ready => _work != null && _work.Ready;
+        /// <summary>How many drops of holy water are falling on it now.</summary>
+        public int Falling => _work != null ? _work.Falling : 0;
+
+        internal bool HolyWater => _holyWater;
+        internal float PerPixel => _perPixel;
+        internal string Note => _holyWater ? "The holy water hisses on it: the curse bites less." : "The curse gnaws at whoever holds it. Holy water would make it safer.";
+
+        public void End(bool thrown) => _work?.End(thrown);
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
+            if (_rig != null)
+            {
+                _work ??= new RelicWork(this, _rig, ctx, view);
+                _work.Tick(dt, input);
+                return;
+            }
             float drained = _model.Tick(dt, input.Pointer.x * _perPixel);
             ctx.Hurt(drained);
             if (!_model.Inside) view.Shake(3f);

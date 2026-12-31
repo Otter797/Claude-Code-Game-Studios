@@ -599,6 +599,34 @@ namespace Gravelight.Tests.EditMode
                     Assert.That(Over(seal.Frame.Find(sheet).TransformPoint(corner * 0.97f)), Is.InRange(0.0003f, 0.012f), $"{sheet} lies on the wood, at {corner}");
         }
 
+        // When a raid begins a glow is put into its sockets, and it can be taken in both hands from then on.
+        [TestCase(0f)]
+        [TestCase(90f)]
+        [TestCase(205f)]
+        public void TheRelicsGlow_IsRightBeforeTheMetalOfItsSockets_AndItStandsAsItStood(float yaw)
+        {
+            Assume.That(_game.RelicIdolModel != null, "the game has the relic");
+            Transform spot = Build(LootKind.CursedRelic, "Cursed relic", yaw), skull = spot.Find("Visual/Relic");
+            var stood = new Pose(skull.position, skull.rotation);
+            spot.GetComponent<LootInteractable>().Ready(_game);
+            var relic = spot.GetComponentInChildren<RelicRig>();
+            Assert.IsNotNull(relic, "it is ready to be taken");
+            Assert.Less(Vector3.Distance(stood.position, skull.position), 1e-5f, "it has not moved");
+            Assert.Less(Quaternion.Angle(stood.rotation, skull.rotation), 0.01f, "nor turned");
+            Assert.Greater(Vector3.Dot(relic.Frame.forward, -spot.forward), 0.99f, "it is turned to who stands before it");
+            Assert.AreEqual(Points(skull).Min(p => p.y), relic.Frame.position.y, 0.002f, "its place is where it stands on the altar");
+
+            List<MeshCollider> metal = Solid(skull);
+            Transform[] sockets = relic.Held.GetComponentsInChildren<Transform>().Where(t => t.name == "Socket").ToArray();
+            Assert.AreEqual(2, sockets.Length);
+            foreach (Transform socket in sockets)
+            {
+                float? far = Meets(metal, socket.position - relic.Frame.forward * 0.2f, relic.Frame.forward, 0.5f);
+                Assert.IsNotNull(far, "there is a socket behind it");
+                Assert.That(far.Value - 0.2f, Is.InRange(0.001f, 0.035f), $"how far the glow is before its socket, metres, at {relic.Frame.InverseTransformPoint(socket.position)}");
+            }
+        }
+
         // The shrine was fitted by the width of its steps: the skulls on it were 0.10 m wide, a cat's.
         [Test]
         public void TheShrinesSkulls_AreLifeSize_AndItsTableStandsClearOfTheWall()

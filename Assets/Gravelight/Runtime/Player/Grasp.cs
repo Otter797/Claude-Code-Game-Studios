@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Gravelight.Player
@@ -30,19 +31,26 @@ namespace Gravelight.Player
         /// <param name="at">A point on the bar's middle line, and which way that runs.</param>
         /// <param name="radius">Half the bar's thickness.</param>
         /// <param name="bends">Filled with how far each joint is bent from the one before, degrees.</param>
-        public static void Close(Vector3 root, float[] lengths, float thick, Vector3 at, Vector3 along, float radius, float[] bends)
+        public static void Close(Vector3 root, float[] lengths, float thick, Vector3 at, Vector3 along, float radius, float[] bends) =>
+            Close(root, lengths, thick, place => FromLine(place, at, along) - radius, bends);
+
+        /// <summary>Closes a finger likewise on a thing of any shape.</summary>
+        /// <param name="off">How far a place is from the skin of the thing, metres, less than 0 inside it.</param>
+        /// <returns>How many of its joints lie on it: 0 for a finger that goes past it.</returns>
+        public static int Close(Vector3 root, float[] lengths, float thick, Func<Vector3, float> off, float[] bends)
         {
-            float gap = radius + thick * Gives;
+            float gap = thick * Gives;
             int free = 0;   // the first joint that still moves
             for (int j = 0; j < 3; j++) bends[j] = Opened[j];
             for (int step = 1; step <= Steps && free < 3; step++)
             {
                 for (int j = free; j < 3; j++) bends[j] = Mathf.Lerp(Opened[j], Fist[j], step / (float)Steps);
-                int met = Met(root, lengths, at, along, gap, bends, free);
+                int met = Met(root, lengths, off, gap, bends, free);
                 if (met < 0) continue;
                 for (int j = free; j <= met; j++) bends[j] = Mathf.Lerp(Opened[j], Fist[j], (step - 1) / (float)Steps);
                 free = met + 1;
             }
+            return free;
         }
 
         /// <summary>Which way a finger's joint points when it is bent by so many degrees.</summary>
@@ -51,8 +59,8 @@ namespace Gravelight.Player
         /// <summary>How far <paramref name="point"/> is from the line through <paramref name="at"/>.</summary>
         public static float FromLine(Vector3 point, Vector3 at, Vector3 along) => Vector3.Cross(point - at, along).magnitude;
 
-        // The last joint from `first` on that lies on the bar, or -1.
-        private static int Met(Vector3 root, float[] lengths, Vector3 at, Vector3 along, float gap, float[] bends, int first)
+        // The last joint from `first` on that lies on the thing, or -1.
+        private static int Met(Vector3 root, float[] lengths, Func<Vector3, float> off, float gap, float[] bends, int first)
         {
             int met = -1;
             float bent = 0f;
@@ -62,7 +70,7 @@ namespace Gravelight.Player
                 Vector3 way = Bent(bent) * lengths[j];
                 if (j >= first)
                     for (int i = 0; i < Parts; i++)
-                        if (FromLine(root + way * Mathf.Lerp(Beyond, 1f, i / (Parts - 1f)), at, along) < gap) { met = j; break; }
+                        if (off(root + way * Mathf.Lerp(Beyond, 1f, i / (Parts - 1f))) < gap) { met = j; break; }
                 root += way;
             }
             return met;

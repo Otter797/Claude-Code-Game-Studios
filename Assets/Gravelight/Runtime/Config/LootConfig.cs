@@ -183,6 +183,17 @@ namespace Gravelight.Config
         [Tooltip("Where the eyes go to mix and what they look at, from the middle of the seal: to the right of who breaks it, up, and away from them, metres.")]
         public Vector3 SealEyes = new Vector3(0f, 0.5f, -0.565f);
         public Vector3 SealLookAt = new Vector3(0f, 0f, -0.115f);
+        [Tooltip("What looks out of the cursed relic's sockets, and the smoke that comes off it.")]
+        public Color RelicGlow = new Color(0.55f, 0.12f, 1f);
+        public Color RelicSmoke = new Color(0.36f, 0.16f, 0.55f);
+        [Tooltip("How far it leans in the hands when the curse has it as far as it goes, degrees.")]
+        [Range(10f, 60f)] public float RelicLeans = 38f;
+        [Tooltip("Where the eyes go to hold it and what they look at, from the middle of its foot: to the right of who takes it, up, and away from them, metres.")]
+        public Vector3 RelicEyes = new Vector3(0f, 0.3f, -0.62f);
+        public Vector3 RelicLookAt = new Vector3(0f, 0.17f, 0f);
+        [Tooltip("The flask of holy water as the right hand holds it: the fist at 0, its lip up +Y. Null = none is seen. And what its water looks like.")]
+        public GameObject HolyWaterModel;
+        public Material HolyWaterDrops;
         [Tooltip("The warded vault's door: a frame with two leaves whose names end in _left and _right, each hinged at its own origin (fitted to 2.6 m tall). Null = a slab.")]
         public GameObject VaultDoorModel;
         public float VaultDoorYaw;

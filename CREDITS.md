@@ -91,7 +91,7 @@ files themselves are unchanged.
   - "Lockpick set" (https://sketchfab.com/3d-models/lockpick-set-5708718ee0834e458d07c605be20d137) by Leiona Chung: lockpick.
   - "PBR Crowbar Game Ready" (https://sketchfab.com/3d-models/pbr-crowbar-game-ready-7be0661092ae444882d19814e5de2853) by Eric Wallbank: pry bar (recoloured).
   - "Well Used Pliers" (https://sketchfab.com/3d-models/well-used-pliers-a3a6436253c244cca0c280b9b4026c4b) by Arthur Krut: disarm kit (recoloured).
-  - "Potion Flask" (https://sketchfab.com/3d-models/potion-flask-598809e9ebab4dad8b26c456e7271b76) by Incg5764: holy water.
+  - "Potion Flask" (https://sketchfab.com/3d-models/potion-flask-598809e9ebab4dad8b26c456e7271b76) by Incg5764: holy water; without its cork (taken off by `HeldFlask.cs`) also the flask that is poured over the cursed relic.
     **Changed (2026-12-25):** the purple potion in it is photographed as clear water; the downloaded file itself is unchanged.
   - "Pestle And Mortar" (https://sketchfab.com/3d-models/pestle-and-mortar-923082ddddf64fbe8b2548e5819bad53) by FlukierJupiter: reagents.
   - "Candles" (https://sketchfab.com/3d-models/candles-92bb9f59fd9046b1beb9dca6b21489e2) by thegraphicsgeek: ritual candles.

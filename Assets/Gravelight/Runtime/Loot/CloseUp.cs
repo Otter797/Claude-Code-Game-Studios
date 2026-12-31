@@ -45,6 +45,9 @@ namespace Gravelight.Loot
         private const float FlameLeans = 34f, FlameShivers = 0.45f, ShiverBeat = 9f, FlameDims = 0.35f;
         // What is wide is laid out for a screen of this shape, see `wide`. On a narrow one so much of what is seen more is above it.
         private const float WideShape = 16f / 9f, MoreAbove = 0.42f;
+        // How long the left hand takes from the candle to where it is told, and back, seconds.
+        private const float LeavesCandle = 0.24f;
+        private static readonly float[] Straight = new float[ArmRig.Fingers * ArmRig.FingerJoints];
         // Nobody holds quite still: how far the eyes sway, metres, and how fast, radians a second.
         private const float Sway = 0.0018f, SwayBeat = 1.4f;
         // How each joint of a hand is bent that points, degrees: the thumb, and from the first finger to the little one; and how far the thumb is lifted.
@@ -71,6 +74,9 @@ namespace Gravelight.Loot
         private float _near, _seconds = 1f, _ownAngle, _toolLong, _shake;
         private bool _in, _wide;
         private Held _rightHolds, _leftHolds;
+        private readonly Quaternion[] _fingers = new Quaternion[ArmRig.Fingers * ArmRig.FingerJoints];
+        private float _free;   // how far the left hand has gone from the candle, 0 to 1
+        private Pose _leaving = Pose.identity;   // where the eyes were when they left
 
         // What a hand was told to do.
         private struct Held
@@ -99,6 +105,12 @@ namespace Gravelight.Loot
         public Vector3? ShinesFrom { get; set; }
         /// <summary>Where the candle is held, in the world, when the eyes go nearer and it does not come along. Null = before them, wherever they are.</summary>
         public Vector3? CandleStays { get; set; }
+        /// <summary>Where the shoulder of the arm with the candle is, and how far its elbow hangs from the hand, in the frame of the eyes, metres. Null: the arm hangs down, as over nothing.</summary>
+        public (Vector3 Shoulder, Vector3 Elbow)? CandleArm { get; set; }
+        /// <summary>The candle has been put down where it <see cref="CandleStays"/>: the left hand is free, and goes from it to what it is told. When the eyes leave, it takes it up again.</summary>
+        public bool CandleStands { get; set; }
+        /// <summary>One of the arms that are before the eyes, or null.</summary>
+        public ArmRig Arm(bool left) => left ? _left : _right;
         /// <summary>How much brighter than at the beginning that light is, and its colour (null = a candle's own).</summary>
         public float Shine { get; set; } = 1f;
         public Color? ShineColor { get; set; }
@@ -232,7 +244,8 @@ namespace Gravelight.Loot
         public void End(bool thrown)
         {
             if (!_in) return;
-            _in = false;
+            (_in, CandleStands) = (false, false);
+            _leaving = new Pose(_camera.transform.position, _camera.transform.rotation);
             _seconds = thrown ? _look.ThrownBack : _look.LeanBack;
             if (thrown) _shake = 1f;
             if (_weapon != null) _weapon.Away = false;
@@ -319,22 +332,44 @@ namespace Gravelight.Loot
             if (_tool != null) Work(eye, t);
             else if (_feels != null) Feel(eye, there, t);
             DoAsTold(_right, _rightHolds, eye, t, RightShoulder, RightElbow);
-            DoAsTold(_left, _leftHolds, eye, t, LeftShoulder, LeftElbow);
+            if (_candle != null && _left != null) LeaveCandle(eye, t);
+            else DoAsTold(_left, _leftHolds, eye, t, LeftShoulder, LeftElbow);
         }
 
-        // A hand comes up from below as the eyes lean in, whatever it does.
-        private static void DoAsTold(ArmRig arm, in Held held, Transform eye, float t, Vector3 shoulder, Vector3 elbow)
+        // The left hand is at the candle, or where it was told, or on its way from the one to the other.
+        private void LeaveCandle(Transform eye, float t)
+        {
+            _free = Mathf.MoveTowards(_free, CandleStands ? 1f : 0f, Time.deltaTime / LeavesCandle);
+            if (_free <= 0f || !_leftHolds.Grips && !_leftHolds.Lies) return;
+            Vector3 at = _left.Hand.position;
+            Quaternion turned = _left.Hand.rotation;
+            for (int i = 0; i < _fingers.Length; i++) _fingers[i] = _left.Joints[i].localRotation;
+            DoAsTold(_left, _leftHolds, eye, t, LeftShoulder, LeftElbow);
+            if (_free >= 1f) return;
+            float gone = Mathf.SmoothStep(0f, 1f, _free);
+            (at, turned) = (Vector3.Lerp(at, _left.Hand.position, gone), Quaternion.Slerp(turned, _left.Hand.rotation, gone));
+            for (int i = 0; i < _fingers.Length; i++) _fingers[i] = Quaternion.Slerp(_fingers[i], _left.Joints[i].localRotation, gone);
+            Vector3 Told(Vector3 was, Vector3 own, Vector3 told) => Vector3.Lerp(was, told == Vector3.zero ? own : told, gone);
+            Vector3 shoulder = Told(CandleArm?.Shoulder ?? LeftShoulder, LeftShoulder, _leftHolds.Shoulder), elbow = Told(CandleArm?.Elbow ?? LeftElbow, LeftElbow, _leftHolds.Elbow);
+            _left.Rest(at, turned, eye.TransformPoint(shoulder), at + eye.TransformVector(elbow), Straight);
+            for (int i = 0; i < _fingers.Length; i++) _left.Joints[i].localRotation = _fingers[i];
+        }
+
+        // A hand comes up from below as the eyes lean in, whatever it does. It belongs to who looks: when they lean back, it goes with them.
+        private void DoAsTold(ArmRig arm, in Held held, Transform eye, float t, Vector3 shoulder, Vector3 elbow)
         {
             Vector3 low = eye.up * (ComesUp * (1f - t)), hangs = eye.TransformVector(held.Elbow == Vector3.zero ? elbow : held.Elbow);
             Vector3 from = eye.TransformPoint(held.Shoulder == Vector3.zero ? shoulder : held.Shoulder);
+            Quaternion turned = _in ? Quaternion.identity : eye.rotation * Quaternion.Inverse(_leaving.rotation);
+            Vector3 Goes(Vector3 place) => _in ? place : eye.position + turned * (place - _leaving.position);
             if (held.Grips)
             {
                 HandGrip grip = held.Grip;
-                grip.At -= low;
+                (grip.At, grip.Along, grip.Edge) = (Goes(grip.At) - low, turned * grip.Along, turned * grip.Edge);
                 if (held.Carried != null) held.Carried.SetPositionAndRotation(grip.At, Quaternion.LookRotation(Vector3.ProjectOnPlane(grip.Edge, grip.Along), grip.Along));
                 if (arm != null) arm.Hold(grip, from, grip.At + hangs);
             }
-            else if (held.Lies && arm != null) arm.Rest(held.Wrist.position - low, held.Wrist.rotation, from, held.Wrist.position - low + hangs, held.Bends, held.Fan);
+            else if (held.Lies && arm != null) arm.Rest(Goes(held.Wrist.position) - low, turned * held.Wrist.rotation, from, Goes(held.Wrist.position) - low + hangs, held.Bends, held.Fan);
         }
 
         // The arm belongs to who looks: it comes and goes with the eyes, and only lies still on the thing once they are there.
@@ -365,7 +400,7 @@ namespace Gravelight.Loot
         {
             Vector3 up = Vector3.up * CandleGrip;
             _candle.SetPositionAndRotation(Vector3.Lerp(_candleAt, (CandleStays ?? eye.TransformPoint(_look.CandleAt)) - up, t), _candleTurn);
-            if (_left != null) Hold(_left, _candle.position + up, Vector3.up, eye.forward, CandleThick, eye, LeftShoulder, LeftElbow);
+            if (_left != null) Hold(_left, _candle.position + up, Vector3.up, eye.forward, CandleThick, eye, CandleArm?.Shoulder ?? LeftShoulder, CandleArm?.Elbow ?? LeftElbow);
         }
 
         private void Work(Transform eye, float t)
@@ -395,7 +430,8 @@ namespace Gravelight.Loot
             Destroy(_kit);
             (_kit, _right, _left, _tool, _candle, _lamp, _candleLight, _flame, _feels) = (null, null, null, null, null, null, null, null, null);
             (_rightHolds, _leftHolds) = (default, default);
-            (Draught, ShowsFace, ShinesFrom, CandleStays, Shine, ShineColor) = (0f, false, null, null, 1f, null);
+            (Draught, ShowsFace, ShinesFrom, CandleStays, CandleArm, Shine, ShineColor) = (0f, false, null, null, null, 1f, null);
+            (CandleStands, _free) = (false, 0f);
         }
 
         private void OnDisable()

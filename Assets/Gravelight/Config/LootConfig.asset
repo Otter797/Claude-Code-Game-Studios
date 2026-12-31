@@ -126,6 +126,13 @@ MonoBehaviour:
   SealFromEdge: 0.035
   SealEyes: {x: 0, y: 0.5, z: -0.565}
   SealLookAt: {x: 0, y: 0, z: -0.115}
+  RelicGlow: {r: 0.55, g: 0.12, b: 1, a: 1}
+  RelicSmoke: {r: 0.36, g: 0.16, b: 0.55, a: 1}
+  RelicLeans: 38
+  RelicEyes: {x: 0, y: 0.3, z: -0.62}
+  RelicLookAt: {x: 0, y: 0.17, z: 0}
+  HolyWaterModel: {fileID: 4437927369993837512, guid: 421498449e6b356498789abbed6fc984, type: 3}
+  HolyWaterDrops: {fileID: 2100000, guid: 2f58f4aa1854bf640a0d982b010d571d, type: 2}
   VaultDoorModel: {fileID: 8771091787928289351, guid: 4caf4c02c6faaff44bb0d91347ba3739, type: 3}
   VaultDoorYaw: 0
   VaultDark: {fileID: 2100000, guid: 4316520c89f1c89468f1a80ba3957171, type: 2}

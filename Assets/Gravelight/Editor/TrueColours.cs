@@ -9,7 +9,7 @@ namespace Gravelight.EditorTools
     /// bell was painted as blue-grey iron; the silver goblet dull brown, and stored as no metal at all; the golden idol is an
     /// old bronze, half green; the bone die grey as plastic; the holy water purple, in a flask as reflective as a mirror; the
     /// golden relic one flat orange, like clay. The first four stand about the maps, so theirs are materials of the project.
-    /// The other two are seen only in their inventory pictures, so theirs are made for the photograph and kept nowhere. The
+    /// The holy water is held in the hand as well. The relic is seen only in its inventory picture, so its colours are made for the photograph and kept nowhere. The
     /// weapon rack's spears are as smooth as mirrors: they are worn dull (<see cref="Spears"/>). The downloaded files are untouched.
     /// (CC-BY: see CREDITS.md.)
     /// <example><code>
@@ -47,7 +47,7 @@ namespace Gravelight.EditorTools
         /// </summary>
         public static MaterialSwap[] Swaps(string id, GameObject model)
         {
-            string named = id == Bell ? "Material" : id == Goblet ? "DecoratedCup" : id == Idol ? "antique_idol_bronze_01" : id == Die ? "dice_MTL" : null;
+            string named = id == Bell ? "Material" : id == Goblet ? "DecoratedCup" : id == Idol ? "antique_idol_bronze_01" : id == Die ? "dice_MTL" : id == Water ? "flask" : null;
             Material from = named != null ? ModelMaterials.Named(model, named) : null;
             var paint = from != null && from.HasProperty(Paint) ? from.GetTexture(Paint) as Texture2D : null;
             var shine = from != null && from.HasProperty(Shine) ? from.GetTexture(Shine) as Texture2D : null;
@@ -72,6 +72,11 @@ namespace Gravelight.EditorTools
                     ModelMaterials.SavePicture(shineFile, BronzeShine(painted, rough), paint.width, paint.height, false, false, paint.wrapMode, Stamp);
                     ModelMaterials.SavePicture(colourFile, Bronzed(painted), paint.width, paint.height, true, false, paint.wrapMode, Stamp);
                 }
+                else if (id == Water)
+                {
+                    ModelMaterials.SavePicture(shineFile, ClearShine(painted, ModelMaterials.Texels(shine)), shine.width, shine.height, false, false, shine.wrapMode, Stamp);
+                    ModelMaterials.SavePicture(colourFile, Cleared(painted), paint.width, paint.height, true, false, paint.wrapMode, Stamp);
+                }
                 else
                 {
                     ModelMaterials.SavePicture(shineFile, AllMetal(ModelMaterials.Texels(shine), id == Idol ? IdolRough : 1f), shine.width, shine.height, false, false, shine.wrapMode, Stamp);
@@ -81,7 +86,7 @@ namespace Gravelight.EditorTools
             Material mat = ModelMaterials.Copy(from, $"{Materials}{id}_True.mat");
             mat.SetTexture(Paint, AssetDatabase.LoadAssetAtPath<Texture2D>(colourFile));
             mat.SetTexture(Shine, AssetDatabase.LoadAssetAtPath<Texture2D>(shineFile));
-            mat.SetFloat(Metal, 1f);
+            if (id != Water) mat.SetFloat(Metal, 1f);
             if (id == Bell) mat.SetFloat(Rough, 1f);   // the picture says how rough
             ModelMaterials.Validate(mat);
             EditorUtility.SetDirty(mat);

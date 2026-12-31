@@ -60,6 +60,22 @@ nothing.
 - Tests: `SealWorkTests` (also that the sleeve goes over the jars and not through them), `LootTryTests` (both maps, and that it is heard),
   `LootPieceTests` (all of it stands on the wood, none over the table's edge). Eleven things that were broken on purpose were noticed.
 
+## Cursed relic (`--try-loot CursedRelic`)
+
+[cursed-relic.jpg](cursed-relic.jpg): holy water is poured over it, it is held upright, it twists to the right, it twists to the left (undercity).
+
+- The skull's sockets glow violet on its altar, and it stands in the light of the player's candle, which is set down beside it.
+- Whoever has holy water in the pack pours a flask of it over the skull first: it hisses and steams, and the curse then bites less than half as hard.
+- Both hands take it between them, and from then on it bites, all the while it is held. It twists to one side and the other; the mouse holds it
+  upright, and one sees by its lean which way it has to go. Upright it is quiet, its heart beats slowly and it rises off the altar; leaning
+  over it trembles, smokes, cries out and beats faster, and nothing is won.
+- After five seconds held upright the curse lets go: the glow goes out, and they take it to themselves. The altar is empty then.
+- Whoever lets go before that sees it fall back to its place and rock there; what was won and the holy water are gone, the curse is not.
+- The curse begins to bite when the hands are on it, about a second after it is begun (before, it did so at once).
+- Tests: `RelicWorkTests` (also that the hands stay on it and not in it, and no sleeve is in the altar or ends in the picture, for all four
+  classes), `LootTryTests` (both maps, and that it is heard), `LootPieceTests` (the glow is right before its sockets). Fifteen things that were
+  broken on purpose were noticed, one of them only after its test was made stricter.
+
 ## For all of them
 
 On screens that are narrower than 16:9 as much is seen across as on a wide one, where it matters (so that no skull and nothing they say is out of the picture);

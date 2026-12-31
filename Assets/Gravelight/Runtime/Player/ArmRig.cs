@@ -51,6 +51,12 @@ namespace Gravelight.Player
         // The bar lies so far in front of the knuckle of the middle finger, and so far towards the ring finger, metres.
         private const float BeforeKnuckle = 0.001f, TowardsRing = 0.006f;
         private const int Slants = 9;
+        // Where the middle of the palm is, as a share of the way from the wrist to the knuckles.
+        private const float MiddleOfPalm = 0.56f;
+        // The ball of the thumb gives way more than the rest: no more than this is left of its thickness, metres.
+        private const float SoftBall = 0.004f;
+        // Where on the palm it is felt how near that is to a thing: across it, metres, and as such a share.
+        private static readonly Vector2[] OnPalm = { new Vector2(-0.028f, 0.3f), new Vector2(0.028f, 0.3f), new Vector2(0f, MiddleOfPalm), new Vector2(-0.03f, 0.86f), new Vector2(0f, 0.9f), new Vector2(0.03f, 0.86f) };
         // An elbow keeps the wrist straight for so much, and for the rest hangs where it is at ease.
         private const float WristShare = 0.6f;
         private const float Stretched = 0.985f;
@@ -134,6 +140,49 @@ namespace Gravelight.Player
             return at;
         }
 
+        /// <summary>The middle of the palm, on its skin: in the frame of the hand.</summary>
+        public Vector3 PalmAt => new Vector3(0f, -Palm, Knuckle(2).z * MiddleOfPalm);
+
+        /// <summary>How far the palm, the ball of the thumb and the open fingers are from a thing of any shape, metres, less than 0 when they are in it. For <paramref name="off"/> see <see cref="Cup"/>.</summary>
+        public float Clears(Func<Vector3, float> off)
+        {
+            float near = float.MaxValue;
+            foreach (Vector2 on in OnPalm) near = Mathf.Min(near, off(new Vector3(on.x, -Palm, Knuckle(2).z * on.y)));
+            near = Mathf.Min(near, off(ThumbAt(0f, 1)) - SoftBall);
+            for (int f = 1; f < Fingers; f++)
+            {
+                Vector3 at = Knuckle(f);
+                for (int j = 0; j < FingerJoints; j++)
+                {
+                    at += Vector3.forward * (j + 1 < FingerJoints ? Joint(f, j + 1).localPosition.z : Tips[f] - Thick[f]);
+                    near = Mathf.Min(near, off(at) - Thick[f]);
+                }
+            }
+            return near;
+        }
+
+        /// <summary>
+        /// How the fingers lie on a thing of any shape that the palm is on: those close until they touch it, and the thumb goes to a place on its
+        /// near side. It is found by trying, so ask for it once and not each frame.
+        /// </summary>
+        /// <param name="off">How far a place is from the skin of the thing, metres, less than 0 inside it: in the frame of the hand.</param>
+        /// <param name="thumb">Where the tip of the thumb goes, half its thickness off that skin: likewise.</param>
+        /// <param name="bends">Filled for <see cref="Rest"/>, as is <paramref name="fan"/>.</param>
+        public void Cup(Func<Vector3, float> off, Vector3 thumb, float[] bends, float[] fan)
+        {
+            RememberThumb();
+            float[] lengths = new float[FingerJoints], own = new float[FingerJoints];
+            for (int f = 1; f < Fingers; f++)
+            {
+                for (int j = 0; j < FingerJoints; j++) lengths[j] = j + 1 < FingerJoints ? Joint(f, j + 1).localPosition.z : Tips[f];
+                bool lies = Grasp.Close(Knuckle(f), lengths, Thick[f], off, own) > 0 || f == 1;
+                Array.Copy(lies ? own : bends, lies ? 0 : (f - 1) * FingerJoints, bends, f * FingerJoints, FingerJoints);   // one that goes past it lies beside the last one
+                fan[f] = 0f;
+            }
+            Vector4 thumbs = Thumb(p => Lifted(0, p.y) * Quaternion.Euler(p.x, 0f, 0f), thumb, off, Vector4.zero);
+            (bends[0], fan[0], bends[1], bends[2]) = (thumbs.x, thumbs.y, thumbs.z, thumbs.w);
+        }
+
         // The thumb hangs before the palm at ease. It is lifted at its root.
         private Quaternion Lifted(int joint, float lift) =>
             joint > 0 || lift == 0f ? _thumb[joint] : Quaternion.AngleAxis(lift, Vector3.Cross(_thumb[0] * Vector3.forward, Vector3.up).normalized) * _thumb[0];
@@ -190,7 +239,10 @@ namespace Gravelight.Player
                     Grasp.Close(Knuckle(f), lengths, Thick[f], bar, along, radius, bends);
                     for (int j = 0; j < FingerJoints; j++) hold[f * FingerJoints + j] = bends[j];
                 }
-                thumb = Thumb(bar, along, radius, thumb);
+                // The thumb goes round the other way and lies on the bar beside the first finger.
+                Vector3 beyond = Vector3.ProjectOnPlane(new Vector3(0f, -0.9f, -0.35f), along).normalized;
+                float beside = Vector3.Dot(Knuckle(1) - bar, along) + Thick[1] + Thick[0] * 0.6f;
+                thumb = Thumb(p => _thumb[0] * Quaternion.Euler(p.x, p.y, 0f), bar + along * beside + beyond * (radius + Thick[0]), p => Grasp.FromLine(p, bar, along) - radius, thumb);
                 hold[0] = thumb.x;
                 hold[1] = thumb.z;
                 hold[2] = thumb.w;
@@ -219,22 +271,19 @@ namespace Gravelight.Player
             Joint(0, 2).localRotation = _thumb[2] * Quaternion.Euler(Bend(2) * shut, 0f, 0f);
         }
 
-        // The thumb goes round the other way and lies on the bar beside the first finger. How is found by trying, beginning from `best`:
-        // its root bent and turned aside, then its second and its third joint bent.
-        private Vector4 Thumb(Vector3 bar, Vector3 along, float radius, Vector4 best)
+        // How the thumb lies with its tip at a place and none of it in what the hand holds. It is found by trying, beginning from `best`:
+        // its root bent and turned aside, which is what `turned` makes of the first two, then its second and its third joint bent.
+        private Vector4 Thumb(Func<Vector4, Quaternion> turned, Vector3 goal, Func<Vector3, float> from, Vector4 best)
         {
             Vector3 root = Knuckle(0);
             float second = Joint(0, 1).localPosition.z, third = Joint(0, 2).localPosition.z, thick = Thick[0];
-            Vector3 beyond = Vector3.ProjectOnPlane(new Vector3(0f, -0.9f, -0.35f), along).normalized;
-            float beside = Vector3.Dot(Knuckle(1) - bar, along) + Thick[1] + thick * 0.6f;
-            Vector3 goal = bar + along * beside + beyond * (radius + thick);
             float Cost(Vector4 p)
             {
-                Quaternion a = _thumb[0] * Quaternion.Euler(p.x, p.y, 0f), b = a * _thumb[1] * Quaternion.Euler(p.z, 0f, 0f), d = b * _thumb[2] * Quaternion.Euler(p.w, 0f, 0f);
+                Quaternion a = turned(p), b = a * _thumb[1] * Quaternion.Euler(p.z, 0f, 0f), d = b * _thumb[2] * Quaternion.Euler(p.w, 0f, 0f);
                 Vector3 one = root + a * Vector3.forward * second, two = one + b * Vector3.forward * third, tip = two + d * Vector3.forward * Tips[0];
                 float Off(Vector3 at)
                 {
-                    float off = Grasp.FromLine(at, bar, along) - radius - thick;
+                    float off = from(at) - thick;
                     return off < 0f ? -4f * off : off;
                 }
                 return 1.5f * (tip - goal).magnitude + Off((one + two) * 0.5f) + Off(two) + Off((two + tip) * 0.5f)

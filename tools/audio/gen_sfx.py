@@ -668,7 +668,104 @@ def seal():
     write("seal_fumes", echoes(out, VAULT[:4]), 0.8)
 
 
-SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal}
+def relic():
+    rng = random.Random(37)
+
+    def put(out, at, what, much=1.0):
+        first = n(at)
+        for i in range(min(len(what), len(out) - first)):
+            out[first + i] += much * what[i]
+        return out
+
+    def rough(freq, count, much=0.35):
+        """A voice that is not whole: a buzzing tone whose pitch and loudness are never still. `freq` = Hz for each sample."""
+        shake, ph, out = lowpass(noise(count, rng), 24), 0.0, []
+        top = max(1e-9, max(abs(s) for s in shake))
+        for i in range(count):
+            wild = shake[i] / top
+            ph += freq[i] * (1.0 + 0.09 * wild) / RATE
+            t = ph % 1.0
+            out.append((2.0 * t - 1.0) * (1.0 - much + much * wild))
+        return out
+
+    def slope(points, count):
+        """A line through (share of the time, value)."""
+        out, k = [], 0
+        for i in range(count):
+            at = i / count
+            while k + 2 < len(points) and at > points[k + 1][0]:
+                k += 1
+            (a, x), (b, y) = points[k], points[k + 1]
+            out.append(x + (y - x) * max(0.0, min(1.0, (at - a) / (b - a))))
+        return out
+
+    def throat(voice, first, second):
+        return add(resonate(voice, first, 90), [0.6 * s for s in resonate(voice, second, 160)])
+
+    # Holy water on it: a hiss that spits, and something under it that does not like it.
+    k = n(1.7)
+    out = [s * 0.8 * min(1.0, (i / RATE) / 0.03) * math.exp(-(i / RATE) * 1.9) for i, s in enumerate(bandpass(noise(k, rng), 2300, 9500))]
+    for _ in range(120):
+        at = rng.random() ** 1.3 * 1.35
+        k2 = n(rng.uniform(0.003, 0.012))
+        put(out, at, mul(bandpass(noise(k2, rng), 1800, 9000), env_ad(k2, 0.0003, 6.0)), 0.9 * rng.uniform(0.2, 1.0) * math.exp(-at))
+    k = n(1.1)
+    voice = throat(rough(slope([(0, 84), (0.4, 101), (1, 62)], k), k), slope([(0, 420), (0.4, 610), (1, 330)], k), slope([(0, 1150), (0.5, 1500), (1, 900)], k))
+    put(out, 0.12, mul(voice, [math.sin(math.pi * i / k) ** 1.4 for i in range(k)]), 1.7)
+    write("relic_hisses", echoes(out, VAULT[:4]), 0.72)
+
+    # It wakes in the hands: metal rings, and a deep breath is drawn that ends as a growl.
+    k = n(2.0)
+    out = [0.0] * k
+    for f, share, dies in ((137, 1.0, 1.9), (211, 0.7, 2.4), (356, 0.4, 3.4), (613, 0.2, 5.0)):
+        put(out, 0.0, [s * share * 0.33 * math.exp(-(i / RATE) * dies) * min(1.0, i / n(0.004)) for i, s in enumerate(sine(f, k))])
+    voice = throat(rough(slope([(0, 47), (0.35, 68), (1, 39)], k), k, 0.5), slope([(0, 240), (0.4, 520), (1, 260)], k), slope([(0, 800), (0.4, 1250), (1, 700)], k))
+    put(out, 0.02, mul(voice, [min(1.0, (i / k) / 0.3) ** 1.5 * (1.0 - i / k) ** 0.8 for i in range(k)]), 6.5)
+    breath = resonate(noise(k, rng), slope([(0, 500), (0.3, 1500), (1, 420)], k), 300)
+    put(out, 0.0, mul(breath, [min(1.0, (i / k) / 0.2) * (1.0 - i / k) ** 1.6 for i in range(k)]), 2.2)
+    write("relic_wakes", echoes(out, VAULT), 0.85)
+
+    # One beat of a heart that is not there.
+    out = [0.0] * n(0.6)
+    for at, much, f in ((0.0, 1.0, 74), (0.2, 0.72, 60)):
+        k = n(0.24)
+        put(out, at, mul(add(chirp(f, f * 0.52, k), [0.42 * s for s in chirp(2 * f, 1.2 * f, k)], [0.35 * s for s in lowpass(noise(k, rng), 210)]), env_ad(k, 0.006, 3.6)), much)
+    write("relic_beats", out, 0.6)
+
+    # It writhes: a strained cry in metal, with a rasp in it.
+    k = n(1.05)
+    voice = throat(rough(slope([(0, 96), (0.3, 158), (0.62, 131), (1, 74)], k), k, 0.45), slope([(0, 360), (0.35, 760), (1, 380)], k), slope([(0, 1300), (0.35, 1900), (1, 1050)], k))
+    shape = [math.sin(math.pi * min(1.0, i / k)) ** 0.8 for i in range(k)]
+    out = mul(voice, shape)
+    put(out, 0.0, mul(resonate(noise(k, rng), slope([(0, 900), (0.4, 2400), (1, 1100)], k), 420), shape), 0.5)
+    for f, share in ((523, 0.05), (789, 0.035), (1187, 0.02)):
+        put(out, 0.04, mul(sine(slope([(0, f * 0.94), (0.4, f * 1.05), (1, f * 0.9)], k), k), [s * share for s in shape]))
+    write("relic_writhes", echoes(out, VAULT[:4]), 0.75)
+
+    # The curse lets go: one long breath out, a note that sinks with it, and a small clear bell when it is quiet.
+    k = n(1.7)
+    fades = [min(1.0, (i / k) / 0.06) * (1.0 - i / k) ** 1.3 for i in range(k)]
+    out = mul(resonate(noise(k, rng), slope([(0, 1500), (0.5, 760), (1, 320)], k), 260), fades)
+    out = [2.6 * s for s in out] + [0.0] * n(1.3)
+    voice = throat(rough(slope([(0, 118), (0.4, 76), (1, 38)], k), k, 0.4), slope([(0, 640), (1, 260)], k), slope([(0, 1500), (1, 700)], k))
+    put(out, 0.0, mul(voice, [f * f for f in fades]), 3.4)
+    k2 = n(2.1)
+    for f, share, dies in ((659, 0.34, 2.0), (1318, 0.17, 3.0), (1977, 0.09, 4.2), (2741, 0.05, 6.0)):
+        put(out, 0.85, [s * share * math.exp(-(i / RATE) * dies) * min(1.0, i / n(0.006)) for i, s in enumerate(sine(f, k2))])
+    write("relic_yields", echoes(out, VAULT), 0.8)
+
+    # It falls back on its altar: hollow metal on marble, and it rocks until it lies still.
+    out = [0.0] * n(1.5)
+    for at, much in ((0.11, 1.0), (0.27, 0.36), (0.385, 0.24), (0.48, 0.15), (0.56, 0.09), (0.625, 0.05)):
+        k = n(0.7)
+        for f, share, dies in ((391, 0.7, 9.0), (873, 0.6, 11.0), (1429, 0.45, 14.0), (2205, 0.3, 19.0), (3310, 0.2, 26.0)):
+            put(out, at, [s * share * 0.5 * math.exp(-(i / RATE) * dies) for i, s in enumerate(sine(f * rng.uniform(0.985, 1.015), k))], much)
+        k = n(0.12)
+        put(out, at, mul(add(chirp(190, 82, k), [0.6 * s for s in lowpass(noise(k, rng), 1100)]), env_ad(k, 0.0008, 6.0)), 1.7 * much)
+    write("relic_falls", echoes(out, VAULT[:4]), 0.8)
+
+
+SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal, "relic": relic}
 
 
 if __name__ == "__main__":

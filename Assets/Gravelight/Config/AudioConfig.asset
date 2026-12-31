@@ -87,6 +87,13 @@ MonoBehaviour:
   SealBreaks: {fileID: 8300000, guid: ce6516da95db2554fbab4e8d9336d5e9, type: 3}
   SealFumes: {fileID: 8300000, guid: 154be4e137a817f42a3fd1cb185258ae, type: 3}
   SealVolume: 0.75
+  RelicHisses: {fileID: 8300000, guid: 0242ac4c86d39df46a24152732fe87ab, type: 3}
+  RelicWakes: {fileID: 8300000, guid: b51f4edf8fa44dc4d85dc1d25f63b3fb, type: 3}
+  RelicBeats: {fileID: 8300000, guid: 365a16634188a7144a62c8eb41bdf220, type: 3}
+  RelicWrithes: {fileID: 8300000, guid: b9f6dbd5054363a44881b0a34d1e87ac, type: 3}
+  RelicYields: {fileID: 8300000, guid: a2612c9390d93364b91ea81597bdab14, type: 3}
+  RelicFalls: {fileID: 8300000, guid: 0080bf1aeff16624fa71823432ce92f3, type: 3}
+  RelicVolume: 0.8
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

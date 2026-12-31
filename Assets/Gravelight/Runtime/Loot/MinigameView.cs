@@ -91,6 +91,18 @@ namespace Gravelight.Loot
         SealBreaks,
         /// <summary>A wrong one boils over in a poisonous fume.</summary>
         SealFumes,
+        /// <summary>Holy water runs over a cursed thing.</summary>
+        RelicHisses,
+        /// <summary>It wakes in the hands that take it.</summary>
+        RelicWakes,
+        /// <summary>One beat of its heart.</summary>
+        RelicBeats,
+        /// <summary>It tears itself out of the upright.</summary>
+        RelicWrithes,
+        /// <summary>The curse lets go of it.</summary>
+        RelicYields,
+        /// <summary>It is let go, and falls back on its altar.</summary>
+        RelicFalls,
     }
 
     /// <summary>

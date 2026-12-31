@@ -109,6 +109,16 @@ namespace Gravelight.Config
         public AudioClip SealFumes;
         [Range(0f, 1f)] public float SealVolume = 0.75f;
 
+        [Header("Cursed relic")]
+        [Tooltip("Holy water hisses on it; it wakes in the hands; its heart beats once; it writhes; the curse lets go of it; it falls back on its altar.")]
+        public AudioClip RelicHisses;
+        public AudioClip RelicWakes;
+        public AudioClip RelicBeats;
+        public AudioClip RelicWrithes;
+        public AudioClip RelicYields;
+        public AudioClip RelicFalls;
+        [Range(0f, 1f)] public float RelicVolume = 0.8f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

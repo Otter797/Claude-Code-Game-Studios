@@ -129,7 +129,7 @@ Answers to the questions (2026-11-30):
 | Puzzle box | fighter only | none | played on its lid: three enamelled rings, each with six signs; a fingertip pushes the ring it is on round by a sign, and another one goes along; when the suns of all three are at the mark the lid springs open. The rings stay as they were left |
 | Winch & portcullis | fighter only | none | played on the winch itself: a hand on a spoke at each end of its wheel, which the weight of the gate rocks; whoever hauls while a spoke lifts the iron catch turns it on by one, and the gate goes up before their eyes; at any other moment the spokes tear away and it drops. The noise draws enemies |
 | Warded rune vault | anyone | a legendary object (rare, used up) | repeat a rune sequence from memory, played on the doors themselves: six runes of a ward that is burnt into the wood light up one after another, each with its own note, and are touched in that order with the relic in the hand. After each of three rounds a ring of the ward breaks, then the doors swing open; a wrong rune throws the player back, hurt, and the ward is whole again |
-| Cursed relic | anyone | holy water makes it safer *(guessed)* | hold steady while the curse drains health |
+| Cursed relic | anyone | holy water makes it safer *(guessed)* | played on the relic itself: holy water, if they have any, is poured over the skull and hisses; then both hands take it. It drains health all the while and twists to one side and the other; held upright it rises off its altar, and after five seconds of that the curse lets go of it. Let go before, it falls back to its place |
 
 ## Reference C: enemies, first build *(guessed, from "dark fantasy mix")*
 - Bandit cutthroat: fast melee, works in pairs.
