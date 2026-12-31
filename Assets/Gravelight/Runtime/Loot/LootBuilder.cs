@@ -25,6 +25,8 @@ namespace Gravelight.Loot
             spot.Kind == LootKind.HiddenMechanism && spot.Name != null && spot.Name.ToLowerInvariant().Contains("stone");
         // A clue note lies as it was dropped: turned a little, degrees, and clear of the floor by a hair, metres, so that the two do not flicker.
         private const float NoteTurn = 24f, NoteLift = 0.002f;
+        /// <summary>What the alchemist's table is under.</summary>
+        public const string TableName = "TableModel";
         // Where the back of the alchemist's table stands: this far behind its spot, metres, just clear of the wall's timbers.
         private const float TableBack = 0.02f;
         // The same for the bookcases before a hidden cache. (They stood 12 cm inside the wall.)
@@ -229,7 +231,7 @@ namespace Gravelight.Loot
                     if (config.AlchemyTableModel != null)
                     {
                         bench.GetComponent<Renderer>().enabled = false;
-                        var holder = new GameObject("TableModel").transform;
+                        var holder = new GameObject(TableName).transform;
                         holder.SetParent(visual, false);
                         GameObject table = Game.ModelFit.Place(config.AlchemyTableModel, holder, Game.ModelFit.Measure.Height, config.AlchemyTableHeight, config.AlchemyTableYaw);
                         holder.localPosition = new Vector3(0f, 0f, -TableBack - Game.ModelFit.LocalBounds(visual, table).min.z);

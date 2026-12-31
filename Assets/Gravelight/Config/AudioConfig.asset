@@ -81,6 +81,12 @@ MonoBehaviour:
   BoxSun: {fileID: 8300000, guid: 018a5e22f24744247902e53b501f5699, type: 3}
   BoxOpens: {fileID: 8300000, guid: 28c96789c16e6f7449182bf5599d59a5, type: 3}
   BoxVolume: 0.7
+  JarTaken: {fileID: 8300000, guid: 025a3c40d02a34646b05ab8b7fdeed53, type: 3}
+  JarPours: {fileID: 8300000, guid: f486f841241295042a94ca44bd8203ec, type: 3}
+  SealDrinks: {fileID: 8300000, guid: cab017e39f188ad41bd49ff0cc4c358e, type: 3}
+  SealBreaks: {fileID: 8300000, guid: ce6516da95db2554fbab4e8d9336d5e9, type: 3}
+  SealFumes: {fileID: 8300000, guid: 154be4e137a817f42a3fd1cb185258ae, type: 3}
+  SealVolume: 0.75
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

@@ -39,6 +39,7 @@ namespace Gravelight.Loot
         private SkullsRig _skulls;   // the ritual skulls as they lie for a raid
         private WinchRig _winch;   // the winch with its catch, once a raid has begun
         private PuzzleRig _box;   // the puzzle box with its rings, once a raid has begun
+        private SealRig _seal;   // the alchemist's table with its jars, likewise
         private Vector2? _catch;   // where its catch is: it stays there for as long as the raid lasts
 
         /// <summary>Which interaction.</summary>
@@ -158,13 +159,14 @@ namespace Gravelight.Loot
             }
         }
 
-        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, the ward on a vault's doors, what glows in the ritual skulls, and the catch on the winch.</summary>
+        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, the ward on a vault's doors, what glows in the ritual skulls, the catch on the winch, the rings on the puzzle box, and what stands on the alchemist's table.</summary>
         public void Ready(LootConfig config)
         {
             if (_visual == null || config == null) return;
             if (_kind == LootKind.TrappedChest) _rig = TrapRig.Fit(_visual, config, FindCandle());
             if (_kind == LootKind.RitualSkulls) _skulls = SkullsRig.Fit(_visual, config);
             if (_kind == LootKind.Winch) _winch = WinchRig.Fit(_visual, config, _portcullis);
+            if (_kind == LootKind.AlchemistSeal) _seal = SealRig.Fit(_visual, config, FindCandle());
             if (_kind == LootKind.PuzzleBox && _box == null)
             {
                 _box = PuzzleRig.Fit(_visual, config, FindCandle());
@@ -206,7 +208,7 @@ namespace Gravelight.Loot
                 case LootKind.AlchemistSeal:
                     if (_answer == null) Roll();
                     return new SequenceGame(new SequencePuzzleModel(Reagents.Length, _answer), "ALCHEMIST'S SEAL", Reagents,
-                        c.ReagentsId, "reagents", c.SealFailDamage, "A wrong mix! Poison fumes sting you.", () => _clue != null && _clue.IsRead);
+                        c.ReagentsId, "reagents", c.SealFailDamage, "A wrong mix! Poison fumes sting you.", () => _clue != null && _clue.IsRead, _seal);
                 case LootKind.RitualSkulls:
                 {
                     if (_skullsTruthful <= 0) Roll();
@@ -367,6 +369,9 @@ namespace Gravelight.Loot
                 case LootKind.PuzzleBox:
                     if (_box != null) _box.Settle();
                     else TakeLidOff(_visual);
+                    break;
+                case LootKind.AlchemistSeal:
+                    if (_seal != null) _seal.Settle();
                     break;
                 case LootKind.CursedRelic:
                     Hide(_visual.Find(RelicName));   // it is in their pack now
@@ -532,7 +537,7 @@ namespace Gravelight.Loot
             if (_glintSize <= 0f) _glintSize = glint.localScale.x;   // as large as it was built is as large as it grows
             float beat = Mathf.Sin(_glintPhase * GlintBeat);
             bool worked = (_rig != null && _rig.Worked) || (_latch != null && _latch.Worked) || (_ward != null && _ward.Worked)
-                || (_skulls != null && _skulls.Worked) || (_winch != null && _winch.Worked) || (_box != null && _box.Worked);
+                || (_skulls != null && _skulls.Worked) || (_winch != null && _winch.Worked) || (_box != null && _box.Worked) || (_seal != null && _seal.Worked);
             glint.localScale = worked ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
             if (_camera == null) _camera = Camera.main;
             if (_camera != null) glint.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, GlintSway * beat);

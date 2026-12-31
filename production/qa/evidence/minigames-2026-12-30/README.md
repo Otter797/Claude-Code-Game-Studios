@@ -45,6 +45,21 @@ nothing.
   (the box is never open from the start). Nine of ten things that were broken on purpose were noticed; the tenth (where the arm comes from)
   makes no difference here.
 
+## Alchemist's seal (`--try-loot AlchemistSeal`)
+
+[alchemists-seal.jpg](alchemists-seal.jpg): a jar on its way to the dish, one is poured, a wrong mixture, the right one.
+
+- Five painted jars stand in a bow before the glowing seal, each with the old sign of what is in it: salt, ember, mercury, bone ash and
+  wormwood. An iron dish stands in the middle of the seal.
+- The mouse moves the hand along the jars; the left button (or a number key) takes one, pours from it into the dish and puts it back. The sign
+  of what was poured lights up in the seal. Clicks that come meanwhile are remembered, and then it goes faster.
+- What the note in the room says is at the top of the screen, and under that what is in the dish.
+- After three a moment passes, then it shows. The right mixture catches fire, the seal burns out and gold lies in the dish. A wrong one boils
+  over in a green fume that stings, and one can mix anew for as long as there are reagents.
+- Whoever leaves before the third loses what is in the dish; whoever leaves after it has it decided all the same.
+- Tests: `SealWorkTests` (also that the sleeve goes over the jars and not through them), `LootTryTests` (both maps, and that it is heard),
+  `LootPieceTests` (all of it stands on the wood, none over the table's edge). Eleven things that were broken on purpose were noticed.
+
 ## For all of them
 
 On screens that are narrower than 16:9 as much is seen across as on a wide one, where it matters (so that no skull and nothing they say is out of the picture);

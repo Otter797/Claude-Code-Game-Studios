@@ -100,6 +100,15 @@ namespace Gravelight.Config
         public AudioClip BoxOpens;
         [Range(0f, 1f)] public float BoxVolume = 0.7f;
 
+        [Header("Alchemist's seal")]
+        [Tooltip("A jar is taken or set down; it is poured out; the seal takes that in; it breaks; a wrong mixture boils over.")]
+        public AudioClip JarTaken;
+        public AudioClip JarPours;
+        public AudioClip SealDrinks;
+        public AudioClip SealBreaks;
+        public AudioClip SealFumes;
+        [Range(0f, 1f)] public float SealVolume = 0.75f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

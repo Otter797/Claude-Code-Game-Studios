@@ -81,6 +81,16 @@ namespace Gravelight.Loot
         BoxSun,
         /// <summary>Its lid springs open.</summary>
         BoxOpens,
+        /// <summary>A jar is taken from the alchemist's table, or set down on it.</summary>
+        JarTaken,
+        /// <summary>It is poured out over the dish.</summary>
+        JarPours,
+        /// <summary>The seal takes in what was poured: a sign lights up in it.</summary>
+        SealDrinks,
+        /// <summary>The right mixture catches fire, and the seal burns out.</summary>
+        SealBreaks,
+        /// <summary>A wrong one boils over in a poisonous fume.</summary>
+        SealFumes,
     }
 
     /// <summary>

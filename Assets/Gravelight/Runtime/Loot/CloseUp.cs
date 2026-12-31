@@ -97,6 +97,8 @@ namespace Gravelight.Loot
         public bool ShowsFace { get; set; }
         /// <summary>Where the candle's light comes from, in the world. Null = from where it is held beside the eyes.</summary>
         public Vector3? ShinesFrom { get; set; }
+        /// <summary>Where the candle is held, in the world, when the eyes go nearer and it does not come along. Null = before them, wherever they are.</summary>
+        public Vector3? CandleStays { get; set; }
         /// <summary>How much brighter than at the beginning that light is, and its colour (null = a candle's own).</summary>
         public float Shine { get; set; } = 1f;
         public Color? ShineColor { get; set; }
@@ -362,7 +364,7 @@ namespace Gravelight.Loot
         private void HoldUp(Transform eye, float t)
         {
             Vector3 up = Vector3.up * CandleGrip;
-            _candle.SetPositionAndRotation(Vector3.Lerp(_candleAt, eye.TransformPoint(_look.CandleAt) - up, t), _candleTurn);
+            _candle.SetPositionAndRotation(Vector3.Lerp(_candleAt, (CandleStays ?? eye.TransformPoint(_look.CandleAt)) - up, t), _candleTurn);
             if (_left != null) Hold(_left, _candle.position + up, Vector3.up, eye.forward, CandleThick, eye, LeftShoulder, LeftElbow);
         }
 
@@ -393,7 +395,7 @@ namespace Gravelight.Loot
             Destroy(_kit);
             (_kit, _right, _left, _tool, _candle, _lamp, _candleLight, _flame, _feels) = (null, null, null, null, null, null, null, null, null);
             (_rightHolds, _leftHolds) = (default, default);
-            (Draught, ShowsFace, ShinesFrom, Shine, ShineColor) = (0f, false, null, 1f, null);
+            (Draught, ShowsFace, ShinesFrom, CandleStays, Shine, ShineColor) = (0f, false, null, null, 1f, null);
         }
 
         private void OnDisable()

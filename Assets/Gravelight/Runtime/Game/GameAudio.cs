@@ -269,6 +269,11 @@ namespace Gravelight.Game
                 case Gravelight.Loot.MinigameSound.BoxTurns: Play(_config.BoxTurns, LockPoint, _config.BoxVolume, Random.Range(0.94f, 1.06f)); break;
                 case Gravelight.Loot.MinigameSound.BoxSun: Play(_config.BoxSun, LockPoint, _config.BoxVolume); break;
                 case Gravelight.Loot.MinigameSound.BoxOpens: Play(_config.BoxOpens, LockPoint, _config.BoxVolume); break;
+                case Gravelight.Loot.MinigameSound.JarTaken: Play(_config.JarTaken, LockPoint, _config.SealVolume, Random.Range(0.9f, 1.12f)); break;
+                case Gravelight.Loot.MinigameSound.JarPours: Play(_config.JarPours, LockPoint, _config.SealVolume, Random.Range(0.92f, 1.08f)); break;
+                case Gravelight.Loot.MinigameSound.SealDrinks: Play(_config.SealDrinks, LockPoint, _config.SealVolume); break;
+                case Gravelight.Loot.MinigameSound.SealBreaks: Play(_config.SealBreaks, LockPoint, _config.SealVolume); break;
+                case Gravelight.Loot.MinigameSound.SealFumes: Play(_config.SealFumes, LockPoint, _config.SealVolume); break;
             }
         }
 

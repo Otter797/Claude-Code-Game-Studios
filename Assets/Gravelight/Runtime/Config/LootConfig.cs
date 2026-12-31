@@ -165,6 +165,24 @@ namespace Gravelight.Config
         [Tooltip("Where the eyes go to turn the rings and what they look at, from the middle of the box where its lid lies on it: to the right of who opens it, up, and away from them, metres.")]
         public Vector3 PuzzleEyes = new Vector3(0f, 0.25f, -0.115f);
         public Vector3 PuzzleLookAt = new Vector3(0f, 0.01f, -0.004f);
+        [Tooltip("The jars on the alchemist's table, in the order of the reagents: \"Jar\", \"Stuff\" (what is in it) and \"Heap\" (a little of that in the dish), standing on their foot; and the dish. See SealRig for how large they are.")]
+        public GameObject[] SealJarModels = new GameObject[0];
+        public GameObject SealDishModel;
+        [Tooltip("What is left of the seal's lines when it has burnt out, and the signs that light up in it.")]
+        public Material SealBurnt;
+        public Material SealSigns;
+        [Tooltip("The colours of those signs, in the order of the reagents.")]
+        public Color[] SealColors = { new Color(0.72f, 0.88f, 1f), new Color(1f, 0.55f, 0.1f), new Color(0.72f, 0.56f, 1f), new Color(1f, 0.86f, 0.52f), new Color(0.72f, 1f, 0.2f) };
+        [Tooltip("The light that the seal throws, the fire that breaks it, the fume of a wrong mixture, and the shine on the gold.")]
+        public Color SealLight = new Color(0.45f, 1f, 0.5f);
+        public Color SealFire = new Color(1f, 0.74f, 0.13f);
+        public Color SealFume = new Color(0.42f, 0.9f, 0.2f);
+        public Color SealShine = new Color(1f, 0.92f, 0.72f);
+        [Tooltip("How far the jar that stands nearest to who breaks it is from the table's edge, metres. The seal lies behind the jars.")]
+        [Range(0f, 0.2f)] public float SealFromEdge = 0.035f;
+        [Tooltip("Where the eyes go to mix and what they look at, from the middle of the seal: to the right of who breaks it, up, and away from them, metres.")]
+        public Vector3 SealEyes = new Vector3(0f, 0.5f, -0.565f);
+        public Vector3 SealLookAt = new Vector3(0f, 0f, -0.115f);
         [Tooltip("The warded vault's door: a frame with two leaves whose names end in _left and _right, each hinged at its own origin (fitted to 2.6 m tall). Null = a slab.")]
         public GameObject VaultDoorModel;
         public float VaultDoorYaw;

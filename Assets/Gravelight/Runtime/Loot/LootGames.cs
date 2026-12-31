@@ -228,8 +228,11 @@ namespace Gravelight.Loot
         }
     }
 
-    /// <summary>Alchemist's seal or ritual skulls (wizard): pick in the right order; each attempt uses up an item.</summary>
-    public sealed class SequenceGame : ILootGame
+    /// <summary>
+    /// Alchemist's seal (wizard): three stuffs, each in its turn, go into the dish; the room's note says which. Each attempt uses up an item, and a
+    /// wrong mixture poisons. It is played on the alchemist's table where that has a <see cref="SealRig"/>, and in words on the panel where it has none.
+    /// </summary>
+    public sealed class SequenceGame : IWorldGame
     {
         private readonly SequencePuzzleModel _model;
         private readonly string _title;
@@ -239,12 +242,14 @@ namespace Gravelight.Loot
         private readonly float _failDamage;
         private readonly string _failText;
         private readonly Func<bool> _clueKnown;
+        private readonly SealRig _rig;
         private readonly StringBuilder _sb = new StringBuilder();
+        private SealWork _work;
         private bool _paidThisAttempt;
         private PuzzleState _state;
 
         public SequenceGame(SequencePuzzleModel model, string title, string[] options, string itemId, string itemName,
-            float failDamage, string failText, Func<bool> clueKnown)
+            float failDamage, string failText, Func<bool> clueKnown, SealRig rig = null)
         {
             _model = model;
             _title = title;
@@ -254,53 +259,103 @@ namespace Gravelight.Loot
             _failDamage = failDamage;
             _failText = failText;
             _clueKnown = clueKnown;
+            _rig = rig;
         }
 
         public SequencePuzzleModel Model => _model;
         public string Title => _title;
-        public string Help => "1-" + _options.Length + ": choose in order   RMB: leave";
+        public string Help => _rig != null ? "Mouse: choose a jar   LMB: pour from it   1-" + _options.Length + ": a jar by its number   RMB: leave" : "1-" + _options.Length + ": choose in order   RMB: leave";
         public PuzzleState State => _state;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>The jar that a click would take now, or -1.</summary>
+        public int Chosen => _work != null ? _work.Chosen : -1;
+        /// <summary>The hand is free: a click takes a jar at once. False on the plain panel.</summary>
+        public bool Ready => _work != null && _work.Ready;
+        /// <summary>The jar in the hand, or -1.</summary>
+        public int Held => _work != null ? _work.Held : -1;
+        /// <summary>How far the mouse has to go to choose a jar, pixels. For tours and tests.</summary>
+        public Vector2 WayTo(int jar) => _work != null ? _work.WayTo(jar) : Vector2.zero;
+
+        public void End(bool thrown) => _work?.End(thrown);
+
+        internal string NameOf(int option) => _options[option];
+        /// <summary>What is known about the mixture.</summary>
+        internal string Note
+        {
+            get
+            {
+                if (_clueKnown == null || !_clueKnown()) return "You don't know the order. A note may lie somewhere in this room.";
+                _sb.Clear().Append("Your note: ");
+                for (int i = 0; i < _model.Answer.Count; i++) _sb.Append(i > 0 ? ", then " : "").Append(_options[_model.Answer[i]]);
+                return _sb.ToString();
+            }
+        }
+        internal bool HasStuff(LootContext ctx) => ctx.Has(_itemId);
+        internal string StuffLeft(LootContext ctx) => (ctx.Carry != null ? ctx.Carry.Gear.Count(_itemId) : 0) + " " + _itemName + " left; each mixture uses one.";
+
+        /// <summary>Uses up an item for the first stuff of a mixture; the other two come with it. False when there is none left: then it is over.</summary>
+        internal bool Pay(LootContext ctx, MinigameView view)
+        {
+            if (_paidThisAttempt) return true;
+            if (!ctx.Consume(_itemId))
+            {
+                GiveUp(view);
+                return false;
+            }
+            return _paidThisAttempt = true;
+        }
+
+        /// <summary>A stuff goes into the mixture. Failed when that was the last one and the mixture is wrong: <see cref="Poison"/> is what follows.</summary>
+        internal PuzzleState Add(int option)
+        {
+            PuzzleState came = _model.Choose(option);
+            if (came == PuzzleState.Solved) _state = came;
+            else if (came == PuzzleState.Failed) _paidThisAttempt = false;
+            return came;
+        }
+
+        /// <summary>The fumes of a wrong mixture.</summary>
+        internal void Poison(LootContext ctx, MinigameView view)
+        {
+            ctx.Hurt(_failDamage);
+            view.Flash(_failText, _rig != null ? 2.6f : 1.4f);
+        }
+
+        /// <summary>There is nothing left to mix.</summary>
+        internal void GiveUp(MinigameView view)
+        {
+            view.Flash("You have no " + _itemName + " left.", _rig != null ? 3f : 1.4f);
+            _state = PuzzleState.Failed;
+        }
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
+            if (_rig != null)
+            {
+                _work ??= new SealWork(this, _rig, ctx, view);
+                _work.Tick(dt, input);
+                return;
+            }
             if (_state == PuzzleState.Working && input.Number >= 1 && input.Number <= _options.Length)
             {
-                if (!_paidThisAttempt)
+                if (!Pay(ctx, view)) return;
+                if (Add(input.Number - 1) == PuzzleState.Failed)
                 {
-                    if (!ctx.Consume(_itemId))
-                    {
-                        view.Flash("You have no " + _itemName + " left.");
-                        _state = PuzzleState.Failed;
-                        return;
-                    }
-                    _paidThisAttempt = true;
-                }
-                PuzzleState s = _model.Choose(input.Number - 1);
-                if (s == PuzzleState.Solved) _state = PuzzleState.Solved;
-                else if (s == PuzzleState.Failed)
-                {
-                    _paidThisAttempt = false;
-                    ctx.Hurt(_failDamage);
-                    view.Flash(_failText);
+                    Poison(ctx, view);
                     view.Shake(8f);
                 }
             }
 
+            string note = Note;
+            bool known = _clueKnown != null && _clueKnown();
             _sb.Clear();
             for (int i = 0; i < _options.Length; i++) _sb.Append(i + 1).Append(". ").Append(_options[i]).Append("    ");
             _sb.Append("\n\nChosen: ");
             if (_model.Entered.Count == 0) _sb.Append("-");
             foreach (int e in _model.Entered) _sb.Append(_options[e]).Append("  ");
             _sb.Append("  (").Append(_model.Entered.Count).Append('/').Append(_model.Length).Append(")\n");
-            if (_clueKnown != null && _clueKnown())
-            {
-                _sb.Append("<color=#D9C9A0>Your note: ");
-                for (int i = 0; i < _model.Answer.Count; i++) _sb.Append(i > 0 ? ", then " : "").Append(_options[_model.Answer[i]]);
-                _sb.Append("</color>");
-            }
-            else _sb.Append("<size=18><color=#999999>You don't know the order. A note may lie somewhere in this room.</color></size>");
-            _sb.Append("\n<size=18>").Append(ctx.Carry != null ? ctx.Carry.Gear.Count(_itemId) : 0).Append(' ').Append(_itemName)
-                .Append(" left; each attempt uses one.</size>");
+            _sb.Append(known ? "<color=#D9C9A0>" : "<size=18><color=#999999>").Append(note).Append(known ? "</color>" : "</color></size>");
+            _sb.Append("\n<size=18>").Append(StuffLeft(ctx)).Append("</size>");
             view.Body(_sb.ToString());
         }
     }

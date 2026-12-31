@@ -570,6 +570,35 @@ namespace Gravelight.Tests.EditMode
             Assert.Less(Vector3.Distance(blocks.bounds.size, table.size), 0.05f, "what blocks the way is the size of the table that is seen");
         }
 
+        // When a raid begins its jars, its dish and its seal are put on the wood, which is uneven, with gaps between its boards.
+        [TestCase(0f)]
+        [TestCase(90f)]
+        public void WhatStandsOnTheAlchemistsTable_StandsOnItsWood_AndNotOverItsEdge(float yaw)
+        {
+            Assume.That(_game.AlchemyTableModel != null && _game.SealDishModel != null, "the game has the table and what belongs on it");
+            Transform spot = Build(LootKind.AlchemistSeal, "Alchemist's seal", yaw), visual = spot.Find("Visual");
+            List<MeshCollider> wood = Solid(visual.Find("TableModel"));
+            spot.GetComponent<LootInteractable>().Ready(_game);
+            var seal = visual.GetComponent<SealRig>();
+            Assert.IsNotNull(seal, "it is on it");
+            Assert.IsFalse(visual.Find("Sigil").gameObject.activeSelf, "the map's own, plain seal is not seen any more");
+            Assert.Greater(Vector3.Dot(seal.Frame.forward, -spot.forward), 0.99f, "it is turned to who stands before it");
+
+            float Over(Vector3 at) => at.y - (2f - (Meets(wood, new Vector3(at.x, 2f, at.z), Vector3.down, 2f) ?? 9f));
+            foreach (Transform thing in Enumerable.Range(0, SealRig.Jars).Select(seal.JarOf).Append(seal.Dish))
+            {
+                List<Vector3> points = Points(thing);
+                (float gap, float sunk) = Seat(points, wood);
+                Assert.Less(gap, 0.0015f, $"how far {thing.name} is above the wood, metres");
+                Assert.Less(sunk, 0.001f, $"how far any of {thing.name} is in the wood, metres");
+                foreach (Vector3 foot in points.Where(p => p.y < thing.position.y + 0.002f))
+                    Assert.Less(Over(foot), 0.012f, $"{thing.name} stands on the wood with the whole of its foot, {seal.Frame.InverseTransformPoint(foot)}");
+            }
+            foreach (string sheet in new[] { "SealBurnt", "SealLines", "SealSign1", "SealSign2", "SealSign3" })
+                foreach (Vector3 corner in seal.Frame.Find(sheet).GetComponent<MeshFilter>().sharedMesh.vertices)
+                    Assert.That(Over(seal.Frame.Find(sheet).TransformPoint(corner * 0.97f)), Is.InRange(0.0003f, 0.012f), $"{sheet} lies on the wood, at {corner}");
+        }
+
         // The shrine was fitted by the width of its steps: the skulls on it were 0.10 m wide, a cat's.
         [Test]
         public void TheShrinesSkulls_AreLifeSize_AndItsTableStandsClearOfTheWall()

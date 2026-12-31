@@ -202,6 +202,11 @@ namespace Gravelight.EditorTools
             a.BoxTurns = a.BoxTurns != null ? a.BoxTurns : Clip("box_turns");
             a.BoxSun = a.BoxSun != null ? a.BoxSun : Clip("box_sun");
             a.BoxOpens = a.BoxOpens != null ? a.BoxOpens : Clip("box_opens");
+            a.JarTaken = a.JarTaken != null ? a.JarTaken : Clip("jar_taken");
+            a.JarPours = a.JarPours != null ? a.JarPours : Clip("jar_pours");
+            a.SealDrinks = a.SealDrinks != null ? a.SealDrinks : Clip("seal_drinks");
+            a.SealBreaks = a.SealBreaks != null ? a.SealBreaks : Clip("seal_breaks");
+            a.SealFumes = a.SealFumes != null ? a.SealFumes : Clip("seal_fumes");
             EditorUtility.SetDirty(a);
             return a;
         }

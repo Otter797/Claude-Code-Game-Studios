@@ -594,7 +594,81 @@ def puzzle():
     write("box_opens", echoes(add(bolt, spring, stop), VAULT[:3]), 0.8)
 
 
-SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle}
+# ------------------------------------------------------------------ the alchemist's seal
+
+def seal():
+    rng = random.Random(36)
+
+    def put(out, at, what, much=1.0):
+        first = n(at)
+        for i in range(min(len(what), len(out) - first)):
+            out[first + i] += much * what[i]
+        return out
+
+    # A glazed jar is touched to wood: it clinks, dully, for it is full.
+    seconds = 0.3
+    k = n(0.13)
+    clink = mul(add(*[[s * share for s in sine(f, k)] for f, share in ((1180, 0.6), (2630, 0.45), (4120, 0.25))]), env_ad(k, 0.0007, 9.0))
+    knock = mul(add(chirp(265, 170, k), [0.5 * s for s in lowpass(noise(k, rng), 900)]), env_ad(k, 0.0015, 8.0))
+    jar = put(put([0.0] * n(seconds), 0.0, add(clink, [1.1 * s for s in knock])), 0.052, add([0.35 * s for s in clink], [0.4 * s for s in knock]))
+    write("jar_taken", jar, 0.42)
+
+    # Grains run over its lip into an iron dish.
+    seconds = 0.62
+    runs = [0.0] * n(seconds)
+    for _ in range(420):
+        at = 0.02 + 0.43 * rng.random()
+        k = n(rng.uniform(0.003, 0.009))
+        much = math.sin(math.pi * min(1.0, (at + 0.04) / 0.5)) ** 0.7 * rng.uniform(0.2, 1.0)
+        put(runs, at, mul(bandpass(noise(k, rng), rng.uniform(2300, 3900), 9000), env_ad(k, 0.0004, 6.0)), much)
+    for _ in range(26):   # the dish rings a little under them
+        k = n(0.05)
+        put(runs, 0.03 + 0.42 * rng.random(), mul(sine(rng.choice((1890, 2740, 3510)) * rng.uniform(0.99, 1.01), k), env_ad(k, 0.0006, 7.0)), 0.13 * rng.uniform(0.4, 1.0))
+    write("jar_pours", runs, 0.5)
+
+    # The seal takes it in: a breath that is drawn, and a note like a wet finger on glass.
+    seconds = 1.15
+    k = n(seconds)
+    swell = [math.sin(math.pi * min(1.0, (i / k) / 0.8)) ** 1.6 if i / k < 0.8 else 0.0 for i in range(k)]
+    glass = add(*[[s * share for s in sine(f, k)] for f, share in ((587, 0.5), (590.6, 0.42), (880, 0.34), (1318, 0.18), (1762, 0.09))])
+    breath = bandpass(noise(k, rng), 700, 2600)
+    write("seal_drinks", echoes(mul(add(glass, [0.5 * s for s in breath]), swell), VAULT[:4]), 0.42)
+
+    # It breaks: the mixture catches fire with a thump, roars up, crackles, and the glass note falls and is gone.
+    seconds = 2.6
+    k = n(seconds)
+    out = [0.0] * k
+    thump = mul(add(chirp(92, 41, n(0.5)), [0.4 * s for s in lowpass(noise(n(0.5), rng), 320)]), env_ad(n(0.5), 0.004, 4.5))
+    put(out, 0.0, thump, 1.5)
+    roar = add(lowpass(noise(k, rng), 620), [0.5 * s for s in bandpass(noise(k, rng), 500, 2400)])
+    put(out, 0.0, [s * min(1.0, (i / RATE) / 0.05) * math.exp(-(i / RATE) * 2.5) * (0.8 + 0.2 * math.sin(2 * math.pi * 11 * i / RATE + 2 * math.sin(2 * math.pi * 3.1 * i / RATE))) for i, s in enumerate(roar)], 1.5)
+    ph, fall = 0.0, []
+    for i in range(k):
+        t = i / RATE
+        ph += 880 * 2 ** (-1.1 * t) / RATE
+        fall.append((math.sin(2 * math.pi * ph) + 0.5 * math.sin(3.01 * math.pi * ph)) * math.exp(-t * 2.4) * min(1.0, t / 0.03))
+    put(out, 0.02, fall, 0.34)
+    for _ in range(90):   # sparks, and the wood under the burning lines
+        at = rng.random() ** 1.6 * 2.2
+        k2 = n(rng.uniform(0.004, 0.016))
+        put(out, at, mul(bandpass(noise(k2, rng), 1300, 7600), env_ad(k2, 0.0003, 7.0)), 0.75 * rng.uniform(0.2, 1.0) * math.exp(-at * 0.7))
+    write("seal_breaks", echoes(out, VAULT), 0.92)
+
+    # A wrong mixture: it hisses and boils over.
+    seconds = 1.9
+    k = n(seconds)
+    hiss = bandpass(noise(k, rng), 1500, 6800)
+    out = [s * 0.75 * min(1.0, (i / RATE) / 0.02) * math.exp(-(i / RATE) * 2.1) for i, s in enumerate(hiss)]
+    for _ in range(64):
+        at = rng.random() ** 1.3 * 1.5
+        lasts, low = rng.uniform(0.02, 0.06), rng.uniform(150, 520)
+        bubble = mul(chirp(low, low * rng.uniform(1.6, 2.8), n(lasts)), env_ad(n(lasts), 0.004, 3.5))
+        put(out, at, bubble, 0.75 * rng.uniform(0.3, 1.0) * math.exp(-at * 0.8))
+    put(out, 0.0, mul(lowpass(noise(n(0.35), rng), 420), env_ad(n(0.35), 0.006, 5.0)), 1.4)
+    write("seal_fumes", echoes(out, VAULT[:4]), 0.8)
+
+
+SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal}
 
 
 if __name__ == "__main__":

@@ -104,6 +104,28 @@ MonoBehaviour:
   PuzzleGoldModel: {fileID: 4478665127589109752, guid: 55c472042f5864c409f1a7894b9dcf1a, type: 3}
   PuzzleEyes: {x: 0, y: 0.25, z: -0.115}
   PuzzleLookAt: {x: 0, y: 0.01, z: -0.004}
+  SealJarModels:
+  - {fileID: 7538094749975853677, guid: 84526b244ac7f7548b149a1640f51268, type: 3}
+  - {fileID: 6377980712616170201, guid: 8be11b333e714cd43a8bbd576b1f9707, type: 3}
+  - {fileID: 8844199580655972019, guid: 3c27b887477e35144adc9eb968157e2e, type: 3}
+  - {fileID: 3874118950454593733, guid: caa49885bb89d654d8f8ba3c76bad627, type: 3}
+  - {fileID: 7953080652451448295, guid: 53fb5758eabe053478204e02fbc31593, type: 3}
+  SealDishModel: {fileID: 1438922747687593123, guid: 6657f7e334019304d880f81da798cf0e, type: 3}
+  SealBurnt: {fileID: 2100000, guid: d598f0eecbcc5a14a96b5d14441e37ff, type: 2}
+  SealSigns: {fileID: 2100000, guid: 77f20a96901aa074baeb068bed18f163, type: 2}
+  SealColors:
+  - {r: 0.72, g: 0.88, b: 1, a: 1}
+  - {r: 1, g: 0.55, b: 0.1, a: 1}
+  - {r: 0.72, g: 0.56, b: 1, a: 1}
+  - {r: 1, g: 0.86, b: 0.52, a: 1}
+  - {r: 0.72, g: 1, b: 0.2, a: 1}
+  SealLight: {r: 0.45, g: 1, b: 0.5, a: 1}
+  SealFire: {r: 1, g: 0.74, b: 0.13, a: 1}
+  SealFume: {r: 0.42, g: 0.9, b: 0.2, a: 1}
+  SealShine: {r: 1, g: 0.92, b: 0.72, a: 1}
+  SealFromEdge: 0.035
+  SealEyes: {x: 0, y: 0.5, z: -0.565}
+  SealLookAt: {x: 0, y: 0, z: -0.115}
   VaultDoorModel: {fileID: 8771091787928289351, guid: 4caf4c02c6faaff44bb0d91347ba3739, type: 3}
   VaultDoorYaw: 0
   VaultDark: {fileID: 2100000, guid: 4316520c89f1c89468f1a80ba3957171, type: 2}

@@ -489,7 +489,8 @@ The ward that is burnt into the vault's doors is drawn by `Assets/Gravelight/Edi
 `Assets/Gravelight/Runtime/Loot/WardFigure.cs` (its six signs are runes of the old Germanic alphabet), and the glass and the cord of
 the relic that one touches it with are made by `HeldRelic.cs`. The candle that is offered to the ritual skulls is made by
 `Candles.cs`, the winch's catch and the caps on its spokes by `WinchCatch.cs`,
-the puzzle box's enamelled rings and the gold in it by `PuzzleLid.cs`. The alchemist's seal is drawn by `SigilAssets.cs`,
+the puzzle box's enamelled rings and the gold in it by `PuzzleLid.cs`, the alchemist's jars, what is in them and the dish by
+`AlchemyTable.cs`, and the signs on them by `AlchemySigns.cs`. The alchemist's seal is drawn by `SigilAssets.cs`,
 the timber exit doorway is built by the map builder, and the soft glow of the wizard's spell orb
 (`Assets/Gravelight/Textures/Vfx/glow_soft.png`) is drawn by `Assets/Gravelight/Editor/DecorAssets.cs`
 (no third-party sources).

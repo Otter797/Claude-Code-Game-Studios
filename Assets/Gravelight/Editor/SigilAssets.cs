@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Gravelight.Config;
+using Gravelight.Loot;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -23,7 +24,9 @@ namespace Gravelight.EditorTools
             if (loot == null) return;
             if (!AssetDatabase.IsValidFolder(Dir)) AssetDatabase.CreateFolder("Assets/Gravelight/Materials", "Sigils");
             loot.WardSigil = Glow("Sigil_Ward", Ward(), new Color(0.3f, 0.55f, 1f), WardGlow);
-            loot.SealSigil = Glow("Sigil_Seal", Seal(), new Color(0.35f, 1f, 0.4f), SealGlow);
+            loot.SealSigil = Glow("Sigil_Seal", Seal(), new Color(0.35f, 1f, 0.4f), SealGlow, "seal-v2", 2 * Size);
+            loot.SealBurnt = Burnt("Seal_Burnt", AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "/Sigil_Seal.png"));
+            loot.SealSigns = Shining("Seal_Signs", SignsPicture(), Color.white, 1f);
             loot.VaultDark = Dark("Vault_Dark");
             loot.GlintSpark = Shining("Loot_Spark", SparkPicture(), loot.GlintColor, SparkGlow);
             EditorUtility.SetDirty(loot);
@@ -79,28 +82,91 @@ namespace Gravelight.EditorTools
             return s;
         }
 
-        // The alchemist's seal: a circle in a square in a triangle in a circle, with a ticked rim.
+        // The alchemist's seal: the signs of the elements and the planets between two rings, and in those a triangle with a circle at each of its
+        // corners, in which the sign of what is poured lights up (see SealRig); from there a line runs to the ring round the dish in the middle.
         private static List<Stroke> Seal()
         {
-            var s = new List<Stroke> { Ring(0.94f, 0.016f), Ring(0.84f, 0.01f) };
-            Polygon(s, 3, 0.84f, 0f, 0.014f);
-            float inTriangle = 0.42f;                         // the triangle's inner circle is half its outer one
-            Polygon(s, 4, inTriangle, 45f, 0.012f);
-            s.Add(Ring(inTriangle / Mathf.Sqrt(2f), 0.012f));
-            s.Add(Ring(0.05f, 0.02f));
-            for (int i = 0; i < 3; i++) s.Add(Ring(Polar(0.84f, i * 120f + 60f), 0.07f, 0.01f));
-            for (int i = 0; i < 36; i++)
-                if (i % 3 != 0) s.Add(Line(Polar(0.86f, i * 10f), Polar(0.92f, i * 10f), 0.006f));
+            const float far = SealRig.PlaceFar, wide = SealRig.PlaceWide, inner = 0.3f;
+            var s = new List<Stroke> { Ring(0.94f, 0.011f), Ring(0.915f, 0.0035f), Ring(0.8f, 0.0075f), Ring(inner, 0.0085f), Ring(inner - 0.035f, 0.0035f) };
+            for (int i = 0; i < 3; i++)
+            {
+                float at = i * 120f;
+                Vector2 corner = Polar(far, at), next = Polar(far, at + 120f), way = (next - corner).normalized * (wide + 0.004f);
+                s.Add(Ring(corner, wide, 0.0085f));
+                s.Add(Ring(corner, wide - 0.022f, 0.003f));
+                s.Add(Line(corner + way, next - way, 0.0075f));
+                s.Add(Line(Polar(far - wide, at), Polar(inner, at), 0.0055f));
+                s.Add(Line(Polar(0.8f, at + 60f), Polar(far * 0.5f, at + 60f), 0.0035f));
+            }
+            for (int i = 0; i < 72; i++)
+            {
+                float at = i * 5f, off = Mathf.Abs(Mathf.DeltaAngle(at, Mathf.Round(at / 120f) * 120f));
+                if (off > 12f) s.Add(Line(Polar(i % 3 == 0 ? 0.755f : 0.775f, at), Polar(0.796f, at), 0.003f));
+            }
+            for (int i = 0; i < 12; i++) Mark(s, i % 6, i * 30f + 15f);
+            for (int i = 0; i < 12; i++) s.Add(Ring(Polar(0.857f, i * 30f), 0.006f, 0.004f));
             return s;
         }
 
-        // White strokes with a soft halo on black, for an additive material.
-        private static Texture2D Draw(List<Stroke> strokes)
+        // One of the small signs in the rim of the seal, its head outwards: the sun, fire, Venus, air, water and earth.
+        private static void Mark(List<Stroke> s, int which, float at)
         {
-            var pixels = new Color[Size * Size];
-            float pixel = 2f / Size;
-            for (int y = 0; y < Size; y++)
-                for (int x = 0; x < Size; x++)
+            const float large = 0.036f, half = 0.0042f;
+            Vector2 middle = Polar(0.857f, at), up = Polar(large, at), right = Polar(large, at + 90f);
+            Vector2 At(float x, float y) => middle + right * x + up * y;
+            if (which == 0)
+            {
+                s.Add(Ring(middle, large * 0.85f, half));
+                s.Add(Ring(middle, large * 0.1f, half));
+                return;
+            }
+            if (which == 2)
+            {
+                s.Add(Ring(At(0f, 0.45f), large * 0.5f, half));
+                s.Add(Line(At(0f, -0.05f), At(0f, -1f), half));
+                s.Add(Line(At(-0.4f, -0.55f), At(0.4f, -0.55f), half));
+                return;
+            }
+            float head = which == 4 || which == 5 ? -1f : 1f;
+            s.Add(Line(At(0f, 0.95f * head), At(-0.9f, -0.6f * head), half));
+            s.Add(Line(At(0f, 0.95f * head), At(0.9f, -0.6f * head), half));
+            s.Add(Line(At(-0.9f, -0.6f * head), At(0.9f, -0.6f * head), half));
+            if (which == 3 || which == 5) s.Add(Line(At(-0.55f, 0.1f * head), At(0.55f, 0.1f * head), half));
+        }
+
+        // The signs of the five stuffs, each in a field of its own, white with a soft halo on black.
+        private static Texture2D SignsPicture()
+        {
+            const string path = Dir + "/Seal_Signs.png", stamp = "seal-signs-v1";
+            const int field = 256, wide = field * SealRig.SignColumns, high = field * SealRig.SignRows;
+            if (!ModelMaterials.IsMade(path, stamp))
+            {
+                var texels = new Color32[wide * high];
+                for (int i = 0; i < texels.Length; i++)
+                {
+                    int x = i % wide, y = i / wide, sign = y / field * SealRig.SignColumns + x / field;
+                    if (sign >= SealRig.Jars)
+                    {
+                        texels[i] = new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+                    var p = new Vector2(((x % field) + 0.5f) / field * 2f - 1f, ((y % field) + 0.5f) / field * 2f - 1f);
+                    float away = AlchemySigns.Away(sign, p * SealRig.SignField) / SealRig.SignField, rim = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
+                    float light = Mathf.Clamp01(Mathf.Clamp01(0.5f - away * field * 0.5f) + 0.3f * Mathf.Exp(-Mathf.Max(away, 0f) / 0.07f)) * (1f - Mathf.Clamp01((rim - 0.9f) / 0.08f));
+                    texels[i] = new Color(light, light, light, 1f);
+                }
+                ModelMaterials.SavePicture(path, texels, wide, high, true, false, TextureWrapMode.Clamp, stamp);
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // White strokes with a soft halo on black, for an additive material.
+        private static Color32[] Draw(List<Stroke> strokes, int size)
+        {
+            var pixels = new Color32[size * size];
+            float pixel = 2f / size, soft = size > Size ? 0.018f : 0.03f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
                 {
                     var p = new Vector2((x + 0.5f) * pixel - 1f, (y + 0.5f) * pixel - 1f);
                     float ink = 0f, halo = 0f;
@@ -116,16 +182,13 @@ namespace Gravelight.EditorTools
                         }
                         float edge = d - s.Half;
                         ink = Mathf.Max(ink, 1f - Mathf.Clamp01(edge / pixel + 0.5f));
-                        halo = Mathf.Max(halo, Mathf.Exp(-Mathf.Max(edge, 0f) / 0.03f));
+                        halo = Mathf.Max(halo, Mathf.Exp(-Mathf.Max(edge, 0f) / soft));
                     }
                     float fade = 1f - Mathf.Clamp01((p.magnitude - 0.97f) / 0.03f);   // nothing reaches the card's edge
                     float v = Mathf.Clamp01(ink + halo * 0.22f) * fade;
-                    pixels[y * Size + x] = new Color(v, v, v, v);
+                    pixels[y * size + x] = new Color(v, v, v, v);
                 }
-            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
-            texture.SetPixels(pixels);
-            texture.Apply();
-            return texture;
+            return pixels;
         }
 
         /// <summary>
@@ -169,16 +232,12 @@ namespace Gravelight.EditorTools
 
         // ------------------------------------------------------------------ the materials
 
-        private static Material Glow(string name, List<Stroke> strokes, Color tint, float glow)
+        // A picture without a stamp is drawn once and stays as it is.
+        private static Material Glow(string name, List<Stroke> strokes, Color tint, float glow, string stamp = "", int size = Size)
         {
             string texturePath = $"{Dir}/{name}.png";
-            if (!File.Exists(texturePath))
-            {
-                Texture2D drawn = Draw(strokes);
-                File.WriteAllBytes(texturePath, drawn.EncodeToPNG());
-                UnityEngine.Object.DestroyImmediate(drawn);
-                AssetDatabase.ImportAsset(texturePath);
-            }
+            if (stamp == "" ? !File.Exists(texturePath) : !ModelMaterials.IsMade(texturePath, stamp))
+                ModelMaterials.SavePicture(texturePath, Draw(strokes, size), size, size, true, true, TextureWrapMode.Clamp, stamp);
             var importer = AssetImporter.GetAtPath(texturePath) as TextureImporter;
             if (importer != null && (importer.wrapMode != TextureWrapMode.Clamp || importer.alphaIsTransparency))
             {
@@ -203,6 +262,22 @@ namespace Gravelight.EditorTools
             mat.SetTexture("_EmissiveColorMap", texture);
             mat.SetColor("_EmissiveColor", tint * glow);
             mat.SetFloat("_EmissiveExposureWeight", 0f);
+            HDMaterial.ValidateMaterial(mat);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        // The lines of a picture as they are left in the wood: burnt black.
+        private static Material Burnt(string name, Texture2D texture)
+        {
+            Shader unlit = Shader.Find("HDRP/Unlit");
+            if (texture == null || unlit == null) return null;
+            Material mat = LoadOrCreate($"{Dir}/{name}.mat", unlit);
+            mat.SetTexture("_UnlitColorMap", texture);
+            mat.SetColor("_UnlitColor", new Color(0.05f, 0.032f, 0.02f, 0.88f));
+            mat.SetFloat("_SurfaceType", 1f);
+            mat.SetFloat("_BlendMode", 0f);
+            mat.SetFloat("_TransparentSortPriority", -2f);   // under the glow
             HDMaterial.ValidateMaterial(mat);
             EditorUtility.SetDirty(mat);
             return mat;
