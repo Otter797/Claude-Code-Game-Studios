@@ -19,6 +19,8 @@ namespace Gravelight.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            // A journey that a failed test has only just begun arrives first.
+            for (int frame = 0; frame < 4; frame++) yield return null;
             // Leave an empty scene behind: a loaded map would pause time on its stash screen and
             // add a second player to every test that runs after this one.
             Scene empty = SceneManager.CreateScene("AfterMapTravel" + _runs++);
@@ -53,7 +55,7 @@ namespace Gravelight.Tests.PlayMode
 
             // Act
             Assert.IsTrue(manor.TravelToNextMap());
-            yield return null;
+            for (int frame = 0; frame < 30 && SceneManager.GetActiveScene().name != UndercityScene; frame++) yield return null;     // the screen goes black first
             yield return null;
 
             // Assert

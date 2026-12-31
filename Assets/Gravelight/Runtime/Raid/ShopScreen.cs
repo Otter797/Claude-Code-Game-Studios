@@ -6,16 +6,24 @@ using UnityEngine.UI;
 
 namespace Gravelight.Raid
 {
-    /// <summary>One text row on a merchant's board (an unlock or a quest): its label, a picture, and whether it can be clicked.</summary>
+    /// <summary>One row on a merchant's board: something to learn, work for the watch, or what the fence pays for a treasure.</summary>
     public struct ShopRow
     {
+        public string Title;
+        /// <summary>A line about it.</summary>
         public string Text;
+        /// <summary>How far one has got with it, or how many one has ("have 1"); null for none.</summary>
+        public string Have;
+        /// <summary>What it costs or pays ("140 gold"); null for none.</summary>
+        public string Price;
         public bool Enabled;
-        /// <summary>A picture beside the text (a quest's item); null for none.</summary>
+        /// <summary>A picture of the item it is about; null for none.</summary>
         public Sprite Icon;
+        /// <summary>The colour of that item's tile.</summary>
+        public TileLook Look;
     }
 
-    /// <summary>One merchant's card in the list.</summary>
+    /// <summary>One merchant in the list.</summary>
     public struct MerchantCard
     {
         public string Name, Title;
@@ -23,78 +31,68 @@ namespace Gravelight.Raid
         public bool Selected;
     }
 
-    /// <summary>Everything the merchants screen shows.</summary>
+    /// <summary>Everything the merchants page shows.</summary>
     public struct ShopView
     {
         public MerchantCard[] Merchants;
         /// <summary>The chosen merchant's kind, which decides what their board shows.</summary>
         public MerchantKind Kind;
-        /// <summary>The chosen merchant's name and title, and their line.</summary>
-        public string Header, Greeting;
-        /// <summary>Wares merchants: what they sell, as blocks with the price in the note.</summary>
+        /// <summary>The chosen merchant's name, their trade, and what they say.</summary>
+        public string Name, Title, Greeting;
+        /// <summary>What a merchant of wares sells, as blocks with the price in their corner.</summary>
         public PackSlot[] Wares;
-        /// <summary>The player's stash, as blocks (treasure enabled at the fence).</summary>
+        /// <summary>The player's stash, as blocks (at the fence only treasure can be clicked).</summary>
         public PackSlot[] Stash;
-        public string StashHeader;
-        /// <summary>The trainer's unlocks.</summary>
-        public ShopRow[] Unlocks;
-        /// <summary>The watch's quests.</summary>
-        public ShopRow[] Quests;
-        /// <summary>The fence's prices, one line each.</summary>
-        public string PriceList;
+        public string StashNote;
+        /// <summary>What the trainer teaches, what the watch wants done, and what the fence pays.</summary>
+        public ShopRow[] Unlocks, Quests, Prices;
         public bool CanSellAll;
         public string SellAllText;
     }
 
     /// <summary>
-    /// The merchants between raids (display only): a card per merchant on the left, the chosen
-    /// merchant's board in the middle (wares, the fence's prices, the trainer's unlocks or the
-    /// watch's quests), and the stash on the right. Buy by clicking a ware or dragging it onto the
-    /// stash; sell treasure at the fence by clicking it in the stash (one) or dragging it onto the
-    /// fence's board (the whole stack). It raises events; the raid session applies them and calls
+    /// The merchants page (display only): the merchants on the left, the chosen one's board in the middle (wares, the fence's prices,
+    /// what the trainer teaches, or the watch's work), and the stash on the right, where it always is. Buy by clicking a ware or
+    /// dragging it onto the stash; sell treasure to the fence by clicking it in the stash (with Shift or the right button, all of
+    /// its kind) or by dragging it onto the fence's board. It raises events; the raid session applies them and calls
     /// <see cref="Show"/> again.
     /// </summary>
     public sealed class ShopScreen
     {
-        /// <summary>Most merchant cards shown.</summary>
+        /// <summary>Most merchants shown.</summary>
         public const int MaxMerchants = 5;
-        private const int WareColumns = 8, WareRows = 6;
-        private const int UnlockRows = 8;
-        private const int QuestRows = 3;
-        private const float Cell = 62f;
-        private static readonly Vector2 CardBoard = new Vector2(-770f, 16f), CardBoardSize = new Vector2(340f, 692f);
-        private static readonly Vector2 DealBoard = new Vector2(-300f, 16f), DealBoardSize = new Vector2(560f, 692f);
-        private static readonly Vector2 StashBoard = new Vector2(480f, 16f), StashBoardSize = new Vector2(860f, 692f);
-        private const float BoardTop = 362f;
-        private static readonly Color RowColor = new Color(0.17f, 0.17f, 0.21f, 1f);
-        private static readonly Color DisabledColor = new Color(0.09f, 0.09f, 0.11f, 1f);
-        private static readonly Color SelectedColor = new Color(0.72f, 0.55f, 0.18f, 1f);
+        private const int WareColumns = 9, WareRows = 12, UnlockRows = 8, QuestRows = 3, PriceRows = 14;
+        private const float Cell = 62f, Top = 92f, High = 956f;
+        private const float ListLeft = 72f, ListWide = 300f, CardHigh = 104f, CardApart = 116f;
+        private const float BoardLeft = 400f, BoardWide = 630f, Inside = 436f, InsideWide = WareColumns * Cell, BoardTop = 236f;
+
+        private sealed class Row
+        {
+            public RectTransform Root;
+            public Button Button;       // null on the fence's list, which is only read
+            public Image Tile, Line, Icon;
+            public Text Title, Text, Have, Price;
+        }
 
         private readonly RectTransform _panel;
         private readonly Button[] _cards = new Button[MaxMerchants];
-        private readonly Text[] _cardLabels = new Text[MaxMerchants];
+        private readonly Text[] _cardNames = new Text[MaxMerchants], _cardTitles = new Text[MaxMerchants];
         private readonly Image[] _cardSigns = new Image[MaxMerchants];
-        private readonly Text _header, _greeting, _priceList, _stashHeader, _fenceHint;
+        private readonly Text _name, _title, _greeting, _stashNote, _sellAllLabel, _hint;
         private readonly ItemGrid _wares, _stash;
-        private readonly Image _dealBoard;
-        private readonly Button[] _unlocks = new Button[UnlockRows];
-        private readonly Text[] _unlockLabels = new Text[UnlockRows];
-        private readonly Button[] _quests = new Button[QuestRows];
-        private readonly Text[] _questLabels = new Text[QuestRows];
-        private readonly Image[] _questIcons = new Image[QuestRows];
+        private readonly Row[] _unlocks = new Row[UnlockRows], _quests = new Row[QuestRows], _prices = new Row[PriceRows];
         private readonly Button _sellAll;
-        private readonly Text _sellAllLabel;
         private MerchantKind _kind;
 
-        /// <summary>A merchant's card was clicked (index into the shown merchants).</summary>
+        /// <summary>A merchant was clicked (index into the shown merchants).</summary>
         public event Action<int> MerchantClicked;
         /// <summary>A ware was clicked or dragged onto the stash (index into the shown wares).</summary>
         public event Action<int> BuyItemClicked;
-        /// <summary>An unlock row was clicked (index into the shown unlocks).</summary>
+        /// <summary>Something to learn was clicked (index into the shown unlocks).</summary>
         public event Action<int> BuyUnlockClicked;
-        /// <summary>A stash item was clicked (index into the shown stash): sell one at the fence.</summary>
+        /// <summary>A stash item was clicked (index into the shown stash): sell one to the fence.</summary>
         public event Action<int> SellClicked;
-        /// <summary>A stash item was dragged onto the fence's board (index into the shown stash): sell them all.</summary>
+        /// <summary>A stash item was dragged onto the fence's board, or clicked with Shift or the right button (index into the shown stash): sell them all.</summary>
         public event Action<int> SellStackDropped;
         /// <summary>Sell every treasure.</summary>
         public event Action SellAllClicked;
@@ -103,101 +101,122 @@ namespace Gravelight.Raid
         /// <summary>A quest was clicked (index into the shown quests).</summary>
         public event Action<int> QuestClicked;
 
-        /// <summary>True while the screen is open.</summary>
+        /// <summary>True while the page is open.</summary>
         public bool IsOpen => _panel.gameObject.activeSelf;
 
         /// <summary>The chosen merchant's wares (for tests).</summary>
         public ItemGrid Wares => _wares;
         /// <summary>The stash grid (for tests).</summary>
         public ItemGrid Stash => _stash;
-        /// <summary>The merchant card at <paramref name="index"/> (for tests and gamepad selection).</summary>
+        /// <summary>The merchant at <paramref name="index"/> in the list (for tests and gamepad selection).</summary>
         public Button Card(int index) => _cards[index];
 
-        /// <summary>Builds the screen inside <paramref name="parent"/> (hidden); the stash's size in cells.</summary>
-        public ShopScreen(RectTransform parent, int stashColumns, int stashRows)
+        /// <summary>Builds the page on <paramref name="canvas"/> (hidden); the stash's size in cells.</summary>
+        public ShopScreen(RectTransform canvas, int stashColumns, int stashRows)
         {
-            _panel = UiKit.MakeBackdrop(parent, "ShopPanel").rectTransform;
-            var c = new Vector2(0.5f, 0.5f);
-            UiKit.MakeTitle(_panel, "MERCHANTS", 425f);
-            var tip = new ItemTooltip(_panel);
+            _panel = MenuKit.MakePage(canvas, "ShopPanel", out RectTransform on);
+            MenuKit.Veil(_panel, true, 0f, 0.9f, 0.2f, 0.9f, 0.5f, 0.95f, 1f, 0.98f);
+            var tip = new ItemTooltip(on);
 
             // Left: the merchants.
-            HubLayout.Board(_panel, "CardBoard", CardBoard, CardBoardSize);
             for (int i = 0; i < MaxMerchants; i++)
             {
                 int index = i;
-                _cards[i] = UiKit.MakeButton(_panel, "Merchant" + i, c, new Vector2(CardBoard.x, 270f - 128f * i), new Vector2(CardBoardSize.x - 40f, 118f), 20, out _cardLabels[i]);
+                _cards[i] = MenuKit.PlainButton(on, "Merchant" + i, "", 20, ListLeft, Top + i * CardApart, ListWide, CardHigh, out _);
                 _cards[i].onClick.AddListener(() => MerchantClicked?.Invoke(index));
-                var rt = (RectTransform)_cards[i].transform;
-                Image well = UiKit.MakeImage(rt, "Sign", Color.white);
-                well.sprite = InventoryArt.Slot;
-                UiKit.Anchor(well.rectTransform, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(98f, 98f), new Vector2(0f, 0.5f));
-                _cardSigns[i] = UiKit.MakeImage(well.rectTransform, "Icon", Color.white);
-                _cardSigns[i].preserveAspect = true;
-                UiKit.Anchor(_cardSigns[i].rectTransform, c, Vector2.zero, new Vector2(90f, 90f), c);
-                _cardLabels[i].alignment = TextAnchor.MiddleLeft;
-                _cardLabels[i].rectTransform.offsetMin = new Vector2(120f, 4f);
+                var card = (RectTransform)_cards[i].transform;
+                const float sign = 84f, at = (CardHigh - sign) * 0.5f;
+                Image place = MenuKit.MakePlace(card, "Sign", at, at, sign, sign);
+                _cardSigns[i] = Picture(place.rectTransform);
+                _cardNames[i] = MenuKit.Heading(card, "Name", "", 25, MenuKit.Bright, sign + 2f * at + 6f, 18f, 180f, spaced: 0.5f);
+                _cardTitles[i] = MenuKit.Words(card, "Title", "", 18, MenuKit.Quiet, sign + 2f * at + 6f, 56f, 180f);
             }
 
-            // Middle: the chosen merchant's board. Treasure dropped on it sells at the fence.
-            _dealBoard = HubLayout.Board(_panel, "DealBoard", DealBoard, DealBoardSize);
-            _dealBoard.raycastTarget = true;
-            ItemGrid.MakeDropTarget(_dealBoard.rectTransform, (from, i) => { if (from == _stash && _kind == MerchantKind.Fence) SellStackDropped?.Invoke(i); });
-            _header = UiKit.MakeText(_panel, "MerchantName", 28, TextAnchor.MiddleCenter, UiSkin.Brass);
-            UiKit.Anchor(_header.rectTransform, c, new Vector2(DealBoard.x, BoardTop - 34f), new Vector2(DealBoardSize.x - 40f, 36f), c);
-            _greeting = UiKit.MakeText(_panel, "Greeting", 17, TextAnchor.MiddleCenter, UiSkin.Dim);
+            // Middle: the chosen merchant's board. Treasure dropped on it is sold at the fence.
+            RectTransform board = MenuKit.Panel(on, "DealBoard", BoardLeft, Top, BoardWide, High);
+            ItemGrid.MakeDropTarget(board, (from, i) => { if (from == _stash && _kind == MerchantKind.Fence) SellStackDropped?.Invoke(i); });
+            _name = MenuKit.Heading(on, "MerchantName", "", 32, MenuKit.Bright, Inside, Top + 14f, InsideWide);
+            _title = MenuKit.Words(on, "MerchantTitle", "", 18, MenuKit.Quiet, Inside, Top + 27f, InsideWide, TextAnchor.MiddleRight);
+            _greeting = MenuKit.Lines(on, "Greeting", "", 20, MenuKit.Body, Inside, Top + 72f, InsideWide, 60f);
             _greeting.fontStyle = FontStyle.Italic;
-            _greeting.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiKit.Anchor(_greeting.rectTransform, c, new Vector2(DealBoard.x, BoardTop - 70f), new Vector2(DealBoardSize.x - 60f, 30f), c);
-            float dealLeft = DealBoard.x - WareColumns * Cell * 0.5f;
-            _wares = new ItemGrid(_panel, "Ware", new Vector2(dealLeft, 266f), WareColumns, WareRows, Cell, tip);
-            _wares.Clicked += i => BuyItemClicked?.Invoke(i);
+            _hint = MenuKit.Words(on, "Hint", "", 18, MenuKit.Quiet, Inside, Top + High - 46f, InsideWide, TextAnchor.MiddleCenter);
 
+            _wares = new ItemGrid(on, "Ware", Inside, BoardTop, WareColumns, WareRows, Cell, tip);
+            _wares.Clicked += i => BuyItemClicked?.Invoke(i);
             for (int i = 0; i < UnlockRows; i++)
             {
                 int index = i;
-                _unlocks[i] = UiKit.MakeButton(_panel, "Unlock" + i, c, new Vector2(DealBoard.x, 236f - 54f * i), new Vector2(DealBoardSize.x - 60f, 46f), 18, out _unlockLabels[i]);
-                _unlocks[i].onClick.AddListener(() => BuyUnlockClicked?.Invoke(index));
+                _unlocks[i] = MakeRow(on, "Unlock" + i, BoardTop + i * 84f, 76f, 0f, 24, button: true);
+                _unlocks[i].Button.onClick.AddListener(() => BuyUnlockClicked?.Invoke(index));
             }
             for (int i = 0; i < QuestRows; i++)
             {
                 int index = i;
-                _quests[i] = UiKit.MakeButton(_panel, "Quest" + i, c, new Vector2(DealBoard.x, 180f - 172f * i), new Vector2(DealBoardSize.x - 60f, 160f), 17, out _questLabels[i]);
-                _quests[i].onClick.AddListener(() => QuestClicked?.Invoke(index));
-                var rt = (RectTransform)_quests[i].transform;
-                // The item the quest wants, in a recess on the left.
-                Image well = UiKit.MakeImage(rt, "Well", Color.white);
-                well.sprite = InventoryArt.Slot;
-                UiKit.Anchor(well.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(110f, 110f), new Vector2(0f, 0.5f));
-                _questIcons[i] = UiKit.MakeImage(well.rectTransform, "Icon", Color.white);
-                _questIcons[i].preserveAspect = true;
-                UiKit.Anchor(_questIcons[i].rectTransform, c, Vector2.zero, new Vector2(100f, 100f), c);
-                _questLabels[i].alignment = TextAnchor.MiddleLeft;
+                _quests[i] = MakeRow(on, "Quest" + i, BoardTop + i * 176f, 160f, 128f, 25, button: true);
+                _quests[i].Button.onClick.AddListener(() => QuestClicked?.Invoke(index));
             }
-
-            _fenceHint = UiKit.MakeText(_panel, "FenceHint", 18, TextAnchor.UpperCenter, UiSkin.Ivory);
-            _fenceHint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _fenceHint.text = "Drag treasure here to sell it.";
-            UiKit.Anchor(_fenceHint.rectTransform, c, new Vector2(DealBoard.x, 262f), new Vector2(DealBoardSize.x - 60f, 60f), new Vector2(0.5f, 1f));
-            _priceList = UiKit.MakeText(_panel, "PriceList", 18, TextAnchor.UpperLeft, UiSkin.Ivory);
-            UiKit.Anchor(_priceList.rectTransform, c, new Vector2(DealBoard.x - DealBoardSize.x * 0.5f + 50f, 180f), new Vector2(DealBoardSize.x - 100f, 380f), new Vector2(0f, 1f));
-            _sellAll = UiKit.MakeButton(_panel, "SellAll", c, new Vector2(DealBoard.x, -270f), new Vector2(DealBoardSize.x - 60f, 56f), 21, out _sellAllLabel);
+            for (int i = 0; i < PriceRows; i++) _prices[i] = MakeRow(on, "Price" + i, BoardTop + i * 44f, 42f, 40f, 20, button: false);
+            _sellAll = MenuKit.GiltButton(on, "SellAll", "", 25, Inside, Top + High - 116f, InsideWide, 60f, out _sellAllLabel);
             _sellAll.onClick.AddListener(() => SellAllClicked?.Invoke());
 
             // Right: the stash. A ware dropped on it is bought.
-            HubLayout.Board(_panel, "StashBoard", StashBoard, StashBoardSize);
-            _stashHeader = HubLayout.Header(_panel, "YOUR STASH", BoardTop - 32f, StashBoard.x, StashBoardSize.x - 40f);
-            _stash = new ItemGrid(_panel, "ShopStash", new Vector2(StashBoard.x - stashColumns * Cell * 0.5f, 300f), stashColumns, stashRows, Cell, tip);
+            HubLayout.StashPanel(on, stashRows * Cell);
+            _stashNote = HubLayout.StashNote(on);
+            _stash = new ItemGrid(on, "ShopStash", HubLayout.StashLeft, HubLayout.StashTop, stashColumns, stashRows, Cell, tip);
             _stash.Clicked += i => SellClicked?.Invoke(i);
+            _stash.Sent += i => SellStackDropped?.Invoke(i);
             _stash.Received += (from, i, col, row) => { if (from == _wares) BuyItemClicked?.Invoke(i); };
             _stash.Moved += (i, col, row) => StashMoved?.Invoke(i, col, row);
             _panel.gameObject.SetActive(false);
         }
 
-        /// <summary>Shows or hides the screen.</summary>
+        // A picture in the middle of a place, sized by InventoryScreen.FitIcon.
+        private static Image Picture(RectTransform place)
+        {
+            Image picture = UiKit.MakeImage(place, "Icon", Color.white);
+            picture.preserveAspect = true;
+            var middle = new Vector2(0.5f, 0.5f);
+            UiKit.Anchor(picture.rectTransform, middle, Vector2.zero, Vector2.one, middle);
+            return picture;
+        }
+
+        // One row of a board, `high` high, with a tile of `tile` (0 = none) for the item it is about. A low one has all in one line.
+        private static Row MakeRow(RectTransform on, string name, float y, float high, float tile, int size, bool button)
+        {
+            var row = new Row();
+            if (button)
+            {
+                row.Button = MenuKit.PlainButton(on, name, "", 20, Inside, y, InsideWide, high, out _);
+                row.Root = (RectTransform)row.Button.transform;
+            }
+            else
+            {
+                row.Root = MenuKit.Empty(on, name);
+                MenuKit.Place(row.Root, Inside, y, InsideWide, high);
+            }
+            float left = button ? 16f : 0f, right = InsideWide - left;
+            if (tile > 0f)
+            {
+                row.Tile = MenuKit.MakePlace(row.Root, "Tile", left, (high - tile) * 0.5f, tile, tile);
+                row.Tile.sprite = MenuArt.Tile;
+                row.Line = row.Tile.transform.Find("Line").GetComponent<Image>();
+                row.Icon = Picture(row.Tile.rectTransform);
+                left += tile + (high > 100f ? 20f : 14f);
+            }
+            bool low = high < 60f;
+            float line = size * 1.5f, top = low ? (high - line) * 0.5f : 7f;
+            row.Title = MenuKit.Heading(row.Root, "Title", "", size, MenuKit.Bright, left, top, right - left, spaced: 0.5f);
+            row.Price = MenuKit.Words(row.Root, "Price", "", 19, MenuKit.Gold, right - 260f, low ? top + 1f : high > 100f ? high - 41f : top + 4f, 260f, TextAnchor.MiddleRight);
+            row.Text = MenuKit.Words(row.Root, "Text", "", 18, MenuKit.Body, left, top + line + 1f, right - left);
+            row.Have = MenuKit.Words(row.Root, "Have", "", 18, MenuKit.Quiet, low ? right - 330f : left, low ? top + 2f : high - 40f, low ? 200f : right - left, low ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            row.Root.gameObject.SetActive(false);
+            return row;
+        }
+
+        /// <summary>Shows or hides the page.</summary>
         public void SetOpen(bool open) => _panel.gameObject.SetActive(open);
 
-        /// <summary>Updates every card, board and grid.</summary>
+        /// <summary>Updates the merchants, the board and the stash.</summary>
         public void Show(ShopView v)
         {
             _kind = v.Kind;
@@ -207,52 +226,55 @@ namespace Gravelight.Raid
                 _cards[i].gameObject.SetActive(shown);
                 if (!shown) continue;
                 MerchantCard m = v.Merchants[i];
-                _cards[i].GetComponent<Image>().color = m.Selected ? SelectedColor : RowColor;
-                _cardLabels[i].text = $"<size=24><b>{m.Name}</b></size>\n<color=#{(m.Selected ? "F4E8C8" : "A89E88")}>{m.Title}</color>";
+                MenuKit.Mark(_cards[i], m.Selected, true);
+                (_cardNames[i].text, _cardTitles[i].text) = (m.Name, m.Title);
+                _cardNames[i].color = m.Selected ? MenuKit.Bright : MenuKit.Idle;
                 _cardSigns[i].sprite = m.Sign;
                 _cardSigns[i].enabled = m.Sign != null;
-                // A long item (a sword) lies corner to corner across the square well, so it is not a sliver.
-                bool longSign = m.Sign != null && m.Sign.rect.width >= 2f * m.Sign.rect.height;
-                _cardSigns[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, longSign ? 45f : 0f);
-                _cardSigns[i].rectTransform.sizeDelta = longSign ? new Vector2(122f, 122f) : new Vector2(90f, 90f);
+                InventoryScreen.FitIcon(_cardSigns[i].rectTransform, m.Sign, 78f);
             }
 
-            _header.text = v.Header;
-            _greeting.text = v.Greeting;
+            (_name.text, _title.text, _greeting.text) = (v.Name, v.Title, v.Greeting);
             bool wares = v.Kind == MerchantKind.Wares, fence = v.Kind == MerchantKind.Fence;
             _wares.Root.gameObject.SetActive(wares);
             _wares.Show(wares ? v.Wares : null);
-            Fill(_unlocks, _unlockLabels, v.Kind == MerchantKind.Trainer ? v.Unlocks : null);
-            Fill(_quests, _questLabels, v.Kind == MerchantKind.Quests ? v.Quests : null);
-            for (int i = 0; i < _questIcons.Length; i++)
-            {
-                bool shown = v.Kind == MerchantKind.Quests && v.Quests != null && i < v.Quests.Length && v.Quests[i].Icon != null;
-                _questIcons[i].transform.parent.gameObject.SetActive(shown);
-                if (shown) _questIcons[i].sprite = v.Quests[i].Icon;
-                _questLabels[i].rectTransform.offsetMin = new Vector2(shown ? 140f : 12f, 4f);
-            }
-            _fenceHint.gameObject.SetActive(fence);
-            _priceList.gameObject.SetActive(fence);
-            _priceList.text = v.PriceList;
+            Fill(_unlocks, v.Kind == MerchantKind.Trainer ? v.Unlocks : null);
+            Fill(_quests, v.Kind == MerchantKind.Quests ? v.Quests : null);
+            Fill(_prices, fence ? v.Prices : null);
             _sellAll.gameObject.SetActive(fence);
             _sellAll.interactable = v.CanSellAll;
-            _sellAll.GetComponent<Image>().color = v.CanSellAll ? new Color(0.55f, 0.42f, 0.12f) : DisabledColor;
             _sellAllLabel.text = v.SellAllText;
+            _hint.text = wares ? "Click a ware to buy it, or drag it to your stash." : fence ? "Click a treasure to sell one, drag it here to sell all of its kind." : "";
 
             _stash.Show(v.Stash);
-            if (!string.IsNullOrEmpty(v.StashHeader)) _stashHeader.text = v.StashHeader;
+            _stashNote.text = v.StashNote;
         }
 
-        private static void Fill(Button[] buttons, Text[] labels, ShopRow[] rows)
+        private static void Fill(Row[] rows, ShopRow[] views)
         {
-            for (int i = 0; i < buttons.Length; i++)
+            for (int i = 0; i < rows.Length; i++)
             {
-                bool shown = rows != null && i < rows.Length;
-                buttons[i].gameObject.SetActive(shown);
+                Row row = rows[i];
+                bool shown = views != null && i < views.Length;
+                row.Root.gameObject.SetActive(shown);
                 if (!shown) continue;
-                buttons[i].interactable = rows[i].Enabled;
-                buttons[i].GetComponent<Image>().color = rows[i].Enabled ? RowColor : DisabledColor;
-                labels[i].text = rows[i].Enabled ? rows[i].Text : $"<color=#777777>{rows[i].Text}</color>";
+                ShopRow view = views[i];
+                bool lit = view.Enabled || row.Button == null;
+                if (row.Button != null) MenuKit.Mark(row.Button, false, view.Enabled);
+                row.Title.text = view.Title;
+                row.Title.color = view.Enabled ? MenuKit.Bright : row.Button == null ? MenuKit.Body : MenuKit.Idle;
+                row.Text.text = view.Text ?? "";
+                row.Text.color = lit ? MenuKit.Body : MenuKit.Quiet;
+                row.Have.text = view.Have ?? "";
+                row.Have.color = view.Enabled ? MenuKit.Body : MenuKit.Quiet;
+                row.Price.text = view.Price ?? "";
+                row.Price.color = view.Enabled ? MenuKit.Gold : MenuKit.Of(0x9A8450);
+                if (row.Tile == null) continue;
+                row.Tile.gameObject.SetActive(view.Icon != null);
+                MenuKit.TileColours(view.Look, out Color light, out Color line, out _);
+                (row.Tile.color, row.Line.color) = (light, line);
+                row.Icon.sprite = view.Icon;
+                InventoryScreen.FitIcon(row.Icon.rectTransform, view.Icon, row.Tile.rectTransform.sizeDelta.x - 6f);
             }
         }
     }

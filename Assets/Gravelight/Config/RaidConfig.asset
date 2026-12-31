@@ -299,15 +299,23 @@ MonoBehaviour:
   BagColumns: 9
   BagRows: 5
   StashColumns: 12
-  StashRows: 8
+  StashRows: 14
   ExitPosition: {x: 0, y: 0, z: 11.4}
   ExitYaw: 180
   OpenExitCount: 2
   Maps:
   - SceneName: AshfordManorGreybox
     DisplayName: Ashford Manor
+    Line: A townhouse with something under the crypt. Knights, cultists, hounds.
+    Picture: {fileID: 21300000, guid: 7a451002e2747174bb158c40ab5f11c9, type: 3}
+    FigureAt: {x: -30, y: 0, z: -6.7}
+    FigureFaces: {x: 1, y: 0, z: 0}
   - SceneName: UndercityGreybox
     DisplayName: The Catacombs
+    Line: Bones, drowned vaults, smugglers. No daylight anywhere.
+    Picture: {fileID: 21300000, guid: 1040791a03b45674db94517dbd07421a, type: 3}
+    FigureAt: {x: 47.3, y: 0, z: 4}
+    FigureFaces: {x: 0, y: 0, z: -1}
   ActiveChests: 6
   EnemyChance: 0.75
   MinEnemiesPerRoom: 1

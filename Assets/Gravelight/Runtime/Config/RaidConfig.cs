@@ -85,17 +85,29 @@ namespace Gravelight.Config
         }
     }
 
-    /// <summary>A map the player can raid: its scene and the name shown on the stash screen.</summary>
+    /// <summary>A map the player can raid: its scene, what the menus say and show of it, and where in it the player's figure stands behind them.</summary>
     [Serializable]
     public struct MapEntry
     {
         public string SceneName;
         public string DisplayName;
+        [Tooltip("One line about the place, under its name.")]
+        public string Line;
+        [Tooltip("The picture on its card. Empty = none.")]
+        public Sprite Picture;
+        [Tooltip("Where the player's figure stands behind the menus while they are at this map.")]
+        public Vector3 FigureAt;
+        [Tooltip("Which way from there the menus look at them from. Zero = no figure here: the menus stand on plain dark.")]
+        public Vector3 FigureFaces;
 
-        public MapEntry(string sceneName, string displayName)
+        public MapEntry(string sceneName, string displayName, string line = "", Vector3 figureAt = default, Vector3 figureFaces = default)
         {
             SceneName = sceneName;
             DisplayName = displayName;
+            Line = line;
+            Picture = null;
+            FigureAt = figureAt;
+            FigureFaces = figureFaces;
         }
     }
 
@@ -208,7 +220,7 @@ namespace Gravelight.Config
         [Min(1)] public int BagRows = 5;
         [Tooltip("The stash grid on screen, in cells. It never refuses loot; what does not fit is listed under it.")]
         [Min(1)] public int StashColumns = 12;
-        [Min(1)] public int StashRows = 8;
+        [Min(1)] public int StashRows = 14;
 
         /// <summary>The cells an item's block takes (1 x 1 when it is not listed).</summary>
         public void SizeOf(string itemId, out int width, out int height)
@@ -256,8 +268,10 @@ namespace Gravelight.Config
         [Tooltip("Scenes the stash screen can travel between (each must be in Build Settings).")]
         public MapEntry[] Maps =
         {
-            new MapEntry("AshfordManorGreybox", "Ashford Manor"),
-            new MapEntry("UndercityGreybox", "The Catacombs"),
+            new MapEntry("AshfordManorGreybox", "Ashford Manor", "A townhouse with something under the crypt. Knights, cultists, hounds.",
+                new Vector3(-30f, 0f, -6.7f), Vector3.right),
+            new MapEntry("UndercityGreybox", "The Catacombs", "Bones, drowned vaults, smugglers. No daylight anywhere.",
+                new Vector3(47.3f, 0f, 4f), Vector3.back),
         };
 
         [Header("Randomized raids (build step 7)")]

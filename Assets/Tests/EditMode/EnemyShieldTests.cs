@@ -18,8 +18,10 @@ namespace Gravelight.Tests.EditMode
     public sealed class EnemyShieldTests
     {
         private const string RosterPath = "Assets/Gravelight/Config/EnemyRoster.asset";
-        // The straps of a shield are of this; one without any is held by a grip.
-        private const string Straps = "Leather";
+        // The straps of a shield are of this; one without any is held by a grip. The strap for the hand is another part, looked at in EnemyGripTests.
+        private const string Straps = "Leather", HandStrap = "ShieldStrap";
+        // What an enemy holds is under one of these in its hand.
+        private static readonly string[] Holders = { "Weapon", "Sword", BodyHold.ShieldName };
         // How far the middle of a shield stands out before its rim, as a share of its length: at least so much.
         private const float Bulge = 0.01f;
         // How far the forearm may lie beside the middle of the straps, and how far its bone is from where the boards begin, as shares of its length:
@@ -56,7 +58,7 @@ namespace Gravelight.Tests.EditMode
 
         [TestCase("AshfordManorGreybox", 3)]
         [TestCase("UndercityGreybox", 4)]
-        public void InTheMap_AShieldIsTheRightWayRound(string map, int shields)
+        public void InTheMap_AnEnemyHoldsItsThings_AsItsModelDoes(string map, int shields)
         {
             Scene scene = EditorSceneManager.OpenScene($"Assets/Gravelight/Scenes/{map}.unity", OpenSceneMode.Additive);
             try
@@ -64,13 +66,35 @@ namespace Gravelight.Tests.EditMode
                 var wrong = new List<string>();
                 int looked = 0;
                 foreach (BanditAI enemy in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<BanditAI>(true)))
-                    looked += Look($"{enemy.name} at {enemy.transform.position}", enemy.transform, wrong);
+                {
+                    string who = $"{enemy.name} at {enemy.transform.position}";
+                    looked += Look(who, enemy.transform, wrong);
+                    wrong.AddRange(Differs(enemy).Select(fault => $"{who}: {fault}. Build the map again"));
+                }
                 Assert.AreEqual(shields, looked, "enemies with a shield");
                 Assert.IsEmpty(wrong, string.Join("\n", wrong));
             }
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        // A body in a map is a copy of its model from when the map was built: what it holds must be where the model has it now.
+        private static IEnumerable<string> Differs(BanditAI enemy)
+        {
+            GameObject model = enemy.Config != null ? enemy.Config.Model : null;
+            if (model == null || EnemyModel.MissingMesh(model)) yield break;
+            foreach (Transform holder in model.GetComponentsInChildren<Transform>(true).Where(t => Holders.Contains(t.name) && t.parent != null && t.parent.parent != null))
+            {
+                Transform here = enemy.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == holder.name && t.parent.name == holder.parent.name);
+                Transform[] parts = holder.GetComponentsInChildren<Transform>(true), has = here != null ? here.GetComponentsInChildren<Transform>(true) : new Transform[0];
+                if (!parts.Select(t => t.name).SequenceEqual(has.Select(t => t.name))) { yield return $"its {holder.name} is not made of the parts that its model's is"; continue; }
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    float off = Vector3.Distance(parts[i].localPosition, has[i].localPosition) * Mathf.Abs(has[i].parent.lossyScale.y), turned = Quaternion.Angle(parts[i].localRotation, has[i].localRotation);
+                    if (off > 0.001f || turned > 0.5f) yield return $"{parts[i].name} is {off * 1000f:0} mm from where its model has it, and turned by {turned:0} degrees";
+                }
             }
         }
 
@@ -81,7 +105,7 @@ namespace Gravelight.Tests.EditMode
             foreach (Transform holder in body.GetComponentsInChildren<Transform>(true).Where(t => t.name == BodyHold.ShieldName))
             {
                 MeshFilter[] parts = holder.GetComponentsInChildren<MeshFilter>(true)
-                    .Where(f => f.sharedMesh != null && f.TryGetComponent(out Renderer r) && r.enabled).ToArray();
+                    .Where(f => f.sharedMesh != null && !f.name.StartsWith(HandStrap) && f.TryGetComponent(out Renderer r) && r.enabled).ToArray();
                 if (parts.Length == 0) continue;   // the simple shapes that the model stands in for
                 looked++;
                 wrong.AddRange(Faults(holder, parts).Select(fault => $"{who}: {fault}"));

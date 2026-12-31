@@ -37,6 +37,8 @@ MonoBehaviour:
   AttackClip: Thief_Attack
   HitClip: Thief_Hit
   DeathClip: Thief_Death
+  SleepStretch: {x: 1.2, y: 1.7}
+  SleepNod: 3.4
   ModelSink: 0.13003214
   ModelDeathRise: 0.063
   StanceHeight: 0

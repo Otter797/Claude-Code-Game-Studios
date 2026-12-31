@@ -37,6 +37,8 @@ MonoBehaviour:
   AttackClip: Ghoul_Attack
   HitClip: Ghoul_Hit
   DeathClip: Ghoul_Death
+  SleepStretch: {x: 1.2, y: 1.7}
+  SleepNod: 3.4
   ModelSink: 0.12920474
   ModelDeathRise: 0.089
   StanceHeight: 0

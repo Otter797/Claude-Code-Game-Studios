@@ -37,6 +37,8 @@ MonoBehaviour:
   AttackClip: Bandit_Attack
   HitClip: Bandit_Hit
   DeathClip: Bandit_Death
+  SleepStretch: {x: 1.2, y: 1.7}
+  SleepNod: 3.4
   ModelSink: 0.13837819
   ModelDeathRise: 0
   StanceHeight: 1.6267715

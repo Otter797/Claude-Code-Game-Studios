@@ -9,6 +9,7 @@ using Gravelight.Enemies;
 using Gravelight.Game;
 using Gravelight.Player;
 using Gravelight.Raid;
+using Gravelight.UI;
 using UnityEngine;
 
 namespace Gravelight.DebugTools
@@ -26,6 +27,8 @@ namespace Gravelight.DebugTools
         /// <summary>EditorPrefs key: quit the editor when the tour ends.</summary>
         public const string EditorExitKey = "Gravelight.ShopTour.ExitEditor";
         private const int Seed = 20261130;
+        // Seconds until the black before the menus has lifted, and until a page's picture has glided into place.
+        private const float Opens = 2.5f, Settles = 1f;
 
         private readonly StringBuilder _log = new StringBuilder();
         private string _dir;
@@ -81,23 +84,32 @@ namespace Gravelight.DebugTools
             }
             Directory.CreateDirectory(_dir);
             Log($"Shop tour started {DateTime.Now:yyyy-MM-dd HH:mm:ss}, Unity {Application.unityVersion}");
-            yield return new WaitForSecondsRealtime(0.5f);
-            raid.SelectClass(PlayerClass.Fighter);
+            yield return new WaitForSecondsRealtime(Opens);
+            foreach (PlayerClass cls in new[] { PlayerClass.Ranger, PlayerClass.Rogue, PlayerClass.Wizard, PlayerClass.Fighter })
+            {
+                raid.SelectClass(cls);
+                yield return new WaitForSecondsRealtime(Settles);
+                yield return Shot("menu-00-home-" + cls.ToString().ToLowerInvariant());
+            }
+            var settings = raid.GetComponent<PauseMenu>();
+            settings.Open();
             yield return new WaitForSecondsRealtime(0.3f);
+            yield return Shot("menu-09-settings");
+            settings.Close();
             Log($"Stash: {raid.Stash.Gold} gold. Charge unlocked: {raid.IsUnlocked(raid.ChosenClass, SkillId.Charge)}; slotting it: {raid.ToggleSkill(SkillId.Charge)}.");
             raid.ShowTab(HubTab.Character);
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return new WaitForSecondsRealtime(Settles);
             yield return Shot("step7-01-stash-locked-skills");
             raid.ShowTab(HubTab.Lobby);
-            yield return new WaitForSecondsRealtime(1.2f);   // the weapon turns a little first
+            yield return new WaitForSecondsRealtime(Settles);
             yield return Shot("menu-01-lobby");
             raid.ShowTab(HubTab.Stash);
             Log($"Packed reagents: {raid.PackAdd("reagents")}; put a lockpick back: {raid.PackRemove("lockpick")}.");
-            Log($"Free placement: reagents to the bag's bottom right {raid.MoveInBag("reagents", 8, 4)}; holy water to the stash's bottom right {raid.MoveInStash("holy_water", 11, 7)}.");
-            yield return new WaitForSecondsRealtime(0.3f);
+            Log($"Free placement: reagents to the bag's bottom right {raid.MoveInBag("reagents", 8, 4)}; holy water to the stash's bottom right {raid.MoveInStash("holy_water", 11, 13)}.");
+            yield return new WaitForSecondsRealtime(Settles);
             yield return Shot("menu-02-stash");
             raid.ShowTab(HubTab.Character);
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return new WaitForSecondsRealtime(Settles);
             yield return Shot("menu-03-character");
             raid.ShowTab(HubTab.Trader);
             yield return new WaitForSecondsRealtime(0.3f);
@@ -122,7 +134,7 @@ namespace Gravelight.DebugTools
             yield return Shot("step7-03-shop-after-buying");
             raid.ShowTab(HubTab.Character);
             Log($"Slot Charge now: {raid.ToggleSkill(SkillId.Charge)}; skills {string.Join(", ", raid.ChosenSkills)}.");
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return new WaitForSecondsRealtime(Settles);
             yield return Shot("step7-04-stash-charge-slotted");
 
             var before = BanditAI.Living.ToList();

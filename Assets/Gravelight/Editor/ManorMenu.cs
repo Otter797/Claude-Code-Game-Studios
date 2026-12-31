@@ -93,6 +93,7 @@ namespace Gravelight.EditorTools
             TextureUse.Fix();   // a model added since the last build has its normal and roughness maps imported as colours
             ClassAssets.Fill(ref configs);
             EnemyAssets.Fill(ref configs);
+            MenuAssets.Fill(configs);
             ModelAssets.Fill(configs.Enemies != null ? configs.Enemies.For(EnemyKind.Hound) : null);
             ModelAssets.FillCompanion(configs.RangerSkills);
             if (prepare == null && (configs.Manor.DecorVersion != ManorDecor.Version || configs.Manor.WaysOut == null || configs.Manor.WaysOut.Length != configs.Manor.Exits.Length))

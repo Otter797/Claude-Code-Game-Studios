@@ -41,9 +41,7 @@ namespace Gravelight.Raid
         {
             MapEntry? next = NextMap;
             if (CurrentPhase != Phase.Stash || next == null) return false;
-            Save();
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(next.Value.SceneName);
+            LeaveFor(next.Value);
             return true;
         }
 

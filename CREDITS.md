@@ -436,7 +436,7 @@ free for use in games, retargeted to the model by `Assets/Gravelight/Editor/Band
 
 - **Flare windows** by Blarumyrran, from OpenGameArt (https://opengameart.org/content/flare-windows),
   CC0 (public domain). Commissioned for the Flare RPG engine. Its stone window frame and stone texture
-  (recoloured from blue-grey to warm) make the menu and HUD panels:
+  (recoloured from blue-grey to warm) make the panels on the screen during a raid:
   `Assets/Gravelight/Resources/UI/Flare/` (`window.png`, `tekstuur.png`, `window_glow.png`).
   Credit isn't required; it's given with thanks.
 - **Flare buttons** by Blarumyrran, from OpenGameArt (https://opengameart.org/content/flare-buttons),

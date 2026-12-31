@@ -30,6 +30,25 @@ namespace Gravelight.Tests.EditMode
             finally { Object.DestroyImmediate(root.gameObject); }
         }
 
+        // With eight bits the veil of the pause menu went from black to a twentieth of white in one step (2026-12-31).
+        [Test]
+        public void Veil_ThinsOutOfTheDark_WithoutAnEdge()
+        {
+            Texture2D veil = MenuArt.Veil(true, 0f, 0.97f, 0.36f, 0.93f, 0.62f, 0.72f, 1f, 0.6f).texture;
+            float last = Through(veil, 0);
+            Assert.Less(last, 0.02f, "as good as black on the left");
+            for (int x = 1; x < veil.width; x++)
+            {
+                float now = Through(veil, x);
+                Assert.AreEqual(last, now, 0.01f, "at " + x);
+                last = now;
+            }
+            Assert.AreEqual(0.4f, last, 0.005f, "on the right");
+        }
+
+        // How bright something white looks behind it.
+        private static float Through(Texture2D veil, int x) => Mathf.LinearToGammaSpace(1f - veil.GetPixel(x, 0).a);
+
         [Test]
         public void MakeButton_WideIsTheCarvedBarScaledToItsHeight_TallIsAStoneCard_SmallIsAPlate()
         {

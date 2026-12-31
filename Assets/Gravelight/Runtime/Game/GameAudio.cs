@@ -89,6 +89,7 @@ namespace Gravelight.Game
             EnemyBolt.Launched += HandleBolt;
             _raid = FindFirstObjectByType<RaidSession>();
             if (_raid != null) _raid.BellsTolled += HandleBells;
+            UI.MenuKit.Touched += HandleMenuTouched;
             _chests = FindObjectsByType<LockedChest>(FindObjectsSortMode.None);
             _chestOpen = new bool[_chests.Length];
             for (int i = 0; i < _chests.Length; i++) _chestOpen[i] = _chests[i].IsOpen;
@@ -102,6 +103,12 @@ namespace Gravelight.Game
                 if (crackle != null) crackle.time = Random.value * crackle.clip.length;   // out of step
             }
             _dripTimer = Random.Range(_config.DripInterval.x, _config.DripInterval.y);
+        }
+
+        private void HandleMenuTouched(bool pressed)
+        {
+            Camera eye = Camera.main;      // where the ears are
+            if (eye != null) Play(pressed ? _config.DialClick : _config.DialTick, eye.transform.position, _config.MenuVolume * (pressed ? 1f : 0.5f), pressed ? 1f : 1.25f);
         }
 
         // The raid makes its minigames when it starts, and that may be after this has: so they are looked for until they are there.
@@ -120,6 +127,7 @@ namespace Gravelight.Game
         {
             EnemyBolt.Launched -= HandleBolt;
             if (_raid != null) _raid.BellsTolled -= HandleBells;
+            UI.MenuKit.Touched -= HandleMenuTouched;
             if (_games != null) _games.SoundRequested -= HandleMinigameSound;
             if (_lockpick != null)
             {

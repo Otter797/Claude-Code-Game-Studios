@@ -37,6 +37,8 @@ MonoBehaviour:
   AttackClip: Cultist_Attack
   HitClip: Cultist_Hit
   DeathClip: Cultist_Death
+  SleepStretch: {x: 1.2, y: 1.7}
+  SleepNod: 3.4
   ModelSink: 0.14285916
   ModelDeathRise: 0.091
   StanceHeight: 0

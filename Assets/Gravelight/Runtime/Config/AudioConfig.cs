@@ -46,6 +46,10 @@ namespace Gravelight.Config
         public AudioClip DialReset;
         [Range(0f, 1f)] public float DialVolume = 0.7f;
 
+        [Header("Menus")]
+        [Tooltip("Loudness of the pointer coming onto something (the dial's tick) and of pressing it (its click).")]
+        [Range(0f, 1f)] public float MenuVolume = 0.3f;
+
         [Header("Trapped chest")]
         public AudioClip TautCord;
         public AudioClip SlackCord;

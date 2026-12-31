@@ -30,7 +30,7 @@ namespace Gravelight.Game
 
         private void Update()
         {
-            float t = Time.time * _speed;
+            float t = FlameTime.Now * _speed;
             // Two octaves: a slow breath plus a quick gutter.
             float n = Mathf.PerlinNoise(_seed, t * 0.35f) * 0.65f + Mathf.PerlinNoise(_seed + 17.3f, t) * 0.35f;
             _light.intensity = _baseIntensity * (1f + (n - 0.5f) * 2f * _amount);

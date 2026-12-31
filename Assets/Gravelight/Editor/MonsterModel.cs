@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Gravelight.Config;
+using Gravelight.Enemies;
 using Gravelight.Game;
 using UnityEditor;
 using UnityEngine;
@@ -20,8 +21,10 @@ namespace Gravelight.EditorTools
         private const string Models = "Assets/Gravelight/Models/";
         private const string Prefabs = "Assets/Gravelight/Prefabs/Enemies/";
         private const string BodyPrefix = "Body_";
-        // Fraction of body height from the wrist to the middle of the palm, and of a weapon's length to its grip.
-        private const float PalmFromWrist = 0.05f, GripAlongWeapon = 0.12f;
+        // How far along a weapon its grip is when it has no guard to tell by, as a share of its length.
+        private const float GripAlongWeapon = 0.12f;
+        // A handle is as thick as it is along so much of its middle, as a share of the way from its end to the guard.
+        private const float HandleMiddle = 0.5f;
 
         private sealed class Spec
         {
@@ -40,22 +43,6 @@ namespace Gravelight.EditorTools
             public (string file, string clip, string fallback)[] Clips;
             /// <summary>Sets up the model's import and material before it is built. Null = as imported.</summary>
             public System.Action<string> Prepare;
-            /// <summary>Finds which end of the weapon is the handle (by its crossguard) instead of trusting the file's direction.</summary>
-            public bool FindHandle;
-            /// <summary>
-            /// Closes the weapon hand into a fist from the model's own finger bones and puts the grip inside it
-            /// (<see cref="Key"/> must name the fingers). Off, the weapon sits at the middle of the open hand.
-            /// </summary>
-            public bool Fists;
-            /// <summary>With <see cref="Fists"/>: the left hand closes too (on a shield's grip).</summary>
-            public bool LeftFist;
-            /// <summary>How far the fingers close, as a share of the bandit's fist (bony fingers need less).</summary>
-            public float FistCurl = 1f;
-            /// <summary>
-            /// Without <see cref="Fists"/>: wraps the thumbs of the closed hands over their fingers. The clips leave
-            /// them to stick out of the fist on a body that stands with its arms down (the thief's).
-            /// </summary>
-            public bool Thumbs;
             /// <summary>Parts of the model to leave out, by renderer name (a sheathed sword on the hip of a body that holds another).</summary>
             public string Remove;
         }
@@ -67,20 +54,20 @@ namespace Gravelight.EditorTools
         {
             Name = "Skeleton", ModelPath = Models + "Enemies/SkeletonLord/SkeletonLord.glb", Height = 1.8f,
             Weapon = Models + "Decor/short_sword.glb", WeaponLength = 0.42f, Shield = Models + "Decor/round_shield.glb", ShieldHeight = 0.36f,
-            Key = BumstrumHandsKey, Fists = true, LeftFist = true, Remove = HipSword,
+            Key = BumstrumHandsKey, Remove = HipSword,
         };
         private static readonly Spec Knight = new Spec
         {
             Name = "GraveKnight", ModelPath = Models + "Enemies/SkeletonLord/SkeletonLord.glb", Height = 1.8f,
             Weapon = Models + "Longsword/Longsword.glb", WeaponLength = 0.6f, Shield = Models + "KiteShield/KiteShield.glb", ShieldHeight = 0.5f, ShieldArm = 0.23f,
-            Key = BumstrumHandsKey, Fists = true, LeftFist = true, Remove = HipSword,
+            Key = BumstrumHandsKey, Remove = HipSword,
         };
         private static readonly Spec Ghoul = new Spec { Name = "Ghoul", ModelPath = Models + "Enemies/Ghoul/Ghoul.glb", Height = 1.75f };
         private static readonly Spec Cultist = new Spec
         {
             Name = "Cultist", ModelPath = Models + "Enemies/Cultist/Cultist.glb", Height = 1.8f,
             Weapon = Models + "Decor/ritual_dagger.glb", WeaponLength = 0.2f,
-            Key = BumstrumRightHandKey, Fists = true,
+            Key = BumstrumRightHandKey,
         };
 
         private const string ThiefFolder = Models + "Enemies/Thief/";
@@ -95,10 +82,7 @@ namespace Gravelight.EditorTools
         private static readonly Spec Thief = new Spec
         {
             Name = "Thief", ModelPath = ThiefFolder + "Thief.fbx", Height = 1.78f, Key = PlainMixamoKey,
-            Weapon = Dagger, LeftWeapon = Dagger, WeaponLength = 0.21f, FindHandle = true,
-            // Not Fists: that seats each grip along the knuckles, as a sword is held, and the stabs then led
-            // with the fist, the blade pointing up (tried 2026-12-25). The thumbs alone are wrapped over the fingers.
-            Thumbs = true,
+            Weapon = Dagger, LeftWeapon = Dagger, WeaponLength = 0.21f,
             Clips = new[]
             {
                 (ThiefFolder + "Animations/KnifeIdle.fbx", "Thief_Idle", Sword + "SwordAndShieldIdle.fbx"),
@@ -201,8 +185,9 @@ namespace Gravelight.EditorTools
         {
             if (config == null) return;
             string prefabPath = Prefabs + spec.Name + ".prefab";
+            // One whose hands were made to close by an older recipe is made again, when its model is here.
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (prefab == null) prefab = Build(spec);
+            if (!HandsFit.IsNew(prefab)) prefab = Build(spec) ?? prefab;
             if (prefab == null) return;
             FitConfig(config, prefab, spec);
         }
@@ -255,32 +240,27 @@ namespace Gravelight.EditorTools
                 FixBounds(smr, report);
             }
 
+            // What the hands hold goes into them first: the clips then keep the fingers closed on it.
+            float height = Gravelight.Game.ModelFit.LocalBounds(body.transform, body, BodyPrefix).size.y;
+            BodyHands hands = HandsFit.Fit(body, report);
+            var closed = new Dictionary<string, Quaternion>();
+            if (spec.Weapon != null) Hold(rig, hands.Right, spec.Weapon, height * spec.WeaponLength, closed, report);
+            if (spec.LeftWeapon != null) Hold(rig, hands.Left, spec.LeftWeapon, height * spec.WeaponLength, closed, report);
+            if (spec.Shield != null) Carry(rig, hands.Left, spec, height, closed, report);
+
             var animation = body.AddComponent<Animation>();
             animation.playAutomatically = false;
             string clipFolder = Path.GetDirectoryName(spec.ModelPath).Replace('\\', '/') + "/Clips/";
             var clips = spec.Clips ?? BanditModel.Clips.Select(c => (BanditModel.AnimationFolder + c.file + ".fbx", c.clip.Replace("Bandit_", spec.Name + "_"), (string)null)).ToArray();
-            // A second weapon needs its hand closed on it as well. The retarget closes the right hand of every
-            // rig that has finger bones, whatever the spec says, so a body without Fists (the thief's) gets its
-            // left closed the same way: its second dagger lay on an open palm (audit of 2026-12-25).
-            bool leftFist = spec.Fists ? spec.LeftFist : spec.LeftWeapon != null;
             foreach ((string file, string name, string fallback) in clips)
             {
                 string from = File.Exists(file) || fallback == null ? file : fallback;
                 if (from != file) report.AppendLine($"   {name}: {Path.GetFileName(file)} not downloaded yet, using {Path.GetFileName(fallback)}");
-                AnimationClip c = BanditModel.Retarget(from, name, body, rig, clipFolder, report, true, spec.Fists, leftFist, spec.FistCurl, spec.Thumbs);
+                AnimationClip c = BanditModel.Retarget(from, name, body, rig, clipFolder, report, true, closed);
                 if (c == null) continue;
                 animation.AddClip(c, c.name);
                 if (animation.clip == null) animation.clip = c;
             }
-
-            float height = Gravelight.Game.ModelFit.LocalBounds(body.transform, body, BodyPrefix).size.y;
-            if (spec.Weapon != null)
-                Hold(body, rig, "RightHand", "RightForeArm", spec.Weapon, height * spec.WeaponLength, height, false, report, findHandle: true,
-                    fist: spec.Fists ? "Right" : null, fistCurl: spec.FistCurl);
-            if (spec.LeftWeapon != null)
-                Hold(body, rig, "LeftHand", "LeftForeArm", spec.LeftWeapon, height * spec.WeaponLength, height, false, report, findHandle: true,
-                    fist: spec.Fists && spec.LeftFist ? "Left" : null, fistCurl: spec.FistCurl);
-            if (spec.Shield != null) Hold(body, rig, "LeftHand", "LeftForeArm", spec.Shield, height * spec.ShieldHeight, height, true, report, spec.ShieldArm);
 
             Directory.CreateDirectory(Prefabs);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(body, Prefabs + spec.Name + ".prefab");
@@ -314,91 +294,217 @@ namespace Gravelight.EditorTools
         }
 
         /// <summary>
-        /// Puts a weapon or shield in a hand, in the T-pose: a weapon's grip in the palm with the blade
-        /// pointing the way the body faces, a shield's face outward from the forearm.
+        /// Puts a weapon in a fist: its handle where the fingers close on it, the blade out on the side of the thumb, its guard in
+        /// line with the knuckles. Tells in <paramref name="closed"/> how the finger joints lie on a handle as thick as this one.
         /// </summary>
-        /// <param name="fist">"Right" or "Left" when that hand closes into a fist (<see cref="Spec.Fists"/>): the grip goes inside it. Null = the open hand.</param>
-        private static void Hold(GameObject body, BanditModel.Rig rig, string hand, string forearm, string modelPath, float size, float height, bool shield,
-            System.Text.StringBuilder report, float shieldArm = 0f, bool findHandle = false, string fist = null, float fistCurl = 1f)
+        /// <param name="closed">By the joints' Mixamo names; what <see cref="BanditModel.Retarget"/> writes into the clips.</param>
+        private static void Hold(BanditModel.Rig rig, BodyHands.Hand hand, string modelPath, float size, Dictionary<string, Quaternion> closed, System.Text.StringBuilder report)
         {
+            string side = hand.Left ? "Left" : "Right";
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (model == null) { report.AppendLine($"   {Path.GetFileName(modelPath)}: MISSING"); return; }
+            if (!hand.Whole) { report.AppendLine($"   {side} hand: NO FINGER BONES, so it holds nothing"); return; }
+            var holder = new GameObject("Weapon").transform;
+            GameObject blade = Object.Instantiate(model, holder);
+            blade.name = "BladeModel";
+            foreach (Animation a in blade.GetComponentsInChildren<Animation>(true)) Object.DestroyImmediate(a);
+            // A drawn blade leaves its sheath behind (Poly Haven's dagger comes with its scabbard).
+            foreach (Transform part in blade.GetComponentsInChildren<Transform>(true))
+                if (part != null && part != blade.transform && Regex.IsMatch(part.name, "scabbard|sheath", RegexOptions.IgnoreCase))
+                    Object.DestroyImmediate(part.gameObject);
+            // Lay the weapon's length along the holder's forward. The length is the main direction
+            // of its vertices, not the longest side of a box: the skeleton's short sword is saved
+            // at a slant, and a box put its handle above the fist (playtest 2026-12-14).
+            Turn(blade, Quaternion.FromToRotation(LengthAxis(holder, blade), Vector3.forward));
+            // The guard (the wide way across) lies along the knuckles' line (the holder's X), as a hand holds a sword.
+            Bounds b = VertexBounds(holder, blade);
+            if (b.size.y > b.size.x) Turn(blade, Quaternion.AngleAxis(90f, Vector3.forward));
+            blade.transform.localScale *= size / Mathf.Max(b.size.z, 0.0001f);
+            b = VertexBounds(holder, blade);
+            float from = b.min.z, to = b.min.z + b.size.z * GripAlongWeapon * 2f;
+            if (Crossguard(holder, blade, b) is float guard)
+            {
+                // The handle is the short side of the guard: turn it to the hand (-Z) if it was saved the other way.
+                if (guard > b.center.z)
+                {
+                    Turn(blade, Quaternion.AngleAxis(180f, Vector3.up));
+                    b = VertexBounds(holder, blade);
+                    guard = Crossguard(holder, blade, b) ?? b.min.z;
+                }
+                (from, to) = (b.min.z, guard);
+                report.AppendLine($"   {side} hand: guard {(guard - b.min.z) / b.size.z:0.00} of the way up the weapon, fist on the handle below it");
+            }
+            // The handle's own middle line, which is not that of the whole weapon when its blade is bent, and its thickness.
+            float grip = (from + to) * 0.5f, half = (to - from) * 0.5f * HandleMiddle, thick = b.size.x * 0.1f;
+            if (Section(holder, blade, grip - half) is Bounds low && Section(holder, blade, grip + half) is Bounds high)
+            {
+                Turn(blade, Quaternion.FromToRotation(high.center - low.center, Vector3.forward));
+                blade.transform.localPosition -= VertexBounds(holder, blade).min.z * Vector3.forward - Vector3.forward * from;   // the turn was about the holder
+            }
+            if (Section(holder, blade, grip) is Bounds here)
+            {
+                thick = (here.size.x + here.size.y) * 0.25f;
+                blade.transform.localPosition -= here.center;
+            }
+            else blade.transform.localPosition -= new Vector3(b.center.x, b.center.y, grip);
+
+            Pose bar = hand.Bar(thick);
+            holder.SetPositionAndRotation(bar.position, Quaternion.LookRotation(bar.rotation * Vector3.up, hand.Back));
+            holder.SetParent(hand.Bone, true);
+            Close(rig, hand, thick, closed);
+            report.AppendLine($"   {side} hand: {Path.GetFileName(modelPath)}, {size:0.000} long, its handle {thick * 2f:0.0000} thick (model units), held {Vector3.Distance(bar.position, hand.Bone.position):0.000} from the wrist");
+        }
+
+        // The finger joints of a hand that is closed on a handle.
+        private static void Close(BanditModel.Rig rig, BodyHands.Hand hand, float thick, Dictionary<string, Quaternion> closed)
+        {
+            Quaternion[] pose = hand.Closed(thick);
+            for (int i = 0; i < pose.Length; i++)
+                foreach (KeyValuePair<string, Transform> bone in rig.Bones)
+                    if (bone.Value == hand.Joints[i].Bone) closed[bone.Key] = pose[i];
+        }
+
+        private static void Turn(GameObject model, Quaternion turn) => model.transform.localRotation = turn * model.transform.localRotation;
+
+        /// <summary>
+        /// A weapon's section across the holder's Z at <paramref name="z"/>: the box round it there, cut through its faces, so that a
+        /// smooth handle without a point in its middle is found too. Null where there is nothing.
+        /// </summary>
+        private static Bounds? Section(Transform holder, GameObject weapon, float z)
+        {
+            Bounds? box = null;
+            foreach ((Vector3[] at, int[] corners) in Parts(holder, weapon))
+                for (int i = 0; i < corners.Length; i++)
+                {
+                    Vector3 a = at[corners[i]], b = at[corners[i % 3 == 2 ? i - 2 : i + 1]];
+                    if (a.z > z == b.z > z) continue;
+                    Vector3 p = Vector3.Lerp(a, b, (z - a.z) / (b.z - a.z));
+                    if (box is Bounds so) { so.Encapsulate(p); box = so; }
+                    else box = new Bounds(p, Vector3.zero);
+                }
+            return box;
+        }
+
+        /// <summary>
+        /// Straps a shield across the left forearm: its centre on the arm, its face out from the back of the hand (up in the T-pose,
+        /// out to the side when the arm hangs, forward when it guards), and the hand closed on a strap behind its boards. It moves
+        /// with the hand, so in no clip does it leave it.
+        /// Playtest 2026-12-13: the old fit stood the shield's bottom edge on the arm and faced it along the arm, so shields floated
+        /// beside the shoulder. Until 2026-12-31 the hand was closed on nothing.
+        /// </summary>
+        private static void Carry(BanditModel.Rig rig, BodyHands.Hand hand, Spec spec, float height, Dictionary<string, Quaternion> closed, System.Text.StringBuilder report)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(spec.Shield);
+            if (model == null) { report.AppendLine($"   {Path.GetFileName(spec.Shield)}: MISSING"); return; }
             // Where the hand really is: the rest pose may have been turned to the clips' T-pose for
             // retargeting (an A-posed model like the thief's, 41 degrees), but the bones have not moved.
-            Vector3 wrist = rig.Bones[hand].position, elbow = rig.Bones[forearm].position;
-            Vector3 along = (wrist - elbow).normalized;   // out along the arm
-            Vector3 forward = rig.Forward();
-            var holder = new GameObject(shield ? "Shield" : "Weapon").transform;
-            if (shield)
+            Vector3 wrist = rig.Bones["LeftHand"].position, elbow = rig.Bones["LeftForeArm"].position, along = (wrist - elbow).normalized;
+            var holder = new GameObject("Shield").transform;
+            Vector3 outward = Vector3.ProjectOnPlane(hand.Whole ? hand.Back : Vector3.up, along).normalized;
+            holder.SetPositionAndRotation(Vector3.Lerp(elbow, wrist, 0.55f), Quaternion.LookRotation(outward, along));
+            float size = height * spec.ShieldHeight;
+            Strap(model, holder, size, height, spec.ShieldArm, report);
+            if (hand.Whole)
             {
-                // Strapped across the forearm: its centre on the arm, its face out from the back of the
-                // forearm (up in the T-pose, out to the side when the arm hangs, forward when it guards).
-                // Playtest 2026-12-13: the old fit stood the shield's bottom edge on the arm and faced it
-                // along the arm, so shields floated beside the shoulder.
-                Vector3 outward = Vector3.ProjectOnPlane(Vector3.up, along).normalized;
-                holder.SetPositionAndRotation(Vector3.Lerp(elbow, wrist, 0.55f), Quaternion.LookRotation(outward, along));
-                Strap(model, holder, size, height, shieldArm, report);
+                ShieldStrap(holder, hand, height, spec.Name, report);
+                Close(rig, hand, height * StrapThick, closed);
             }
-            else
+            holder.SetParent(rig.Bones["LeftHand"], true);
+            report.AppendLine($"   Shield: {Path.GetFileName(spec.Shield)}, {spec.ShieldHeight:0.00} of body height");
+        }
+
+        // The strap in the hand that carries a shield, as shares of the body's height: half as thick as this where it is wound for the fist, so broad and so thick elsewhere,
+        // and so far out beside the fist. It bends off over that much.
+        private const float StrapThick = 0.0075f, StrapBroad = 0.0155f, StrapFlat = 0.0032f, StrapBeside = 0.006f, StrapBend = 0.011f, StrapPlate = 0.0125f;
+
+        /// <summary>
+        /// The strap that the left hand holds a shield by: up from the boards on one side of the fist, through it, wound with cord, and
+        /// down again on the other side, an iron plate over each end.
+        /// </summary>
+        private static void ShieldStrap(Transform holder, BodyHands.Hand hand, float height, string name, System.Text.StringBuilder report)
+        {
+            Pose bar = hand.Bar(height * StrapThick);
+            Vector3 at = holder.InverseTransformPoint(bar.position), along = holder.InverseTransformDirection(bar.rotation * Vector3.up);
+            // As far as the outsides of the first and of the little finger.
+            float Beside(int finger, float way)
             {
-                // The grip goes where the hand's own mesh is: rigs without finger bones (the skeleton's,
-                // the cultist's) bend their hands, so a fixed distance along the forearm put the weapon
-                // past the fingertips (playtest 2026-12-14).
-                Vector3 palm = HandCentre(body, rig.Bones[hand]) ?? wrist + along * height * PalmFromWrist;
-                Quaternion turn = Quaternion.LookRotation(forward, Vector3.up);
-                // A hand that closes (see BanditModel.FistPose) holds the grip inside its fingers: the handle
-                // runs through the fist from the little finger out past the index, the blade's edges in line
-                // with the knuckles. Measured on the bones as they stand, since the holder goes on the hand.
-                bool inFist = false;
-                System.Func<string, Vector3?> posed = BanditModel.AsPosed(rig);
-                if (fist != null && BanditModel.HandFrame(posed, fist, out _, out Vector3 fingers, out Vector3 across, out Vector3 palmSide)
-                    && BanditModel.FistHole(posed, fist, fingers, palmSide, out _, fistCurl) is Vector3 hole)
-                {
-                    palm = hole;
-                    turn = Quaternion.LookRotation(across, -palmSide);
-                    inFist = true;
-                }
-                report.AppendLine($"   {hand}: grip {Vector3.Distance(palm, wrist) / height:0.000} body heights from the wrist{(inFist ? ", inside the fist" : "")}");
-                holder.SetPositionAndRotation(palm, turn);
-                GameObject blade = Object.Instantiate(model, holder);
-                blade.name = "BladeModel";
-                foreach (Animation a in blade.GetComponentsInChildren<Animation>(true)) Object.DestroyImmediate(a);
-                // A drawn blade leaves its sheath behind (Poly Haven's dagger comes with its scabbard).
-                foreach (Transform part in blade.GetComponentsInChildren<Transform>(true))
-                    if (part != null && part != blade.transform && Regex.IsMatch(part.name, "scabbard|sheath", RegexOptions.IgnoreCase))
-                        Object.DestroyImmediate(part.gameObject);
-                // Lay the weapon's length along the holder's forward. The length is the main direction
-                // of its vertices, not the longest side of a box: the skeleton's short sword is saved
-                // at a slant, and a box put its handle above the fist (playtest 2026-12-14).
-                Vector3 length = LengthAxis(holder, blade);
-                blade.transform.localRotation = Quaternion.FromToRotation(length, Vector3.forward) * blade.transform.localRotation;
-                Bounds b = VertexBounds(holder, blade);
-                // The guard (the wide way across) upright, so the edges cut up and down; in a fist it lies
-                // along the knuckles' line (the holder's X), as a hand holds a sword.
-                if (inFist ? b.size.y > b.size.x : b.size.x > b.size.y)
-                {
-                    blade.transform.localRotation = Quaternion.AngleAxis(90f, Vector3.forward) * blade.transform.localRotation;
-                    b = VertexBounds(holder, blade);
-                }
-                blade.transform.localScale *= size / Mathf.Max(b.size.z, 0.0001f);
-                b = VertexBounds(holder, blade);
-                float grip = b.min.z + b.size.z * GripAlongWeapon;
-                if (findHandle && Crossguard(holder, blade, b) is float guard)
-                {
-                    // The handle is the short side of the guard: turn it to the hand (-Z) if it was saved the other way.
-                    if (guard > b.center.z)
-                    {
-                        blade.transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * blade.transform.localRotation;
-                        b = VertexBounds(holder, blade);
-                        guard = Crossguard(holder, blade, b) ?? b.min.z;
-                    }
-                    grip = (b.min.z + guard) * 0.5f;   // the fist closes on the middle of the handle
-                    report.AppendLine($"   {hand}: guard {(guard - b.min.z) / b.size.z:0.00} of the way up the weapon, fist on the handle below it");
-                }
-                blade.transform.localPosition -= new Vector3(b.center.x, b.center.y, grip);
+                BodyHands.Joint knuckle = hand.Joints[finger * BodyHands.DigitJoints], middle = hand.Joints[finger * BodyHands.DigitJoints + 1];
+                Vector3 there = holder.InverseTransformPoint(hand.Bone.TransformPoint(hand.Frame * knuckle.At));
+                return Vector3.Dot(there - at, along) * way + middle.Thick * hand.Bone.lossyScale.y + height * StrapBeside;
             }
-            holder.SetParent(rig.Bones[hand], true);
-            report.AppendLine($"   {holder.name}: {Path.GetFileName(modelPath)}, {size / height:0.00} of body height");
+            float[] reach = { Beside(1, 1f), Beside(4, -1f) };
+            (Vector3[] at, int[] corners) boards = LargestPart(holder, holder.GetChild(0).gameObject);
+            var ends = new Vector3[2];
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 beside = at + along * (i == 0 ? reach[0] : -reach[1]);
+                // Where there is no board behind it, the end goes in towards the middle of the shield until there is.
+                float? depth = null;
+                Vector3 on = beside;
+                for (int step = 0; step <= 20 && depth == null; step++)
+                {
+                    on = Vector3.Lerp(beside, new Vector3(0f, 0f, beside.z), step / 20f);
+                    depth = Depth(boards, on.x, on.y);
+                }
+                if (depth == null) { report.AppendLine("   Shield strap: NO BOARDS behind the hand"); return; }
+                ends[i] = new Vector3(on.x, on.y, depth.Value);
+            }
+            // From the boards straight to where it bends into the fist, round the bend, and through.
+            var path = new List<Vector3>();
+            float bend = height * StrapBend;
+            void Side(Vector3 end, Vector3 corner, Vector3 inward)
+            {
+                Vector3 rise = (corner - end).normalized;
+                var side = new List<Vector3> { end, Vector3.Lerp(end, corner - rise * bend, 0.5f) };
+                for (int i = 0; i <= 6; i++)
+                {
+                    float t = i / 6f;
+                    side.Add(Vector3.Lerp(Vector3.Lerp(corner - rise * bend, corner, t), Vector3.Lerp(corner, corner + inward * bend, t), t));
+                }
+                if (path.Count > 0) side.Reverse();
+                path.AddRange(side);
+            }
+            Vector3 one = at + along * reach[0], other = at - along * reach[1];
+            Side(ends[0], one, -along);
+            Side(ends[1], other, along);
+
+            MeshPen leather = new MeshPen(), cord = new MeshPen(), iron = new MeshPen();
+            Vector3 over = Vector3.Cross(along, Vector3.forward).normalized;   // the strap is broad this way
+            leather.Bar(path, over, height * StrapFlat, height * StrapBroad, height * StrapFlat * 0.3f);
+            float turn = height * 0.0032f, r = height * StrapThick;
+            Vector3 first = one - along * bend, last = other + along * bend;
+            int turns = Mathf.Max(3, Mathf.RoundToInt((last - first).magnitude / turn)) * 3;
+            Vector3[] wound = Enumerable.Range(0, turns + 1).Select(i => Vector3.Lerp(first, last, i / (float)turns)).ToArray();
+            cord.Tube(wound, wound.Select((_, i) => i == 0 || i == turns ? r * 0.55f : i % 3 == 0 ? r * 0.88f : r).ToArray(), 14);
+            foreach (Vector3 end in ends)
+            {
+                // A plate lies along the boards, which slope: one that did not came out through the front of them with its edge (2026-12-31).
+                float wide = height * StrapPlate;
+                float Slope(Vector3 way)
+                {
+                    float? there = Depth(boards, end.x + way.x * wide, end.y + way.y * wide), back = Depth(boards, end.x - way.x * wide, end.y - way.y * wide);
+                    return ((there ?? end.z) - (back ?? end.z)) / (wide * (there == null || back == null ? 1f : 2f));
+                }
+                Vector3 inside = new Vector3(Slope(Vector3.right), Slope(Vector3.up), -1f).normalized;
+                iron.Rod(end - inside * (height * 0.001f), end + inside * (height * 0.0045f), wide, height * 0.0015f, 14);
+            }
+
+            // In the hand's own measure, so that it goes with the prefab whatever that is scaled by.
+            var strap = new GameObject("ShieldStrap").transform;
+            strap.SetParent(holder, false);
+            foreach ((MeshPen pen, string part, Material look) in new[]
+            {
+                (leather, "strap", Step1GreyboxMenu.MaterialAsset("Shield_Strap", new Color(0.16f, 0.095f, 0.055f), 0f, 0.3f)),
+                (cord, "grip", Step1GreyboxMenu.MaterialAsset("Grip_Cord", new Color(0.2f, 0.13f, 0.08f), 0f, 0.22f)),
+                (iron, "plates", Step1GreyboxMenu.MaterialAsset("Arrow_Steel", new Color(0.36f, 0.35f, 0.34f), 0.92f, 0.52f)),
+            })
+            {
+                var shown = new GameObject("ShieldStrap_" + part);
+                shown.transform.SetParent(strap, false);
+                shown.AddComponent<MeshFilter>().sharedMesh = MadeModel.Save(pen.ToMesh($"{name}_shield_{part}"), $"{MadeModel.Folder}/{name.ToLowerInvariant()}_shield_{part}.asset");
+                shown.AddComponent<MeshRenderer>().sharedMaterial = look;
+            }
+            report.AppendLine($"   Shield strap: {(reach[0] + reach[1]) / height:0.000} of body height across the fist, its ends {(ends[0].z - one.z) / height:0.000} and {(ends[1].z - other.z) / height:0.000} before it on the boards");
         }
 
         /// <summary>
@@ -435,39 +541,6 @@ namespace Gravelight.EditorTools
                 axis = next.normalized;
             }
             return Vector3.Dot(axis, longest) < 0f ? -axis : axis;
-        }
-
-        /// <summary>
-        /// The middle of the part of the mesh a hand bone (and its finger bones) moves, as posed now:
-        /// where a fist would close. Null when no vertex follows the hand.
-        /// </summary>
-        private static Vector3? HandCentre(GameObject body, Transform hand)
-        {
-            Vector3 sum = Vector3.zero;
-            int count = 0;
-            foreach (SkinnedMeshRenderer smr in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                if (smr.sharedMesh == null) continue;
-                Transform[] bones = smr.bones;
-                var follows = new bool[bones.Length];
-                for (int i = 0; i < bones.Length; i++) follows[i] = bones[i] != null && bones[i].IsChildOf(hand);
-                BoneWeight[] weights = smr.sharedMesh.boneWeights;
-                if (weights.Length == 0) continue;
-                var baked = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-                smr.BakeMesh(baked, true);
-                Vector3[] v = baked.vertices;
-                for (int i = 0; i < v.Length && i < weights.Length; i++)
-                {
-                    BoneWeight w = weights[i];
-                    float onHand = (follows[w.boneIndex0] ? w.weight0 : 0f) + (follows[w.boneIndex1] ? w.weight1 : 0f)
-                        + (follows[w.boneIndex2] ? w.weight2 : 0f) + (follows[w.boneIndex3] ? w.weight3 : 0f);
-                    if (onHand < 0.6f) continue;
-                    sum += smr.transform.TransformPoint(v[i]);
-                    count++;
-                }
-                Object.DestroyImmediate(baked);
-            }
-            return count > 20 ? sum / count : (Vector3?)null;
         }
 
         /// <summary>
@@ -597,32 +670,44 @@ namespace Gravelight.EditorTools
         private static float? Boards(Transform holder, GameObject shield)
         {
             const int Steps = 40;
-            float most = 0f;
-            (Vector3[] at, int[] corners) boards = default;
-            foreach ((Vector3[] at, int[] corners) in Parts(holder, shield))
-            {
-                float size = 0f;
-                for (int i = 0; i < corners.Length; i += 3)
-                    size += Vector3.Cross(at[corners[i + 1]] - at[corners[i]], at[corners[i + 2]] - at[corners[i]]).magnitude;
-                if (size > most) (most, boards) = (size, (at, corners));
-            }
-            if (most <= 0f) return null;
+            (Vector3[] at, int[] corners) boards = LargestPart(holder, shield);
+            if (boards.at == null) return null;
             float low = float.MaxValue, high = float.MinValue;
             foreach (Vector3 p in boards.at) (low, high) = (Mathf.Min(low, p.y), Mathf.Max(high, p.y));
             float? nearest = null;
             for (int step = 0; step <= Steps; step++)
+                if (Depth(boards, 0f, Mathf.Lerp(low, high, step / (float)Steps)) is float z && (nearest == null || z < nearest)) nearest = z;
+            return nearest;
+        }
+
+        /// <summary>The part of a model with the most surface, as <see cref="Parts"/> tells it; nothing without a readable mesh.</summary>
+        private static (Vector3[] at, int[] corners) LargestPart(Transform holder, GameObject model)
+        {
+            float most = 0f;
+            (Vector3[] at, int[] corners) largest = default;
+            foreach ((Vector3[] at, int[] corners) in Parts(holder, model))
             {
-                float y = Mathf.Lerp(low, high, step / (float)Steps);
-                for (int i = 0; i < boards.corners.Length; i += 3)
-                {
-                    Vector3 a = boards.at[boards.corners[i]], u = boards.at[boards.corners[i + 1]] - a, v = boards.at[boards.corners[i + 2]] - a;
-                    float d = u.x * v.y - v.x * u.y;
-                    if (Mathf.Abs(d) < 1e-9f) continue;
-                    float p = (v.x * (a.y - y) - a.x * v.y) / d, q = (a.x * u.y - u.x * (a.y - y)) / d;
-                    if (p < 0f || q < 0f || p + q > 1f) continue;
-                    float z = a.z + u.z * p + v.z * q;
-                    if (nearest == null || z < nearest) nearest = z;
-                }
+                float size = 0f;
+                for (int i = 0; i < corners.Length; i += 3)
+                    size += Vector3.Cross(at[corners[i + 1]] - at[corners[i]], at[corners[i + 2]] - at[corners[i]]).magnitude;
+                if (size > most) (most, largest) = (size, (at, corners));
+            }
+            return largest;
+        }
+
+        /// <summary>How far out (Z) a part's surface begins at a place on the holder. Null beside it.</summary>
+        private static float? Depth((Vector3[] at, int[] corners) part, float x, float y)
+        {
+            float? nearest = null;
+            for (int i = 0; i < part.corners.Length; i += 3)
+            {
+                Vector3 a = part.at[part.corners[i]], u = part.at[part.corners[i + 1]] - a, v = part.at[part.corners[i + 2]] - a;
+                float d = u.x * v.y - v.x * u.y;
+                if (Mathf.Abs(d) < 1e-9f) continue;
+                float p = ((x - a.x) * v.y - v.x * (y - a.y)) / d, q = (u.x * (y - a.y) - (x - a.x) * u.y) / d;
+                if (p < 0f || q < 0f || p + q > 1f) continue;
+                float z = a.z + u.z * p + v.z * q;
+                if (nearest == null || z < nearest) nearest = z;
             }
             return nearest;
         }

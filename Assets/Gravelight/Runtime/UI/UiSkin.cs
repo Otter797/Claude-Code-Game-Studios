@@ -259,7 +259,8 @@ namespace Gravelight.UI
             return radius - outside - Mathf.Min(Mathf.Max(qx, qy), 0f);
         }
 
-        private static Sprite Make(int width, int height, int border, SafeLockArt.Painter painter)
+        /// <summary>Paints a picture, point by point from its lower left; <paramref name="border"/> is what a nine-sliced one keeps on every side.</summary>
+        internal static Sprite Make(int width, int height, int border, SafeLockArt.Painter painter)
         {
             var tex = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var pixels = new Color32[width * height];

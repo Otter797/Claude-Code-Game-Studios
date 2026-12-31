@@ -37,8 +37,10 @@ MonoBehaviour:
   AttackClip: Skeleton_Attack
   HitClip: Skeleton_Hit
   DeathClip: Skeleton_Death
+  SleepStretch: {x: 1.2, y: 1.7}
+  SleepNod: 3.4
   ModelSink: 0.14959405
-  ModelDeathRise: 0.059
+  ModelDeathRise: 0.067
   StanceHeight: 0
   Skin: {fileID: 11400000, guid: 0250ac13564af9e4c9697aee27fe3679, type: 2}
   BlockChance: 0.6

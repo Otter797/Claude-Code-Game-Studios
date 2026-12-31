@@ -4,6 +4,7 @@ using Gravelight.Core;
 using Gravelight.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Gravelight.Raid
@@ -15,11 +16,12 @@ namespace Gravelight.Raid
     /// raises that grid's <see cref="Received"/> with the cell it landed on; dropping it elsewhere on
     /// its own grid raises <see cref="Moved"/> (free placement: the session keeps each item's spot).
     /// While dragging, the cells it would cover light green (free) or red (taken). Hovering or
-    /// selecting a block shows its tooltip.
+    /// selecting a block shows its tooltip. A click with Shift held, or with the right button, raises
+    /// <see cref="Sent"/>: all of them at once.
     /// Gamepad: blocks are buttons, so navigation and Submit work through the EventSystem.
     /// <example><code>
-    /// var tip = new ItemTooltip(panel);
-    /// var bag = new ItemGrid(panel, "Bag", new Vector2(-500f, 300f), 9, 5, 62f, tip);
+    /// var tip = new ItemTooltip(page);
+    /// var bag = new ItemGrid(page, "Bag", 72f, 742f, 9, 5, 62f, tip);     // from the page's top left corner
     /// bag.Clicked += i => Remove(i);
     /// bag.Received += (from, i, column, row) => { if (from == stash) Add(i, column, row); };
     /// bag.Moved += (i, column, row) => Move(i, column, row);
@@ -28,9 +30,8 @@ namespace Gravelight.Raid
     /// </summary>
     public sealed class ItemGrid
     {
-        private static readonly Color CellColor = new Color(0.62f, 0.6f, 0.56f, 0.55f);
-        private static readonly Color GearFrame = new Color(0.36f, 0.36f, 0.38f, 1f);
-        private static readonly Color OffFrame = new Color(0.16f, 0.16f, 0.17f, 1f);
+        // What cannot be taken: how much of its light its tile keeps, and its picture.
+        private const float DimTile = 0.42f, DimIcon = 0.4f;
         private static readonly Color HintFree = new Color(0.3f, 0.85f, 0.35f, 0.32f);
         private static readonly Color HintBlocked = new Color(0.9f, 0.22f, 0.18f, 0.32f);
         private static ItemGrid _hinted;   // the grid showing a drop hint now, if any
@@ -38,7 +39,7 @@ namespace Gravelight.Raid
         private sealed class BlockUi
         {
             public Button Button;
-            public Image Frame, Icon;
+            public Image Tile, Line, Icon;
             public Text Letters, Count, Corner;
             public BlockHandle Handle;
         }
@@ -46,6 +47,7 @@ namespace Gravelight.Raid
         private readonly RectTransform _root;
         private readonly string _prefix;
         private readonly int _columns, _rows;
+        private readonly bool _forOne;     // a place for one thing alone, which fills it
         private readonly float _cell;
         private readonly ItemTooltip _tooltip;
         private readonly List<BlockUi> _blocks = new List<BlockUi>();
@@ -56,6 +58,8 @@ namespace Gravelight.Raid
 
         /// <summary>An item was clicked (index into the shown items).</summary>
         public event Action<int> Clicked;
+        /// <summary>All of an item are wanted at once: a click with Shift held, or with the right button (index into the shown items).</summary>
+        public event Action<int> Sent;
         /// <summary>
         /// An item from another grid (index into its shown items) was dropped here, its top left on
         /// cell (column, row); the cell may be off the grid or taken, the receiver decides.
@@ -63,6 +67,9 @@ namespace Gravelight.Raid
         public event Action<ItemGrid, int, int, int> Received;
         /// <summary>One of this grid's items (index) was dropped on this grid, its top left on cell (column, row).</summary>
         public event Action<int, int, int> Moved;
+
+        // A grid that nobody listens to only shows what is there: nothing on it can be taken up.
+        private bool IsHandled => Clicked != null || Moved != null || Sent != null;
 
         /// <summary>The grid's root: its top left is the first cell's top left.</summary>
         public RectTransform Root => _root;
@@ -74,35 +81,36 @@ namespace Gravelight.Raid
         public int Overflow { get; private set; }
 
         /// <summary>
-        /// Builds an empty grid under <paramref name="panel"/>; <paramref name="topLeft"/> is the first
-        /// cell's top left corner, from the panel's centre.
+        /// Builds an empty grid on <paramref name="page"/>, the first cell's top left corner
+        /// <paramref name="x"/> to the right of the page's and <paramref name="y"/> down.
         /// </summary>
-        public ItemGrid(RectTransform panel, string prefix, Vector2 topLeft, int columns, int rows, float cell, ItemTooltip tooltip)
+        /// <param name="lines">Show its cells. A place for one thing alone has none.</param>
+        public ItemGrid(RectTransform page, string prefix, float x, float y, int columns, int rows, float cell, ItemTooltip tooltip, bool lines = true)
         {
             _prefix = prefix;
             _columns = Mathf.Max(1, columns);
             _rows = Mathf.Max(1, rows);
             _cell = cell;
             _tooltip = tooltip;
+            _forOne = !lines;
 
             // The root catches drops anywhere over the grid, even on an empty cell.
-            Image root = UiKit.MakeImage(panel, prefix + "Grid", new Color(0f, 0f, 0f, 0.35f));
+            Image root = UiKit.MakeImage(page, prefix + "Grid", lines ? Color.white : MenuKit.PlaceFill);
             root.raycastTarget = true;
+            if (lines)
+            {
+                root.sprite = MenuArt.Cell;
+                root.type = Image.Type.Tiled;
+                root.pixelsPerUnitMultiplier = MenuArt.CellPixels / cell;
+            }
             _root = root.rectTransform;
-            UiKit.Anchor(_root, new Vector2(0.5f, 0.5f), topLeft, new Vector2(_columns * cell, _rows * cell), new Vector2(0f, 1f));
+            MenuKit.Place(_root, x, y, _columns * cell, _rows * cell);
+            Image round = MenuKit.Line(_root, MenuKit.PlaceLine);
+            (round.rectTransform.offsetMin, round.rectTransform.offsetMax) = (new Vector2(-2f, -2f), new Vector2(2f, 2f));
             var drop = _root.gameObject.AddComponent<DropTarget>();
             drop.Grid = this;
 
-            for (int r = 0; r < _rows; r++)
-            for (int c = 0; c < _columns; c++)
-            {
-                Image cellImage = UiKit.MakeImage(_root, "Cell", CellColor);
-                cellImage.sprite = InventoryArt.Slot;
-                UiKit.Anchor(cellImage.rectTransform, new Vector2(0f, 1f), new Vector2(c * cell, -r * cell), new Vector2(cell, cell), new Vector2(0f, 1f));
-            }
-
-            _overflow = UiKit.MakeText(panel, prefix + "Overflow", 16, TextAnchor.UpperLeft, UiSkin.Dim);
-            UiKit.Anchor(_overflow.rectTransform, new Vector2(0.5f, 0.5f), topLeft + new Vector2(0f, -_rows * cell - 6f), new Vector2(_columns * cell, 24f), new Vector2(0f, 1f));
+            _overflow = MenuKit.Words(page, prefix + "Overflow", "", 16, MenuKit.Quiet, x, y + _rows * cell + 2f, _columns * cell);
             _overflow.enabled = false;
 
             _hint = UiKit.MakeImage(_root, "DropHint", HintFree);
@@ -119,7 +127,7 @@ namespace Gravelight.Raid
         public Vector2Int SizeOf(int index)
         {
             if (Block(index) == null) return Vector2Int.zero;
-            Vector2 size = ((RectTransform)_blocks[index].Button.transform).sizeDelta + Vector2.one * 4f;
+            Vector2 size = ((RectTransform)_blocks[index].Button.transform).sizeDelta + Vector2.one * (2f * Inset);
             return new Vector2Int(Mathf.RoundToInt(size.x / _cell), Mathf.RoundToInt(size.y / _cell));
         }
 
@@ -162,18 +170,20 @@ namespace Gravelight.Raid
                 if (!shown) continue;
                 PackSlot item = _items[i];
                 GridPacker.Placement p = placed[i];
-                UiKit.Anchor((RectTransform)b.Button.transform, new Vector2(0f, 1f),
-                    new Vector2(p.Column * _cell + 2f, -p.Row * _cell - 2f), new Vector2(p.Width * _cell - 4f, p.Height * _cell - 4f), new Vector2(0f, 1f));
+                Vector2 corner = _forOne ? Vector2.zero : new Vector2(p.Column, -p.Row), size = _forOne ? new Vector2(_columns, _rows) : new Vector2(p.Width, p.Height);
+                UiKit.Anchor((RectTransform)b.Button.transform, new Vector2(0f, 1f), corner * _cell + new Vector2(Inset, -Inset), size * _cell - 2f * Inset * Vector2.one, new Vector2(0f, 1f));
                 b.Button.interactable = item.Enabled;
-                Color frame = item.Frame.a > 0f ? item.Frame : GearFrame;
-                b.Frame.color = item.Enabled ? frame : Color.Lerp(frame, OffFrame, 0.65f);   // a dim treasure keeps a hint of brass
+                MenuKit.TileColours(item.Look, out Color light, out Color line, out _);
+                float lit = item.Enabled ? 1f : DimTile;
+                b.Tile.color = new Color(light.r * lit, light.g * lit, light.b * lit, 1f);
+                b.Line.color = new Color(line.r * lit, line.g * lit, line.b * lit, 1f);
                 b.Icon.enabled = item.Icon != null;
                 b.Icon.sprite = item.Icon;
-                b.Icon.color = new Color(1f, 1f, 1f, item.Enabled ? 1f : 0.4f);
+                b.Icon.color = new Color(1f, 1f, 1f, item.Enabled ? 1f : DimIcon);
                 b.Letters.enabled = item.Icon == null;
                 b.Letters.text = !string.IsNullOrEmpty(item.Name) && item.Name.Length > 1 ? item.Name.Substring(0, 2) : item.Name;
                 b.Count.enabled = item.Count > 1;
-                b.Count.text = "x" + item.Count;
+                b.Count.text = item.Count.ToString();
                 b.Corner.enabled = !string.IsNullOrEmpty(item.Corner);
                 b.Corner.text = item.Corner;
             }
@@ -239,50 +249,66 @@ namespace Gravelight.Raid
             drop.Received = received;
         }
 
+        // A block is a little smaller than its cells, so that their lines stay to be seen round it.
+        private const float Inset = 2f;
+
         private BlockUi MakeBlock(int index)
         {
             var b = new BlockUi();
-            b.Button = UiKit.MakeButton(_root, _prefix + "Slot" + index, new Vector2(0f, 1f), Vector2.zero, new Vector2(_cell, _cell), 22, out b.Letters);
-            b.Frame = b.Button.GetComponent<Image>();
-            b.Button.onClick.AddListener(() => Clicked?.Invoke(index));
-            b.Letters.color = new Color(0.55f, 0.53f, 0.5f);
-            b.Letters.fontStyle = FontStyle.Bold;
+            b.Button = MenuKit.PlainButton(_root, _prefix + "Slot" + index, "", 22, 0f, 0f, _cell, _cell, out b.Letters);
+            b.Tile = b.Button.GetComponent<Image>();
+            b.Tile.sprite = MenuArt.Tile;
+            b.Line = b.Button.transform.Find("Line").GetComponent<Image>();
+            ColorBlock colours = b.Button.colors;
+            const float atRest = 0.8f;
+            colours.normalColor = new Color(atRest, atRest, atRest, 1f);
+            colours.disabledColor = colours.normalColor;    // what cannot be taken is dimmed by Show
+            b.Button.colors = colours;
+            b.Button.onClick.AddListener(() =>
+            {
+                Keyboard keys = Keyboard.current;
+                if (keys != null && keys.shiftKey.isPressed && Sent != null) Sent(index);
+                else Clicked?.Invoke(index);
+            });
+            b.Letters.color = MenuKit.Idle;
             var rt = (RectTransform)b.Button.transform;
             b.Icon = UiKit.MakeImage(rt, "Icon", Color.white);
             b.Icon.preserveAspect = true;
             UiKit.Stretch(b.Icon.rectTransform);
             b.Icon.rectTransform.offsetMin = new Vector2(3f, 3f);
             b.Icon.rectTransform.offsetMax = new Vector2(-3f, -3f);
-            b.Count = UiKit.MakeText(rt, "Count", 17, TextAnchor.LowerRight, UiSkin.Ivory);
-            UiKit.Stretch(b.Count.rectTransform);
-            b.Count.rectTransform.offsetMin = new Vector2(4f, 3f);
-            b.Count.rectTransform.offsetMax = new Vector2(-6f, -3f);
-            b.Count.fontStyle = FontStyle.Bold;
-            b.Count.font = UiSkin.PlainFont;           // number badges stay plain, to read at a glance
-            b.Corner = UiKit.MakeText(rt, "Corner", 15, TextAnchor.UpperLeft, new Color(1f, 0.82f, 0.35f));
-            b.Corner.font = UiSkin.PlainFont;
-            UiKit.Stretch(b.Corner.rectTransform);
-            b.Corner.rectTransform.offsetMin = new Vector2(6f, 3f);
-            b.Corner.rectTransform.offsetMax = new Vector2(-4f, -3f);
-            b.Corner.fontStyle = FontStyle.Bold;
+            b.Count = Badge(rt, "Count", 16, TextAnchor.LowerRight, MenuKit.Of(0xF3EAD3));
+            b.Corner = Badge(rt, "Corner", 14, TextAnchor.UpperLeft, MenuKit.Gold);
             b.Handle = b.Button.gameObject.AddComponent<BlockHandle>();
             b.Handle.Grid = this;
             b.Handle.Index = index;
             return b;
         }
 
+        // A small number in a corner of a block, plain and with a dark edge, to be read at a glance on any picture.
+        private static Text Badge(RectTransform block, string name, int size, TextAnchor corner, Color color)
+        {
+            Text badge = MenuKit.OnPicture(MenuKit.Words(block, name, "", size, color, 0f, 0f, 0f, corner));
+            badge.font = UiSkin.PlainFont;
+            badge.fontStyle = FontStyle.Bold;
+            UiKit.Stretch(badge.rectTransform);
+            badge.rectTransform.offsetMin = new Vector2(5f, 2f);
+            badge.rectTransform.offsetMax = new Vector2(-5f, -2f);
+            return badge;
+        }
+
         // ---------- the pieces Unity calls ----------
 
         /// <summary>Drag, hover and select on one block. Internal to the grid.</summary>
         internal sealed class BlockHandle : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
-            IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
+            IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler, ISelectHandler, IDeselectHandler
         {
             public ItemGrid Grid;
             public int Index;
             private Image _ghost;
             private Vector2 _grab;    // where on the block it was picked up, from its top left (y down)
 
-            private bool Draggable => Index < Grid._items.Length && Grid._items[Index].Enabled;
+            private bool Draggable => Index < Grid._items.Length && Grid._items[Index].Enabled && Grid.IsHandled;
             private int CellsWide => Index < Grid._placed.Length ? Grid._placed[Index].Width : 1;
             private int CellsHigh => Index < Grid._placed.Length ? Grid._placed[Index].Height : 1;
 
@@ -293,14 +319,14 @@ namespace Gravelight.Raid
                 var rt = (RectTransform)transform;
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.pressPosition, e.pressEventCamera, out Vector2 onBlock);
                 // The block's pivot is its top left: x right, y up.
-                _grab = new Vector2(Mathf.Clamp(onBlock.x, 0f, rt.rect.width), Mathf.Clamp(-onBlock.y, 0f, rt.rect.height)) + new Vector2(2f, 2f);
+                _grab = new Vector2(Mathf.Clamp(onBlock.x, 0f, rt.rect.width), Mathf.Clamp(-onBlock.y, 0f, rt.rect.height)) + new Vector2(Inset, Inset);
                 Canvas canvas = GetComponentInParent<Canvas>().rootCanvas;
                 _ghost = UiKit.MakeImage((RectTransform)canvas.transform, "DragGhost", new Color(1f, 1f, 1f, 0.85f));
                 _ghost.sprite = Grid._blocks[Index].Icon.sprite;
                 _ghost.preserveAspect = true;
                 Vector2 size = rt.rect.size;
                 UiKit.Anchor(_ghost.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, size,
-                    new Vector2((_grab.x - 2f) / Mathf.Max(1f, size.x), 1f - (_grab.y - 2f) / Mathf.Max(1f, size.y)));
+                    new Vector2((_grab.x - Inset) / Mathf.Max(1f, size.x), 1f - (_grab.y - Inset) / Mathf.Max(1f, size.y)));
                 if (_ghost.sprite == null) _ghost.color = new Color(0.8f, 0.7f, 0.4f, 0.5f);
                 Grid._blocks[Index].Icon.color = new Color(1f, 1f, 1f, 0.3f);
                 OnDrag(e);
@@ -344,6 +370,12 @@ namespace Gravelight.Raid
 
             public void OnPointerExit(PointerEventData e) => Grid._tooltip?.Hide();
 
+            // The left button is the block's own; the right one moves them all.
+            public void OnPointerClick(PointerEventData e)
+            {
+                if (e.button == PointerEventData.InputButton.Right && Draggable) Grid.Sent?.Invoke(Index);
+            }
+
             public void OnSelect(BaseEventData e)
             {
                 if (Index < Grid._items.Length) Grid._tooltip?.Show(Grid._items[Index], (RectTransform)transform);
@@ -377,60 +409,102 @@ namespace Gravelight.Raid
     }
 
     /// <summary>
-    /// The panel beside a hovered or selected item block: its name, size, count and notes. One per
-    /// screen, shared by that screen's grids.
+    /// The panel beside a hovered or selected item block: its name in the colour of its tile, what it is, what it fetches and what is
+    /// said of it. One per page, shared by that page's grids; make it before them, it always shows above them.
     /// </summary>
     public sealed class ItemTooltip
     {
-        private const float Width = 340f;
+        private const float Width = 340f, Margin = 18f, Gap = 10f;
         private readonly RectTransform _box;
-        private readonly Text _text;
+        private readonly Text _name, _kind, _priceOf, _price, _note;
+        private readonly Image _rule, _rule2;
 
-        /// <summary>Builds the (hidden) tooltip on <paramref name="panel"/>.</summary>
-        public ItemTooltip(RectTransform panel)
+        /// <summary>Builds the (hidden) tooltip on <paramref name="page"/>.</summary>
+        public ItemTooltip(RectTransform page)
         {
-            Image box = UiSkin.Apply(UiKit.MakeImage(panel, "Tooltip", Color.white), UiSkin.Panel);
-            _box = box.rectTransform;
-            _text = UiKit.MakeText(_box, "Text", 18, TextAnchor.UpperLeft, UiSkin.Ivory);
-            _text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiKit.Stretch(_text.rectTransform);
-            _text.rectTransform.offsetMin = new Vector2(22f, 18f);
-            _text.rectTransform.offsetMax = new Vector2(-22f, -18f);
+            _box = MenuKit.Panel(page, "Tooltip", 0f, 0f, Width, 100f);
+            _box.Find("Line").GetComponent<Image>().color = MenuKit.Of(0x8A7550);
+            Image shadow = _box.Find("Shadow").GetComponent<Image>();
+            UiKit.Stretch(shadow.rectTransform);          // it is as large as the words need, so its shadow must follow
+            const float beyond = MenuArt.ShadowReach;
+            (shadow.rectTransform.offsetMin, shadow.rectTransform.offsetMax) = (new Vector2(-beyond, -beyond - 8f), new Vector2(beyond, beyond - 8f));
+            Image fill = _box.Find("Fill").GetComponent<Image>();
+            (fill.color, fill.raycastTarget) = (MenuKit.Of(0x0B0908, 0.985f), false);     // the pointer must not find it in the way
+            const float inside = Width - 2f * Margin;
+            _name = MenuKit.Heading(_box, "Name", "", 25, MenuKit.Bright, Margin, 12f, inside);
+            _kind = MenuKit.Words(_box, "Kind", "", 17, MenuKit.Quiet, Margin, 44f, inside);
+            _rule = MenuKit.Rule(_box, Margin, 0f, inside, MenuKit.PlaceLine);
+            _priceOf = MenuKit.Words(_box, "PriceOf", "", 18, MenuKit.Body, Margin, 0f, inside);
+            _price = MenuKit.Words(_box, "Price", "", 17, MenuKit.Gold, Margin, 0f, inside, TextAnchor.MiddleRight);
+            _price.font = UiSkin.PlainFont;
+            _rule2 = MenuKit.Rule(_box, Margin, 0f, inside, MenuKit.PlaceLine);
+            _note = MenuKit.Lines(_box, "Note", "", 18, MenuKit.Body, Margin, 0f, inside, 60f);
             _box.gameObject.SetActive(false);
         }
 
-        /// <summary>The text shown for <paramref name="item"/>.</summary>
+        /// <summary>All that is said of <paramref name="item"/>, a line each (for tests).</summary>
         public static string TextFor(PackSlot item)
         {
-            int w = Mathf.Max(1, item.Width), h = Mathf.Max(1, item.Height);
-            string text = $"<size=22><b>{item.Name}</b></size>\n<color=#A89E88>{w} x {h}{(item.Count > 1 ? $"  ·  {item.Count} of them" : "")}</color>";
-            if (!string.IsNullOrEmpty(item.Note)) text += "\n" + item.Note;
-            if (!string.IsNullOrEmpty(item.Tip)) text += "\n<color=#A89E88>" + item.Tip + "</color>";
-            return text;
+            string text = item.Name + "\n" + KindOf(item);
+            if (!string.IsNullOrEmpty(item.Price)) text += "\n" + item.PriceOf + " " + item.Price;
+            string note = NoteOf(item);
+            return note.Length > 0 ? text + "\n" + note : text;
+        }
+
+        private static string KindOf(PackSlot item)
+        {
+            string size = $"{Mathf.Max(1, item.Width)} by {Mathf.Max(1, item.Height)}";
+            return string.IsNullOrEmpty(item.Kind) ? size : item.Kind + "  \u00B7  " + size;
+        }
+
+        private static string NoteOf(PackSlot item)
+        {
+            if (string.IsNullOrEmpty(item.Tip)) return item.Note ?? "";
+            string tip = $"<color={MenuKit.Tag(MenuKit.Quiet)}>{item.Tip}</color>";
+            return string.IsNullOrEmpty(item.Note) ? tip : item.Note + "\n" + tip;
         }
 
         /// <summary>Shows <paramref name="item"/>'s tooltip beside <paramref name="block"/>.</summary>
         public void Show(PackSlot item, RectTransform block)
         {
-            _text.text = TextFor(item);
+            MenuKit.TileColours(item.Look, out _, out _, out Color colour);
+            (_name.text, _name.color, _kind.text) = (item.Name, colour, KindOf(item));
+            float y = 44f + 26f + Gap;
+            bool price = !string.IsNullOrEmpty(item.Price);
+            _rule.enabled = _priceOf.enabled = _price.enabled = price;
+            if (price)
+            {
+                (_priceOf.text, _price.text) = (item.PriceOf, item.Price);
+                Set(_rule, y);
+                Set(_priceOf, y += Gap - 2f);
+                Set(_price, y);
+                y += 26f + Gap - 2f;
+            }
+            string note = NoteOf(item);
+            _rule2.enabled = _note.enabled = note.Length > 0;
+            if (note.Length > 0)
+            {
+                _note.text = note;
+                Set(_rule2, y);
+                Set(_note, y += Gap);
+                y += _note.preferredHeight + Gap * 0.5f;
+            }
+            float high = y + Gap * 0.5f;
             _box.gameObject.SetActive(true);
             _box.SetAsLastSibling();
-            _box.sizeDelta = new Vector2(Width, 200f);       // the width the text wraps at, before measuring
-            float height = _text.preferredHeight + 40f;
-            var parent = (RectTransform)_box.parent;
-            // The block's right edge, in the panel's space; flip to its left near the screen's right.
-            Vector3[] corners = new Vector3[4];
+
+            // Beside the block, on its right or, near the page's right edge, on its left; and never over the edge of the page.
+            var page = (RectTransform)_box.parent;
+            var corners = new Vector3[4];
             block.GetWorldCorners(corners);
-            Vector2 topRight = parent.InverseTransformPoint(corners[2]);
-            Vector2 topLeft = parent.InverseTransformPoint(corners[1]);
-            bool left = topRight.x + Width + 12f > parent.rect.xMax;
-            float x = left ? topLeft.x - Width - 8f : topRight.x + 8f;
-            float y = Mathf.Max(topRight.y, parent.rect.yMin + height + 10f);
-            _box.anchorMin = _box.anchorMax = new Vector2(0.5f, 0.5f);
-            _box.pivot = new Vector2(0f, 1f);
-            _box.anchoredPosition = new Vector2(x, y);
-            _box.sizeDelta = new Vector2(Width, height);
+            Vector2 left = page.InverseTransformPoint(corners[1]), right = page.InverseTransformPoint(corners[2]);
+            Rect all = page.rect;
+            float x = right.x + 10f + Width > all.xMax ? left.x - Width - 10f : right.x + 10f;
+            float down = Mathf.Clamp(all.yMax - right.y, 10f, Mathf.Max(10f, all.height - high - 10f));
+            MenuKit.Place(_box, x - all.xMin, down, Width, high);
         }
+
+        private static void Set(Graphic part, float y) => part.rectTransform.anchoredPosition = new Vector2(Margin, -y);
 
         /// <summary>Hides the tooltip.</summary>
         public void Hide()

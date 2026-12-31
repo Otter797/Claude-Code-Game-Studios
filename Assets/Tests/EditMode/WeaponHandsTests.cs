@@ -18,9 +18,6 @@ namespace Gravelight.Tests.EditMode
         private const string Config = "Assets/Gravelight/Config/";
         // How far from the middle of a handle a hand may be closed, and how much thicker or thinner the handle may be, metres.
         private const float OffTheMiddle = 0.005f, Thicker = 0.004f;
-        // What is further from the hand than this is not what it holds, metres.
-        private const float InAFist = 0.045f;
-        private const int Sectors = 12;
         // Half the thickness of what is no handle but a string, metres.
         private const float AString = 0.006f;
 
@@ -85,7 +82,7 @@ namespace Gravelight.Tests.EditMode
                     Assert.Less(_outline.max.x, hand.Thick + Thicker, "half the width of the stock, metres");
                     continue;
                 }
-                Assert.GreaterOrEqual(sides, Sectors * 2 / 3, $"of {Sectors} sides of the {which} hand on which there is something to hold: it is cut from {_outline.min:F3} to {_outline.max:F3}, thick {thick:F4}");
+                Assert.GreaterOrEqual(sides, HandleCut.Sectors * 2 / 3, $"of {HandleCut.Sectors} sides of the {which} hand on which there is something to hold: it is cut from {_outline.min:F3} to {_outline.max:F3}, thick {thick:F4}");
                 Assert.Less(middle.magnitude, OffTheMiddle, $"metres from the middle of the {which} hand to the middle of what it holds");
                 Assert.AreEqual(thick, hand.Thick, Thicker, $"half the thickness that the {which} hand is closed to, metres");
             }
@@ -125,52 +122,11 @@ namespace Gravelight.Tests.EditMode
             HeldModel.Show(_armed, _view.transform);
         }
 
-        // What is cut by a plane through "at" across "along", as far as a fist goes round: its middle from "at", its mean half thickness, and on how many sides it is.
+        // What a fist at "at" would close on: its middle from there, its mean half thickness, and on how many sides it is.
         private void Section(Vector3 at, Vector3 along, out Vector3 middle, out float thick, out int sides)
         {
-            Vector3 right = Vector3.ProjectOnPlane(Mathf.Abs(along.x) < 0.7f ? Vector3.right : Vector3.forward, along).normalized, up = Vector3.Cross(along, right);
-            var far = new float[Sectors];
-            Vector2 from = Vector2.one * float.MaxValue, to = -from;
-            void Seen(Vector3 p)
-            {
-                Vector2 q = new Vector2(Vector3.Dot(p - at, right), Vector3.Dot(p - at, up));
-                if (q.magnitude < 0.12f) (from, to) = (Vector2.Min(from, q), Vector2.Max(to, q));
-                if (q.magnitude > InAFist) return;
-                int sector = Mathf.Min(Sectors - 1, Mathf.FloorToInt((Mathf.Atan2(q.y, q.x) / (2f * Mathf.PI) + 0.5f) * Sectors));
-                far[sector] = Mathf.Max(far[sector], q.magnitude);
-            }
-            foreach (Renderer r in _view.GetComponentsInChildren<Renderer>())
-            {
-                if (r.GetComponent<Flipbook>() != null) continue;
-                Mesh mesh = r is SkinnedMeshRenderer skin ? skin.sharedMesh : r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
-                if (mesh == null) continue;
-                Matrix4x4 toView = _view.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
-                Vector3[] points = mesh.vertices.Select(p => toView.MultiplyPoint3x4(p)).ToArray();
-                int[] corners = mesh.triangles;
-                for (int i = 0; i < corners.Length; i += 3)
-                {
-                    var cut = new List<Vector3>(3);
-                    for (int k = 0; k < 3; k++)
-                    {
-                        Vector3 a = points[corners[i + k]], b = points[corners[i + (k + 1) % 3]];
-                        float ha = Vector3.Dot(a - at, along), hb = Vector3.Dot(b - at, along);
-                        if (ha < 0f != hb < 0f) cut.Add(Vector3.Lerp(a, b, ha / (ha - hb)));
-                    }
-                    for (int k = 0; cut.Count == 2 && k <= 8; k++) Seen(Vector3.Lerp(cut[0], cut[1], k / 8f));
-                }
-            }
-            _outline.SetMinMax(from, to);
-            Vector2 sum = Vector2.zero;
-            sides = far.Count(d => d > 0f);
-            for (int s = 0; s < Sectors; s++)
-            {
-                float angle = ((s + 0.5f) / Sectors - 0.5f) * 2f * Mathf.PI;
-                sum += new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * far[s];
-            }
-            // Of a round bar that is off by d, the sides sum up to d times half their number.
-            sum *= 2f / Sectors;
-            middle = right * sum.x + up * sum.y;
-            thick = sides > 0 ? far.Where(d => d > 0f).Average() : 0f;
+            HandleCut cut = HandleCut.Of(_view.transform, _view.GetComponentsInChildren<Renderer>().Where(r => r.GetComponent<Flipbook>() == null), at, along);
+            (middle, thick, sides, _outline) = (cut.Middle, cut.Thick, cut.Sides, cut.Outline);
         }
     }
 }

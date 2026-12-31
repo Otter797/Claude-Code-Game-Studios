@@ -76,7 +76,7 @@ MonoBehaviour:
       Pull: {x: 0, y: 0, z: -0.25}
       Lies: {x: -0.014, y: 0.004, z: 0.18}
       ShotLength: 0
-      Written: 4
+      Written: 5
   ExtraLoadout:
   - ItemId: arrows
     Count: 20

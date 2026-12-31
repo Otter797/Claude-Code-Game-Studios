@@ -24,6 +24,8 @@ namespace Gravelight.Tests.PlayMode
         private const float OnTheHandle = 0.03f;
         // From the middle of its fingers to a string that a hand draws, metres.
         private const float NearAString = 0.07f;
+        // The most that a hand turns in a sixtieth of a second while it loads, degrees: more, and it has flipped over.
+        private const float TurnsAtMost = 30f;
 
         private readonly List<ClassConfig> _armed = new List<ClassConfig>();
         private ClassConfig _class;
@@ -120,6 +122,11 @@ namespace Gravelight.Tests.PlayMode
             ArmRig loads = hands.Left.Holds ? _right : _left;
             Assert.IsTrue(bolt.gameObject.activeSelf, "a bolt is in its groove");
             Assert.AreEqual(1f, String(), 0.01f, "it is carried with its string drawn");
+            // Until 2026-12-31 the fingers lay across the top of the stock.
+            float Above(int joint) => _view.InverseTransformPoint(_right.Joints[joint].position).y - hands.Right.At.y;
+            for (int f = 1; f < ArmRig.Fingers; f++)
+                Assert.Less((Above(f * ArmRig.FingerJoints) + Above(f * ArmRig.FingerJoints + 1)) * 0.5f, -hands.Right.Thick * 0.5f, $"finger {f} goes round beneath the stock, where the trigger is");
+            Assert.Greater(Above(ArmRig.FingerJoints - 1), hands.Right.Thick * 0.5f, "the thumb lies over it");
 
             Keys.AttackHeld = true;
             yield return null;
@@ -129,8 +136,14 @@ namespace Gravelight.Tests.PlayMode
             Assert.IsFalse(bolt.gameObject.activeSelf, "the bolt has gone");
             bool drew = false, brought = false;
             float before = String();
+            Quaternion turned = Quaternion.Inverse(_view.rotation) * loads.Hand.rotation;
+            float most = 0f, when = 0f;
             _watch.Look = () =>
             {
+                Quaternion turns = Quaternion.Inverse(_view.rotation) * loads.Hand.rotation;
+                float turn = Quaternion.Angle(turned, turns);
+                turned = turns;
+                if (turn > most && _ranged.IsReloading && _ranged.Reload > 0.03f) (most, when) = (turn, _ranged.Reload);   // the hand that comes up from the belt is not looked at yet
                 float now = String();
                 bool drawn = now > before + 0.002f && now > 0.1f && now < 0.95f;
                 before = now;
@@ -149,6 +162,7 @@ namespace Gravelight.Tests.PlayMode
             Assert.IsNull(_watch.Wrong, _watch.Wrong);
             Assert.IsTrue(drew, "the string was drawn");
             Assert.IsTrue(brought, "a bolt was brought");
+            Assert.Less(most, TurnsAtMost, $"degrees that the hand turns by at once, {when:0.00} of the way through the reload");
             yield return Wait(0.2f);
             Vector3 nock = bolt.position - bolt.forward * (Length(bolt) * 0.5f);
             Assert.Less(Vector3.Distance(nock, _view.TransformPoint(hands.String + hands.Pull)), 0.012f, "metres from the end of the bolt to the string behind it");

@@ -12,9 +12,12 @@ namespace Gravelight.EditorTools
     internal static class WeaponHands
     {
         // Raised whenever a line below changes.
-        private const int Recipe = 4;
+        private const int Recipe = 5;
 
         private static readonly Vector3 Ahead = Vector3.forward, Leftward = Vector3.left, Rightward = Vector3.right;
+        // The hand at a crossbow's trigger comes from the right: its thumb over the stock, its fingers beneath it. So far it may turn from there to spare the wrist, degrees.
+        private static readonly Vector3 AtTrigger = new Vector3(-0.5f, -0.86f, 0f);
+        private const float TriggerPlay = 15f;
 
         private static Dictionary<string, HandHold> Holds => new Dictionary<string, HandHold>
         {
@@ -41,11 +44,11 @@ namespace Gravelight.EditorTools
                 (new Vector3(0.079f, -0.019f, 0.62f), new Vector3(0.342f, 0.94f, 0f), Ahead)),
             // Held level: the right hand round the stock behind the trigger, the left one under it, its fingers below the groove.
             ["crossbow"] = Strung(new Vector3(0f, 0.0475f, 0.236f), new Vector3(0f, 0f, -0.0954f), new Vector3(0f, 0f, 0.3f), 0.38f,
-                new HandAt { Holds = true, At = new Vector3(0f, 0.0175f, -0.05f), Along = Ahead, Knuckles = Leftward, Thick = 0.0185f },
+                new HandAt { Holds = true, At = new Vector3(0f, 0.0175f, -0.05f), Along = Ahead, Knuckles = AtTrigger, Play = TriggerPlay, Thick = 0.0185f },
                 new HandAt { Holds = true, At = new Vector3(0f, -0.003f, 0.14f), Along = Ahead, Knuckles = Rightward, Thick = 0.018f }, 1.2f,
                 (new Vector3(0.12f, -0.16f, 0.36f), Vector3.up, new Vector3(-0.03f, 0.03f, 1f)), (new Vector3(0f, -0.1f, 0.3f), Vector3.up, new Vector3(0f, 0.01f, 1f))),
             ["hand_crossbow"] = Strung(new Vector3(0f, 0.0215f, 0.139f), new Vector3(0f, 0f, -0.0612f), new Vector3(0f, 0f, 0.2f), 0.2f,
-                new HandAt { Holds = true, At = new Vector3(0f, 0.0105f, -0.05f), Along = Ahead, Knuckles = Leftward, Thick = 0.0075f }, default, 0.8f,
+                new HandAt { Holds = true, At = new Vector3(0f, 0.0105f, -0.05f), Along = Ahead, Knuckles = AtTrigger, Play = TriggerPlay, Thick = 0.0075f }, default, 0.8f,
                 (new Vector3(0.16f, -0.15f, 0.42f), Vector3.up, new Vector3(-0.03f, 0.03f, 1f)), (new Vector3(0.02f, -0.09f, 0.4f), Vector3.up, new Vector3(0f, 0.01f, 1f))),
         };
 

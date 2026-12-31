@@ -19,6 +19,8 @@ namespace Gravelight.Player
         public float Play;
         /// <summary>How far the fingers are opened from the bar, 0 to 1 (a hand that lets go).</summary>
         public float Open;
+        /// <summary>The hand goes from one hold to another: it turns round the bar bit by bit, and never flips over.</summary>
+        public bool Moves;
     }
 
     /// <summary>
@@ -59,6 +61,9 @@ namespace Gravelight.Player
         private static readonly Vector2[] OnPalm = { new Vector2(-0.028f, 0.3f), new Vector2(0.028f, 0.3f), new Vector2(0f, MiddleOfPalm), new Vector2(-0.03f, 0.86f), new Vector2(0f, 0.9f), new Vector2(0.03f, 0.86f) };
         // An elbow keeps the wrist straight for so much, and for the rest hangs where it is at ease.
         private const float WristShare = 0.6f;
+        // From so far off, degrees, a hand on the move turns less towards where its wrist is straight, for the other way round is as near; and it turns the less, the more the
+        // forearm runs along what is held: the sines of the angles between them at which no hand turns at all and at which one on the move does in full.
+        private const float EitherWay = 125f, AlongTheBar = 0.1f, AcrossTheBar = 0.3f;
         private const float Stretched = 0.985f;
 
         private Quaternion[] _thumb;
@@ -85,10 +90,15 @@ namespace Gravelight.Player
             Vector3 forearm = (grip.At - elbow).normalized;
             float slant = Mathf.Clamp(SlantAtEase + SlantShare * (90f - Vector3.Angle(forearm, along) - SlantAtEase), LeastSlant, MostSlant);
 
-            // The hand turns round the bar, as far as it may, until the wrist is straight.
+            // The hand turns round the bar, as far as it may, until the wrist is straight. One on the move does not turn where it could as
+            // well turn the one way as the other: so it never flips over from one side to the other.
             Vector3 straight = Vector3.ProjectOnPlane(forearm, along);
-            if (straight.sqrMagnitude > 0.01f)
-                edge = Quaternion.AngleAxis(Mathf.Clamp(Vector3.SignedAngle(edge, straight, along), -grip.Play, grip.Play), along) * edge;
+            if (straight.magnitude > AlongTheBar)
+            {
+                float off = Vector3.SignedAngle(edge, straight, along), turns = Mathf.Clamp(off, -grip.Play, grip.Play);
+                if (grip.Moves) turns *= Mathf.InverseLerp(180f, EitherWay, Mathf.Abs(off)) * Mathf.InverseLerp(AlongTheBar, AcrossTheBar, straight.magnitude);
+                edge = Quaternion.AngleAxis(turns, along) * edge;
+            }
 
             Vector3 barAlong = Along(slant);
             Quaternion turn = Quaternion.LookRotation(edge, along) * Quaternion.Inverse(Quaternion.LookRotation(new Vector3(-Side * barAlong.z, 0f, Side * barAlong.x), barAlong));

@@ -47,17 +47,19 @@ namespace Gravelight.Player
         {
             public readonly Vector3 At;
             public readonly Quaternion Turn;
-            public readonly float Open;
+            public readonly float Open, Play;
 
-            public Placed(Vector3 at, Quaternion turn, float open)
+            public Placed(Vector3 at, Quaternion turn, float open, float play = UsualPlay)
             {
                 At = at;
                 Turn = turn;
                 Open = open;
+                Play = play;
             }
 
-            public Placed Opened(float open) => new Placed(At, Turn, open);
-            public Placed To(Placed other, float share) => new Placed(Vector3.Lerp(At, other.At, share), Quaternion.Slerp(Turn, other.Turn, share), Mathf.Lerp(Open, other.Open, share));
+            public Placed Opened(float open) => new Placed(At, Turn, open, Play);
+            public Placed To(Placed other, float share) =>
+                new Placed(Vector3.Lerp(At, other.At, share), Quaternion.Slerp(Turn, other.Turn, share), Mathf.Lerp(Open, other.Open, share), Mathf.Lerp(Play, other.Play, share));
         }
 
         private void Load(BowConfig shoots)
@@ -222,6 +224,7 @@ namespace Gravelight.Player
             Placed atEase = other ? belt : On(_view, _hold.Right), onString = On(_view, draws), inGroove = On(_view, lays);
             _keys.Clear();
             _keys.Add((0.05f, atEase));
+            if (!other) _keys.Add((0.09f, atEase.Opened(0.7f)));
             _keys.Add((DrawFrom - 0.06f, onString.Opened(0.7f)));
             _keys.Add((DrawFrom, onString));
             _keys.Add((DrawTo, onString));
@@ -230,16 +233,18 @@ namespace Gravelight.Player
             _keys.Add((HasBolt, belt));
             _keys.Add((Laid, inGroove));
             _keys.Add((Laid + 0.03f, inGroove.Opened(0.7f)));
+            if (!other) _keys.Add((Back - 0.03f, atEase.Opened(0.7f)));
             _keys.Add((Back, atEase));
             Placed hand = Through(done);
             LayShot((!loading || done > HasBolt) && More, loading ? Mathf.InverseLerp(HasBolt, Laid, done) : 1f, hand);
 
             ArmRig works = other ? _left : _right, holds = other ? _right : _left;
-            HandAt grip = other ? _hold.Right : _hold.Left, thin = done < Back && loading ? draws : _hold.Right;
+            // While it is open, the hand goes from the thickness of the stock to that of the string, and back.
+            HandAt grip = other ? _hold.Right : _hold.Left, thin = loading && done > DrawFrom - 0.06f && done < Laid + 0.03f ? draws : _hold.Right;
             if (works != null)
             {
                 works.gameObject.SetActive(!other || loading);
-                if (works.gameObject.activeSelf) Hold(works, hand, thin, SwingMotion.Elbow(hand.At, works.Left));
+                if (works.gameObject.activeSelf) Hold(works, hand, thin, SwingMotion.Elbow(hand.At, works.Left), moves: true);
             }
             if (holds != null) Hold(holds, _view, grip);
         }

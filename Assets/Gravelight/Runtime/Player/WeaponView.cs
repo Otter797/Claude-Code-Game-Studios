@@ -318,11 +318,8 @@ namespace Gravelight.Player
         }
 
         // Where a hand is, in the camera's frame, that holds a weapon.
-        private Placed On(Transform weapon, HandAt hand)
-        {
-            Vector3 along = weapon.TransformDirection(hand.Along == Vector3.zero ? Vector3.up : hand.Along), knuckles = weapon.TransformDirection(hand.Knuckles == Vector3.zero ? Vector3.right : hand.Knuckles);
-            return new Placed(_camera.InverseTransformPoint(weapon.TransformPoint(hand.At)), Quaternion.Inverse(_camera.rotation) * Quaternion.LookRotation(Vector3.ProjectOnPlane(knuckles, along), along), 0f);
-        }
+        private Placed On(Transform weapon, HandAt hand) =>
+            new Placed(_camera.InverseTransformPoint(weapon.TransformPoint(hand.At)), Quaternion.Inverse(_camera.rotation) * weapon.rotation * hand.Turn, 0f, hand.Play > 0f ? hand.Play : UsualPlay);
 
         private void Hold(ArmRig arm, Transform weapon, HandAt hand, float open = 0f)
         {
@@ -332,14 +329,15 @@ namespace Gravelight.Player
             else Hold(arm, at, hand, elbow);
         }
 
-        private void Hold(ArmRig arm, Placed at, HandAt hand, Vector3 elbow) => arm.Hold(new HandGrip
+        private void Hold(ArmRig arm, Placed at, HandAt hand, Vector3 elbow, bool moves = false) => arm.Hold(new HandGrip
         {
             At = _camera.TransformPoint(at.At),
             Along = _camera.TransformDirection(at.Turn * Vector3.up),
             Edge = _camera.TransformDirection(at.Turn * Vector3.forward),
             Radius = hand.Thick > 0f ? hand.Thick : 0.016f,
-            Play = hand.Play > 0f ? hand.Play : UsualPlay,
+            Play = at.Play,
             Open = at.Open,
+            Moves = moves,
         }, _camera.TransformPoint(SwingMotion.ArmFrom(arm.Left)), _camera.TransformPoint(elbow));
 
         // The fingers of a hand with something over its palm: a little bent, the thumb first.

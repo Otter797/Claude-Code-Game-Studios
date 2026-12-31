@@ -133,7 +133,7 @@ namespace Gravelight.Game
 
         private void LateUpdate()
         {
-            _frame += _fps * Time.deltaTime;
+            _frame += _fps * (_loop ? FlameTime.Delta : Time.deltaTime);   // fires burn on behind a menu, sparks wait
             if (_frame >= FrameCount)
             {
                 if (!_loop)

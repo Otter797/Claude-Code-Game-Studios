@@ -68,6 +68,20 @@ namespace Gravelight.UI
         /// <summary>True while the player works on something up close: what is only for fighting (the crosshair, the skills) is out of the way. How hurt they are still shows.</summary>
         public bool Quiet { get; set; }
 
+        /// <summary>Takes all of it off the screen, for the menus between raids.</summary>
+        public bool Hidden
+        {
+            get => _hidden;
+            set
+            {
+                _hidden = value;
+                if (_canvas != null) _canvas.enabled = !value;
+            }
+        }
+
+        private bool _hidden;
+        private Canvas _canvas;
+
         /// <summary>True while the Overwhelmed indicator is visible (for tests and the demo).</summary>
         public bool IsOverwhelmedShown => _overwhelmed != null && _overwhelmed.enabled;
 
@@ -83,6 +97,8 @@ namespace Gravelight.UI
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 100;
+            _canvas = canvas;
+            canvas.enabled = !_hidden;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);

@@ -33,6 +33,10 @@ MonoBehaviour:
     HeadTint: {r: 0, g: 0, b: 0, a: 0}
     Shield: 0
     Twin: 0
+  Figure: {fileID: 11400000, guid: a0c143a5b865a3046aa91169633e692e, type: 2}
+  FigureMirrored: 1
+  FigureStands: {x: 6.85, y: 7.45}
+  FigureWeapon: 
   Arms: {fileID: 1558041179947496924, guid: c614a201461fbe04a994706bfef43920, type: 3}
   Hands: {fileID: 11400000, guid: 281044599b1501140abcce70710de0ce, type: 2}
   HeldModel: {fileID: 7178639652304992966, guid: 5fe3bd3f32ba0fd40ba6889a5d151e69, type: 3}
@@ -81,7 +85,7 @@ MonoBehaviour:
       Pull: {x: 0, y: 0, z: -0.25}
       Lies: {x: -0.014, y: 0.004, z: 0.18}
       ShotLength: 0
-      Written: 4
+      Written: 5
   Bow: {fileID: 11400000, guid: 30d031bf33560af4d901670763990993, type: 2}
   ExtraLoadout:
   - ItemId: arrows

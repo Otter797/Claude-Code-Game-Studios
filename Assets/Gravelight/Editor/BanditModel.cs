@@ -99,10 +99,10 @@ namespace Gravelight.EditorTools
             /// Turns this rig's rest pose (for retargeting only) so each limb points the way the same limb
             /// does in <paramref name="source"/>'s rest pose, turned by <paramref name="align"/>. An A-posed model
             /// otherwise adds the clip's arm swing on top of arms that already hang down: arms through the chest.
-            /// Returns the largest correction, degrees.
+            /// Hands with finger bones are rolled as the source's are, too, half of it by the forearm: the thief's palms
+            /// were 27 degrees off, and so every stab of his went askew. Returns the largest correction of a limb, degrees.
             /// </summary>
-            /// <param name="carryFingers">Turn the finger bones with their hand too. Rigs built before this (the bandit's, the thief's) leave them, and their fists were tuned that way.</param>
-            public float MatchRestPose(Rig source, Quaternion align, bool carryFingers = false)
+            public float MatchRestPose(Rig source, Quaternion align)
             {
                 float most = 0f;
                 foreach ((string bone, string end) in Limbs)
@@ -113,21 +113,41 @@ namespace Gravelight.EditorTools
                     Quaternion turn = Quaternion.FromToRotation(mine, theirs);
                     most = Mathf.Max(most, Quaternion.Angle(Quaternion.identity, turn));
                     Vector3 at = Position(bone);
-                    Rest[bone] = Matrix4x4.Translate(at) * Matrix4x4.Rotate(turn) * Matrix4x4.Translate(-at) * Rest[bone];
+                    Rest[bone] = About(at, turn) * Rest[bone];
                     // Move everything further down the limb with it, so the next bone's direction is measured after this turn.
                     foreach ((string child, string _) in Limbs)
                         if (child != bone && Rest.ContainsKey(child) && Bones[child].IsChildOf(Bones[bone]))
-                            Rest[child] = Matrix4x4.Translate(at) * Matrix4x4.Rotate(turn) * Matrix4x4.Translate(-at) * Rest[child];
+                            Rest[child] = About(at, turn) * Rest[child];
                     foreach (string tip in new[] { "LeftHand", "RightHand", "LeftFoot", "RightFoot" })
                         if (Rest.ContainsKey(tip) && Bones[tip].IsChildOf(Bones[bone]))
-                            Rest[tip] = Matrix4x4.Translate(at) * Matrix4x4.Rotate(turn) * Matrix4x4.Translate(-at) * Rest[tip];
-                    if (!carryFingers) continue;
-                    foreach (string finger in Bones.Keys)
-                        if (IsFinger(finger) && Rest.ContainsKey(finger) && Bones[finger].IsChildOf(Bones[bone]))
-                            Rest[finger] = Matrix4x4.Translate(at) * Matrix4x4.Rotate(turn) * Matrix4x4.Translate(-at) * Rest[finger];
+                            Rest[tip] = About(at, turn) * Rest[tip];
+                    TurnFingers(bone, at, turn);
+                }
+                foreach (string side in new[] { "Left", "Right" })
+                {
+                    if (!Rest.ContainsKey(side + "ForeArm") || !HandFrame(AtRest(this), side, out _, out _, out _, out Vector3 palm)
+                        || !HandFrame(AtRest(source), side, out _, out _, out _, out Vector3 theirs)) continue;
+                    Vector3 wrist = Position(side + "Hand"), along = (wrist - Position(side + "ForeArm")).normalized;
+                    float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(palm, along), Vector3.ProjectOnPlane(align * theirs, along), along);
+                    Quaternion turn = Quaternion.AngleAxis(roll, along);
+                    Rest[side + "ForeArm"] = About(Position(side + "ForeArm"), Quaternion.AngleAxis(roll * 0.5f, along)) * Rest[side + "ForeArm"];
+                    Rest[side + "Hand"] = About(wrist, turn) * Rest[side + "Hand"];
+                    TurnFingers(side + "Hand", wrist, turn);
+                    Rolled[side] = roll;
                 }
                 FindLocals();
                 return most;
+            }
+
+            /// <summary>How far each hand ("Left", "Right") was rolled by the last <see cref="MatchRestPose"/> that found it askew, degrees.</summary>
+            public readonly Dictionary<string, float> Rolled = new Dictionary<string, float>();
+
+            private static Matrix4x4 About(Vector3 at, Quaternion turn) => Matrix4x4.Translate(at) * Matrix4x4.Rotate(turn) * Matrix4x4.Translate(-at);
+
+            private void TurnFingers(string bone, Vector3 at, Quaternion turn)
+            {
+                foreach (string finger in Bones.Keys)
+                    if (IsFinger(finger) && Rest.ContainsKey(finger) && Bones[finger].IsChildOf(Bones[bone])) Rest[finger] = About(at, turn) * Rest[finger];
             }
 
             /// <summary>True for a finger bone's Mixamo name ("RightHandIndex2").</summary>
@@ -249,15 +269,13 @@ namespace Gravelight.EditorTools
         /// bones differently; the hips' travel is scaled by leg length.
         /// </summary>
         private static AnimationClip Retarget(string fbxPath, string name, GameObject target, Rig to, System.Text.StringBuilder report)
-            => Retarget(fbxPath, name, target, to, Folder + "Clips/", report, foldThumbs: true);   // the sword clips left the thumb out to one side of the grip
+            => Retarget(fbxPath, name, target, to, Folder + "Clips/", report);
 
-        /// <summary>As above, saving the clip into <paramref name="clipFolder"/>.</summary>
-        /// <param name="carryFingers">See <see cref="Rig.MatchRestPose"/>.</param>
-        /// <param name="leftFist">Close the left hand too (it holds a shield's grip).</param>
-        /// <param name="fistCurl">How far the fingers close, as a share of <see cref="FistCurl"/>.</param>
-        /// <param name="foldThumbs">On a rig that does not carry its fingers, wrap the thumbs of the closed hands over their fingers (a rig that carries them always folds its thumbs).</param>
+        /// <summary>As above, saving the clip into <paramref name="clipFolder"/>. A clip that is already there keeps its id: the enemies in the maps have it by that.</summary>
+        /// <param name="matchRestPose">See <see cref="Rig.MatchRestPose"/>.</param>
+        /// <param name="closed">How the finger joints of the hands that hold something are turned, by Mixamo name, in place of the clip's own. Null = as the bandit's sword hand is.</param>
         internal static AnimationClip Retarget(string fbxPath, string name, GameObject target, Rig to, string clipFolder, System.Text.StringBuilder report,
-            bool matchRestPose = false, bool carryFingers = false, bool leftFist = false, float fistCurl = 1f, bool foldThumbs = false)
+            bool matchRestPose = false, Dictionary<string, Quaternion> closed = null)
         {
             if (AssetImporter.GetAtPath(fbxPath) is ModelImporter importer &&
                 (importer.animationType != ModelImporterAnimationType.Legacy || importer.materialImportMode != ModelImporterMaterialImportMode.None))
@@ -278,7 +296,8 @@ namespace Gravelight.EditorTools
             source.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var rig = new Rig(source);
             Quaternion align = Quaternion.AngleAxis(Vector3.SignedAngle(rig.Forward(), to.Forward(), Vector3.up), Vector3.up);
-            if (matchRestPose) report.AppendLine($"   rest pose matched to the clip's, largest limb turn {to.MatchRestPose(rig, align, carryFingers):0} degrees");
+            if (matchRestPose)
+                report.AppendLine($"   rest pose matched to the clip's, largest limb turn {to.MatchRestPose(rig, align):0} degrees{string.Concat(to.Rolled.Select(r => $", {r.Key} hand rolled {r.Value:0}"))}");
             float legs = to.Position("Hips").y / rig.Position("Hips").y;
             string[] keys = to.Bones.Keys.Where(k => rig.Bones.ContainsKey(k)).ToArray();
 
@@ -286,13 +305,12 @@ namespace Gravelight.EditorTools
             var rotation = keys.ToDictionary(k => k, k => new[] { new AnimationCurve(), new AnimationCurve(), new AnimationCurve(), new AnimationCurve() });
             var hips = new[] { new AnimationCurve(), new AnimationCurve(), new AnimationCurve() };
             var last = new Dictionary<string, Quaternion>();
-            Dictionary<string, Quaternion> fist = FistPose(to, "Right", fistCurl);   // the sword hand stays closed
-            if (leftFist)
-                foreach (KeyValuePair<string, Quaternion> closed in FistPose(to, "Left", fistCurl)) fist[closed.Key] = closed.Value;
-            // Rigs whose fingers follow the rest pose fold the thumb as well: the sword clips left theirs sticking out.
-            if (carryFingers || foldThumbs)
-                foreach (string side in leftFist ? new[] { "Right", "Left" } : new[] { "Right" })
-                    foreach (KeyValuePair<string, Quaternion> closed in carryFingers ? ThumbPose(to, side) : ThumbOverFist(to, side, fist, report)) fist[closed.Key] = closed.Value;
+            if (closed == null)
+            {
+                // The clips keep the hand half open (playtest 2026-12-04: the grip was outside the fingers), and its thumb out to one side.
+                closed = FistPose(to);
+                foreach (KeyValuePair<string, Quaternion> thumb in ThumbOverFist(to, closed, report)) closed[thumb.Key] = thumb.Value;
+            }
             Transform hipsParent = to.Bones["Hips"].parent;
             for (int f = 0; f < frames; f++)
             {
@@ -302,7 +320,7 @@ namespace Gravelight.EditorTools
                 {
                     Quaternion turn = Quaternion.Inverse(rig.Local(k)) * rig.Bones[k].localRotation;             // in the source bone's axes
                     Quaternion inModel = align * (rig.World(k) * turn * Quaternion.Inverse(rig.World(k))) * Quaternion.Inverse(align);
-                    Quaternion q = fist.TryGetValue(k, out Quaternion closed) ? closed
+                    Quaternion q = closed.TryGetValue(k, out Quaternion held) ? held
                         : to.Local(k) * (Quaternion.Inverse(to.World(k)) * inModel * to.World(k));
                     if (last.TryGetValue(k, out Quaternion before) && Quaternion.Dot(before, q) < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w);
                     last[k] = q;
@@ -326,8 +344,15 @@ namespace Gravelight.EditorTools
 
             Directory.CreateDirectory(clipFolder);
             string clipPath = clipFolder + name + ".anim";
-            AssetDatabase.DeleteAsset(clipPath);
-            AssetDatabase.CreateAsset(clip, clipPath);
+            var saved = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+            if (saved == null) AssetDatabase.CreateAsset(clip, clipPath);
+            else
+            {
+                EditorUtility.CopySerialized(clip, saved);
+                Object.DestroyImmediate(clip);
+                EditorUtility.SetDirty(saved);
+                clip = saved;
+            }
             report.AppendLine($"   {name}: {from.length:0.00}s, {keys.Length} bones, leg scale {legs:0.00}, turned {align.eulerAngles.y:0}");
             return clip;
         }
@@ -339,18 +364,16 @@ namespace Gravelight.EditorTools
         private const int ThumbBendMost = 70;
 
         /// <summary>
-        /// Local rotations that wrap a hand's thumb over the fingers <see cref="FistPose"/> closed, its tip in
+        /// Local rotations that wrap the right hand's thumb over the fingers <see cref="FistPose"/> closed, its tip in
         /// the groove between the first two, as a hand holds a hammer. Measured on the bones themselves with
-        /// the fingers closed for a moment, not on the rest pose: for a rig whose fingers were left out of the
-        /// rest-pose match (<see cref="Rig.MatchRestPose"/>), whose rest pose has the hand turned and its
-        /// fingers not, so that <see cref="ThumbPose"/> swings the thumb the wrong way. Empty without three
-        /// thumb bones or the first two fingers.
+        /// the fingers closed for a moment. Empty without three thumb bones or the first two fingers.
         /// </summary>
         /// <param name="fist">The closed fingers' local rotations, by Mixamo name.</param>
-        private static Dictionary<string, Quaternion> ThumbOverFist(Rig rig, string side, Dictionary<string, Quaternion> fist, System.Text.StringBuilder report)
+        private static Dictionary<string, Quaternion> ThumbOverFist(Rig rig, Dictionary<string, Quaternion> fist, System.Text.StringBuilder report)
         {
+            const string side = "Right";
             var pose = new Dictionary<string, Quaternion>();
-            var thumb = new Transform[ThumbWrap.Length];
+            var thumb = new Transform[3];
             for (int joint = 0; joint < thumb.Length; joint++)
                 if (!rig.Bones.TryGetValue(side + "HandThumb" + (joint + 1), out thumb[joint])) return pose;
 
@@ -420,9 +443,6 @@ namespace Gravelight.EditorTools
         /// <summary>Where a rig's bones are in its rest pose, by Mixamo name (null for a bone it lacks).</summary>
         internal static System.Func<string, Vector3?> AtRest(Rig rig) => k => rig.Rest.ContainsKey(k) ? rig.Position(k) : (Vector3?)null;
 
-        /// <summary>Where a rig's bones are right now, as posed (null for a bone it lacks).</summary>
-        internal static System.Func<string, Vector3?> AsPosed(Rig rig) => k => rig.Bones.TryGetValue(k, out Transform t) ? t.position : (Vector3?)null;
-
         /// <summary>
         /// A hand ("Right" or "Left") with its fingers straight: the knuckles' centre, the way the
         /// fingers point, the way across the knuckles from little finger to index, and the palm side.
@@ -453,58 +473,39 @@ namespace Gravelight.EditorTools
             => HandFrame(AtRest(rig), "Right", out knuckles, out fingers, out across, out palm);
 
         /// <summary>
-        /// Local rotations that close a hand's four fingers into a fist around a grip (the thumb is
-        /// left to the animation). Empty without finger bones. Used in place of the clips' finger
-        /// keys, which keep the hand half open (playtest 2026-12-04: grip outside the fingers).
+        /// Local rotations that close the right hand's four fingers into a fist around a grip. For fingers that
+        /// are straight in the rest pose, as the bandit's are: other bodies close theirs by <see cref="BodyHands"/>.
+        /// Empty without finger bones.
         /// </summary>
-        private static Dictionary<string, Quaternion> FistPose(Rig rig, string side = "Right", float curl = 1f)
+        private static Dictionary<string, Quaternion> FistPose(Rig rig)
         {
             var pose = new Dictionary<string, Quaternion>();
-            if (!HandFrame(AtRest(rig), side, out _, out Vector3 fingers, out _, out Vector3 palm)) return pose;
+            if (!RightHandFrame(rig, out _, out Vector3 fingers, out _, out Vector3 palm)) return pose;
             Vector3 axis = Vector3.Cross(fingers, palm);   // turning about this swings the fingers toward the palm
             foreach (string finger in Fingers)
                 for (int joint = 1; joint <= FistCurl.Length; joint++)
                 {
-                    string k = side + "Hand" + finger + joint;
+                    string k = "RightHand" + finger + joint;
                     if (!rig.Rest.ContainsKey(k)) continue;
-                    Quaternion bend = Quaternion.AngleAxis(FistCurl[joint - 1] * curl, axis);
+                    Quaternion bend = Quaternion.AngleAxis(FistCurl[joint - 1], axis);
                     pose[k] = rig.Local(k) * (Quaternion.Inverse(rig.World(k)) * bend * rig.World(k));
                 }
             return pose;
         }
 
-        // How far each thumb joint swings in under the palm to lie over the closed fingers, degrees (base, middle, tip).
-        private static readonly float[] ThumbWrap = { 45f, 20f, 15f };
-
-        /// <summary>Local rotations that fold a hand's thumb round the grip, over the fingers <see cref="FistPose"/> closed. Empty without thumb bones.</summary>
-        private static Dictionary<string, Quaternion> ThumbPose(Rig rig, string side)
-        {
-            var pose = new Dictionary<string, Quaternion>();
-            if (!HandFrame(AtRest(rig), side, out _, out _, out Vector3 across, out Vector3 palm)) return pose;
-            Vector3 axis = Vector3.Cross(across, palm);   // turning about this swings the thumb from the index side in under the palm
-            for (int joint = 1; joint <= ThumbWrap.Length; joint++)
-            {
-                string k = side + "HandThumb" + joint;
-                if (!rig.Rest.ContainsKey(k)) continue;
-                Quaternion bend = Quaternion.AngleAxis(ThumbWrap[joint - 1], axis);
-                pose[k] = rig.Local(k) * (Quaternion.Inverse(rig.World(k)) * bend * rig.World(k));
-            }
-            return pose;
-        }
-
         /// <summary>
-        /// The centre of the ring each finger makes when closed by <see cref="FistPose"/> (knuckle,
-        /// middle joints and tip, averaged over the four fingers), in the space <paramref name="at"/>
-        /// gives: where the grip goes. Null when a finger lacks a joint.
+        /// The centre of the ring each finger of the right hand makes when closed by <see cref="FistPose"/> (knuckle,
+        /// middle joints and tip, averaged over the four fingers): where the grip goes. Null when a finger lacks a joint.
         /// </summary>
-        internal static Vector3? FistHole(System.Func<string, Vector3?> at, string side, Vector3 fingers, Vector3 palm, out int joints, float curl = 1f)
+        private static Vector3? FistHole(Rig rig, Vector3 fingers, Vector3 palm, out int joints)
         {
             joints = 0;
+            System.Func<string, Vector3?> at = AtRest(rig);
             Vector3 axis = Vector3.Cross(fingers, palm);
             Vector3 sum = Vector3.zero;
             foreach (string finger in Fingers)
             {
-                Vector3? a = at(side + "Hand" + finger + 1), b = at(side + "Hand" + finger + 2), c = at(side + "Hand" + finger + 3);
+                Vector3? a = at("RightHand" + finger + 1), b = at("RightHand" + finger + 2), c = at("RightHand" + finger + 3);
                 if (a == null || b == null || c == null) { joints = 0; return null; }
                 // The tip bones of these rigs carry no bind pose, so the tip is the last segment carried on.
                 Vector3[] rest = { a.Value, b.Value, c.Value, Vector3.zero };
@@ -515,7 +516,7 @@ namespace Gravelight.EditorTools
                 joints++;
                 for (int j = 0; j < FistCurl.Length; j++)
                 {
-                    bent = bent * Quaternion.AngleAxis(FistCurl[j] * curl, axis);
+                    bent = bent * Quaternion.AngleAxis(FistCurl[j], axis);
                     point += bent * (rest[j + 1] - rest[j]);
                     sum += point;
                     joints++;
@@ -523,9 +524,6 @@ namespace Gravelight.EditorTools
             }
             return sum / joints;
         }
-
-        private static Vector3? FistHole(Rig rig, Vector3 fingers, Vector3 palm, out int joints)
-            => FistHole(AtRest(rig), "Right", fingers, palm, out joints);
 
         /// <summary>Puts the longsword in the right fist: grip in the palm, blade the way the character faces in the T-pose.</summary>
         private static void AttachSword(GameObject body, Rig rig, System.Text.StringBuilder report)
@@ -578,6 +576,7 @@ namespace Gravelight.EditorTools
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab == null) prefab = Build();
             if (prefab == null) return;
+            HandsFit.Fill(prefab);   // the ranger in the menus is him, with other weapons
 
             GameObject probe = Object.Instantiate(prefab);
             Bounds b = ModelFit(probe);

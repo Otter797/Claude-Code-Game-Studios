@@ -53,9 +53,9 @@ MonoBehaviour:
         Holds: 1
         At: {x: 0, y: 0.0175, z: -0.05}
         Along: {x: 0, y: 0, z: 1}
-        Knuckles: {x: -1, y: 0, z: 0}
+        Knuckles: {x: -0.5, y: -0.86, z: 0}
         Thick: 0.0185
-        Play: 0
+        Play: 15
         Hovers: 0
       Left:
         Holds: 1
@@ -76,7 +76,7 @@ MonoBehaviour:
       Pull: {x: 0, y: 0, z: -0.0954}
       Lies: {x: 0, y: 0, z: 0.3}
       ShotLength: 0.38
-      Written: 4
+      Written: 5
   ExtraLoadout:
   - ItemId: bolts
     Count: 15

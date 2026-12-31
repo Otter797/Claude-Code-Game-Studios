@@ -56,12 +56,10 @@ namespace Gravelight.Raid
         private LootInteractable _looted;   // what is or was last tried there
         private SkillCaster _caster;
         private int _classIndex;
-        private StashScreen _stashScreen;
         private readonly Dictionary<PlayerClass, LoadoutPicker<SkillId>> _skillPicks = new Dictionary<PlayerClass, LoadoutPicker<SkillId>>();
         private readonly Dictionary<PlayerClass, LoadoutPicker<PerkId>> _perkPicks = new Dictionary<PlayerClass, LoadoutPicker<PerkId>>();
         private readonly List<string> _savedLoadouts = new List<string>();
         private LockpickMinigame _minigame;
-        private RectTransform _stashPanel;
         private RectTransform _summaryPanel;
         private Text _summaryText;
         private Text _carryText;
@@ -145,7 +143,7 @@ namespace Gravelight.Raid
                 PlayerPrefs.Save();
             }
             if (CurrentPhase == Phase.Stash && _caster != null) _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
-            if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
+            if (_built && CurrentPhase == Phase.Stash) RefreshMenus();
             return true;
         }
 
@@ -244,7 +242,7 @@ namespace Gravelight.Raid
                 if (!classes[i].Playable) return false;
                 _classIndex = i;
                 if (CurrentPhase == Phase.Stash) _caster.ApplyClass(ChosenClass, SkillPicks(classes[i]).Chosen, PerkPicks(classes[i]).Chosen);   // preview
-                if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
+                if (_built && CurrentPhase == Phase.Stash) RefreshMenus();
                 return true;
             }
             return false;
@@ -308,7 +306,7 @@ namespace Gravelight.Raid
             if (cls == null || CurrentPhase != Phase.Stash) return false;
             if (ClassKits.Owns(cls.Class, skill) && !IsUnlocked(cls, skill))
             {
-                Toast($"{ClassKits.DisplayName(skill)} is locked: unlock it at the trader.");
+                Toast($"The trainer teaches {ClassKits.DisplayName(skill)}.");
                 return false;
             }
             bool changed = SkillPicks(cls).Toggle(skill, s => ClassKits.Owns(cls.Class, s) && SkillCaster.IsBuilt(s) && IsUnlocked(cls, s));
@@ -323,7 +321,7 @@ namespace Gravelight.Raid
             if (cls == null || CurrentPhase != Phase.Stash) return false;
             if (ClassKits.Owns(cls.Class, perk) && !IsUnlocked(cls, perk))
             {
-                Toast($"{ClassKits.DisplayName(perk)} is locked: unlock it at the trader.");
+                Toast($"The trainer teaches {ClassKits.DisplayName(perk)}.");
                 return false;
             }
             bool changed = PerkPicks(cls).Toggle(perk, p => ClassKits.Owns(cls.Class, p) && SkillCaster.IsBuilt(p) && IsUnlocked(cls, p));
@@ -335,7 +333,7 @@ namespace Gravelight.Raid
         {
             _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
             Save();
-            if (_built) RefreshStashPanel();
+            if (_built) RefreshMenus();
         }
 
         private LoadoutPicker<SkillId> SkillPicks(ClassConfig cls)
@@ -453,7 +451,7 @@ namespace Gravelight.Raid
             Time.timeScale = 1f;
             SetMenuCursor(false);
             RestorePlayerInput();
-            HideHub();   // does nothing when started before Start built the UI
+            HideMenus();   // does nothing when started before Start built them
             return true;
         }
 
@@ -668,7 +666,7 @@ namespace Gravelight.Raid
                 TakePlayerInput();
                 SetMenuCursor(true);
                 if (ChosenClass != null) _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
-                RefreshStashPanel();
+                OpenMenus();
             }
         }
 
@@ -693,12 +691,7 @@ namespace Gravelight.Raid
             switch (CurrentPhase)
             {
                 case Phase.Stash:
-                    HandleHubKeys(kb, pad);
-                    if (HandleShopKeys(kb)) break;
-                    if (confirm && !BeginRaid()) Toast("No weapon in the stash for this class.");
-                    if (kb != null && kb.nKey.wasPressedThisFrame) ResetStash();
-                    if (kb != null && kb.tKey.wasPressedThisFrame) TravelToNextMap();
-                    if (kb != null && _tab == HubTab.Character) HandleClassKeys(kb);
+                    UpdateMenus(kb, pad);
                     break;
 
                 case Phase.Raid:
@@ -710,12 +703,14 @@ namespace Gravelight.Raid
                     _summaryDelay -= Time.unscaledDeltaTime;
                     bool show = _summaryDelay <= 0f;
                     if (show && !_summaryPanel.gameObject.activeSelf) _summaryPanel.gameObject.SetActive(true);
-                    if (show && confirm) ReturnToStash();
+                    if (show && confirm && !_curtain.IsDown) ReturnToStash();
                     break;
             }
 
             _toastTimer -= Time.unscaledDeltaTime;
-            _toastText.enabled = _toastTimer > 0f;
+            bool said = _toastTimer > 0f, between = CurrentPhase == Phase.Stash;
+            _toastText.enabled = said && !between;
+            _notice.gameObject.SetActive(said && between);
             RefreshCarryText();
         }
 
@@ -844,14 +839,25 @@ namespace Gravelight.Raid
             if (_minigame != null && _minigame.IsActive) _minigame.Close("A blow knocks you off the lock!");
         }
 
-        /// <summary>True when the pause menu may open: in the stash (shop closed) or mid-raid with no lock or minigame up.</summary>
+        /// <summary>True when the pause menu may open: on the main menu, where it holds the settings, or mid-raid with no lock or minigame up.</summary>
         public bool CanPause =>
-            (CurrentPhase == Phase.Stash && !IsShopOpen)
+            (CurrentPhase == Phase.Stash && _tab == HubTab.Home && !_curtain.IsDown)
             || (CurrentPhase == Phase.Raid && !InventoryOpen && _minigame != null && !_minigame.IsActive && (_lootHost == null || !_lootHost.IsActive)
                 && _player != null && !_player.IsDead);
 
-        /// <summary>Set by the inventory screen while it is open, so nothing else opens over it.</summary>
-        public bool InventoryOpen { get; set; }
+        /// <summary>Set by the inventory screen while it is open: nothing else opens over it, and the pointer is free.</summary>
+        public bool InventoryOpen
+        {
+            get => _inventoryOpen;
+            set
+            {
+                if (value == _inventoryOpen) return;
+                _inventoryOpen = value;
+                if (CurrentPhase == Phase.Raid) SetMenuCursor(value);
+            }
+        }
+
+        private bool _inventoryOpen;
 
         private bool _abandoned;
 
@@ -910,29 +916,14 @@ namespace Gravelight.Raid
 
         private void ReturnToStash()
         {
-            Time.timeScale = 1f;
             Scene scene = SceneManager.GetActiveScene();
             if (scene.buildIndex >= 0)
             {
-                SceneManager.LoadScene(scene.buildIndex);
+                StartCoroutine(Load(CurrentMapName, () => SceneManager.LoadScene(scene.buildIndex)));
                 return;
             }
+            Time.timeScale = 1f;
             Debug.LogWarning("[Gravelight] Returning to the stash needs the scene in Build Settings (Gravelight > Build Step 1 Greybox adds it).");
-        }
-
-        private void HandleClassKeys(Keyboard kb)
-        {
-            if (_caster == null || _caster.Roster == null) return;
-            ClassConfig[] classes = _caster.Roster.Classes;
-            for (int i = 0; i < classes.Length && i < 4; i++)
-            {
-                bool pressed = i == 0 ? kb.digit1Key.wasPressedThisFrame
-                    : i == 1 ? kb.digit2Key.wasPressedThisFrame
-                    : i == 2 ? kb.digit3Key.wasPressedThisFrame
-                    : kb.digit4Key.wasPressedThisFrame;
-                if (!pressed || classes[i] == null) continue;
-                if (!SelectClass(classes[i].Class)) Toast($"The {classes[i].DisplayName} is coming in a later build.");
-            }
         }
 
         private void SetMenuCursor(bool menu)
@@ -941,15 +932,17 @@ namespace Gravelight.Raid
             if (!Application.isBatchMode) Step1Session.LockCursor(!menu);
         }
 
-        private void ResetStash()
+        /// <summary>Throws the stash away, with all that was packed, for a fresh starter kit (between raids).</summary>
+        public void ResetStash()
         {
+            if (CurrentPhase != Phase.Stash) return;
             Stash = StashStore.CreateStarter(_config, _caster != null ? _caster.Roster : null);
             _packs.Clear();
             _savedLoadouts.RemoveAll(line => line.StartsWith(PackLinePrefix + "|"));
             ForgetLayouts();
             Save();
-            RefreshStashPanel();
-            Toast("Stash reset to the starter kit.");
+            RefreshMenus();
+            Toast("You start again with the starter kit.");
         }
 
         private void TakePlayerInput()
@@ -978,102 +971,9 @@ namespace Gravelight.Raid
         {
             _toast = text;
             _toastTimer = seconds;
-            if (_toastText != null) _toastText.text = _toast;
-        }
-
-        private void RefreshStashPanel()
-        {
-            if (_stashScreen == null) return;
-            EnsureLoanerWeapon();
-            MapEntry? nextMap = NextMap;
-            _stashScreen.SetMap(CurrentMapName, nextMap?.DisplayName);
-            var view = new StashView();
-
-            _sb.Clear();
-            _sb.Append("<size=30>Your stash</size>\n\n");
-            _sb.Append("Gold: <color=#FFD15A>").Append(Stash.Gold).Append("</color>\n");
-            if (Stash.Items.TotalCount == 0) _sb.Append("No items.\n");
-            foreach (KeyValuePair<string, int> pair in Stash.Items.Counts)
-                _sb.Append(ItemName(pair.Key)).Append(" x").Append(pair.Value).Append('\n');
-            view.Contents = _sb.ToString();
-
-            ClassRoster roster = _caster != null ? _caster.Roster : null;
-            ClassConfig cls = ChosenClass;
-            if (roster != null)
-            {
-                view.Classes = new ChoiceView[roster.Classes.Length];
-                for (int i = 0; i < roster.Classes.Length; i++)
-                {
-                    ClassConfig c = roster.Classes[i];
-                    view.Classes[i] = new ChoiceView
-                    {
-                        Title = c == null ? "" : c.Playable ? $"[{i + 1}] {c.DisplayName}" : $"{c.DisplayName} (coming)",
-                        Selected = i == _classIndex,
-                        Available = c != null && c.Playable,
-                    };
-                }
-            }
-
-            if (cls != null)
-            {
-                view.ClassSummary = cls.Summary;
-                IReadOnlyList<SkillId> kitSkills = ClassKits.SkillsOf(cls.Class);
-                IReadOnlyList<SkillId> chosenSkills = ChosenSkills;
-                view.Skills = new ChoiceView[kitSkills.Count];
-                for (int i = 0; i < kitSkills.Count; i++)
-                {
-                    SkillId skill = kitSkills[i];
-                    int slot = IndexOf(chosenSkills, skill);
-                    bool built = SkillCaster.IsBuilt(skill);
-                    bool open = IsUnlocked(cls, skill);
-                    view.Skills[i] = new ChoiceView
-                    {
-                        Title = (slot == 0 ? "[Q] " : slot == 1 ? "[E] " : "") + ClassKits.DisplayName(skill),
-                        Detail = !built ? "Coming in a later build"
-                            : open ? KitText.Describe(skill) : $"LOCKED  ·  unlock at the trader ({_shopConfig.PriceOf(skill)} gold)",
-                        Selected = slot >= 0,
-                        Available = built && open,
-                    };
-                }
-                view.SkillHeader = $"SKILLS  ·  pick {LoadoutRules.MaxSkills} ({chosenSkills.Count} chosen)";
-
-                IReadOnlyList<PerkId> kitPerks = ClassKits.PerksOf(cls.Class);
-                IReadOnlyList<PerkId> chosenPerks = ChosenPerks;
-                view.Perks = new ChoiceView[kitPerks.Count];
-                for (int i = 0; i < kitPerks.Count; i++)
-                {
-                    PerkId perk = kitPerks[i];
-                    bool built = SkillCaster.IsBuilt(perk);
-                    bool open = IsUnlocked(cls, perk);
-                    view.Perks[i] = new ChoiceView
-                    {
-                        Title = ClassKits.DisplayName(perk),
-                        Detail = !built ? "Coming in a later build"
-                            : open ? KitText.Describe(perk) : $"LOCKED  ·  unlock at the trader ({_shopConfig.PriceOf(perk)} gold)",
-                        Selected = IndexOf(chosenPerks, perk) >= 0,
-                        Available = built && open,
-                    };
-                }
-                view.PerkHeader = $"PERKS  ·  pick {LoadoutRules.MaxPerks} ({chosenPerks.Count} chosen)";
-            }
-
-            _sb.Clear();
-            _sb.Append("Taking into the raid: ");
-            Dictionary<string, int> loadout = CurrentLoadout();
-            bool first = true, enough = true;
-            foreach (KeyValuePair<string, int> pair in loadout)
-            {
-                if (!first) _sb.Append(", ");
-                first = false;
-                _sb.Append(pair.Value).Append(' ').Append(ItemName(pair.Key));
-                if (Stash.Items.Count(pair.Key) < pair.Value) enough = false;
-            }
-            _sb.Append("\n<size=18>Everything you carry is lost if you die.</size>");
-            view.LoadoutLine = _sb.ToString();
-            view.CanStart = enough;
-
-            _stashScreen.Show(view);
-            ShowHub();
+            if (_toastText == null) return;
+            _toastText.text = _noticeText.text = _toast;
+            _notice.rectTransform.sizeDelta = new Vector2(_noticeText.preferredWidth + 32f, _notice.rectTransform.sizeDelta.y);
         }
 
         private static int IndexOf<T>(IReadOnlyList<T> list, T item)
@@ -1081,25 +981,6 @@ namespace Gravelight.Raid
             for (int i = 0; i < list.Count; i++)
                 if (EqualityComparer<T>.Default.Equals(list[i], item)) return i;
             return -1;
-        }
-
-        private void HandleStashClass(int index)
-        {
-            if (_caster == null || _caster.Roster == null || index >= _caster.Roster.Classes.Length) return;
-            ClassConfig c = _caster.Roster.Classes[index];
-            if (c != null && !SelectClass(c.Class)) Toast($"The {c.DisplayName} is coming in a later build.");
-        }
-
-        private void HandleStashSkill(int index)
-        {
-            if (ChosenClass == null) return;
-            ToggleSkill(ClassKits.SkillsOf(ChosenClass.Class)[index]);
-        }
-
-        private void HandleStashPerk(int index)
-        {
-            if (ChosenClass == null) return;
-            TogglePerk(ClassKits.PerksOf(ChosenClass.Class)[index]);
         }
 
         private void RefreshCarryText()
@@ -1166,19 +1047,7 @@ namespace Gravelight.Raid
             UiKit.Anchor(_roomText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(900f, 60f), new Vector2(0.5f, 0.5f));
             _roomText.enabled = false;
 
-            _stashPanel = UiKit.MakeBackdrop(root, "StashPanel").rectTransform;
-            _stashScreen = new StashScreen(_stashPanel);
-            _stashScreen.ClassClicked += HandleStashClass;
-            _stashScreen.SkillClicked += HandleStashSkill;
-            _stashScreen.PerkClicked += HandleStashPerk;
-            _stashScreen.StartClicked += () => { if (!BeginRaid()) Toast("Not enough gear in the stash for the loadout."); };
-            _stashScreen.ResetClicked += ResetStash;
-            _stashScreen.ShopClicked += OpenShop;
-            _stashScreen.MapClicked += () => TravelToNextMap();
-            _stashScreen.SetShopVisible(_shopConfig != null);
-            BuildShopUi(root);
-            BuildHubUi(root);
-            _stashPanel.gameObject.SetActive(false);
+            BuildMenus();
 
             if (EventSystem.current == null && FindFirstObjectByType<EventSystem>() == null)
             {

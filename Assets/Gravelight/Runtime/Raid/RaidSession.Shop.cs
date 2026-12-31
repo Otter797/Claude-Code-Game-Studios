@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using Gravelight.Config;
 using Gravelight.Core;
 using Gravelight.Skills;
+using Gravelight.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Gravelight.Raid
 {
@@ -75,14 +75,14 @@ namespace Gravelight.Raid
             if (_shopScreen == null) return;
             _shopScreen.SetOpen(false);
             if (_tab == HubTab.Trader) _tab = _tabBeforeTrader;
-            if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
+            if (_built && CurrentPhase == Phase.Stash) RefreshMenus();
         }
 
         /// <summary>Buys one stack of <paramref name="itemId"/> (tests and the shop screen).</summary>
         public Shop.Result BuyItem(string itemId)
         {
             if (_shopConfig == null || !_shopConfig.TryGetItem(itemId, out ItemOffer offer)) return Shop.Result.Invalid;
-            return AfterPurchase(Shop.Buy(Stash, ShopConfig.ToOffer(offer)), $"Bought {offer.Count} {ItemName(itemId).ToLowerInvariant()}.");
+            return AfterPurchase(Shop.Buy(Stash, ShopConfig.ToOffer(offer)), $"{ItemName(itemId)}{Times(offer.Count)} bought.");
         }
 
         /// <summary>Unlocks a skill for good.</summary>
@@ -132,12 +132,12 @@ namespace Gravelight.Raid
             if (!Shop.NeedsLoanerWeapon(Stash, cls.WeaponItemId, price)) return;
             Stash.Items.Add(cls.WeaponItemId, 1);
             Save();
-            Toast($"The quartermaster lends you a battered {ItemName(cls.WeaponItemId).ToLowerInvariant()}.", 4f);
+            Toast($"On loan from the quartermaster: {ItemName(cls.WeaponItemId).ToLowerInvariant()}.", 4f);
         }
 
-        private void BuildShopUi(UnityEngine.RectTransform root)
+        private void BuildShopUi(RectTransform canvas)
         {
-            _shopScreen = new ShopScreen(root, _config.StashColumns, _config.StashRows);
+            _shopScreen = new ShopScreen(canvas, _config.StashColumns, _config.StashRows);
             _shopScreen.MerchantClicked += SelectMerchant;
             _shopScreen.BuyItemClicked += i => { if (i < _shownItems.Count) BuyItem(_shownItems[i].ItemId); };
             _shopScreen.BuyUnlockClicked += HandleUnlockClicked;
@@ -158,12 +158,13 @@ namespace Gravelight.Raid
             if (sold > 0)
             {
                 Save();
-                string name = ItemName(itemId).ToLowerInvariant();
-                Toast(sold == 1 ? $"Sold a {name} for {price} gold." : $"Sold {sold} {name} for {sold * price} gold.");
+                Toast($"{ItemName(itemId)}{Times(sold)} sold for {sold * price} gold.");
             }
             RefreshShopIfOpen();
             return sold * price;
         }
+
+        private static string Times(int count) => count > 1 ? $" ×{count}" : "";
 
         private void HandleUnlockClicked(int i)
         {
@@ -183,30 +184,10 @@ namespace Gravelight.Raid
             _shopConfig != null && _shopConfig.Merchants != null && _merchant < _shopConfig.Merchants.Length
                 ? _shopConfig.Merchants[_merchant].Kind : MerchantKind.Wares;
 
-        // Stash-phase keys for the shop: M opens it, Esc closes it.
-        private bool HandleShopKeys(Keyboard kb)
-        {
-            if (kb == null || _shopConfig == null) return false;
-            if (IsShopOpen)
-            {
-                if (kb.escapeKey.wasPressedThisFrame || kb.mKey.wasPressedThisFrame) CloseShop();
-                Key[] digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
-                for (int i = 0; i < digits.Length; i++)
-                    if (kb[digits[i]].wasPressedThisFrame) SelectMerchant(i);
-                return true;   // the stash's own keys wait while the shop is open
-            }
-            if (kb.mKey.wasPressedThisFrame)
-            {
-                OpenShop();
-                return true;
-            }
-            return false;
-        }
-
         private void RefreshShopIfOpen()
         {
             if (IsShopOpen) RefreshShop();
-            else if (_built && CurrentPhase == Phase.Stash) RefreshStashPanel();
+            else if (_built && CurrentPhase == Phase.Stash) RefreshMenus();
         }
 
         private void RefreshShop()
@@ -225,7 +206,7 @@ namespace Gravelight.Raid
             view.Kind = kind;
             if (merchants.Length > 0)
             {
-                view.Header = $"{merchants[_merchant].Name.ToUpperInvariant()}  ·  {merchants[_merchant].Title}";
+                (view.Name, view.Title) = (merchants[_merchant].Name, merchants[_merchant].Title);
                 view.Greeting = $"\u201C{merchants[_merchant].Greeting}\u201D";
             }
 
@@ -240,8 +221,9 @@ namespace Gravelight.Raid
                 PackSlot slot = GridSlot(o.ItemId, o.Count);
                 slot.Enabled = afford;
                 slot.Corner = $"{o.Price}g";
-                slot.Note = $"<color={(afford ? "#FFD15A" : "#D23A2A")}>{o.Price} gold</color> for {(o.Count > 1 ? $"{o.Count}" : "one")}  ·  you have {Stash.Items.Count(o.ItemId)}";
-                slot.Tip = afford ? "Click, or drag it to your stash, to buy." : "Not enough gold.";
+                (slot.PriceOf, slot.Price) = (o.Count > 1 ? $"{o.Count} for" : "Costs", $"{o.Price} gold");
+                slot.Note = $"You have {Stash.Items.Count(o.ItemId)}.";
+                slot.Tip = afford ? "Click to buy." : $"<color={MenuKit.Tag(MenuKit.Warning)}>You cannot pay for it.</color>";
                 wares.Add(slot);
             }
             view.Wares = wares.ToArray();
@@ -256,24 +238,16 @@ namespace Gravelight.Raid
                 {
                     if (!SkillCaster.IsBuilt(s) || IsUnlocked(cls, s)) continue;
                     _shownUnlocks.Add(new ShopOffer(ShopKind.Unlock, UnlockIds.Of(s), _shopConfig.PriceOf(s)));
-                    unlocks.Add(new ShopRow
-                    {
-                        Text = $"Skill: {ClassKits.DisplayName(s)}  ·  {_shopConfig.PriceOf(s)} gold",
-                        Enabled = Stash.Gold >= _shopConfig.PriceOf(s),
-                    });
+                    unlocks.Add(Lesson(ClassKits.DisplayName(s), "Skill", KitText.Describe(s), _shopConfig.PriceOf(s)));
                 }
                 foreach (PerkId p in ClassKits.PerksOf(cls.Class))
                 {
                     if (!SkillCaster.IsBuilt(p) || IsUnlocked(cls, p)) continue;
                     _shownUnlocks.Add(new ShopOffer(ShopKind.Unlock, UnlockIds.Of(p), _shopConfig.PriceOf(p)));
-                    unlocks.Add(new ShopRow
-                    {
-                        Text = $"Perk: {ClassKits.DisplayName(p)}  ·  {_shopConfig.PriceOf(p)} gold",
-                        Enabled = Stash.Gold >= _shopConfig.PriceOf(p),
-                    });
+                    unlocks.Add(Lesson(ClassKits.DisplayName(p), "Perk", KitText.Describe(p), _shopConfig.PriceOf(p)));
                 }
                 if (unlocks.Count == 0)
-                    unlocks.Add(new ShopRow { Text = $"Every {cls.DisplayName} skill and perk is learned", Enabled = false });
+                    unlocks.Add(new ShopRow { Title = $"The {cls.DisplayName.ToLowerInvariant()} knows it all", Text = "There is nothing left for me to teach.", Enabled = false });
             }
             view.Unlocks = unlocks.ToArray();
             view.Quests = QuestRows();
@@ -286,6 +260,7 @@ namespace Gravelight.Raid
             _shownSell.Clear();
             var stash = new List<PackSlot>();
             int total = 0;
+            const string many = "Click to sell one, with Shift to sell all.";
             foreach (string id in ids)
             {
                 int have = Stash.Items.Count(id);
@@ -298,30 +273,32 @@ namespace Gravelight.Raid
                 if (fence && sellable)
                 {
                     slot.Corner = $"{price}g";
-                    slot.Note = $"<color=#FFD15A>{price} gold</color> each";
-                    slot.Tip = $"Click: sell one.  Drag to {merchants[_merchant].Name}'s board: sell them all.";
+                    slot.Tip = have > 1 ? many : "Click to sell it.";
                 }
                 stash.Add(slot);
             }
             PlaceSlots(StashLayout(), _config.StashColumns, _config.StashRows, _shownSell, stash, record: false);
             view.Stash = stash.ToArray();
-            view.StashHeader = $"YOUR STASH  ·  <color=#FFD15A>{Stash.Gold}</color> gold";
+            view.StashNote = StashNote();
 
-            _sb.Clear();
-            _sb.Append("<color=#C79A3D>WHAT I PAY</color>\n");
-            foreach (TreasurePrice t in _shopConfig.Treasures)
+            // What the fence pays, dearest first.
+            var paid = new List<TreasurePrice>(_shopConfig.Treasures);
+            paid.Sort((a, b) => b.Price.CompareTo(a.Price));
+            view.Prices = new ShopRow[paid.Count];
+            for (int i = 0; i < paid.Count; i++)
             {
-                int have = Stash.Items.Count(t.ItemId);
-                _sb.Append(ItemName(t.ItemId)).Append("  <color=#FFD15A>").Append(t.Price).Append("g</color>");
-                if (have > 0) _sb.Append("  <color=#A89E88>(you have ").Append(have).Append(")</color>");
-                _sb.Append('\n');
+                int have = Stash.Items.Count(paid[i].ItemId);
+                PackSlot item = GridSlot(paid[i].ItemId, have);
+                view.Prices[i] = new ShopRow { Title = item.Name, Icon = item.Icon, Look = item.Look, Price = item.Price, Have = have > 0 ? $"you have {have}" : "", Enabled = have > 0 };
             }
-            view.PriceList = _sb.ToString();
             view.CanSellAll = total > 0;
-            view.SellAllText = total > 0 ? $"Sell all treasure  ·  {total} gold" : "No treasure to sell yet";
+            view.SellAllText = total > 0 ? $"Sell all your treasure for {total} gold" : "You have no treasure to sell";
 
             _shopScreen.Show(view);
             if (_hubBar != null) _hubBar.Show(true, _tab, Stash.Gold);
         }
+
+        private ShopRow Lesson(string title, string kind, string what, int price) =>
+            new ShopRow { Title = title, Text = $"{kind}. {what}", Price = $"{price} gold", Enabled = Stash.Gold >= price };
     }
 }

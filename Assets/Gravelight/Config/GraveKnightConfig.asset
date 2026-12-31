@@ -37,8 +37,10 @@ MonoBehaviour:
   AttackClip: GraveKnight_Attack
   HitClip: GraveKnight_Hit
   DeathClip: GraveKnight_Death
+  SleepStretch: {x: 1.2, y: 1.7}
+  SleepNod: 3.4
   ModelSink: 0.14959405
-  ModelDeathRise: 0.059
+  ModelDeathRise: 0.066
   StanceHeight: 0
   Skin: {fileID: 11400000, guid: 9f46dc74c143a16438f7de5b6fbee45a, type: 2}
   BlockChance: 0

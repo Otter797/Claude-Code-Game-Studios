@@ -39,6 +39,8 @@ MonoBehaviour:
   AttackClip: DireWolf_Boss_Battle_Skill02_01
   HitClip: DireWolf_Normal_Damage_FrontWeak01
   DeathClip: DireWolf_Boss_Damage_Death01
+  SleepStretch: {x: 1.2, y: 1.7}
+  SleepNod: 3.4
   ModelSink: 0
   ModelDeathRise: 0
   StanceHeight: 0

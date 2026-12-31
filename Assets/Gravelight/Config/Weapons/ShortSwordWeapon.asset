@@ -76,5 +76,5 @@ MonoBehaviour:
       Pull: {x: 0, y: 0, z: 0}
       Lies: {x: 0, y: 0, z: 0}
       ShotLength: 0
-      Written: 4
+      Written: 5
   ExtraLoadout: []

@@ -480,8 +480,8 @@ namespace Gravelight.Tests.PlayMode
             RaidSession raid = Build(Stash(100, ("longsword", 1)));
             yield return null;
 
-            Assert.AreEqual(HubTab.Lobby, raid.CurrentTab, "the menu opens on the lobby");
-            foreach (HubTab tab in new[] { HubTab.Stash, HubTab.Character, HubTab.Trader, HubTab.Lobby })
+            Assert.AreEqual(HubTab.Home, raid.CurrentTab, "the game opens on the main menu");
+            foreach (HubTab tab in new[] { HubTab.Stash, HubTab.Character, HubTab.Trader, HubTab.Lobby, HubTab.Home })
             {
                 raid.ShowTab(tab);
                 Assert.AreEqual(tab, raid.CurrentTab);
@@ -540,9 +540,9 @@ namespace Gravelight.Tests.PlayMode
             RaidSession raid = Build(Stash(0, ("longsword", 1), ("ruby_brooch", 3)));
             yield return null;
             raid.SellTreasure("ruby_brooch", 1);
-            StringAssert.Contains("Sold a sapphire brooch for ", raid.LastMessage);
+            StringAssert.Contains("Sapphire brooch sold for ", raid.LastMessage);
             raid.SellTreasure("ruby_brooch", int.MaxValue);
-            StringAssert.Contains("Sold 2 sapphire brooch for ", raid.LastMessage);
+            StringAssert.Contains("Sapphire brooch ×2 sold for ", raid.LastMessage);
         }
 
         [UnityTest]

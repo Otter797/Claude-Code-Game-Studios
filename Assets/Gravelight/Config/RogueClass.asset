@@ -32,6 +32,10 @@ MonoBehaviour:
     HeadTint: {r: 0, g: 0, b: 0, a: 0}
     Shield: 0
     Twin: 0
+  Figure: {fileID: 11400000, guid: 44861142b2c553141b00095fe93cc8a6, type: 2}
+  FigureMirrored: 0
+  FigureStands: {x: 0, y: 0}
+  FigureWeapon: daggers
   Arms: {fileID: 1558041179947496924, guid: c614a201461fbe04a994706bfef43920, type: 3}
   Hands: {fileID: 11400000, guid: 281044599b1501140abcce70710de0ce, type: 2}
   HeldModel: {fileID: 2664386095669163775, guid: efff8013bdde70c4c9af4748a8944523, type: 3}
@@ -80,7 +84,7 @@ MonoBehaviour:
       Pull: {x: 0, y: 0, z: 0}
       Lies: {x: 0, y: 0, z: 0}
       ShotLength: 0
-      Written: 4
+      Written: 5
   Bow: {fileID: 0}
   ExtraLoadout: []
   StarterExtras: []

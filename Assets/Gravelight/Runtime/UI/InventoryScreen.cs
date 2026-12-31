@@ -10,10 +10,9 @@ using UnityEngine.UI;
 namespace Gravelight.UI
 {
     /// <summary>
-    /// The inventory screen (Tab or I, or Select on a gamepad) during a raid: the gear brought from
-    /// the stash, the loot found so far with what the shop pays for it, and what the haul is worth.
-    /// Display only. The world does not stop while it is open: the player stands still, and a blow
-    /// closes it.
+    /// The inventory (Tab or I, or Select on a gamepad) during a raid: the weapon and the bag that were brought, and what has been
+    /// found so far with what it would fetch. Display only. The world does not stop while it is open: the player stands still, and a
+    /// blow closes it.
     /// </summary>
     public sealed class InventoryScreen : MonoBehaviour
     {
@@ -23,33 +22,24 @@ namespace Gravelight.UI
         [SerializeField] private ShopConfig _shop;
         [SerializeField] private PauseMenu _pause;
 
-        private const int Columns = 4, Rows = 3;
-        private const float SlotSize = 104f, ColumnPitch = 128f, RowPitch = 152f;
+        private const float Cell = 62f, Margin = 28f, Between = 44f;
+        private const int FoundRows = 6;
         private const float RefreshSeconds = 0.2f;
-        private static readonly Color Ivory = new Color(0.9f, 0.88f, 0.8f);
-        private static readonly Color Dim = new Color(0.62f, 0.58f, 0.5f);
-        private static readonly Color Gold = new Color(1f, 0.82f, 0.35f);
-
-        private sealed class Slot
-        {
-            public Image Icon;
-            public Text Letters, Count, Caption;
-        }
 
         private readonly ScriptedFighterInput _idle = new ScriptedFighterInput();
-        private readonly List<Slot> _gearSlots = new List<Slot>(), _lootSlots = new List<Slot>();
-        private readonly Dictionary<string, TreasureItem> _treasures = new Dictionary<string, TreasureItem>();
         private Dictionary<string, int> _prices;
         private RectTransform _panel;
-        private Text _gold, _worth, _lootEmpty;
+        private ItemGrid _weapon, _bag, _found;
+        private Text _weaponName, _worth, _gold, _nothing;
+        private string _last = "";
         private IFighterInput _savedInput;
         private float _refreshIn;
 
         /// <summary>True while the screen is open.</summary>
         public bool IsOpen => _panel != null && _panel.gameObject.activeSelf;
-        /// <summary>Names shown under the gear slots, in order (for tests).</summary>
+        /// <summary>Names of the gear shown, in order (for tests).</summary>
         public IReadOnlyList<string> GearShown => _gearShown;
-        /// <summary>Names shown under the loot slots, in order (for tests).</summary>
+        /// <summary>Names of the loot shown, in order (for tests).</summary>
         public IReadOnlyList<string> LootShown => _lootShown;
         /// <summary>The haul's worth as last shown, gold (for tests).</summary>
         public int WorthShown { get; private set; }
@@ -68,9 +58,6 @@ namespace Gravelight.UI
 
         private void Start()
         {
-            if (_config != null && _config.LooseTreasures != null)
-                foreach (TreasureItem t in _config.LooseTreasures)
-                    if (!string.IsNullOrEmpty(t.ItemId)) _treasures[t.ItemId] = t;
             _prices = _shop != null ? _shop.TreasurePrices() : new Dictionary<string, int>();
             BuildUi();
             if (_player != null) _player.OnHitReceived += HandleHit;
@@ -91,11 +78,9 @@ namespace Gravelight.UI
             if (_panel == null) return;
             Keyboard kb = Keyboard.current;
             Gamepad pad = Gamepad.current;
-            Mouse mouse = Mouse.current;
             bool toggle = (kb != null && (kb.tabKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame))
                 || (pad != null && pad.selectButton.wasPressedThisFrame);
-            bool leave = (kb != null && kb.escapeKey.wasPressedThisFrame) || (mouse != null && mouse.rightButton.wasPressedThisFrame)
-                || (pad != null && pad.buttonEast.wasPressedThisFrame);
+            bool leave = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame);
 
             if (IsOpen)
             {
@@ -124,6 +109,7 @@ namespace Gravelight.UI
                 _savedInput = _player.CurrentInput;
                 _player.SetInput(_idle);
             }
+            _last = "";
             Refresh();
             return true;
         }
@@ -142,39 +128,44 @@ namespace Gravelight.UI
         {
             _refreshIn = RefreshSeconds;
             RaidCarry carry = _raid.Carry;
-            Fill(_gearSlots, InventoryList.Gear(carry), _gearShown);
-            List<InventoryEntry> loot = InventoryList.Loot(carry, _prices);
-            Fill(_lootSlots, loot, _lootShown);
-            _lootEmpty.enabled = loot.Count == 0;
+            List<InventoryEntry> gear = InventoryList.Gear(carry), loot = InventoryList.Loot(carry, _prices);
             WorthShown = InventoryList.HaulValue(carry, _prices);
-            _gold.text = $"<color=#FFD15A>{carry.LootGold}</color> gold found";
-            _worth.text = $"Worth <color=#FFD15A>{WorthShown} gold</color> if you get out";
+
+            // The grids are laid out anew only when something has changed: that hides the description the pointer may be on.
+            _names.Clear();
+            foreach (InventoryEntry e in gear) _names.Append(e.ItemId).Append(e.Count).Append(' ');
+            _names.Append('|');
+            foreach (InventoryEntry e in loot) _names.Append(e.ItemId).Append(e.Count).Append(' ');
+            _names.Append(carry.LootGold);
+            string now = _names.ToString();
+            if (now == _last) return;
+            _last = now;
+
+            string weapon = _raid.ChosenClass != null ? _raid.ChosenClass.WeaponItemId : null;
+            PackSlot[] brought = Slots(gear, _gearShown), found = Slots(loot, _lootShown);
+            int held = gear.FindIndex(e => e.ItemId == weapon);
+            _weapon.Show(held >= 0 ? new[] { brought[held] } : null);
+            _weaponName.text = held >= 0 ? brought[held].Name : "No weapon";
+            _bag.Show(System.Array.FindAll(brought, slot => held < 0 || slot.Name != brought[held].Name));
+            _found.Show(found);
+            _nothing.enabled = loot.Count == 0;
+            var plain = System.Globalization.CultureInfo.InvariantCulture;
+            _gold.text = $"<color={MenuKit.Tag(MenuKit.Gold)}>{carry.LootGold.ToString("N0", plain)}</color> gold found";
+            _worth.text = $"worth <color={MenuKit.Tag(MenuKit.Gold)}>{WorthShown.ToString("N0", plain)}</color> gold if you get out";
         }
 
-        private void Fill(List<Slot> slots, List<InventoryEntry> entries, List<string> shown)
+        private readonly System.Text.StringBuilder _names = new System.Text.StringBuilder();
+
+        private PackSlot[] Slots(List<InventoryEntry> entries, List<string> shown)
         {
             shown.Clear();
-            for (int i = 0; i < slots.Count; i++)
+            var slots = new PackSlot[entries.Count];
+            for (int i = 0; i < slots.Length; i++)
             {
-                Slot slot = slots[i];
-                bool used = i < entries.Count;
-                slot.Icon.enabled = slot.Letters.enabled = slot.Count.enabled = slot.Caption.enabled = false;
-                if (!used) continue;
-                InventoryEntry e = entries[i];
-                string name = NameOf(e.ItemId);
-                shown.Add(name);
-                Sprite icon = _config != null ? _config.IconFor(e.ItemId) : null;
-                if (icon == null) icon = ItemArt.Icon(e.ItemId);
-                slot.Icon.enabled = icon != null;
-                slot.Icon.sprite = icon;
-                FitIcon(slot.Icon.rectTransform, icon, SlotSize - 12f);
-                slot.Letters.enabled = icon == null;
-                slot.Letters.text = name.Length > 1 ? name.Substring(0, 2) : name;
-                slot.Count.enabled = e.Count > 1;
-                slot.Count.text = "x" + e.Count;
-                slot.Caption.enabled = true;
-                slot.Caption.text = e.UnitValue > 0 ? $"{name}\n<color=#FFD15A>{e.TotalValue} gold</color>" : name;
+                slots[i] = _raid.GridSlot(entries[i].ItemId, entries[i].Count);
+                shown.Add(slots[i].Name);
             }
+            return slots;
         }
 
         /// <summary>
@@ -197,84 +188,38 @@ namespace Gravelight.UI
             icon.localRotation = Quaternion.Euler(0f, 0f, 45f);
         }
 
-        private string NameOf(string itemId)
-        {
-            if (_treasures.TryGetValue(itemId, out TreasureItem t) && !string.IsNullOrEmpty(t.DisplayName)) return t.DisplayName;
-            if (string.IsNullOrEmpty(itemId)) return "";
-            string s = itemId.Replace('_', ' ');
-            return char.ToUpperInvariant(s[0]) + s.Substring(1);
-        }
-
         private void BuildUi()
         {
-            const int width = 1200, height = 720;
-            RectTransform root = UiKit.MakeCanvas(transform, "InventoryCanvas", 250);
-            Image veil = UiKit.MakeImage(root, "InventoryPanel", new Color(0f, 0f, 0f, 0.6f));
-            _panel = veil.rectTransform;
-            UiKit.Stretch(_panel);
+            RectTransform root = MenuKit.MakeCanvas(transform, "InventoryCanvas", 250);
+            _panel = MenuKit.MakePage(root, "InventoryPanel", out RectTransform on);
+            Image veil = UiKit.MakeImage(_panel, "Veil", new Color(0f, 0f, 0f, 0.8f));
+            UiKit.Stretch(veil.rectTransform);
+            veil.transform.SetAsFirstSibling();
 
-            Image board = UiSkin.Apply(UiKit.MakeImage(_panel, "Board", Color.white), UiSkin.Panel);
-            var centre = new Vector2(0.5f, 0.5f);
-            UiKit.Anchor(board.rectTransform, centre, Vector2.zero, new Vector2(width, height), centre);
-            RectTransform b = board.rectTransform;
+            int columns = _config != null ? _config.BagColumns : 9, rows = _config != null ? _config.BagRows : 5;
+            float half = columns * Cell, wide = 2f * half + Between + 2f * Margin;
+            float left = (MenuKit.Width - wide) * 0.5f + Margin, right = left + half + Between;
+            // The bag's foot and that of the finds are level.
+            float grids = Mathf.Max(rows * Cell + Cell + 60f, FoundRows * Cell), high = 74f + grids + 66f, top = (MenuKit.Height - high) * 0.5f;
+            float foot = top + 74f + grids;
+            RectTransform board = MenuKit.Panel(on, "Board", left - Margin, top, wide, high);
+            board.Find("Fill").GetComponent<Image>().color = MenuKit.Of(0x0D0A08, 0.995f);     // the raid's own words must not shine through
+            var tip = new ItemTooltip(on);
 
-            Label(b, "Title", 34, TextAnchor.MiddleLeft, Ivory, new Vector2(-550f, 305f), 500f, FontStyle.Bold).text = "INVENTORY";
-            _gold = Label(b, "Gold", 24, TextAnchor.MiddleRight, Ivory, new Vector2(300f, 305f), 500f);
+            MenuKit.Heading(on, "GearTitle", "What you brought", 26, MenuKit.Subhead, left, top + 18f, half);
+            _weapon = new ItemGrid(on, "GearWeapon", left, top + 74f, 4, 1, Cell, tip, lines: false);
+            _weaponName = MenuKit.Words(on, "WeaponName", "", 21, MenuKit.Body, left + 4f * Cell + 18f, top + 74f + 15f, half - 4f * Cell - 18f);
+            _bag = new ItemGrid(on, "Gear", left, foot - rows * Cell, columns, rows, Cell, tip);
 
-            Label(b, "GearTitle", 22, TextAnchor.MiddleLeft, Ivory, new Vector2(-550f, 245f), 500f, FontStyle.Bold).text = "GEAR";
-            Label(b, "LootTitle", 22, TextAnchor.MiddleLeft, Ivory, new Vector2(50f, 245f), 500f, FontStyle.Bold).text = "LOOT";
-            UiKit.Anchor(UiKit.MakeImage(b, "Divider", new Color(0f, 0f, 0f, 0.55f)).rectTransform, centre, new Vector2(0f, -30f), new Vector2(3f, 520f), centre);
+            MenuKit.Heading(on, "LootTitle", "What you have found", 26, MenuKit.Subhead, right, top + 18f, half);
+            _worth = MenuKit.Words(on, "Worth", "", 19, MenuKit.Body, right, top + 25f, half, TextAnchor.MiddleRight);
+            _found = new ItemGrid(on, "Loot", right, foot - FoundRows * Cell, columns, FoundRows, Cell, tip);
+            _nothing = MenuKit.Words(on, "Nothing", "Nothing yet.", 20, MenuKit.Quiet, right, foot - FoundRows * Cell * 0.5f - 15f, half, TextAnchor.MiddleCenter);
 
-            BuildGrid(b, -550f, _gearSlots, "Gear");
-            BuildGrid(b, 50f, _lootSlots, "Loot");
-            _lootEmpty = Label(b, "LootEmpty", 18, TextAnchor.MiddleCenter, Dim, new Vector2(300f, -30f), 460f);
-            _lootEmpty.text = "Nothing yet.";
-
-            _worth = Label(b, "Worth", 24, TextAnchor.MiddleLeft, Ivory, new Vector2(-550f, -312f), 600f);
-            Label(b, "Risk", 18, TextAnchor.MiddleRight, new Color(0.85f, 0.45f, 0.38f), new Vector2(300f, -312f), 500f).text = "Die, and all of it is lost.";
-
+            MenuKit.Words(on, "Risk", "Die, and all of it is lost.", 19, MenuKit.Warning, left, foot + 20f, half);
+            _gold = MenuKit.Words(on, "Gold", "", 19, MenuKit.Body, right, foot + 20f, half);
+            MenuKit.Keys(on, "Keys", right + half, foot + 19f, TextAnchor.MiddleRight, "Tab", "close");
             _panel.gameObject.SetActive(false);
-        }
-
-        // A grid of slots whose left edge is at `left`, from the board's centre.
-        private static void BuildGrid(RectTransform board, float left, List<Slot> slots, string prefix)
-        {
-            var centre = new Vector2(0.5f, 0.5f);
-            for (int row = 0; row < Rows; row++)
-            for (int col = 0; col < Columns; col++)
-            {
-                var at = new Vector2(left + SlotSize * 0.5f + col * ColumnPitch, 150f - row * RowPitch);
-                Image frame = UiKit.MakeImage(board, prefix + "Slot" + slots.Count, Color.white);
-                frame.sprite = InventoryArt.Slot;
-                UiKit.Anchor(frame.rectTransform, centre, at, new Vector2(SlotSize, SlotSize), centre);
-
-                var slot = new Slot();
-                slot.Icon = UiKit.MakeImage(frame.rectTransform, "Icon", Color.white);
-                slot.Icon.preserveAspect = true;
-                UiKit.Anchor(slot.Icon.rectTransform, centre, Vector2.zero, new Vector2(SlotSize - 12f, SlotSize - 12f), centre);
-                slot.Letters = UiKit.MakeText(frame.rectTransform, "Letters", 34, TextAnchor.MiddleCenter, new Color(0.45f, 0.43f, 0.4f));
-                UiKit.Stretch(slot.Letters.rectTransform);
-                slot.Letters.fontStyle = FontStyle.Bold;
-                slot.Count = UiKit.MakeText(frame.rectTransform, "Count", 20, TextAnchor.LowerRight, Ivory);
-                slot.Count.font = UiSkin.PlainFont;    // number badges stay plain, to read at a glance
-                UiKit.Stretch(slot.Count.rectTransform);
-                slot.Count.rectTransform.offsetMin = new Vector2(8f, 6f);
-                slot.Count.rectTransform.offsetMax = new Vector2(-9f, -6f);
-                slot.Count.fontStyle = FontStyle.Bold;
-                slot.Caption = UiKit.MakeText(board, prefix + "Caption" + slots.Count, 15, TextAnchor.UpperCenter, Ivory);
-                UiKit.Anchor(slot.Caption.rectTransform, centre, at + new Vector2(0f, -SlotSize * 0.5f - 4f), new Vector2(ColumnPitch - 4f, 40f), new Vector2(0.5f, 1f));
-                slots.Add(slot);
-            }
-        }
-
-        private static Text Label(RectTransform parent, string name, int size, TextAnchor align, Color color, Vector2 at, float width, FontStyle style = FontStyle.Normal)
-        {
-            Text text = UiKit.MakeText(parent, name, size, align, color);
-            bool right = align == TextAnchor.MiddleRight, mid = align == TextAnchor.MiddleCenter;
-            var pivot = new Vector2(right ? 1f : mid ? 0.5f : 0f, 0.5f);
-            UiKit.Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), right ? at + new Vector2(width * 0.5f, 0f) : at, new Vector2(width, 40f), pivot);
-            text.fontStyle = style;
-            return text;
         }
     }
 }

@@ -1,16 +1,22 @@
+using System.Collections;
 using System.Collections.Generic;
 using Gravelight.Config;
 using Gravelight.Core;
+using Gravelight.Skills;
 using Gravelight.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Gravelight.Raid
 {
     /// <summary>
-    /// The main menu between raids: four screens behind a tab bar. Lobby (choose the map, start),
-    /// stash (choose what to bring), character (class, skills, perks) and trader (buy, sell, quests).
+    /// The menus between raids: the main menu, and behind it four pages with a strip along the top. Raid (choose the map, start),
+    /// stash (choose what to bring), character (class, skills, perks) and merchants (buy, sell, quests). Behind them all stands
+    /// the chosen class's figure in a corner of the map (<see cref="HubStage"/>).
     /// </summary>
     public sealed partial class RaidSession
     {
@@ -22,24 +28,27 @@ namespace Gravelight.Raid
         private LobbyScreen _lobby;
         private LobbyShowcase _showcase;
         private PackScreen _packScreen;
-        private HubTab _tab = HubTab.Lobby, _tabBeforeTrader = HubTab.Lobby;
+        private HubTab _tab = HubTab.Home, _tabBeforeTrader = HubTab.Home;
         private readonly Dictionary<PlayerClass, PackPlan> _packs = new Dictionary<PlayerClass, PackPlan>();
         // Free placement: where each item sits in the stash grid and in each class's bag.
         private readonly Dictionary<string, ItemLayout> _layouts = new Dictionary<string, ItemLayout>();
         private readonly List<string> _shownStash = new List<string>(), _shownPack = new List<string>();
         private readonly List<QuestOffer> _shownQuests = new List<QuestOffer>();
 
-        /// <summary>The main menu screen that is showing (stash phase).</summary>
+        /// <summary>The page that is showing (between raids).</summary>
         public HubTab CurrentTab => _tab;
 
-        /// <summary>Shows one of the main menu's screens (stash phase only; the trader needs a shop).</summary>
+        /// <summary>Shows one of the pages (between raids only; the merchants need a shop).</summary>
         public void ShowTab(HubTab tab)
         {
             if (CurrentPhase != Phase.Stash) return;
             if (tab == HubTab.Trader && (_shopConfig == null || _shopScreen == null)) return;
             if (tab != HubTab.Trader) _tabBeforeTrader = tab;
+            // What was selected goes out of sight with its page.
+            if (tab != _tab && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+            if (tab != _tab) _turnedIn = Time.frameCount;
             _tab = tab;
-            if (_built) RefreshStashPanel();
+            if (_built) RefreshMenus();
         }
 
         // ---------- what to bring ----------
@@ -197,7 +206,7 @@ namespace Gravelight.Raid
         {
             Save();
             if (IsShopOpen) RefreshShop();
-            else if (_built) RefreshStashPanel();
+            else if (_built) RefreshMenus();
         }
 
         // What takes room in the bag: everything packed but the weapon in hand.
@@ -284,7 +293,7 @@ namespace Gravelight.Raid
         private void AfterPackChange()
         {
             Save();
-            if (_built) RefreshStashPanel();
+            if (_built) RefreshMenus();
         }
 
         // The chosen plan for a class: from this session, else from the save file, else (when asked)
@@ -341,10 +350,25 @@ namespace Gravelight.Raid
             if (CurrentPhase != Phase.Stash || _config == null || _config.Maps == null || index < 0 || index >= _config.Maps.Length) return false;
             MapEntry map = _config.Maps[index];
             if (index == MapIndex() || string.IsNullOrEmpty(map.SceneName) || !Application.CanStreamedLevelBeLoaded(map.SceneName)) return false;
-            Save();
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(map.SceneName);
+            LeaveFor(map);
             return true;
+        }
+
+        private void LeaveFor(MapEntry map)
+        {
+            Save();
+            StartCoroutine(Load(map.DisplayName, () => SceneManager.LoadScene(map.SceneName)));
+        }
+
+        // The loading holds the picture still, whatever it shows: so first black, with the place's name on it.
+        private IEnumerator Load(string place, System.Action load)
+        {
+            _opensOn = HubTab.Lobby;
+            _curtain.Lower(place);
+            yield return null;
+            yield return null;
+            Time.timeScale = 1f;
+            load();
         }
 
         // ---------- quests ----------
@@ -372,7 +396,7 @@ namespace Gravelight.Raid
                 if (q.Id != questId) continue;
                 if (!Quests.TryTurnIn(Stash, q.ToDef()))
                 {
-                    Toast($"Bring {q.Count} {ItemName(q.ItemId).ToLowerInvariant()} first.");
+                    Toast($"Still wanted: {ItemName(q.ItemId).ToLowerInvariant()}{Times(q.Count)}.");
                     return false;
                 }
                 Save();
@@ -392,124 +416,358 @@ namespace Gravelight.Raid
                 _shownQuests.Add(q);
                 int have = Stash.Items.Count(q.ItemId);
                 bool ready = Quests.CanTurnIn(Stash, q.ToDef());
+                PackSlot item = GridSlot(q.ItemId, q.Count);
                 rows.Add(new ShopRow
                 {
-                    Text = $"<b>{q.Title}</b>\n<size=13><i>{q.Pitch}</i></size>\nBring {q.Count} {ItemName(q.ItemId).ToLowerInvariant()}  <size=13>(have {have})</size>\n"
-                        + (ready ? $"<color=#7CE08F>Hand in for {q.Reward} gold</color>" : $"Pays {q.Reward} gold"),
+                    Title = q.Title,
+                    Text = $"<i>{q.Pitch}</i>",
+                    Have = $"{item.Name}: {Mathf.Min(have, q.Count)} of {q.Count}",
+                    Price = ready ? $"Hand in for {q.Reward} gold" : $"Pays {q.Reward} gold",
                     Enabled = ready,
-                    Icon = ItemIcon(q.ItemId),
+                    Icon = item.Icon,
+                    Look = item.Look,
                 });
             }
-            if (rows.Count == 0) rows.Add(new ShopRow { Text = "No more work for now.", Enabled = false });
+            if (rows.Count == 0) rows.Add(new ShopRow { Title = "No more work for now", Enabled = false });
             return rows.ToArray();
         }
 
-        // ---------- the screens ----------
+        // ---------- the pages ----------
 
-        private void BuildHubUi(RectTransform root)
+        // Seconds in which the black before the menus lifts when they open, and before the raid when it starts.
+        private const float MenusLift = 0.7f, RaidLift = 1.1f;
+        // The page the menus open on: the main menu when the game starts; after a raid or a journey the raid page.
+        private static HubTab _opensOn = HubTab.Home;
+
+        private RectTransform _menus;
+        private HomeScreen _home;
+        private CharacterScreen _characterScreen;
+        private HubStage _stage;
+        private MenuCurtain _curtain;
+        private Image _backdrop, _notice;
+        private Text _noticeText;
+        private int _turnedIn = -1;     // the frame in which a page was opened last
+
+        /// <summary>What is seen behind the pages, or null when this map has no place for it.</summary>
+        public HubStage Stage => _stage;
+
+        /// <summary>Set by the settings while they are open over the pages, so that no key does two things.</summary>
+        public bool SettingsOpen
         {
-            _lobby = new LobbyScreen(root, _config.BagColumns, _config.BagRows);
-            _showcase = LobbyShowcase.Create(transform);
+            get => _settingsOpen;
+            set
+            {
+                _settingsOpen = value;
+                if (_pages != null) _pages.alpha = value ? 0f : 1f;     // their words would shine through
+            }
+        }
+
+        private bool _settingsOpen;
+        private CanvasGroup _pages;
+
+        /// <summary>The settings are wanted (from the main menu).</summary>
+        public event System.Action SettingsAsked;
+
+        private void BuildMenus()
+        {
+            _menus = MenuKit.MakeCanvas(transform, "HubCanvas", 120);
+            _pages = _menus.gameObject.AddComponent<CanvasGroup>();
+            _backdrop = UiKit.MakeImage(_menus, "Backdrop", Color.white);
+            _backdrop.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;     // it stays behind the settings too
+            _backdrop.sprite = MenuArt.Dark;
+            UiKit.Stretch(_backdrop.rectTransform);
+
+            _home = new HomeScreen(_menus);
+            _home.Chosen += HandleHomeWord;
+            _home.ClassStepped += step => StepClass(step);
+
+            _lobby = new LobbyScreen(_menus, _config.BagColumns, _config.BagRows);
             _lobby.MapClicked += i => { if (!TravelToMap(i) && i != MapIndex()) Toast("That map is not in this build."); };
-            _lobby.StartClicked += () => { if (!BeginRaid()) Toast("No weapon in the stash for this class."); };
-            _lobby.ResetClicked += ResetStash;
-            _packScreen = new PackScreen(root, _config.BagColumns, _config.BagRows, _config.StashColumns, _config.StashRows);
-            _packScreen.StashClicked += i => { if (i < _shownStash.Count) PackAdd(_shownStash[i]); };
+            _lobby.StartClicked += StartRaid;
+
+            _packScreen = new PackScreen(_menus, _config.BagColumns, _config.BagRows, _config.StashColumns, _config.StashRows);
+            _packScreen.StashClicked += i => FromStash(i, id => PackAdd(id));
+            _packScreen.StashSent += i => FromStash(i, id => PackAdd(id, int.MaxValue));
             _packScreen.PackClicked += i => { if (i < _shownPack.Count) PackRemove(_shownPack[i]); };
-            _packScreen.StashDraggedToBag += (i, c, r) => { if (i < _shownStash.Count) PackAddAt(_shownStash[i], c, r); };
+            _packScreen.PackSent += i => { if (i < _shownPack.Count) PackRemove(_shownPack[i], int.MaxValue); };
+            _packScreen.StashDraggedToBag += (i, c, r) => FromStash(i, id => PackAddAt(id, c, r));
             _packScreen.PackDraggedToStash += (i, c, r) => { if (i < _shownPack.Count) PackRemoveAt(_shownPack[i], c, r); };
             _packScreen.StashMoved += (i, c, r) => { if (i < _shownStash.Count && !MoveInStash(_shownStash[i], c, r)) Toast("No room there."); };
             _packScreen.PackMoved += (i, c, r) => { if (i < _shownPack.Count && !MoveInBag(_shownPack[i], c, r)) Toast("No room there."); };
             _packScreen.UsualClicked += PackUsualKit;
-            _hubBar = new HubBar(root);
+            _packScreen.SortClicked += SortStash;
+
+            _characterScreen = new CharacterScreen(_menus);
+            _characterScreen.ClassClicked += HandleClassClicked;
+            _characterScreen.SkillClicked += i => { if (ChosenClass != null) ToggleSkill(ClassKits.SkillsOf(ChosenClass.Class)[i]); };
+            _characterScreen.PerkClicked += i => { if (ChosenClass != null) TogglePerk(ClassKits.PerksOf(ChosenClass.Class)[i]); };
+
+            BuildShopUi(_menus);
+            _hubBar = new HubBar(_menus);
             _hubBar.TabClicked += ShowTab;
+
+            // Short messages, in the strip between the names of the pages and the gold: there they cover nothing.
+            const float ends = 1716f, noticeHigh = 42f;
+            _notice = UiKit.MakeImage(_menus, "Notice", MenuKit.Of(0x0B0908, 0.96f));
+            UiKit.Anchor(_notice.rectTransform, new Vector2(0.5f, 1f), new Vector2(ends - MenuKit.Width * 0.5f, -14f), new Vector2(400f, noticeHigh), Vector2.one);
+            MenuKit.Line(_notice.rectTransform, MenuKit.Of(0x8A7550));
+            _noticeText = MenuKit.Words(_notice.rectTransform, "Text", "", 20, MenuKit.Bright, 0f, 0f, 0f, TextAnchor.MiddleCenter);
+            UiKit.Stretch(_noticeText.rectTransform);
+            _notice.gameObject.SetActive(false);
+
+            _curtain = MenuCurtain.Create(transform);
+            _menus.gameObject.SetActive(false);
         }
 
-        // Shows the tab bar and the current screen, each with fresh contents (stash phase).
-        private void ShowHub()
+        // The menus open: the player rests, the stage is set, and the black before it lifts.
+        private void OpenMenus()
+        {
+            (_tab, _opensOn) = (_opensOn, HubTab.Home);
+            int map = MapIndex();
+            if (map >= 0) _stage = HubStage.Create(transform, _player.GetComponentInChildren<Camera>(), _config.Maps[map]);
+            _backdrop.enabled = _stage == null;
+            if (_combatHud != null) _combatHud.Hidden = true;
+            _curtain.Lift(MenusLift);
+            RefreshMenus();
+        }
+
+        // An item shown in the stash is wanted in the bag: there with it, or a word on why it stays.
+        private void FromStash(int shown, System.Action<string> pack)
+        {
+            if (shown >= _shownStash.Count) return;
+            string id = _shownStash[shown];
+            if (CanBring(id)) pack(id);
+            else Toast(WhyItStays(id));
+        }
+
+        private string WhyItStays(string itemId) =>
+            IsTreasure(itemId) ? "Treasure stays in the stash." : $"The {ChosenClass.DisplayName.ToLowerInvariant()} cannot use it.";
+
+        // Shows the open page with fresh contents (between raids).
+        private void RefreshMenus()
         {
             if (_hubBar == null || CurrentPhase != Phase.Stash) return;
-            bool trader = _tab == HubTab.Trader && _shopConfig != null && _shopScreen != null;
-            if (_tab == HubTab.Trader && !trader) _tab = HubTab.Lobby;
+            EnsureLoanerWeapon();
+            if (_tab == HubTab.Trader && _shopConfig == null) _tab = HubTab.Home;
+            _menus.gameObject.SetActive(true);
+            _home.Panel.gameObject.SetActive(_tab == HubTab.Home);
             _lobby.Panel.gameObject.SetActive(_tab == HubTab.Lobby);
-            if (_showcase != null) _showcase.SetVisible(_tab == HubTab.Lobby);
             _packScreen.Panel.gameObject.SetActive(_tab == HubTab.Stash);
-            _stashPanel.gameObject.SetActive(_tab == HubTab.Character);
-            if (_shopScreen != null) _shopScreen.SetOpen(trader);
-            if (_tab == HubTab.Lobby) RefreshLobby();
-            if (_tab == HubTab.Stash) RefreshPack();
-            if (trader) RefreshShop();
-            _hubBar.Show(true, _tab, Stash.Gold);
+            _characterScreen.Panel.gameObject.SetActive(_tab == HubTab.Character);
+            _shopScreen.SetOpen(_tab == HubTab.Trader);
+            if (_stage != null)
+            {
+                _stage.Show(ChosenClass);
+                _stage.Frame(FigureX(_tab), _tab != HubTab.Trader, atOnce: !_stage.Framed);
+            }
+            switch (_tab)
+            {
+                case HubTab.Home: RefreshHome(); break;
+                case HubTab.Lobby: RefreshLobby(); break;
+                case HubTab.Stash: RefreshPack(); break;
+                case HubTab.Character: RefreshCharacter(); break;
+                default: RefreshShop(); break;
+            }
+            if (_showcase != null) _showcase.SetVisible(_tab == HubTab.Lobby);
+            _hubBar.Show(_tab != HubTab.Home, _tab, Stash.Gold);
         }
 
-        private void HideHub()
+        private void HideMenus()
         {
             if (_hubBar == null) return;
-            _hubBar.Show(false, _tab, 0);
-            _lobby.Panel.gameObject.SetActive(false);
+            _shopScreen.SetOpen(false);
+            _menus.gameObject.SetActive(false);
             if (_showcase != null) _showcase.SetVisible(false);
-            _packScreen.Panel.gameObject.SetActive(false);
-            if (_stashPanel != null) _stashPanel.gameObject.SetActive(false);
-            if (_shopScreen != null) _shopScreen.SetOpen(false);
+            if (_stage != null) _stage.End();
+            _stage = null;
+            if (_combatHud != null) _combatHud.Hidden = false;
         }
 
-        // Tab (or the gamepad's shoulder buttons) steps through the screens.
-        private void HandleHubKeys(Keyboard kb, Gamepad pad)
+        private static float FigureX(HubTab tab) =>
+            tab == HubTab.Home ? HomeScreen.FigureX : tab == HubTab.Stash ? PackScreen.FigureX : tab == HubTab.Character ? CharacterScreen.FigureX : LobbyScreen.FigureX;
+
+        private void HandleHomeWord(HomeWord word)
+        {
+            switch (word)
+            {
+                case HomeWord.Raid: ShowTab(HubTab.Lobby); break;
+                case HomeWord.Stash: ShowTab(HubTab.Stash); break;
+                case HomeWord.Character: ShowTab(HubTab.Character); break;
+                case HomeWord.Merchants: ShowTab(HubTab.Trader); break;
+                case HomeWord.Settings: SettingsAsked?.Invoke(); break;
+                case HomeWord.Quit: PauseMenu.QuitGame(); break;
+            }
+        }
+
+        /// <summary>Chooses the next class that can be played (+1), or the one before (-1).</summary>
+        public void StepClass(int step)
+        {
+            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            if (roster == null || CurrentPhase != Phase.Stash) return;
+            int count = roster.Classes.Length;
+            for (int i = 1; i < count; i++)
+            {
+                ClassConfig next = roster.Classes[((_classIndex + step * i) % count + count) % count];
+                if (next != null && next.Playable && SelectClass(next.Class)) return;
+            }
+        }
+
+        private void HandleClassClicked(int index)
+        {
+            if (_caster == null || _caster.Roster == null || index >= _caster.Roster.Classes.Length) return;
+            ClassConfig c = _caster.Roster.Classes[index];
+            if (c != null && !SelectClass(c.Class)) Toast($"The {c.DisplayName} is coming in a later build.");
+        }
+
+        // From the raid page into the raid, behind black that lifts.
+        private void StartRaid()
+        {
+            if (_curtain.IsDown || CurrentPhase != Phase.Stash) return;
+            if (BeginRaid()) _curtain.Lift(RaidLift);
+            else Toast("Not all of what you bring is in your stash.");
+        }
+
+        /// <summary>Puts the stash in order: what can be brought first, then by name.</summary>
+        public void SortStash()
+        {
+            if (CurrentPhase != Phase.Stash) return;
+            ForgetLayouts(StashGridName);
+            AfterLayoutChange();
+        }
+
+        // ---------- their keys ----------
+
+        // A button that is selected takes Enter, a gamepad's A and the arrows itself, through the EventSystem.
+        private void UpdateMenus(Keyboard kb, Gamepad pad)
+        {
+            // The key that opened a page does nothing more on it.
+            if (SettingsOpen || _curtain.IsDown || _turnedIn == Time.frameCount) return;
+            bool enter = Pressed(kb?.enterKey) || Pressed(kb?.numpadEnterKey);
+            bool right = Pressed(kb?.rightArrowKey) || Pressed(pad?.dpad.right) || Pressed(pad?.leftStick.right);
+            bool left = Pressed(kb?.leftArrowKey) || Pressed(pad?.dpad.left) || Pressed(pad?.leftStick.left);
+            if (_tab == HubTab.Home)
+            {
+                _home.KeepSelection();
+                if (right || Pressed(kb?.dKey)) StepClass(1);
+                else if (left || Pressed(kb?.aKey)) StepClass(-1);
+            }
+            else if (Pressed(kb?.escapeKey) || Pressed(pad?.buttonEast))
+            {
+                ShowTab(HubTab.Home);
+                return;
+            }
+            else if (!HasSelection)
+            {
+                bool updown = Pressed(kb?.upArrowKey) || Pressed(kb?.downArrowKey) || Pressed(pad?.dpad.up) || Pressed(pad?.dpad.down) || Pressed(pad?.leftStick.up) || Pressed(pad?.leftStick.down);
+                if ((right || left || updown) && EventSystem.current != null && FirstOn(_tab) is Selectable first) EventSystem.current.SetSelectedGameObject(first.gameObject);
+                else if (enter && _tab == HubTab.Lobby)
+                {
+                    StartRaid();
+                    return;
+                }
+            }
+
+            StepTab(kb, pad);
+            if (kb == null) return;
+            if (kb.mKey.wasPressedThisFrame) { if (IsShopOpen) CloseShop(); else OpenShop(); }
+            if (_tab == HubTab.Lobby && kb.tKey.wasPressedThisFrame) TravelToNextMap();
+            if (_tab == HubTab.Character) HandleDigits(kb, HandleClassClicked);
+            if (_tab == HubTab.Trader) HandleDigits(kb, SelectMerchant);
+        }
+
+        private static bool Pressed(ButtonControl key) => key != null && key.wasPressedThisFrame;
+
+        private static bool HasSelection => EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null && EventSystem.current.currentSelectedGameObject.activeInHierarchy;
+
+        // What the arrows and a gamepad start from on a page.
+        private Selectable FirstOn(HubTab tab)
+        {
+            switch (tab)
+            {
+                case HubTab.Lobby: return _lobby.StartButton;
+                case HubTab.Stash: return _packScreen.StashGrid.Block(0) ?? _packScreen.BagGrid.Block(0);
+                case HubTab.Character: return _characterScreen.Class(Mathf.Clamp(_classIndex, 0, 3));
+                case HubTab.Trader: return _shopScreen.Card(Mathf.Clamp(_merchant, 0, ShopScreen.MaxMerchants - 1));
+                default: return null;
+            }
+        }
+
+        // Tab (with Shift: back), or the gamepad's shoulder buttons, steps through the pages.
+        private void StepTab(Keyboard kb, Gamepad pad)
         {
             int step = 0;
-            if (kb != null && kb.tabKey.wasPressedThisFrame) step = kb.shiftKey.isPressed ? -1 : 1;
-            if (pad != null && pad.rightShoulder.wasPressedThisFrame) step = 1;
-            if (pad != null && pad.leftShoulder.wasPressedThisFrame) step = -1;
+            if (Pressed(kb?.tabKey)) step = kb.shiftKey.isPressed ? -1 : 1;
+            if (Pressed(pad?.rightShoulder)) step = 1;
+            if (Pressed(pad?.leftShoulder)) step = -1;
             if (step == 0) return;
-            const int count = 4;
+            const int count = (int)HubTab.Home;           // the main menu is not one of them
+            int from = _tab == HubTab.Home ? (step > 0 ? -1 : count) : (int)_tab;
             for (int i = 1; i <= count; i++)
             {
-                var next = (HubTab)((((int)_tab + step * i) % count + count) % count);
+                var next = (HubTab)(((from + step * i) % count + count) % count);
                 if (next == HubTab.Trader && _shopConfig == null) continue;
                 ShowTab(next);
                 return;
             }
         }
 
+        private static readonly Key[] Digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
+
+        private static void HandleDigits(Keyboard kb, System.Action<int> chosen)
+        {
+            for (int i = 0; i < Digits.Length; i++)
+                if (kb[Digits[i]].wasPressedThisFrame) chosen(i);
+        }
+
+        // ---------- what is on them ----------
+
+        private void RefreshHome()
+        {
+            ClassConfig cls = ChosenClass;
+            _sb.Clear();
+            if (cls != null) _sb.Append(ItemName(cls.WeaponItemId));
+            AppendNames(ChosenSkills, s => ClassKits.DisplayName(s), "  \u00B7  ");
+            _home.Show(new HomeView { ClassName = cls != null ? cls.DisplayName : "", Kit = _sb.ToString(), Gold = Stash.Gold, Merchants = _shopConfig != null });
+        }
+
         private void RefreshLobby()
         {
             var view = new LobbyView();
-            int current = MapIndex();
-            if (_config.Maps != null && _config.Maps.Length > 0 && current >= 0)
+            int here = MapIndex();
+            if (here < 0) view.Maps = new[] { new MapView { Name = CurrentMapName, Selected = true, Available = true } };
+            else
             {
-                view.Maps = new ChoiceView[_config.Maps.Length];
-                for (int i = 0; i < _config.Maps.Length; i++)
+                view.Maps = new MapView[_config.Maps.Length];
+                for (int i = 0; i < view.Maps.Length; i++)
                 {
                     MapEntry map = _config.Maps[i];
-                    bool loadable = !string.IsNullOrEmpty(map.SceneName) && Application.CanStreamedLevelBeLoaded(map.SceneName);
-                    view.Maps[i] = new ChoiceView
+                    view.Maps[i] = new MapView
                     {
-                        Title = map.DisplayName,
-                        Detail = i == current ? "You are here" : loadable ? "Travel here" : "Not in this build",
-                        Selected = i == current,
-                        Available = loadable,
+                        Name = map.DisplayName, Line = map.Line, Picture = map.Picture, Selected = i == here,
+                        Available = !string.IsNullOrEmpty(map.SceneName) && Application.CanStreamedLevelBeLoaded(map.SceneName),
                     };
                 }
             }
-            else view.Maps = new[] { new ChoiceView { Title = CurrentMapName, Detail = "You are here", Selected = true, Available = true } };
 
             ClassConfig cls = ChosenClass;
             string weapon = cls != null ? cls.WeaponItemId : null;
-            view.ClassName = cls != null ? cls.DisplayName.ToUpperInvariant() : "";
-            view.WeaponName = string.IsNullOrEmpty(weapon) ? "" : ItemName(weapon);
-            _sb.Clear();
-            AppendNames(ChosenSkills, s => ClassKits.DisplayName(s), "");
-            AppendNames(ChosenPerks, p => ClassKits.DisplayName(p), ChosenSkills.Count > 0 ? "  ·  " : "");
-            view.Kit = _sb.ToString();
-            if (_showcase != null) _showcase.Show(_config.ModelFor(weapon), cls != null && cls.HeldModel != null ? cls.HeldParts : null);
-            view.Showcase = _showcase != null && _showcase.Showing != null ? _showcase.Texture : null;
-            view.WeaponPhoto = string.IsNullOrEmpty(weapon) ? null : ItemIcon(weapon);
-            if (_showcase != null) _showcase.SetVisible(_tab == HubTab.Lobby);
+            view.ClassName = cls != null ? cls.DisplayName : "";
+            view.Skills = Names(ChosenSkills, s => ClassKits.DisplayName(s));
+            view.Perks = string.Join(", ", Names(ChosenPerks, p => ClassKits.DisplayName(p)));
+            if (!string.IsNullOrEmpty(weapon)) view.Weapon = GridSlot(weapon, 1);
+            if (_stage == null || !_stage.HasFigure)
+            {
+                // Nobody to hold it: the weapon itself, turning.
+                if (_showcase == null) _showcase = LobbyShowcase.Create(transform);
+                _showcase.Show(_config.ModelFor(weapon), cls != null && cls.HeldModel != null ? cls.HeldParts : null);
+                view.Showcase = _showcase.Showing != null ? _showcase.Texture : null;
+            }
 
             Dictionary<string, int> loadout = CurrentLoadout();
             List<string> bagIds = BagIds(loadout);
             var bag = new List<PackSlot>();
             bool enough = string.IsNullOrEmpty(weapon) || !loadout.ContainsKey(weapon) || Stash.Items.Count(weapon) >= loadout[weapon];
+            if (!enough) view.Missing = $"There is no {ItemName(weapon).ToLowerInvariant()} in your stash.";
             foreach (string id in bagIds)
             {
                 PackSlot slot = GridSlot(id, loadout[id]);
@@ -517,17 +775,24 @@ namespace Gravelight.Raid
                 {
                     enough = false;
                     slot.Enabled = false;
-                    slot.Note = "<color=#D23A2A>None left in the stash.</color>";
+                    slot.Note = NoneLeft;
+                    view.Missing = $"There is no {slot.Name.ToLowerInvariant()} left in your stash.";
                 }
                 bag.Add(slot);
             }
             if (cls != null) PlaceSlots(BagLayout(cls), _config.BagColumns, _config.BagRows, bagIds, bag, record: false);
             view.Bag = bag.ToArray();
-            view.Summary = enough
-                ? "<color=#D9A39A>Everything in your bag is lost if you die.</color>"
-                : "<color=#D23A2A>Something in your bag is no longer in the stash.</color>";
             view.CanStart = enough;
             _lobby.Show(view);
+        }
+
+        private static readonly string NoneLeft = $"<color={MenuKit.Tag(MenuKit.Warning)}>None left in the stash.</color>";
+
+        private static string[] Names<T>(IReadOnlyList<T> list, System.Func<T, string> name)
+        {
+            var names = new string[list.Count];
+            for (int i = 0; i < names.Length; i++) names[i] = name(list[i]);
+            return names;
         }
 
         private void AppendNames<T>(IReadOnlyList<T> list, System.Func<T, string> name, string lead)
@@ -538,8 +803,8 @@ namespace Gravelight.Raid
         private void RefreshPack()
         {
             Dictionary<string, int> packed = CurrentLoadout();
-            string weapon = ChosenClass != null ? ChosenClass.WeaponItemId : null;
-            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            ClassConfig cls = ChosenClass;
+            string weapon = cls != null ? cls.WeaponItemId : null;
 
             // The stash: what is left after packing; things that can come first, then the rest.
             var ids = new List<string>(Stash.Items.Counts.Keys);
@@ -551,17 +816,11 @@ namespace Gravelight.Raid
                 packed.TryGetValue(id, out int out_);
                 int left = Stash.Items.Count(id) - out_;
                 if (left <= 0) continue;
-                bool can = CanBring(id);
                 _shownStash.Add(id);
                 PackSlot slot = GridSlot(id, left);
-                slot.Enabled = can;
-                slot.Note = can ? null : IsTreasure(id) ? "<color=#D9C08A>Treasure: sell it at the trader.</color>" : roster != null && roster.IsClassWeapon(id) ? "Another class's weapon." : null;
-                slot.Tip = can ? "Click: pack one.  Drag to the bag: pack them all." : null;
-                if (IsOtherOwnWeapon(id))
-                {
-                    slot.Note = "Click: wield this instead.";
-                    slot.Tip = "Click or drag: make this your weapon.";
-                }
+                if (!CanBring(id)) slot.Tip = WhyItStays(id);
+                else if (IsOtherOwnWeapon(id)) slot.Tip = "Click to bring this one instead.";
+                else slot.Tip = left > 1 ? "Click to pack one, with Shift to pack all." : "Click to pack it.";
                 stash.Add(slot);
             }
 
@@ -570,49 +829,93 @@ namespace Gravelight.Raid
             packIds.Sort((a, b) => string.CompareOrdinal(ItemName(a), ItemName(b)));
             _shownPack.Clear();
             var pack = new List<PackSlot>();
-            int total = 0;
+            int cells = 0;
             foreach (string id in packIds)
             {
                 _shownPack.Add(id);
-                total += packed[id];
-                bool missing = Stash.Items.Count(id) < packed[id];
                 PackSlot slot = GridSlot(id, packed[id]);
-                slot.Note = missing ? "<color=#D23A2A>None left in the stash.</color>" : null;
-                slot.Tip = "Click: put one back.  Drag to the stash: put them all back.";
+                if (Stash.Items.Count(id) < packed[id]) slot.Note = NoneLeft;
+                slot.Tip = packed[id] > 1 ? "Click to put one back, with Shift to put all back." : "Click to put it back.";
+                cells += Mathf.Max(1, slot.Width) * Mathf.Max(1, slot.Height);
                 pack.Add(slot);
             }
 
-            ClassConfig cls = ChosenClass;
             PackSlot weaponSlot = default;
-            _sb.Clear();
-            if (cls != null)
+            if (!string.IsNullOrEmpty(weapon))
             {
-                if (!string.IsNullOrEmpty(weapon))
-                {
-                    weaponSlot = GridSlot(weapon, 1);
-                    weaponSlot.Enabled = true;
-                    weaponSlot.Note = Stash.Items.Count(weapon) > 0 ? "Your weapon: it always comes." : "<color=#D23A2A>None in the stash: buy one at the trader.</color>";
-                }
-                _sb.Append("<color=#C79A3D>SKILLS</color>\n");
-                for (int i = 0; i < ChosenSkills.Count; i++) _sb.Append(ClassKits.DisplayName(ChosenSkills[i])).Append('\n');
-                _sb.Append("\n<color=#C79A3D>PERKS</color>\n");
-                for (int i = 0; i < ChosenPerks.Count; i++) _sb.Append(ClassKits.DisplayName(ChosenPerks[i])).Append('\n');
+                weaponSlot = GridSlot(weapon, 1);
+                weaponSlot.Note = Stash.Items.Count(weapon) > 0 ? "It always comes along."
+                    : $"<color={MenuKit.Tag(MenuKit.Warning)}>There is none in your stash.</color>";
             }
             PlaceSlots(StashLayout(), _config.StashColumns, _config.StashRows, _shownStash, stash, record: true);
             if (cls != null) PlaceSlots(BagLayout(cls), _config.BagColumns, _config.BagRows, _shownPack, pack, record: true);
-            int kinds = 0;
-            foreach (string id in Stash.Items.Counts.Keys) if (Stash.Items.Count(id) > 0) kinds++;
             _packScreen.Show(new PackView
             {
                 Stash = stash.ToArray(),
                 Bringing = pack.ToArray(),
-                BringingHeader = $"YOUR BAG  ·  {total} {(total == 1 ? "item" : "items")}{(HasCustomPack ? "" : "  <size=16>(the usual kit)</size>")}",
-                StashHeader = $"YOUR STASH  ·  {kinds} {(kinds == 1 ? "kind" : "kinds")} of item",
+                BagNote = $"{cells} of {_config.BagColumns * _config.BagRows}",
+                StashNote = StashNote(),
+                IsUsual = !HasCustomPack,
                 Weapon = weaponSlot,
                 ClassName = cls != null ? cls.DisplayName : "",
-                Kit = _sb.ToString(),
+                Skills = Names(ChosenSkills, s => ClassKits.DisplayName(s)),
+                Perks = Names(ChosenPerks, p => ClassKits.DisplayName(p)),
             });
         }
+
+        // What the treasure in the stash would fetch.
+        private string StashNote()
+        {
+            if (_shopConfig == null) return "";
+            int worth = 0;
+            foreach (KeyValuePair<string, int> price in _shopConfig.TreasurePrices()) worth += price.Value * Stash.Items.Count(price.Key);
+            return worth > 0 ? $"treasure worth {worth.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} gold" : "";
+        }
+
+        private void RefreshCharacter()
+        {
+            var view = new CharacterView();
+            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            if (roster != null)
+            {
+                view.Classes = new ChoiceView[roster.Classes.Length];
+                for (int i = 0; i < view.Classes.Length; i++)
+                {
+                    ClassConfig c = roster.Classes[i];
+                    view.Classes[i] = new ChoiceView { Title = c != null ? c.DisplayName : "", Selected = i == _classIndex, Available = c != null && c.Playable };
+                }
+            }
+            ClassConfig cls = ChosenClass;
+            if (cls != null)
+            {
+                view.ClassName = cls.DisplayName;
+                view.ClassSummary = cls.Summary;
+                IReadOnlyList<SkillId> skills = ClassKits.SkillsOf(cls.Class), ready = ChosenSkills;
+                view.Skills = new ChoiceView[skills.Count];
+                for (int i = 0; i < skills.Count; i++)
+                {
+                    SkillId skill = skills[i];
+                    int slot = IndexOf(ready, skill);
+                    view.Skills[i] = Choice(ClassKits.DisplayName(skill), KitText.Describe(skill), slot >= 0, SkillCaster.IsBuilt(skill), IsUnlocked(cls, skill), _shopConfig != null ? _shopConfig.PriceOf(skill) : 0);
+                    view.Skills[i].Key = slot == 0 ? "Q" : slot == 1 ? "E" : null;
+                }
+                view.SkillNote = $"{ready.Count} of {LoadoutRules.MaxSkills} chosen";
+
+                IReadOnlyList<PerkId> perks = ClassKits.PerksOf(cls.Class), worn = ChosenPerks;
+                view.Perks = new ChoiceView[perks.Count];
+                for (int i = 0; i < perks.Count; i++)
+                    view.Perks[i] = Choice(ClassKits.DisplayName(perks[i]), KitText.Describe(perks[i]), IndexOf(worn, perks[i]) >= 0, SkillCaster.IsBuilt(perks[i]), IsUnlocked(cls, perks[i]), _shopConfig != null ? _shopConfig.PriceOf(perks[i]) : 0);
+                view.PerkNote = $"{worn.Count} of {LoadoutRules.MaxPerks} chosen";
+            }
+            _characterScreen.Show(view);
+        }
+
+        // One skill or perk: what it does, and while it is not known, what the trainer asks for it.
+        private static ChoiceView Choice(string title, string what, bool chosen, bool built, bool known, int price) => new ChoiceView
+        {
+            Title = title, Detail = built ? what : "Coming in a later build.", Selected = chosen, Available = built && known,
+            Price = built && !known ? $"{price} gold" : null,
+        };
 
         /// <summary>The name shown for an item: a treasure's own name, else its id in plain words.</summary>
         public string ItemName(string itemId)
@@ -630,13 +933,37 @@ namespace Gravelight.Raid
             return Pretty(itemId);
         }
 
-        // An item's block for a grid: its picture, name, count and size; brass-framed when it is treasure.
-        private PackSlot GridSlot(string itemId, int count)
+        /// <summary>
+        /// An item's block for a grid: its picture, name, count, size and what it is; a treasure on the tile of its worth, with what the
+        /// fence gives for it.
+        /// </summary>
+        public PackSlot GridSlot(string itemId, int count)
         {
             var slot = new PackSlot { Icon = ItemIcon(itemId), Name = ItemName(itemId), Count = count, Enabled = true };
             if (_config != null) _config.SizeOf(itemId, out slot.Width, out slot.Height);
-            if (IsTreasure(itemId)) slot.Frame = UiSkin.Brass;
+            ClassRoster roster = _caster != null ? _caster.Roster : null;
+            if (!IsTreasure(itemId))
+            {
+                slot.Kind = roster != null && roster.IsClassWeapon(itemId) ? "Weapon" : "Supplies";
+                return slot;
+            }
+            slot.Kind = "Treasure";
+            slot.Look = TileLook.Grey;
+            if (_shopConfig == null || !_shopConfig.TreasurePrices().TryGetValue(itemId, out int price)) return slot;
+            slot.Look = MenuKit.LookOf(price, _shopConfig.WorthTiers);
+            (slot.PriceOf, slot.Price) = ($"{FenceName} pays", $"{price} gold");
             return slot;
+        }
+
+        private string FenceName
+        {
+            get
+            {
+                if (_shopConfig != null && _shopConfig.Merchants != null)
+                    foreach (Merchant m in _shopConfig.Merchants)
+                        if (m.Kind == MerchantKind.Fence) return m.Name;
+                return "The fence";
+            }
         }
 
         private Sprite ItemIcon(string itemId)

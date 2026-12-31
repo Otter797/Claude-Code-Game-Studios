@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Gravelight.Config;
 using Gravelight.Enemies;
+using Gravelight.Player;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -9,26 +10,26 @@ using UnityEngine;
 namespace Gravelight.Tests.EditMode
 {
     /// <summary>
-    /// A hand that carries a weapon stays closed on it through every clip. The clips' own finger keys leave a
-    /// hand half open, so the model builder closes each weapon hand itself: the thief's second dagger lay on
-    /// an open left palm until the builder closed that hand too (audit of 2026-12-25). Its thumb lies on the
-    /// fist as well: the thief's stood straight out of both fists until the builder wrapped them over the fingers.
+    /// What an enemy holds is in its fist, in every clip: the handle runs through the ring of the four fingers, none of them goes into
+    /// it or hangs off it, and the thumb lies round it from the other side. The clips' own finger keys leave a hand half open, so the
+    /// model builder closes each hand itself. Until 2026-12-31 it did so by the same bends for every model: the thief's fingertips came
+    /// out of the back of his own hand, the cultist's dagger went through the edge of his, and two shields hung beside an open one.
     /// </summary>
     public sealed class EnemyGripTests
     {
         private const string RosterPath = "Assets/Gravelight/Config/EnemyRoster.asset";
-        // A closed finger's middle bone has swung at least this far round from where the model's own open hand
-        // has it, degrees. A relaxed hand bends about 40, the builder's fist about 170.
-        private const float ClosedTurn = 120f;
-        // The shares of each clip's length at which the hand is looked at.
+        // The shares of each clip's length at which the hands are looked at.
         private static readonly float[] Moments = { 0f, 0.25f, 0.5f, 0.75f, 1f };
-        private static readonly string[] WeaponHolders = { "Weapon", "Sword" };
-        // A thumb that lies on its hand ends within this share of the hand's length (wrist to knuckles) of the
-        // bones of the palm or of a finger. Measured 2026-12-25: 0.27 to 0.40 on the hands that look right,
-        // 0.61 on the bandit's (out to one side of the grip), 0.67 to 1.02 on the thief's (straight out).
-        private const float ThumbOnFist = 0.5f;
-        // A finger's last segment as a share of the one before it: the rigs' tip bones are not all there.
-        private const float TipFromLastJoint = 0.9f;
+        private static readonly string[] Weapons = { "Weapon", "Sword" };
+        private const string ShieldGrip = "ShieldStrap_grip";
+        // From the surface of a handle to the bones of a finger that lies on it, metres: never inside it, and no further off than so.
+        private const float OnTheHandle = 0.03f;
+        // The thumb lies on the handle or over the ends of the fingers: no further off than both are thick, and a little more.
+        private const float ThumbSpare = 1.15f;
+        // A finger that is closed on a handle goes round it from its knuckle to its end by so much at least, degrees.
+        private const float GoesRound = 110f;
+        // So far to either side of the middle of the fist the handle is cut, to see which way it runs, metres.
+        private const float Beside = 0.015f;
 
         private readonly List<GameObject> _made = new List<GameObject>();
 
@@ -40,142 +41,117 @@ namespace Gravelight.Tests.EditMode
             _made.Clear();
         }
 
-        /// <summary>The middle bones of a hand's four fingers (not the thumb), as (from, to) joints.</summary>
-        private static IEnumerable<(Transform from, Transform to)> MiddleBones(Transform hand)
+        // The middle line of what a hand holds, in the space of the hand's bone, and half its thickness in metres.
+        private sealed class Held
         {
-            foreach (Transform first in hand)
-            {
-                if (WeaponHolders.Contains(first.name) || first.name.ToLowerInvariant().Contains("thumb")) continue;
-                if (first.childCount == 0 || first.GetChild(0).childCount == 0) continue;
-                yield return (first.GetChild(0), first.GetChild(0).GetChild(0));
-            }
-        }
-
-        /// <summary>The way a finger's middle bone points, seen from its hand.</summary>
-        private static Vector3 Pointing(Transform hand, (Transform from, Transform to) bone)
-            => hand.InverseTransformDirection(bone.to.position - bone.from.position);
-
-        /// <summary>A finger's joints from the hand out, ending in its tip. Null with fewer than three joints.</summary>
-        private static Vector3[] Joints(Transform first)
-        {
-            if (first.childCount == 0 || first.GetChild(0).childCount == 0) return null;
-            Vector3 a = first.position, b = first.GetChild(0).position, c = first.GetChild(0).GetChild(0).position;
-            return new[] { a, b, c, c + (c - b) * TipFromLastJoint };
-        }
-
-        private static float ToSegment(Vector3 point, Vector3 a, Vector3 b)
-        {
-            Vector3 along = b - a;
-            float share = along.sqrMagnitude > 0f ? Mathf.Clamp01(Vector3.Dot(point - a, along) / along.sqrMagnitude) : 0f;
-            return Vector3.Distance(point, a + along * share);
-        }
-
-        /// <summary>
-        /// How far a hand's thumb ends from the nearest bone of its palm (wrist to each knuckle) or of its other
-        /// fingers, in hand lengths (wrist to knuckles). Null for a hand without a thumb or without fingers.
-        /// </summary>
-        private static float? ThumbOffFist(Transform hand)
-        {
-            Vector3[] thumb = null;
-            var fingers = new List<Vector3[]>();
-            foreach (Transform first in hand)
-            {
-                // What the hand carries is not part of it.
-                if (first.GetComponentInChildren<Renderer>(true) != null) continue;
-                Vector3[] joints = Joints(first);
-                if (joints == null) continue;
-                if (first.name.ToLowerInvariant().Contains("thumb")) thumb = joints;
-                else fingers.Add(joints);
-            }
-            if (thumb == null || fingers.Count == 0) return null;
-            Vector3 tip = thumb[thumb.Length - 1];
-            float nearest = float.MaxValue;
-            foreach (Vector3[] finger in fingers)
-            {
-                nearest = Mathf.Min(nearest, ToSegment(tip, hand.position, finger[0]));
-                for (int joint = 0; joint + 1 < finger.Length; joint++)
-                    nearest = Mathf.Min(nearest, ToSegment(tip, finger[joint], finger[joint + 1]));
-            }
-            return nearest / fingers.Average(finger => Vector3.Distance(hand.position, finger[0]));
+            public string Name;
+            public BodyHands.Hand Hand;
+            public Vector3 At, Along;
+            public float Thick;
         }
 
         [Test]
-        public void AThumbOnAWeaponHand_LiesOnItsFist_InEveryClip()
+        public void WhatAnEnemyHolds_IsInItsFist_InEveryClip()
         {
             var roster = AssetDatabase.LoadAssetAtPath<EnemyRoster>(RosterPath);
             Assume.That(roster != null, "the enemy roster is not in this copy of the project");
-            var out_ = new List<string>();
-            int looked = 0;
+            var wrong = new List<string>();
+            int things = 0;
             foreach (BanditConfig config in roster.Configs)
             {
                 if (config == null || config.Model == null || EnemyModel.MissingMesh(config.Model)) continue;
-                GameObject model = Object.Instantiate(config.Model);
-                _made.Add(model);
+                var stand = new GameObject("Stand");
+                _made.Add(stand);
+                GameObject model = EnemyModel.Place(config, stand.transform);
+                Held[] all = Things(model, config.name, wrong).ToArray();
+                things += all.Length;
                 var animation = model.GetComponentInChildren<Animation>();
-                if (animation == null) continue;
-                Transform[] hands = model.GetComponentsInChildren<Transform>().Where(t => WeaponHolders.Contains(t.name))
-                    .Select(t => t.parent).Distinct().ToArray();
-                foreach (AnimationState state in animation)
-                {
-                    var most = new Dictionary<Transform, float>();
-                    foreach (float moment in Moments)
+                foreach (Held held in all)
+                    foreach (AnimationState state in animation)
                     {
-                        state.clip.SampleAnimation(animation.gameObject, state.clip.length * moment);
-                        foreach (Transform hand in hands)
+                        string fault = null;
+                        foreach (float moment in Moments)
                         {
-                            if (!(ThumbOffFist(hand) is float off)) continue;
-                            looked++;
-                            most[hand] = most.TryGetValue(hand, out float soFar) ? Mathf.Max(soFar, off) : off;
+                            state.clip.SampleAnimation(animation.gameObject, state.clip.length * moment);
+                            fault = fault ?? Fault(held);
                         }
+                        if (fault != null) wrong.Add($"{state.clip.name}, {held.Name}: {fault}");
                     }
-                    foreach (KeyValuePair<Transform, float> hand in most)
-                        if (hand.Value > ThumbOnFist)
-                            out_.Add($"{config.name} {state.clip.name}: the thumb of {hand.Key.name} ends {hand.Value:0.00} hand lengths off the hand");
-                }
             }
-            Assume.That(looked > 0, "no enemy model with thumb bones and a weapon is in this copy of the project");
-            Assert.IsEmpty(out_, $"{out_.Count} clip(s) leave a thumb standing out of a weapon hand ({looked} looks at thumbs):\n" + string.Join("\n", out_));
+            Assume.That(things > 0, "no enemy model that holds something is in this copy of the project");
+            Assert.IsEmpty(wrong, $"{things} things in enemies' hands, {wrong.Count} faults:\n" + string.Join("\n", wrong));
         }
 
-        [Test]
-        public void AHandThatHoldsAWeapon_StaysClosedOnIt_InEveryClip()
+        // Every weapon in a hand, and the strap by which a shield is held.
+        private static IEnumerable<Held> Things(GameObject model, string who, List<string> wrong)
         {
-            var roster = AssetDatabase.LoadAssetAtPath<EnemyRoster>(RosterPath);
-            Assume.That(roster != null, "the enemy roster is not in this copy of the project");
-            var open = new List<string>();
-            int looked = 0;
-            foreach (BanditConfig config in roster.Configs)
+            BodyHands hands = model.GetComponentInChildren<BodyHands>();
+            foreach (Transform thing in model.GetComponentsInChildren<Transform>().Where(t => Weapons.Contains(t.name) || t.name == ShieldGrip))
             {
-                if (config == null || config.Model == null || EnemyModel.MissingMesh(config.Model)) continue;
-                GameObject model = Object.Instantiate(config.Model);
-                _made.Add(model);
-                var animation = model.GetComponentInChildren<Animation>();
-                if (animation == null) continue;
-                // Each weapon hand's fingers as the model has them, open, before any clip moves them.
-                var hands = new List<(Transform hand, (Transform from, Transform to) bone, Vector3 open)>();
-                foreach (Transform holder in model.GetComponentsInChildren<Transform>().Where(t => WeaponHolders.Contains(t.name)))
-                    foreach ((Transform from, Transform to) bone in MiddleBones(holder.parent))
-                        hands.Add((holder.parent, bone, Pointing(holder.parent, bone)));
-                foreach (AnimationState state in animation)
+                if (thing.parent.GetComponentsInParent<Transform>().Any(t => Weapons.Contains(t.name))) continue;   // a part of a weapon may have such a name again
+                Transform bone = thing;
+                while (bone != null && (hands == null || bone != hands.Right.Bone && bone != hands.Left.Bone)) bone = bone.parent;
+                if (bone == null) { wrong.Add($"{who}: its {thing.name} is in no hand that has been measured"); continue; }
+                BodyHands.Hand hand = bone == hands.Left.Bone ? hands.Left : hands.Right;
+                Vector3 at, along;
+                float thick;
+                if (thing.name == ShieldGrip) (at, along, thick) = Bar(thing);
+                else
                 {
-                    var least = new Dictionary<Transform, float>();
-                    foreach (float moment in Moments)
-                    {
-                        state.clip.SampleAnimation(animation.gameObject, state.clip.length * moment);
-                        foreach ((Transform hand, (Transform from, Transform to) bone, Vector3 opened) in hands)
-                        {
-                            looked++;
-                            float turn = Vector3.Angle(opened, Pointing(hand, bone));
-                            least[hand] = least.TryGetValue(hand, out float soFar) ? Mathf.Min(soFar, turn) : turn;
-                        }
-                    }
-                    foreach (KeyValuePair<Transform, float> hand in least)
-                        if (hand.Value < ClosedTurn)
-                            open.Add($"{config.name} {state.clip.name}: a finger of {hand.Key.name} closes only {hand.Value:0} degrees");
+                    // Where the fist is, there is a handle: cut on both sides of the middle, it tells which way it runs.
+                    Renderer[] shown = thing.GetComponentsInChildren<Renderer>();
+                    HandleCut[] cuts = new[] { -Beside, Beside }.Select(by => HandleCut.Of(model.transform.parent, shown, thing.position + thing.forward * by, thing.forward)).ToArray();
+                    if (cuts.Any(c => c.Sides < HandleCut.Sectors * 2 / 3)) { wrong.Add($"{who}: where the hand is on its {thing.name} there is no handle"); continue; }
+                    Vector3 one = thing.position - thing.forward * Beside + cuts[0].Middle, other = thing.position + thing.forward * Beside + cuts[1].Middle;
+                    (at, along, thick) = ((one + other) * 0.5f, (other - one).normalized, (cuts[0].Thick + cuts[1].Thick) * 0.5f);
                 }
+                yield return new Held { Name = $"{thing.name} in {bone.name}", Hand = hand, At = bone.InverseTransformPoint(at), Along = bone.InverseTransformDirection(along), Thick = thick };
             }
-            Assume.That(looked > 0, "no enemy model with finger bones and a weapon is in this copy of the project");
-            Assert.IsEmpty(open, $"{open.Count} clip(s) leave a weapon hand open ({looked} looks at fingers):\n" + string.Join("\n", open));
+        }
+
+        // The middle line of a straight bar, from the middle of its one end to that of the other, and half its thickness.
+        private static (Vector3 at, Vector3 along, float thick) Bar(Transform bar)
+        {
+            Vector3[] points = bar.GetComponent<MeshFilter>().sharedMesh.vertices.Select(p => bar.TransformPoint(p)).ToArray();
+            Vector3 one = points.OrderByDescending(p => (p - points[0]).sqrMagnitude).First(), along = points.OrderByDescending(p => (p - one).sqrMagnitude).First() - one;
+            float least = points.Min(p => Vector3.Dot(p, along)), most = points.Max(p => Vector3.Dot(p, along));
+            Vector3 Middle(float from, float to) => points.Where(p => Mathf.InverseLerp(least, most, Vector3.Dot(p, along)) is float on && on >= from && on <= to).Aggregate(Vector3.zero, (sum, p) => sum + p)
+                                                    / points.Count(p => Mathf.InverseLerp(least, most, Vector3.Dot(p, along)) is float on && on >= from && on <= to);
+            Vector3 low = Middle(0f, 0.3f), high = Middle(0.7f, 1f);
+            along = (high - low).normalized;
+            return ((low + high) * 0.5f, along, points.Max(p => Grasp.FromLine(p, low, along)));
+        }
+
+        // What is wrong with how a hand holds something now; null = nothing.
+        private static string Fault(Held held)
+        {
+            BodyHands.Hand hand = held.Hand;
+            Vector3 at = hand.Bone.TransformPoint(held.At), along = hand.Bone.TransformDirection(held.Along);
+            float Off(Vector3 p) => Grasp.FromLine(p, at, along) - held.Thick;
+            for (int f = 0; f < BodyHands.Digits; f++)
+            {
+                string finger = f == 0 ? "the thumb" : $"finger {f}";
+                Vector3[] joints = Enumerable.Range(0, BodyHands.DigitJoints).Select(j => hand.Joints[f * BodyHands.DigitJoints + j].Bone.position).Append(End(hand, f)).ToArray();
+                float round = 0f;
+                for (int j = 1; j < joints.Length; j++)
+                {
+                    float off = Off(joints[j]);
+                    if (off <= 0f) return $"{finger} goes {-off * 1000f:0} mm into it at its joint {j}";
+                    if (f > 0 && off > OnTheHandle) return $"{finger} is {off * 1000f:0} mm off it at its joint {j}";
+                    round += Vector3.SignedAngle(Vector3.ProjectOnPlane(joints[j - 1] - at, along), Vector3.ProjectOnPlane(joints[j] - at, along), along);
+                }
+                if (f > 0 && Mathf.Abs(round) < GoesRound) return $"{finger} goes only {Mathf.Abs(round):0} degrees round it";
+                float near = (2f * hand.Joints[BodyHands.DigitJoints + 1].Thick + hand.Joints[BodyHands.DigitJoints - 1].Thick) * Mathf.Abs(hand.Bone.lossyScale.y) * ThumbSpare;
+                if (f == 0 && Off(joints[joints.Length - 1]) > near) return $"the thumb ends {Off(joints[joints.Length - 1]) * 1000f:0} mm off it, and the fingers are not so thick";
+            }
+            return null;
+        }
+
+        // The end of a fingertip.
+        private static Vector3 End(BodyHands.Hand hand, int finger)
+        {
+            BodyHands.Joint last = hand.Joints[finger * BodyHands.DigitJoints + BodyHands.DigitJoints - 1];
+            return last.Bone.position + last.Bone.rotation * (Quaternion.Inverse(last.Turn) * last.Way) * (last.Length * Mathf.Abs(hand.Bone.lossyScale.y));
         }
     }
 }

@@ -90,6 +90,16 @@ namespace Gravelight.Config
         [Min(0f)] public float Play;
         [Tooltip("Not held but borne: it hovers so far over the open palm, metres from there to the point above. Zero = it is held.")]
         [Min(0f)] public float Hovers;
+
+        /// <summary>How the fist is turned on the weapon: its up is the handle's way on the side of the thumb, its ahead the way the knuckles face.</summary>
+        public Quaternion Turn
+        {
+            get
+            {
+                Vector3 along = Along == Vector3.zero ? Vector3.up : Along;
+                return Quaternion.LookRotation(Vector3.ProjectOnPlane(Knuckles == Vector3.zero ? Vector3.right : Knuckles, along), along);
+            }
+        }
     }
 
     /// <summary>How the player's own hands hold a weapon, and where it is kept before the eyes. All of it is only for the look.</summary>
@@ -119,6 +129,12 @@ namespace Gravelight.Config
         [Tooltip("How long the arrow or the bolt is drawn there, metres. Zero = as long as it flies.")]
         [Min(0f)] public float ShotLength;
         [HideInInspector] public int Written;   // by which recipe the editor filled it
+
+        // A hand so near the string holds that and not the weapon, metres.
+        private const float NearString = 0.04f;
+
+        /// <summary>The hand that carries the weapon when only one does: the right one, but of a bow, whose string that one has, the left.</summary>
+        public HandAt Bearing => Left.Holds && String != Vector3.zero && (Right.At - String).magnitude < NearString ? Left : Right;
     }
 
     /// <summary>
@@ -147,6 +163,16 @@ namespace Gravelight.Config
             BladeLength = 1.05f, BladeWidth = 0.055f, BladeThickness = 0.012f, GripLength = 0.2f, Crossguard = true,
             Tint = new Color(0.75f, 0.76f, 0.8f),
         };
+
+        [Header("In the menus")]
+        [Tooltip("Who stands for this class behind the menus: one of the game's own people, by their config. Null = nobody.")]
+        public BanditConfig Figure;
+        [Tooltip("Shows them the other way round, left for right (an archer holds the bow in the left hand).")]
+        public bool FigureMirrored;
+        [Tooltip("The part of how they stand that they sway to and fro in, seconds from and to: the rest of it may be for a fight, with the weapon swung about. Both 0 = all of it, over and over.")]
+        public Vector2 FigureStands;
+        [Tooltip("The weapon (its item) that they have themselves, one in each hand: with it they keep both. With any other they hold what the player brings. Empty = none.")]
+        public string FigureWeapon = "";
 
         [Header("The player's own hands")]
         [Tooltip("The arms that one sees (ArmsModel in the editor makes them). Null = the weapon alone.")]
