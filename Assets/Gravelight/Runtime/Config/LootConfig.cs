@@ -159,6 +159,12 @@ namespace Gravelight.Config
         public Vector3 WinchLookAt = new Vector3(0f, 0.2f, 0.1f);
         [Tooltip("How far the weight of the gate rocks its wheel to and fro, degrees.")]
         [Range(5f, 40f)] public float WinchRocks = 30f;
+        [Tooltip("The lid of the puzzle box: \"Ring1\" to \"Ring3\" from the outer one in, each with its sun at the mark. See PuzzleRig for how it lies. And the gold that is in the box; it may be left empty.")]
+        public GameObject PuzzleRingsModel;
+        public GameObject PuzzleGoldModel;
+        [Tooltip("Where the eyes go to turn the rings and what they look at, from the middle of the box where its lid lies on it: to the right of who opens it, up, and away from them, metres.")]
+        public Vector3 PuzzleEyes = new Vector3(0f, 0.25f, -0.115f);
+        public Vector3 PuzzleLookAt = new Vector3(0f, 0.01f, -0.004f);
         [Tooltip("The warded vault's door: a frame with two leaves whose names end in _left and _right, each hinged at its own origin (fitted to 2.6 m tall). Null = a slab.")]
         public GameObject VaultDoorModel;
         public float VaultDoorYaw;

@@ -137,6 +137,19 @@ namespace Gravelight.Tests.EditMode
 
         // ---------- puzzle box ----------
 
+        // The box is five turns from open when a raid begins: it must not be open already.
+        [Test]
+        public void NoFiveTurns_LeadBackToTheThreeSuns()
+        {
+            int[][] links = { new[] { 1 }, new[] { 2 }, new[] { 0 } };
+            for (int way = 0; way < 7776; way++)
+            {
+                var moves = new List<(int, int)>();
+                for (int i = 0, left = way; i < 5; i++, left /= 6) moves.Add((left % 3, left % 6 < 3 ? 1 : -1));
+                CollectionAssert.AreNotEqual(new int[3], RingPuzzleModel.Scramble(3, 6, links, moves));
+            }
+        }
+
         [Test]
         public void Rings_LinkedRingsTurnTogether_AndScrambleIsSolvable()
         {

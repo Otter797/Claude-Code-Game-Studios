@@ -113,7 +113,7 @@ namespace Gravelight.Tests.PlayMode
 
         // What is played on the thing itself and where there is one, who can do it, and what is heard of it in its first moments when they click: one of these.
         private const string House = "AshfordManorGreybox", Catacombs = "UndercityGreybox";
-        private static readonly (LootKind kind, string map)[] OnTheThing = { (LootKind.RitualSkulls, House), (LootKind.RitualSkulls, Catacombs), (LootKind.Winch, House) };
+        private static readonly (LootKind kind, string map)[] OnTheThing = { (LootKind.RitualSkulls, House), (LootKind.RitualSkulls, Catacombs), (LootKind.Winch, House), (LootKind.PuzzleBox, House), (LootKind.PuzzleBox, Catacombs) };
 
         private static (PlayerClass who, AudioClip[] heard) Of(LootKind kind)
         {
@@ -121,6 +121,7 @@ namespace Gravelight.Tests.PlayMode
             switch (kind)
             {
                 case LootKind.RitualSkulls: return (PlayerClass.Wizard, new[] { audio.SkullWhispers[0] });
+                case LootKind.PuzzleBox: return (PlayerClass.Fighter, new[] { audio.BoxTurns });
                 case LootKind.Winch: return (PlayerClass.Fighter, new[] { audio.WinchHauls, audio.WinchSlips });
                 default: throw new System.ArgumentException(kind.ToString());
             }

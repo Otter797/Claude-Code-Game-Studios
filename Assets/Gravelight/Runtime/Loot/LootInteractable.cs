@@ -38,6 +38,7 @@ namespace Gravelight.Loot
         private LatchRig _latch;   // what a hidden mechanism is felt by, once someone has begun to
         private SkullsRig _skulls;   // the ritual skulls as they lie for a raid
         private WinchRig _winch;   // the winch with its catch, once a raid has begun
+        private PuzzleRig _box;   // the puzzle box with its rings, once a raid has begun
         private Vector2? _catch;   // where its catch is: it stays there for as long as the raid lasts
 
         /// <summary>Which interaction.</summary>
@@ -164,6 +165,11 @@ namespace Gravelight.Loot
             if (_kind == LootKind.TrappedChest) _rig = TrapRig.Fit(_visual, config, FindCandle());
             if (_kind == LootKind.RitualSkulls) _skulls = SkullsRig.Fit(_visual, config);
             if (_kind == LootKind.Winch) _winch = WinchRig.Fit(_visual, config, _portcullis);
+            if (_kind == LootKind.PuzzleBox && _box == null)
+            {
+                _box = PuzzleRig.Fit(_visual, config, FindCandle());
+                if (_box != null) _box.Show(Scrambled());
+            }
             if (_kind != LootKind.RuneVault) return;
             _ward = WardRig.Fit(_visual, config, FindCandle());
             if (_ward != null) Hide(_visual.Find("Sigil"));   // older maps have a glowing disc before the doors
@@ -211,12 +217,7 @@ namespace Gravelight.Loot
                 }
                 case LootKind.PuzzleBox:
                 {
-                    int[][] links = { new[] { 1 }, new[] { 2 }, new[] { 0 } };
-                    var moves = new List<(int, int)>();
-                    for (int i = 0; i < 5; i++) moves.Add((Random.Range(0, 3), Random.value < 0.5f ? 1 : -1));
-                    int[] start = RingPuzzleModel.Scramble(3, 6, links, moves);
-                    if (start[0] == 0 && start[1] == 0 && start[2] == 0) start[0] = 1;
-                    return new PuzzleBoxGame(new RingPuzzleModel(6, start, links));
+                    return new PuzzleBoxGame(new RingPuzzleModel(PuzzleRig.Signs, _box != null ? _box.Values : Scrambled(), RingLinks), _box);   // its rings are as one sees them on it, and stay as they were left
                 }
                 case LootKind.Winch:
                     return new WinchGame(new WinchModel(c.WinchCranks, c.WinchSlip,
@@ -323,6 +324,17 @@ namespace Gravelight.Loot
         /// </summary>
         public void ShowOpened() => MarkDone();
 
+        // Which rings go along with each of the puzzle box's.
+        private static readonly int[][] RingLinks = { new[] { 1 }, new[] { 2 }, new[] { 0 } };
+
+        // The rings after five turns from where the box opens: so it can be opened, and it is not open yet, for no five turns lead back there.
+        private static int[] Scrambled()
+        {
+            var moves = new List<(int, int)>();
+            for (int i = 0; i < 5; i++) moves.Add((Random.Range(0, PuzzleRig.Rings), Random.value < 0.5f ? 1 : -1));
+            return RingPuzzleModel.Scramble(PuzzleRig.Rings, PuzzleRig.Signs, RingLinks, moves);
+        }
+
         private void MarkDone()
         {
             Done = true;
@@ -353,7 +365,8 @@ namespace Gravelight.Loot
                     if (_winch != null) _winch.Settle();
                     break;
                 case LootKind.PuzzleBox:
-                    TakeLidOff(_visual);
+                    if (_box != null) _box.Settle();
+                    else TakeLidOff(_visual);
                     break;
                 case LootKind.CursedRelic:
                     Hide(_visual.Find(RelicName));   // it is in their pack now
@@ -519,7 +532,7 @@ namespace Gravelight.Loot
             if (_glintSize <= 0f) _glintSize = glint.localScale.x;   // as large as it was built is as large as it grows
             float beat = Mathf.Sin(_glintPhase * GlintBeat);
             bool worked = (_rig != null && _rig.Worked) || (_latch != null && _latch.Worked) || (_ward != null && _ward.Worked)
-                || (_skulls != null && _skulls.Worked) || (_winch != null && _winch.Worked);
+                || (_skulls != null && _skulls.Worked) || (_winch != null && _winch.Worked) || (_box != null && _box.Worked);
             glint.localScale = worked ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
             if (_camera == null) _camera = Camera.main;
             if (_camera != null) glint.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, GlintSway * beat);

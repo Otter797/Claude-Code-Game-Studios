@@ -107,6 +107,19 @@ namespace Gravelight.Player
                 }
         }
 
+        /// <summary>The middle of the ball of a fingertip, in the frame of the hand, when the joints are bent like that, degrees. Not for the thumb.</summary>
+        public Vector3 TipAt(int finger, float[] bends)
+        {
+            Vector3 at = Knuckle(finger);
+            float bent = 0f;
+            for (int j = 0; j < FingerJoints; j++)
+            {
+                bent += bends[finger * FingerJoints + j];
+                at += Quaternion.Euler(bent, 0f, 0f) * Vector3.forward * (j + 1 < FingerJoints ? Joint(finger, j + 1).localPosition.z : Tips[finger] - Thick[finger]);
+            }
+            return at;
+        }
+
         /// <summary>Where a joint of the thumb ends when that is lifted out of the palm by so much, degrees: in the frame of the hand, and for the last of them in the middle of its tip.</summary>
         public Vector3 ThumbAt(float lift, int joints)
         {

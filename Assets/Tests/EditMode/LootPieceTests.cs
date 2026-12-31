@@ -174,6 +174,40 @@ namespace Gravelight.Tests.EditMode
             Assert.IsTrue(lid.GetComponent<Renderer>().enabled && lid.gameObject.activeInHierarchy, "its lid lies beside it");
         }
 
+        // When a raid begins it gets a lid with rings to turn. That lies on the bowl as the plain one did, and each ring shows its sun when it was not turned.
+        [TestCase(0f)]
+        [TestCase(90f)]
+        public void TheRingsOfThePuzzleBox_LieOnItsBowl_AndOnlyTheSunIsRed(float yaw)
+        {
+            Assume.That(_game.PuzzleBoxModel != null && _game.PuzzleRingsModel != null, "the game has the puzzle box and its rings");
+            Transform spot = Build(LootKind.PuzzleBox, "Puzzle box", yaw), visual = spot.Find("Visual"), bowl = Named(visual, "Bowl");
+            List<MeshCollider> under = Solid(bowl);
+            spot.GetComponent<LootInteractable>().Ready(_game);
+            Physics.SyncTransforms();
+
+            Transform rim = Named(visual, "Rim");
+            Assert.IsNotNull(rim, "it has them");
+            Assert.IsFalse(Named(visual, "Lid").GetComponent<Renderer>().enabled, "the plain lid is not seen any more");
+            List<MeshCollider> over = Solid(rim);
+            over.AddRange(Solid(Named(visual, "Stones")));   // one of them is in the middle of it
+            Assert.AreEqual(0f, OpenShare(bowl, under, over), "how much of the shut box one sees into from above");
+            List<Vector3> lid = Points(rim);
+            lid.AddRange(Points(Named(visual, "Inside")));   // its plate, which lies on the edge of the bowl
+            (float gap, float sunk) = Seat(lid, under);
+            Assert.Less(gap, 0.001f, "how far it is above the bowl, metres");
+            Assert.Less(sunk, 0.001f, "how far any of it is inside the bowl's clay, metres");
+            Assert.Greater(Vector3.Dot(visual.GetComponent<PuzzleRig>().Frame.forward, -spot.forward), 0.99f, "the mark is on the far side");
+
+            for (int ring = 0; ring < PuzzleRig.Rings; ring++)
+                for (int sign = 0; sign < PuzzleRig.Signs; sign++)
+                {
+                    // Beside the sign, on its own ground.
+                    Vector3 at = Quaternion.AngleAxis(13f - sign * PuzzleRig.Step, Vector3.up) * Vector3.forward * (PuzzleRig.Faces[ring].outer - 0.003f);
+                    Color32 ground = Gravelight.EditorTools.PuzzleLid.At(at.x / 0.16f + 0.5f, at.z / 0.16f + 0.5f).colour;
+                    Assert.AreEqual(sign == 0, ground.r > 2 * Mathf.Max(ground.g, ground.b), $"ring {ring + 1}, sign {sign}: {ground}");
+                }
+        }
+
         // Of looks straight down into a bowl, the share that no lid stops.
         private static float OpenShare(Transform bowl, List<MeshCollider> under, List<MeshCollider> over)
         {

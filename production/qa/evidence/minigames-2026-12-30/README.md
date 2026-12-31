@@ -30,6 +30,21 @@ nothing.
 - Tests: `WinchWorkTests`, `LootTryTests` (the manor; the catacombs have no winch). Seven things were broken on purpose; five were noticed at
   once, one after its test was made sharper, and one (where the arms come from) makes no difference at the winch.
 
+## Puzzle box (`--try-loot PuzzleBox`)
+
+[puzzle-box.jpg](puzzle-box.jpg): a ring is chosen, it is pushed round and another one goes along, all suns at the mark, the box is open.
+
+- Its lid is three rings about a garnet, one higher than the other, each with a sun, a moon, a star, an eye, a key and a crown in gilt and enamel.
+  The ground under each sun is red. The mark is the pointer with the small stone on the far side.
+- The mouse lays a fingertip on a ring; a click pushes that round by a sign, space (or shift) pushes it back. The numbers still work. Clicks that
+  come while it turns are remembered, and then it goes faster.
+- As before each ring drags the next one along: the outer the middle one, that the inner one, and that the outer one.
+- A sun at the mark gleams and is heard. When all three are there the lid springs open on its hinge, and one sees the gold before it is taken.
+- New: whoever leaves finds the rings as they left them. Before, the box was shuffled anew each time.
+- Tests: `PuzzleWorkTests`, `LootTryTests` (both maps), `LootPieceTests` (the lid lies on its bowl, and only the suns are red), `LootPuzzleTests`
+  (the box is never open from the start). Nine of ten things that were broken on purpose were noticed; the tenth (where the arm comes from)
+  makes no difference here.
+
 ## For all of them
 
 On screens that are narrower than 16:9 as much is seen across as on a wide one, where it matters (so that no skull and nothing they say is out of the picture);

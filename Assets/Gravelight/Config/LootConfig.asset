@@ -100,6 +100,10 @@ MonoBehaviour:
   WinchEyes: {x: -0.02, y: 0.42, z: -0.82}
   WinchLookAt: {x: 0, y: 0.2, z: 0.1}
   WinchRocks: 30
+  PuzzleRingsModel: {fileID: 8547999586666682050, guid: 2f0da187919a7a245944cf1b0adcb2a6, type: 3}
+  PuzzleGoldModel: {fileID: 4478665127589109752, guid: 55c472042f5864c409f1a7894b9dcf1a, type: 3}
+  PuzzleEyes: {x: 0, y: 0.25, z: -0.115}
+  PuzzleLookAt: {x: 0, y: 0.01, z: -0.004}
   VaultDoorModel: {fileID: 8771091787928289351, guid: 4caf4c02c6faaff44bb0d91347ba3739, type: 3}
   VaultDoorYaw: 0
   VaultDark: {fileID: 2100000, guid: 4316520c89f1c89468f1a80ba3957171, type: 2}

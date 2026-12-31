@@ -199,6 +199,9 @@ namespace Gravelight.EditorTools
             a.WinchHauls = a.WinchHauls != null ? a.WinchHauls : Clip("winch_hauls");
             a.WinchSlips = a.WinchSlips != null ? a.WinchSlips : Clip("winch_slips");
             a.GateUp = a.GateUp != null ? a.GateUp : Clip("gate_up");
+            a.BoxTurns = a.BoxTurns != null ? a.BoxTurns : Clip("box_turns");
+            a.BoxSun = a.BoxSun != null ? a.BoxSun : Clip("box_sun");
+            a.BoxOpens = a.BoxOpens != null ? a.BoxOpens : Clip("box_opens");
             EditorUtility.SetDirty(a);
             return a;
         }

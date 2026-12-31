@@ -551,7 +551,50 @@ def winch():
     write("gate_up", echoes(add(up, grit), VAULT[:4]), 0.88)
 
 
-SETS = {"skulls": skulls, "winch": winch}
+# ---------- the puzzle box ----------
+
+def puzzle():
+    rng = random.Random(35)
+
+    # Small brass that is struck: how it rings, and how long that lasts.
+    def ting(at, tones, lasts, fades, seconds, much=1.0, tick=0.5):
+        k, out = n(lasts), [0.0] * n(seconds)
+        ring = mul(add(*[[s * share for s in sine(f, k)] for f, share in tones]), env_ad(k, 0.0006, fades))
+        hit = mul(bandpass(noise(k, rng), 2200, 8200), env_ad(k, 0.0004, 60.0 * lasts / 0.2))
+        for i in range(min(k, len(out) - n(at))):
+            out[n(at) + i] += much * (ring[i] + tick * hit[i])
+        return out
+
+    # A ring is pushed round: brass slides on brass over fine teeth, and it clicks home.
+    seconds = 0.46
+    slide = bandpass(noise(n(0.3), rng), 1900, 5200)
+    slide = [s * 0.34 * math.sin(math.pi * min(1.0, i / len(slide))) ** 0.7 for i, s in enumerate(slide)] + [0.0] * (n(seconds) - n(0.3))
+    teeth = [0.0] * n(seconds)
+    for i in range(13):
+        at = 0.018 + 0.27 * (0.5 - 0.5 * math.cos(math.pi * (i + 0.5) / 13))
+        teeth = add(teeth, ting(at, [(3150 + rng.uniform(-160, 160), 0.6), (5230, 0.3)], 0.016, 9.0, seconds, 0.2, 0.8))
+    home = ting(0.292, [(1240, 0.7), (2310, 0.6), (3890, 0.35)], 0.11, 9.0, seconds, 1.0, 0.8)
+    write("box_turns", add(slide, teeth, home), 0.5)
+
+    # A sun comes to the mark: a pin drops behind it, and the ring rings a little.
+    seconds = 0.95
+    sun = add(ting(0.0, [(622, 0.7), (1470, 0.5), (2890, 0.3)], 0.16, 8.0, seconds, 0.9, 0.9), ting(0.012, [(1865, 0.6), (2797, 0.45), (4402, 0.25), (5610, 0.12)], 0.9, 6.5, seconds, 0.55, 0.0))
+    write("box_sun", sun, 0.55)
+
+    # The lid springs open: the bolt goes back, the spring sings, the lid strikes its stop and hums.
+    seconds = 1.5
+    k, ph, spring = n(0.6), 0.0, []
+    for i in range(k):
+        t = i / RATE
+        ph += (236 + 26 * math.exp(-t * 7) + 9 * math.sin(2 * math.pi * 13 * t) * math.exp(-t * 5)) / RATE
+        spring.append((math.sin(2 * math.pi * ph) + 0.6 * math.sin(4.02 * math.pi * ph) + 0.4 * math.sin(6.07 * math.pi * ph)) * math.exp(-t * 6.0) * min(1.0, t / 0.004))
+    spring = [0.42 * s for s in spring] + [0.0] * (n(seconds) - k)
+    bolt = ting(0.0, [(183, 0.9), (412, 0.8), (930, 0.5), (2140, 0.3)], 0.26, 7.0, seconds, 1.0, 0.9)
+    stop = ting(0.215, [(338, 0.7), (871, 0.7), (1654, 0.5), (2706, 0.35)], 0.85, 5.5, seconds, 0.75, 0.7)
+    write("box_opens", echoes(add(bolt, spring, stop), VAULT[:3]), 0.8)
+
+
+SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle}
 
 
 if __name__ == "__main__":

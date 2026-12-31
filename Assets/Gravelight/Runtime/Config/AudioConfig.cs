@@ -93,6 +93,13 @@ namespace Gravelight.Config
         public AudioClip GateUp;
         [Range(0f, 1f)] public float WinchVolume = 0.8f;
 
+        [Header("Puzzle box")]
+        [Tooltip("A ring is pushed round by a sign; a sun comes to the mark; the lid springs open.")]
+        public AudioClip BoxTurns;
+        public AudioClip BoxSun;
+        public AudioClip BoxOpens;
+        [Range(0f, 1f)] public float BoxVolume = 0.7f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

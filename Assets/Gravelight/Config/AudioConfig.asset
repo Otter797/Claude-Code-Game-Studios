@@ -77,6 +77,10 @@ MonoBehaviour:
   WinchSlips: {fileID: 8300000, guid: 7e73de1b09682ab4bbbdaa1c54cee86d, type: 3}
   GateUp: {fileID: 8300000, guid: 2e18479dd803e7b41b115acf3d54434d, type: 3}
   WinchVolume: 0.8
+  BoxTurns: {fileID: 8300000, guid: 659af66351457c74f91021e27a55e5bd, type: 3}
+  BoxSun: {fileID: 8300000, guid: 018a5e22f24744247902e53b501f5699, type: 3}
+  BoxOpens: {fileID: 8300000, guid: 28c96789c16e6f7449182bf5599d59a5, type: 3}
+  BoxVolume: 0.7
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

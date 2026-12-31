@@ -47,6 +47,8 @@ namespace Gravelight.Loot
         private const float WideShape = 16f / 9f, MoreAbove = 0.42f;
         // Nobody holds quite still: how far the eyes sway, metres, and how fast, radians a second.
         private const float Sway = 0.0018f, SwayBeat = 1.4f;
+        // How each joint of a hand is bent that points, degrees: the thumb, and from the first finger to the little one; and how far the thumb is lifted.
+        private static readonly float[] Points = { 12f, 18f, 14f, 6f, 14f, 10f, 58f, 78f, 44f, 64f, 82f, 46f, 66f, 80f, 46f }, PointsThumb = { 0f, 0f, 0f, 0f, 0f };
         // Being thrown back shakes the view: how far, degrees, how fast, and for how long, seconds.
         private const float Shaken = 5f, ShakeBeat = 22f, ShakenFor = 0.6f;
 
@@ -172,6 +174,19 @@ namespace Gravelight.Loot
         /// <summary>Lays a hand on something in the world, each frame like <see cref="Grip"/>. See <see cref="ArmRig.Rest"/> for its fingers.</summary>
         public void Lay(bool left, Pose wrist, float[] bends, float[] fan = null, Vector3 elbow = default, Vector3 shoulder = default) =>
             Tell(left, new Held { Lies = true, Wrist = wrist, Bends = bends, Fan = fan, Elbow = elbow, Shoulder = shoulder });
+
+        /// <summary>Points with the first finger of a hand, the others closed, so that its tip touches a thing there. Each frame like <see cref="Grip"/>.</summary>
+        /// <param name="place">Where it touches, in the world.</param>
+        /// <param name="faces">Which way the thing faces there.</param>
+        /// <param name="along">Which way the hand points.</param>
+        /// <param name="back">Which way the back of the hand faces.</param>
+        public void Point(bool left, Vector3 place, Vector3 faces, Vector3 along, Vector3 back, Vector3 elbow = default, Vector3 shoulder = default)
+        {
+            ArmRig arm = left ? _left : _right;
+            if (arm == null) return;
+            Quaternion turn = Quaternion.LookRotation(along, back);
+            Lay(left, new Pose(place + faces * arm.Thick[1] - turn * arm.TipAt(1, Points), turn), Points, PointsThumb, elbow, shoulder);
+        }
 
         /// <summary>That hand is not seen any more.</summary>
         public void Drop(bool left)

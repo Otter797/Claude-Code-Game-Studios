@@ -429,21 +429,37 @@ namespace Gravelight.Loot
     }
 
     /// <summary>Puzzle box (fighter): linked rings.</summary>
-    public sealed class PuzzleBoxGame : ILootGame
+    public sealed class PuzzleBoxGame : IWorldGame
     {
         private static readonly string[] Glyphs = { "SUN", "MOON", "STAR", "EYE", "KEY", "CROWN" };
         private readonly RingPuzzleModel _model;
+        private readonly PuzzleRig _rig;
         private readonly StringBuilder _sb = new StringBuilder();
+        private PuzzleWork _work;
 
-        public PuzzleBoxGame(RingPuzzleModel model) => _model = model;
+        /// <summary>Plays <paramref name="model"/> on a real lid, or on the plain panel when there is none.</summary>
+        public PuzzleBoxGame(RingPuzzleModel model, PuzzleRig rig = null) => (_model, _rig) = (model, rig);
 
         public RingPuzzleModel Model => _model;
         public string Title => "PUZZLE BOX";
-        public string Help => "1-" + _model.Count + ": turn a ring   Shift+1-" + _model.Count + ": turn it back   RMB: leave";
+        public string Help => _rig == null ? "1-" + _model.Count + ": turn a ring   Shift+1-" + _model.Count + ": turn it back   RMB: leave"
+            : "Mouse: choose a ring   LMB: turn it   Space: turn it back   1-" + _model.Count + ": a ring by its number   RMB: leave";
         public PuzzleState State => _model.State;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>Nothing is being turned just now. False on the plain panel.</summary>
+        public bool Ready => _work != null && _work.Ready;
+        internal PuzzleWork Work => _work;
+
+        public void End(bool thrown) => _work?.End(thrown);
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
+            if (_rig != null)
+            {
+                _work ??= new PuzzleWork(_model, _rig, ctx, view);
+                _work.Tick(dt, input);
+                return;
+            }
             if (input.Number >= 1 && input.Number <= _model.Count) _model.Turn(input.Number - 1, input.Shift ? -1 : 1);
             _sb.Clear();
             _sb.Append("<size=34>");

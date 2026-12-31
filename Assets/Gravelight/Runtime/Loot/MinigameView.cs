@@ -75,6 +75,12 @@ namespace Gravelight.Loot
         WinchSlips,
         /// <summary>The gate is all the way up.</summary>
         GateUp,
+        /// <summary>A ring of the puzzle box is pushed round by a sign, and clicks home.</summary>
+        BoxTurns,
+        /// <summary>One of its suns has come to the mark.</summary>
+        BoxSun,
+        /// <summary>Its lid springs open.</summary>
+        BoxOpens,
     }
 
     /// <summary>

@@ -266,6 +266,9 @@ namespace Gravelight.Game
                 case Gravelight.Loot.MinigameSound.WinchHauls: Play(_config.WinchHauls, LockPoint, _config.WinchVolume, Random.Range(0.96f, 1.04f)); break;
                 case Gravelight.Loot.MinigameSound.WinchSlips: Play(_config.WinchSlips, LockPoint, _config.WinchVolume, Random.Range(0.97f, 1.03f)); break;
                 case Gravelight.Loot.MinigameSound.GateUp: Play(_config.GateUp, LockPoint, _config.WinchVolume); break;
+                case Gravelight.Loot.MinigameSound.BoxTurns: Play(_config.BoxTurns, LockPoint, _config.BoxVolume, Random.Range(0.94f, 1.06f)); break;
+                case Gravelight.Loot.MinigameSound.BoxSun: Play(_config.BoxSun, LockPoint, _config.BoxVolume); break;
+                case Gravelight.Loot.MinigameSound.BoxOpens: Play(_config.BoxOpens, LockPoint, _config.BoxVolume); break;
             }
         }
 

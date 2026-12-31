@@ -371,6 +371,9 @@ namespace Gravelight.Core
 
         public int RingAt(int i) => _rings[i];
 
+        /// <summary>What every ring shows now.</summary>
+        public int[] Values() => (int[])_rings.Clone();
+
         /// <summary>Turns ring <paramref name="ring"/> by <paramref name="direction"/> (+1 or -1); linked rings turn too.</summary>
         public void Turn(int ring, int direction)
         {
