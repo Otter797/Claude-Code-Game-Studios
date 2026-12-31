@@ -151,6 +151,14 @@ namespace Gravelight.Config
         [Tooltip("The fighter's winch, standing on the floor (fitted to 0.9 m tall). Null uses the gate model's winch part.")]
         public GameObject WinchModel;
         public float WinchYaw = 90f;
+        [Tooltip("What the winch is worked with, put on when a raid begins: the iron catch that lies across the spokes of its wheel, and the caps on the ends of those. Without them it is worked on a panel.")]
+        public GameObject WinchCatchModel;
+        public GameObject WinchCapsModel;
+        [Tooltip("Where the eyes go to turn the winch and what they look at, from the middle of its wheel: to the right of who turns it, up, and away from them, metres.")]
+        public Vector3 WinchEyes = new Vector3(-0.02f, 0.42f, -0.82f);
+        public Vector3 WinchLookAt = new Vector3(0f, 0.2f, 0.1f);
+        [Tooltip("How far the weight of the gate rocks its wheel to and fro, degrees.")]
+        [Range(5f, 40f)] public float WinchRocks = 30f;
         [Tooltip("The warded vault's door: a frame with two leaves whose names end in _left and _right, each hinged at its own origin (fitted to 2.6 m tall). Null = a slab.")]
         public GameObject VaultDoorModel;
         public float VaultDoorYaw;

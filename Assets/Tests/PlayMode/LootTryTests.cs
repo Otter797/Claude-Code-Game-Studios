@@ -111,23 +111,26 @@ namespace Gravelight.Tests.PlayMode
             Assert.IsFalse(room.enabled, "but it does not stay before the ward");
         }
 
-        // What is played on the thing itself, who can do it, and what is heard of it in its first moments when they click.
-        private static readonly LootKind[] OnTheThing = { LootKind.RitualSkulls };
+        // What is played on the thing itself and where there is one, who can do it, and what is heard of it in its first moments when they click: one of these.
+        private const string House = "AshfordManorGreybox", Catacombs = "UndercityGreybox";
+        private static readonly (LootKind kind, string map)[] OnTheThing = { (LootKind.RitualSkulls, House), (LootKind.RitualSkulls, Catacombs), (LootKind.Winch, House) };
 
-        private static (PlayerClass who, AudioClip heard) Of(LootKind kind)
+        private static (PlayerClass who, AudioClip[] heard) Of(LootKind kind)
         {
             var audio = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioConfig>("Assets/Gravelight/Config/AudioConfig.asset");
             switch (kind)
             {
-                case LootKind.RitualSkulls: return (PlayerClass.Wizard, audio.SkullWhispers[0]);
+                case LootKind.RitualSkulls: return (PlayerClass.Wizard, new[] { audio.SkullWhispers[0] });
+                case LootKind.Winch: return (PlayerClass.Fighter, new[] { audio.WinchHauls, audio.WinchSlips });
                 default: throw new System.ArgumentException(kind.ToString());
             }
         }
 
         [UnityTest]
-        public IEnumerator EachIsPlayedOnTheThingItself_InEitherMap_AndIsHeard([ValueSource(nameof(OnTheThing))] LootKind kind, [Values("AshfordManorGreybox", "UndercityGreybox")] string map)
+        public IEnumerator EachIsPlayedOnTheThingItself_InEitherMap_AndIsHeard([ValueSource(nameof(OnTheThing))] (LootKind kind, string map) place)
         {
-            (PlayerClass who, AudioClip heard) = Of(kind);
+            (LootKind kind, string map) = place;
+            (PlayerClass who, AudioClip[] heard) = Of(kind);
             yield return Load(map);
             var raid = Object.FindFirstObjectByType<RaidSession>();
             _try = LootTryDirector.Try(kind);
@@ -141,9 +144,9 @@ namespace Gravelight.Tests.PlayMode
                 Assert.Less(t, 2f, "the eyes go up to it");
                 yield return null;
             }
-            for (float t = 0f; !Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(s => s.clip == heard); t += Time.deltaTime)
+            for (float t = 0f; !Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(s => s.clip != null && heard.Contains(s.clip)); t += Time.deltaTime)
             {
-                Assert.Less(t, 3f, $"{heard.name} is heard");
+                Assert.Less(t, 3f, $"{heard[0].name} is heard");
                 mini.PressPrimary();
                 yield return null;
             }

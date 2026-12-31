@@ -195,6 +195,10 @@ namespace Gravelight.EditorTools
             a.CandleSet = a.CandleSet != null ? a.CandleSet : Clip("candle_set");
             a.FlameLeaps = a.FlameLeaps != null ? a.FlameLeaps : Clip("flame_leaps");
             a.FlameDies = a.FlameDies != null ? a.FlameDies : Clip("flame_dies");
+            a.WinchTicks = a.WinchTicks != null ? a.WinchTicks : Clip("winch_ticks");
+            a.WinchHauls = a.WinchHauls != null ? a.WinchHauls : Clip("winch_hauls");
+            a.WinchSlips = a.WinchSlips != null ? a.WinchSlips : Clip("winch_slips");
+            a.GateUp = a.GateUp != null ? a.GateUp : Clip("gate_up");
             EditorUtility.SetDirty(a);
             return a;
         }

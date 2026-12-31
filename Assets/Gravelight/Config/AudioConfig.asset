@@ -72,6 +72,11 @@ MonoBehaviour:
   FlameLeaps: {fileID: 8300000, guid: 250113edfd94a9942be9f8dd9c02dbe8, type: 3}
   FlameDies: {fileID: 8300000, guid: a753925dad15b424c8d141d3c0e8e289, type: 3}
   SkullsVolume: 0.65
+  WinchTicks: {fileID: 8300000, guid: 0fbb1e18bc72dcc49a65ae99e049d5c4, type: 3}
+  WinchHauls: {fileID: 8300000, guid: 2ca277706cbb6cf42b1851e1f618051e, type: 3}
+  WinchSlips: {fileID: 8300000, guid: 7e73de1b09682ab4bbbdaa1c54cee86d, type: 3}
+  GateUp: {fileID: 8300000, guid: 2e18479dd803e7b41b115acf3d54434d, type: 3}
+  WinchVolume: 0.8
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

@@ -95,6 +95,11 @@ MonoBehaviour:
   GateGrateYaw: 90
   WinchModel: {fileID: -6689036041284674117, guid: eba645f6e9d3ce94baddbbc128a605c2, type: 3}
   WinchYaw: 90
+  WinchCatchModel: {fileID: 2656003644935732452, guid: 8bef7d46d49848c40a9818389c2b7546, type: 3}
+  WinchCapsModel: {fileID: 564334615046280800, guid: b0f74a19c8c56534a8a6ec945ec02255, type: 3}
+  WinchEyes: {x: -0.02, y: 0.42, z: -0.82}
+  WinchLookAt: {x: 0, y: 0.2, z: 0.1}
+  WinchRocks: 30
   VaultDoorModel: {fileID: 8771091787928289351, guid: 4caf4c02c6faaff44bb0d91347ba3739, type: 3}
   VaultDoorYaw: 0
   VaultDark: {fileID: 2100000, guid: 4316520c89f1c89468f1a80ba3957171, type: 2}

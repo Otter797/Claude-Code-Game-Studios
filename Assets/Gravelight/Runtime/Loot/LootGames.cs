@@ -458,33 +458,53 @@ namespace Gravelight.Loot
         }
     }
 
-    /// <summary>Winch and portcullis (fighter): crank in time; each crank makes noise.</summary>
-    public sealed class WinchGame : ILootGame
+    /// <summary>
+    /// Winch and portcullis (fighter): crank in time; each crank makes noise. It is played on the winch itself; where that has no wheel and no
+    /// catch, on a panel.
+    /// </summary>
+    public sealed class WinchGame : IWorldGame
     {
         private readonly WinchModel _model;
         private readonly Vector3 _noiseAt;
+        private readonly WinchRig _rig;
+        private WinchWork _work;
 
-        public WinchGame(WinchModel model, Vector3 noiseAt)
+        public WinchGame(WinchModel model, Vector3 noiseAt, WinchRig rig = null)
         {
             _model = model;
             _noiseAt = noiseAt;
+            _rig = rig;
         }
 
         public WinchModel Model => _model;
         public string Title => "WINCH";
-        public string Help => "LMB: crank when the marker is in the green   RMB: let go";
+        public string Help => _rig != null ? "LMB: haul when a spoke lifts the catch   RMB: let go" : "LMB: crank when the marker is in the green   RMB: let go";
         public PuzzleState State => _model.State;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>The hands have hold of the wheel: a click cranks. For tours and tests.</summary>
+        public bool Ready => _rig == null || _work != null && _work.Ready;
+
+        public void End(bool thrown) => _work?.End(thrown);
+
+        /// <summary>Cranks now, for all to hear. Returns true for a good crank.</summary>
+        internal bool Crank(LootContext ctx, MinigameView view)
+        {
+            bool good = _model.Crank();
+            ctx.MakeNoise?.Invoke(_noiseAt, ctx.Config.WinchNoiseRadius);
+            view.Flash(good ? "The chain clanks up." : "The handle slips!");
+            return good;
+        }
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
-            _model.Tick(dt);
-            if (input.Primary)
+            if (_rig != null)
             {
-                bool good = _model.Crank();
-                ctx.MakeNoise?.Invoke(_noiseAt, ctx.Config.WinchNoiseRadius);
-                view.Flash(good ? "The chain clanks up." : "The handle slips!");
-                if (!good) view.Shake(6f);
+                _work ??= new WinchWork(this, _rig, ctx, view);
+                _work.Tick(dt, input);
+                return;
             }
+            _model.Tick(dt);
+            if (input.Primary && !Crank(ctx, view)) view.Shake(6f);
             view.Body("Raise the portcullis.\n<size=18>Every crank rings through the halls. Something may come to look.</size>");
             view.Track(_model.Bar.Marker, _model.Bar.WindowCentre, _model.Bar.WindowWidth, new Color(0.3f, 0.75f, 0.4f, 0.9f));
             view.Progress(_model.Progress, new Color(0.8f, 0.8f, 0.85f));

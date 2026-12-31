@@ -85,6 +85,14 @@ namespace Gravelight.Config
         public AudioClip FlameDies;
         [Range(0f, 1f)] public float SkullsVolume = 0.65f;
 
+        [Header("Winch")]
+        [Tooltip("A spoke lifts the catch; the wheel is hauled on by a spoke; the spokes tear out of the hands; the gate is up.")]
+        public AudioClip WinchTicks;
+        public AudioClip WinchHauls;
+        public AudioClip WinchSlips;
+        public AudioClip GateUp;
+        [Range(0f, 1f)] public float WinchVolume = 0.8f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

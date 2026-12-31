@@ -67,6 +67,14 @@ namespace Gravelight.Loot
         FlameLeaps,
         /// <summary>It was not: its flame turns cold and goes out.</summary>
         FlameDies,
+        /// <summary>A spoke of the winch lifts its catch: now.</summary>
+        WinchTicks,
+        /// <summary>The winch is hauled on by a spoke.</summary>
+        WinchHauls,
+        /// <summary>Its spokes tear out of the hands, and the gate drops.</summary>
+        WinchSlips,
+        /// <summary>The gate is all the way up.</summary>
+        GateUp,
     }
 
     /// <summary>

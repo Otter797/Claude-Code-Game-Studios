@@ -37,6 +37,7 @@ namespace Gravelight.Loot
         private WardRig _ward;   // the ward on a vault's doors, once a raid has begun
         private LatchRig _latch;   // what a hidden mechanism is felt by, once someone has begun to
         private SkullsRig _skulls;   // the ritual skulls as they lie for a raid
+        private WinchRig _winch;   // the winch with its catch, once a raid has begun
         private Vector2? _catch;   // where its catch is: it stays there for as long as the raid lasts
 
         /// <summary>Which interaction.</summary>
@@ -156,12 +157,13 @@ namespace Gravelight.Loot
             }
         }
 
-        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, the ward on a vault's doors, and what glows in the ritual skulls.</summary>
+        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, the ward on a vault's doors, what glows in the ritual skulls, and the catch on the winch.</summary>
         public void Ready(LootConfig config)
         {
             if (_visual == null || config == null) return;
             if (_kind == LootKind.TrappedChest) _rig = TrapRig.Fit(_visual, config, FindCandle());
             if (_kind == LootKind.RitualSkulls) _skulls = SkullsRig.Fit(_visual, config);
+            if (_kind == LootKind.Winch) _winch = WinchRig.Fit(_visual, config, _portcullis);
             if (_kind != LootKind.RuneVault) return;
             _ward = WardRig.Fit(_visual, config, FindCandle());
             if (_ward != null) Hide(_visual.Find("Sigil"));   // older maps have a glowing disc before the doors
@@ -218,7 +220,7 @@ namespace Gravelight.Loot
                 }
                 case LootKind.Winch:
                     return new WinchGame(new WinchModel(c.WinchCranks, c.WinchSlip,
-                        new TimingBarModel(Random.Range(0.3f, 0.7f), c.WinchWindow, c.WinchSweeps), seed), transform.position);
+                        new TimingBarModel(Random.Range(0.3f, 0.7f), c.WinchWindow, c.WinchSweeps), seed), transform.position, _winch);
                 case LootKind.RuneVault:
                     return new RuneVaultGame(new RuneMemoryModel(WardFigure.Runes, c.VaultRounds, c.VaultRuneShowTime, seed), _ward);
                 default:
@@ -346,6 +348,9 @@ namespace Gravelight.Loot
                     break;
                 case LootKind.RitualSkulls:
                     if (_skulls != null) _skulls.Settle();
+                    break;
+                case LootKind.Winch:
+                    if (_winch != null) _winch.Settle();
                     break;
                 case LootKind.PuzzleBox:
                     TakeLidOff(_visual);
@@ -514,7 +519,7 @@ namespace Gravelight.Loot
             if (_glintSize <= 0f) _glintSize = glint.localScale.x;   // as large as it was built is as large as it grows
             float beat = Mathf.Sin(_glintPhase * GlintBeat);
             bool worked = (_rig != null && _rig.Worked) || (_latch != null && _latch.Worked) || (_ward != null && _ward.Worked)
-                || (_skulls != null && _skulls.Worked);
+                || (_skulls != null && _skulls.Worked) || (_winch != null && _winch.Worked);
             glint.localScale = worked ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
             if (_camera == null) _camera = Camera.main;
             if (_camera != null) glint.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, GlintSway * beat);

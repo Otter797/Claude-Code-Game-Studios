@@ -488,7 +488,70 @@ def skulls():
     write("flame_dies", echoes(add([s * 0.8 for s in hiss], [s * 0.34 for s in groan]), VAULT[:5]), 0.8)
 
 
-SETS = {"skulls": skulls}
+def winch():
+    rng = random.Random(34)
+
+    # Iron on iron, at each of these times: how it rings, and how long that lasts.
+    def strikes(times, tones, seconds, lasts=0.11, fades=6.0):
+        out = [0.0] * n(seconds)
+        for at, much in times:
+            k = n(lasts)
+            ring = mul(add(*[[s * share for s in sine(f * rng.uniform(0.975, 1.025), k)] for f, share in tones]), env_ad(k, 0.0005, fades))
+            tick = mul(bandpass(noise(k, rng), 1500, 7600), env_ad(k, 0.0004, 26.0 * lasts / 0.11))
+            for i in range(min(k, len(out) - n(at))):
+                out[n(at) + i] += much * (ring[i] + 0.7 * tick[i])
+        return out
+
+    # Wood that is knocked, or the gate that strikes stone: low, and soon over.
+    def thud(at, freq, lasts, seconds, much=1.0):
+        k, out = n(lasts), [0.0] * n(seconds)
+        body = mul(add(chirp(freq * 1.25, freq * 0.8, k), [0.35 * s for s in lowpass(noise(k, rng), freq * 6)]), env_ad(k, 0.002, 5.0))
+        for i in range(min(k, len(out) - n(at))):
+            out[n(at) + i] += much * body[i]
+        return out
+
+    def creak(f0, f1, lasts, seconds):
+        k, ph, out = n(lasts), 0.0, [0.0] * n(seconds)
+        for i in range(k):
+            t = i / k
+            ph += (f0 + (f1 - f0) * t + 6 * math.sin(2 * math.pi * 4.3 * t) + 3 * rng.uniform(-1, 1)) / RATE
+            out[i] = (2.0 * (ph % 1.0) - 1.0) * math.sin(math.pi * t) ** 0.6
+        return bandpass(out, 260, 1500)
+
+    catch, chain = [(1430, 0.6), (2390, 0.4), (3870, 0.2)], [(790, 0.5), (1510, 0.5), (2730, 0.3)]
+    heavy = [(305, 0.8), (652, 0.7), (1190, 0.5), (2120, 0.3)]
+
+    # A spoke lifts the catch.
+    write("winch_ticks", add(strikes([(0.0, 0.9), (0.043, 0.4)], catch, 0.17, 0.09, 8.0), thud(0.0, 205, 0.09, 0.17, 0.5)), 0.42)
+
+    # The wheel is hauled on: it groans, the chain runs over its edge link by link, and the catch falls in behind the next spoke.
+    links = [(0.03 + 0.052 * i + rng.uniform(-0.008, 0.008), 0.3 + 0.07 * i) for i in range(7)]
+    haul = add([s * 0.75 for s in creak(58, 96, 0.38, 0.95)], [s * 0.55 for s in strikes(links, chain, 0.95)], strikes([(0.355, 1.0)], heavy, 0.95, 0.42, 5.0), thud(0.355, 88, 0.26, 0.95, 1.1))
+    write("winch_hauls", echoes(haul, VAULT[:4]), 0.85)
+
+    # The spokes tear away: the chain runs back rattling, and the gate drops onto what stops it.
+    at, back = 0.0, []
+    while at < 0.36:
+        back.append((at, 0.35 + rng.uniform(0.0, 0.35)))
+        at += 0.034 - 0.04 * at
+    after = [(0.4 + 0.05 * i + rng.uniform(0.0, 0.02), 0.5 * 0.62 ** i) for i in range(6)]
+    slip = add([s * 0.7 for s in strikes(back + after, chain, 1.05)], strikes([(0.37, 1.0)], [(148, 0.9), (322, 0.7), (684, 0.5), (1290, 0.3)], 1.05, 0.5, 4.5), thud(0.37, 61, 0.42, 1.05, 1.5))
+    write("winch_slips", echoes(slip, VAULT[:4]), 0.9)
+
+    # The gate is up: it strikes the stone over it, the iron hums, grit trickles down.
+    up = add(strikes([(0.0, 1.0)], [(141, 1.0), (233, 0.7), (391, 0.5), (655, 0.35), (1120, 0.2)], 1.6, 1.3, 3.2), thud(0.0, 52, 0.5, 1.6, 1.6),
+             [s * 0.4 for s in strikes([(0.21, 0.6), (0.34, 0.4), (0.52, 0.25)], chain, 1.6)])
+    grit = [0.0] * n(1.6)
+    for _ in range(70):
+        first, k = n(rng.uniform(0.05, 1.3)), n(0.012)
+        grain = mul(highpass(noise(k, rng), 2600), env_ad(k, 0.0005, 9.0))
+        much = 0.16 * (1.0 - first / len(grit)) * rng.uniform(0.3, 1.0)
+        for i in range(min(k, len(grit) - first)):
+            grit[first + i] += much * grain[i]
+    write("gate_up", echoes(add(up, grit), VAULT[:4]), 0.88)
+
+
+SETS = {"skulls": skulls, "winch": winch}
 
 
 if __name__ == "__main__":
