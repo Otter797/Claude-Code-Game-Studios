@@ -67,6 +67,15 @@ namespace Gravelight.Config
         public AudioClip StonesSlide;
         [Range(0f, 1f)] public float LatchVolume = 0.7f;
 
+        [Header("Warded vault")]
+        [Tooltip("A rune lights up or is touched. Each of the six has its own note: so many half-tones over the clip's, clockwise from the top.")]
+        public AudioClip RuneTone;
+        public float[] RuneNotes = { 0f, 3f, 5f, 7f, 10f, 12f };
+        [Tooltip("One of the ward's rings breaks; and the ward flares up against who touched it wrongly.")]
+        public AudioClip WardBreaks;
+        public AudioClip WardFlares;
+        [Range(0f, 1f)] public float WardVolume = 0.6f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

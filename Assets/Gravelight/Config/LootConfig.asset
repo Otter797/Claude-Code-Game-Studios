@@ -91,6 +91,14 @@ MonoBehaviour:
   VaultDoorModel: {fileID: 8771091787928289351, guid: 4caf4c02c6faaff44bb0d91347ba3739, type: 3}
   VaultDoorYaw: 0
   VaultDark: {fileID: 2100000, guid: 4316520c89f1c89468f1a80ba3957171, type: 2}
+  WardMark: {fileID: 2100000, guid: 6f9a9bb27c6c570409657a9dde186d97, type: 2}
+  HeldRelicModel: {fileID: 7375859876315193007, guid: 8a18fba60a96f474db247607e6ffe20f, type: 3}
+  WardHeight: 1.4
+  WardEyes: {x: 0, y: 0.05, z: 1.14}
+  WardNear: 0.8
+  WardColor: {r: 0.14, g: 0.4, b: 1, a: 1}
+  WardGlow: 4.5
+  WardCandela: 1.7
   RelicIdolModel: {fileID: -6689036041284674117, guid: dfb2464d1612470419de8fd6039ecd1a, type: 3}
   RelicIdolYaw: 0
   WardSigil: {fileID: 2100000, guid: 93fb029bde119cb4391956a59a40f12a, type: 2}
@@ -210,6 +218,7 @@ MonoBehaviour:
   WinchNoiseRadius: 16
   VaultRounds: 040000000500000006000000
   VaultRuneShowTime: 0.6
+  VaultRoundPause: 1.7
   VaultFailDamage: 15
   RelicSeconds: 5
   RelicCircle: 0.25

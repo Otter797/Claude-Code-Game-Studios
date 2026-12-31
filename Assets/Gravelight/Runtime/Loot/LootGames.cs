@@ -440,22 +440,43 @@ namespace Gravelight.Loot
         }
     }
 
-    /// <summary>Warded rune vault (anyone, legendary object): repeat the runes from memory.</summary>
-    public sealed class RuneVaultGame : ILootGame
+    /// <summary>
+    /// Warded rune vault (anyone, legendary object): repeat the runes from memory. It is played on the vault's doors where those have a
+    /// <see cref="WardRig"/>, and in words on the panel where they have none.
+    /// </summary>
+    public sealed class RuneVaultGame : IWorldGame
     {
         private static readonly string[] Runes = { "Ω", "Δ", "Σ", "Φ", "Ψ", "Λ" };
         private readonly RuneMemoryModel _model;
+        private readonly WardRig _rig;
         private readonly StringBuilder _sb = new StringBuilder();
+        private WardWork _work;
 
-        public RuneVaultGame(RuneMemoryModel model) => _model = model;
+        public RuneVaultGame(RuneMemoryModel model, WardRig rig = null) => (_model, _rig) = (model, rig);
 
         public RuneMemoryModel Model => _model;
         public string Title => "WARDED RUNE VAULT";
-        public string Help => "Watch the runes, then press 1-" + _model.Runes + " in the same order   RMB: leave";
+        public string Help => _rig != null ? "Watch the runes, then touch them in the same order   Mouse: choose one   LMB: touch it   RMB: leave"
+            : "Watch the runes, then press 1-" + _model.Runes + " in the same order   RMB: leave";
         public PuzzleState State => _model.State;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>The rune that would be touched now, or -1.</summary>
+        public int Chosen => _work != null ? _work.Chosen : -1;
+        /// <summary>Where the point of the relic in the player's hand is, in the world.</summary>
+        public Vector3 Tip => _work != null ? _work.Tip : Vector3.zero;
+        /// <summary>How far the mouse has to go to choose a rune, pixels. For tours and tests.</summary>
+        public Vector2 WayTo(int rune) => _work != null ? _work.WayTo(rune) : Vector2.zero;
+
+        public void End(bool thrown) => _work?.End(thrown);
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
+            if (_rig != null)
+            {
+                _work ??= new WardWork(_model, _rig, ctx, view);
+                _work.Tick(dt, input);
+                return;
+            }
             _model.Tick(dt);
             if (input.Number >= 1 && input.Number <= _model.Runes)
             {

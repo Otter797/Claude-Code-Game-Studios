@@ -5,6 +5,7 @@ using Gravelight.Core;
 using Gravelight.Enemies;
 using Gravelight.Game;
 using Gravelight.Player;
+using Gravelight.Raid;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -120,6 +121,37 @@ namespace Gravelight.Tests.PlayMode
             EnemyBolt bolt = EnemyBolt.Launch(null, _arena.Player, new Vector3(0f, 1.5f, 15f), new Vector3(0f, 1.5f, 30f), 5f, 1f, Color.magenta);
             Assert.AreEqual(_configs.Audio.BoltCast, _audio.LastClip);
             Object.Destroy(bolt.gameObject);
+        }
+
+        // A raid makes its minigames when it starts, and in the game's own maps that is after the sound has.
+        [UnityTest]
+        public IEnumerator TheLockOfAChest_IsHeard()
+        {
+            var fighter = ScriptableObject.CreateInstance<ClassConfig>();
+            (fighter.Class, fighter.Weapon, fighter.WeaponItemId, fighter.StarterWeapons) = (PlayerClass.Fighter, _configs.Longsword, "longsword", 1);
+            (_configs.Manor, _configs.Raid, _configs.Lockpick) = (ScriptableObject.CreateInstance<ManorConfig>(), ScriptableObject.CreateInstance<RaidConfig>(), ScriptableObject.CreateInstance<LockpickConfig>());
+            (_configs.Roster, _configs.Loot) = (ScriptableObject.CreateInstance<ClassRoster>(), ScriptableObject.CreateInstance<LootConfig>());
+            _configs.Roster.Classes = new[] { fighter };
+            _configs.Bandit.DetectionRadius = 0.5f;
+            _configs.Audio.LockClick = Clip("click");
+            _arena = ManorBuilder.Build(_configs, default);
+            _arena.Player.SetInput(new ScriptedFighterInput());
+            RaidSession raid = _arena.Raid;
+            raid.UseEphemeralStash();
+            yield return null;
+            Assert.IsTrue(raid.BeginRaid());
+            yield return null;
+            var picks = new ScriptedLockpickInput { Speed = 2000f };
+            var lockpick = raid.GetComponent<LockpickMinigame>();
+            lockpick.SetInput(picks);
+            Assert.IsTrue(raid.TryStartLockpicking(Object.FindFirstObjectByType<LockedChest>()));
+            picks.TargetAngle = lockpick.Model.SweetSpotAngle;
+            yield return new WaitForSeconds(0.3f);
+            _audio = _arena.Root.GetComponentInChildren<GameAudio>();
+            picks.TensionHeld = true;
+            for (float t = 0f; _audio.LastClip == null && t < 1f; t += Time.deltaTime) yield return null;   // it clicks as it begins to turn
+            Assert.AreEqual(_configs.Audio.LockClick, _audio.LastClip);
+            foreach (Object o in new Object[] { fighter, _configs.Manor, _configs.Raid, _configs.Lockpick, _configs.Roster, _configs.Loot }) Object.Destroy(o);
         }
     }
 }

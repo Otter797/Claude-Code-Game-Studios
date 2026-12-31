@@ -52,6 +52,17 @@ MonoBehaviour:
   CatchSprings: {fileID: 8300000, guid: 74b5a45313554e649a535bac70e445d9, type: 3}
   StonesSlide: {fileID: 8300000, guid: f1d4ebd0880817a47a2b386c0e425757, type: 3}
   LatchVolume: 0.7
+  RuneTone: {fileID: 8300000, guid: 2c715cd1ff9737442a440dff4e6fa50c, type: 3}
+  RuneNotes:
+  - 0
+  - 3
+  - 5
+  - 7
+  - 10
+  - 12
+  WardBreaks: {fileID: 8300000, guid: 5546afb00a6619e4aaea456d3203f0bf, type: 3}
+  WardFlares: {fileID: 8300000, guid: b24c2544485a68f42b7232090fde51b0, type: 3}
+  WardVolume: 0.6
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

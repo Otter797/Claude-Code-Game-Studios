@@ -95,7 +95,7 @@ files themselves are unchanged.
     **Changed (2026-12-25):** the purple potion in it is photographed as clear water; the downloaded file itself is unchanged.
   - "Pestle And Mortar" (https://sketchfab.com/3d-models/pestle-and-mortar-923082ddddf64fbe8b2548e5819bad53) by FlukierJupiter: reagents.
   - "Candles" (https://sketchfab.com/3d-models/candles-92bb9f59fd9046b1beb9dca6b21489e2) by thegraphicsgeek: ritual candles.
-  - "The Golden Amulet Of The Sacred Few" (https://sketchfab.com/3d-models/the-golden-amulet-of-the-sacred-few-5b4f10d2575648f19c1722a9d6b1f539) by Trockk: legendary relic (recoloured: its flat orange is photographed as gold).
+  - "The Golden Amulet Of The Sacred Few" (https://sketchfab.com/3d-models/the-golden-amulet-of-the-sacred-few-5b4f10d2575648f19c1722a9d6b1f539) by Trockk: legendary relic (recoloured: its flat orange is photographed as gold), and in the player's hand at a warded vault, in gold, with glass set in its gaps and a cord to hold it by.
   - "Cursed Skull" (https://sketchfab.com/3d-models/cursed-skull-39dab1f41dd54b95a3a7da715e86285e) by Nick Scott: cursed relic, and the idol on the cursed relic's altar.
 
 The two dungeon kits are not in this repository (210 MB and 94 MB; see `.gitignore`). Download the
@@ -485,7 +485,9 @@ Their frames are our own (`Assets/Gravelight/Editor/PictureFrames.cs`).
 
 ## Art made in code
 
-The ward on the vault door and the alchemist's seal are drawn by `Assets/Gravelight/Editor/SigilAssets.cs`,
+The ward that is burnt into the vault's doors is drawn by `Assets/Gravelight/Editor/WardAssets.cs`, after the figure in
+`Assets/Gravelight/Runtime/Loot/WardFigure.cs` (its six signs are runes of the old Germanic alphabet), and the glass and the cord of
+the relic that one touches it with are made by `HeldRelic.cs`. The alchemist's seal is drawn by `SigilAssets.cs`,
 the timber exit doorway is built by the map builder, and the soft glow of the wizard's spell orb
 (`Assets/Gravelight/Textures/Vfx/glow_soft.png`) is drawn by `Assets/Gravelight/Editor/DecorAssets.cs`
 (no third-party sources).

@@ -372,8 +372,8 @@ namespace Gravelight.Loot
                             if (config.VaultDark != null) plain.sharedMaterial = config.VaultDark;
                         }
                     }
-                    // The ward: a circle glowing on the door.
-                    Sigil(visual, new Vector3(0f, 1.4f, face + 0.02f), Vector3.zero, config.VaultDoorModel != null ? 1.05f : 0.9f, config.WardSigil, new Color(0.45f, 0.6f, 0.9f));
+                    // The ward: a circle glowing on the door. One that is burnt into the wood is put on when a raid begins, see WardRig.
+                    if (config.WardMark == null || config.VaultDoorModel == null) Sigil(visual, new Vector3(0f, 1.4f, face + 0.02f), Vector3.zero, config.VaultDoorModel != null ? 1.05f : 0.9f, config.WardSigil, new Color(0.45f, 0.6f, 0.9f));
                     break;
                 }
                 case LootKind.CursedRelic:

@@ -76,6 +76,8 @@ namespace Gravelight.Loot
         public Transform Tool => _tool;
         /// <summary>A draught at the candle, from -1 (its flame leans to the left as far as it goes) to 1 (to the right). 0 = the air is still.</summary>
         public float Draught { get; set; }
+        /// <summary>True for a flat tool: its broad side, which is +Z, is turned to the eyes as far as that goes. Otherwise it faces up.</summary>
+        public bool ShowsFace { get; set; }
 
         /// <summary>The one of <paramref name="player"/>.</summary>
         public static CloseUp Of(FighterController player) => player.TryGetComponent(out CloseUp own) ? own : player.gameObject.AddComponent<CloseUp>();
@@ -247,7 +249,7 @@ namespace Gravelight.Loot
         {
             Vector3 ahead = Pointing(_tip), up = Vector3.ProjectOnPlane(eye.up, ahead).normalized;
             Vector3 fist = _tip - ahead * _toolLong - eye.up * (ComesUp * (1f - t));
-            _tool.SetPositionAndRotation(fist, Quaternion.LookRotation(up, ahead));
+            _tool.SetPositionAndRotation(fist, Quaternion.LookRotation(ShowsFace ? Vector3.ProjectOnPlane(-eye.forward, ahead) : up, ahead));
             if (_right != null) Hold(_right, fist, ahead, up, ToolThick, eye, RightShoulder, RightElbow);
         }
 
@@ -269,7 +271,7 @@ namespace Gravelight.Loot
             _kit.SetActive(false);
             Destroy(_kit);
             (_kit, _right, _left, _tool, _candle, _lamp, _candleLight, _flame, _feels) = (null, null, null, null, null, null, null, null, null);
-            Draught = 0f;
+            (Draught, ShowsFace) = (0f, false);
         }
 
         private void OnDisable()

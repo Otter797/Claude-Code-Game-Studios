@@ -723,7 +723,7 @@ namespace Gravelight.Raid
             {
                 Target = null;
                 _prompt.enabled = false;
-                if (_minigame.IsActive) _roomText.enabled = false;   // the lock screen has its own title
+                (_roomTimer, _roomText.enabled) = (0f, false);   // it would stand before what is being done, and stay there: its time does not run meanwhile
                 _extractFill.transform.parent.gameObject.SetActive(false);
                 return;
             }

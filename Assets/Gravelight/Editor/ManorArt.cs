@@ -187,6 +187,9 @@ namespace Gravelight.EditorTools
             a.PressLoose = a.PressLoose != null ? a.PressLoose : Clip("press_loose");
             a.CatchSprings = a.CatchSprings != null ? a.CatchSprings : Clip("catch_springs");
             a.StonesSlide = a.StonesSlide != null ? a.StonesSlide : Clip("stones_slide");
+            a.RuneTone = a.RuneTone != null ? a.RuneTone : Clip("rune_tone");
+            a.WardBreaks = a.WardBreaks != null ? a.WardBreaks : Clip("ward_breaks");
+            a.WardFlares = a.WardFlares != null ? a.WardFlares : Clip("ward_flares");
             EditorUtility.SetDirty(a);
             return a;
         }

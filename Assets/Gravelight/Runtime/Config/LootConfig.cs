@@ -144,6 +144,19 @@ namespace Gravelight.Config
         public float VaultDoorYaw;
         [Tooltip("Drawn where the vault's leaves were once they swing open: the dark inside. Null repaints copies of the leaves black.")]
         public Material VaultDark;
+        [Tooltip("The ward that is burnt into the vault's doors and glows there: a decal of its picture, one metre across. Put on when a raid begins. Null = a glowing disc before the doors.")]
+        public Material WardMark;
+        [Tooltip("The relic that opens it, as the right hand holds it: the fist at 0, its point up +Y, its broad side to +Z. Its part called \"Heart\" lights up. Null = no hand is seen.")]
+        public GameObject HeldRelicModel;
+        [Tooltip("How high the middle of the ward is, metres: half-way up the doors' barred windows.")]
+        public float WardHeight = 1.4f;
+        [Tooltip("Where the eyes go to watch the ward, metres from its middle: right, up, and out from the wood. And how near they come to touch its runes.")]
+        public Vector3 WardEyes = new Vector3(0f, 0.05f, 1.14f);
+        [Min(0.3f)] public float WardNear = 0.8f;
+        [Tooltip("The ward's glow, how brightly a lit rune shines, and the light that each lit rune throws, candela.")]
+        public Color WardColor = new Color(0.14f, 0.4f, 1f);
+        [Min(0f)] public float WardGlow = 4.5f;
+        [Min(0f)] public float WardCandela = 1.7f;
         [Tooltip("The cursed relic on its altar (fitted to 0.3 m tall). Null = a block.")]
         public GameObject RelicIdolModel;
         public float RelicIdolYaw;
@@ -239,6 +252,8 @@ namespace Gravelight.Config
         [Header("Warded rune vault (anyone, legendary object)")]
         public int[] VaultRounds = { 4, 5, 6 };
         [Min(0.1f)] public float VaultRuneShowTime = 0.6f;
+        [Tooltip("Seconds between two rounds, in which one of the ward's rings breaks.")]
+        [Min(0f)] public float VaultRoundPause = 1.7f;
         [Min(0f)] public float VaultFailDamage = 15f;
 
         [Header("Cursed relic (anyone)")]

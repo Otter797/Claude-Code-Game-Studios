@@ -34,6 +34,7 @@ namespace Gravelight.Loot
         private float _glintPhase;
         private float _glintSize;
         private TrapRig _rig;   // the trap on a coffer, once a raid has begun
+        private WardRig _ward;   // the ward on a vault's doors, once a raid has begun
         private LatchRig _latch;   // what a hidden mechanism is felt by, once someone has begun to
         private Vector2? _catch;   // where its catch is: it stays there for as long as the raid lasts
 
@@ -154,11 +155,14 @@ namespace Gravelight.Loot
             }
         }
 
-        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder.</summary>
+        /// <summary>Puts on what a thing has only during a raid and that no map holds: a trap's slow match and its powder, and the ward on a vault's doors.</summary>
         public void Ready(LootConfig config)
         {
-            if (_kind != LootKind.TrappedChest || _visual == null || config == null) return;
-            _rig = TrapRig.Fit(_visual, config, FindCandle());
+            if (_visual == null || config == null) return;
+            if (_kind == LootKind.TrappedChest) _rig = TrapRig.Fit(_visual, config, FindCandle());
+            if (_kind != LootKind.RuneVault) return;
+            _ward = WardRig.Fit(_visual, config, FindCandle());
+            if (_ward != null) Hide(_visual.Find("Sigil"));   // older maps have a glowing disc before the doors
         }
 
         private Transform FindCandle() => GameObject.Find(CandleName + _displayName) is GameObject candle && candle != null ? candle.transform : null;
@@ -214,7 +218,7 @@ namespace Gravelight.Loot
                     return new WinchGame(new WinchModel(c.WinchCranks, c.WinchSlip,
                         new TimingBarModel(Random.Range(0.3f, 0.7f), c.WinchWindow, c.WinchSweeps), seed), transform.position);
                 case LootKind.RuneVault:
-                    return new RuneVaultGame(new RuneMemoryModel(6, c.VaultRounds, c.VaultRuneShowTime, seed));
+                    return new RuneVaultGame(new RuneMemoryModel(WardFigure.Runes, c.VaultRounds, c.VaultRuneShowTime, seed), _ward);
                 default:
                 {
                     bool holy = ctx.Consume(c.HolyWaterId);
@@ -326,7 +330,8 @@ namespace Gravelight.Loot
                     RaiseLid(_visual);   // the box stays put; only its lid opens (playtest 2026-12-04)
                     break;
                 case LootKind.RuneVault:
-                    if (!SwingLeaves(_visual)) SwingOpen(_visual);   // a real door: its two leaves open
+                    if (_ward != null) _ward.Settle();
+                    else if (!SwingLeaves(_visual)) SwingOpen(_visual);   // a real door: its two leaves open
                     break;
                 case LootKind.HiddenMechanism:
                     if (!_visual.TryGetComponent(out LatchRig felt) || !felt.Open) OpenHidden(_visual);   // one that has opened before one's eyes stays as it is
@@ -503,7 +508,8 @@ namespace Gravelight.Loot
             Transform glint = _glint.transform;
             if (_glintSize <= 0f) _glintSize = glint.localScale.x;   // as large as it was built is as large as it grows
             float beat = Mathf.Sin(_glintPhase * GlintBeat);
-            glint.localScale = (_rig != null && _rig.Worked) || (_latch != null && _latch.Worked) ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
+            bool worked = (_rig != null && _rig.Worked) || (_latch != null && _latch.Worked) || (_ward != null && _ward.Worked);
+            glint.localScale = worked ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
             if (_camera == null) _camera = Camera.main;
             if (_camera != null) glint.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, GlintSway * beat);
         }

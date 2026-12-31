@@ -10,6 +10,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace Gravelight.Tests.PlayMode
 {
@@ -93,6 +94,22 @@ namespace Gravelight.Tests.PlayMode
             yield return Ready(null, LootKind.HiddenMechanism, "Nailed portrait");
         }
 
+        // It takes a relic, and there is only one of those in a stash.
+        [UnityTest]
+        public IEnumerator TheWardedVault_CanBeTried_InEitherMap([Values("AshfordManorGreybox", "UndercityGreybox")] string map)
+        {
+            yield return Load(map);
+            var raid = Object.FindFirstObjectByType<RaidSession>();
+            _try = LootTryDirector.Try(LootKind.RuneVault);
+            yield return Ready(raid, LootKind.RuneVault, "Warded vault", PlayerClass.Fighter);
+            Text room = Resources.FindObjectsOfTypeAll<Text>().Single(t => t.name == "RoomName" && t.gameObject.scene.isLoaded);
+            if (map.StartsWith("Ashford")) Assert.IsTrue(room.enabled, "whoever has just come in reads the room's name");
+            Assert.IsTrue(raid.TryStartLoot((LootInteractable)raid.Target), "there is a relic to open it with");
+            yield return null;
+            Assert.IsInstanceOf<RuneVaultGame>(raid.LootHost.Game);
+            Assert.IsFalse(room.enabled, "but it does not stay before the ward");
+        }
+
         // How long a map takes to load is a matter of the clock on the wall.
         private static IEnumerator Gone(RaidSession raid)
         {
@@ -103,13 +120,13 @@ namespace Gravelight.Tests.PlayMode
             }
         }
 
-        // The ranger stands before it, it is to be done, and nobody is there to disturb them.
-        private static IEnumerator Ready(RaidSession raid, LootKind kind, string named)
+        // Whoever can do it stands before it, it is to be done, and nobody is there to disturb them.
+        private static IEnumerator Ready(RaidSession raid, LootKind kind, string named, PlayerClass who = PlayerClass.Ranger)
         {
             yield return new WaitForSeconds(0.7f);
             if (raid == null) raid = Object.FindFirstObjectByType<RaidSession>();
             Assert.AreEqual(RaidSession.Phase.Raid, raid.CurrentPhase);
-            Assert.AreEqual(PlayerClass.Ranger, raid.ChosenClass.Class);
+            Assert.AreEqual(who, raid.ChosenClass.Class);
             Assert.AreEqual(kind, (raid.Target as LootInteractable)?.Kind, "the player looks at it");
             Assert.AreEqual(named, ((LootInteractable)raid.Target).DisplayName);
             Assert.IsFalse(((LootInteractable)raid.Target).Done);

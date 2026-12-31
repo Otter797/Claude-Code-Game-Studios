@@ -329,6 +329,47 @@ def main():
     slide = [math.sin(math.pi * min(1.0, i / c)) ** 0.6 * (0.35 + 0.65 * jerks[i] / top) for i in range(c)]
     write("stones_slide", add(mul(grind, slide), [0.0] * n(1.02) + [s * 0.5 for s in knocks(70, 0.3, 1.0)]), 0.7)
 
+    # A rune wakes: a glass that is rubbed and struck at once, low and clear, with a breath in it. It is played at six notes.
+    def glass(f, seconds, partials, attack):
+        k = n(seconds)
+        rings = []
+        for times, share, fades in partials:
+            ring = [math.sin(2 * math.pi * f * times * i / RATE + 0.22 * math.sin(2 * math.pi * 5.1 * i / RATE)) for i in range(k)]
+            rings.append([share * s for s in mul(ring, env_ad(k, attack, fades))])
+        return add(*rings)
+    c = n(1.5)
+    tone = glass(294.0, 1.5, [(1.0, 0.8, 2.6), (2.0, 0.34, 3.4), (2.756, 0.3, 5.5), (5.404, 0.14, 9.0), (0.5, 0.25, 2.2)], 0.012)
+    breath = mul(bandpass(noise(c, rng), 900, 3200), env_ad(c, 0.03, 5.0))
+    write("rune_tone", add(tone, [s * 0.16 for s in breath]), 0.7)
+
+    # A ring of the ward breaks: it cracks, its glass falls through several notes, and the fire in the wood crackles out.
+    c = n(1.6)
+    crack = mul(noise(c, rng), env_ad(c, 0.0005, 38.0))
+    fall = [0.0] * c
+    for f, late, share in ((1480, 0.0, 0.5), (1175, 0.07, 0.45), (880, 0.15, 0.42), (587, 0.25, 0.4), (294, 0.37, 0.42)):
+        note = glass(f, 1.1, [(1.0, 0.7, 5.0), (2.756, 0.3, 9.0)], 0.002)
+        for i, s in enumerate(note):
+            if n(late) + i < c:
+                fall[n(late) + i] += share * s
+    sparks = [0.0] * c
+    for _ in range(46):
+        at, k = int(c * (0.08 + 0.8 * rng.random() ** 1.6)), n(0.006 + 0.012 * rng.random())
+        pop = mul(noise(k, rng), env_ad(k, 0.0003, 5.0))
+        much = 0.55 * (1.0 - at / c)
+        for i in range(k):
+            if at + i < c:
+                sparks[at + i] += much * pop[i]
+    low = mul(chirp(118, 52, c), env_ad(c, 0.004, 9.0))
+    write("ward_breaks", add([s * 0.55 for s in crack], fall, highpass(sparks, 700), [s * 0.8 for s in low]), 0.8)
+
+    # It flares up against who touched it wrongly: the air is drawn in, and strikes.
+    c = n(1.5)
+    draws = [min(1.0, i / n(0.1)) ** 2 if i < n(0.1) else (1.0 - (i - n(0.1)) / (c - n(0.1))) ** 4.0 for i in range(c)]
+    wind = mul(lowpass(noise(c, rng), [500 + 5200 * d for d in draws]), draws)
+    strike = [0.0] * n(0.085) + mul(chirp(140, 31, c - n(0.085)), env_ad(c - n(0.085), 0.003, 4.5))
+    howl = mul(add(sine([196 - 60 * i / c for i in range(c)], c), sine([277 - 90 * i / c for i in range(c)], c)), [0.5 * d for d in draws])
+    write("ward_flares", [math.tanh(1.3 * s) for s in add([s * 1.5 for s in wind], [s * 1.1 for s in strike], [s * 0.6 for s in howl])], 0.92)
+
     print("Wrote", len(os.listdir(OUT)), "files to", OUT)
 
 

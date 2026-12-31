@@ -45,6 +45,17 @@ namespace Gravelight.Loot
         SwingsOpen,
         /// <summary>A heap of stones slides aside.</summary>
         StonesSlide,
+        /// <summary>The first rune of a ward sounds, and so on: each has its own note.</summary>
+        Rune1,
+        Rune2,
+        Rune3,
+        Rune4,
+        Rune5,
+        Rune6,
+        /// <summary>A ring of a ward breaks.</summary>
+        WardBreaks,
+        /// <summary>A ward flares up against who touched it wrongly.</summary>
+        WardFlares,
     }
 
     /// <summary>

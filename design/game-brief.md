@@ -128,7 +128,7 @@ Answers to the questions (2026-11-30):
 | Ritual skulls | wizard only | ritual candles *(guessed)* | light or place offerings in the right order from clues |
 | Puzzle box | fighter only | none | turn and slide parts until it opens |
 | Winch & portcullis | fighter only | none | stamina timing crank; the noise draws enemies |
-| Warded rune vault | anyone | a legendary object (rare, used up) | repeat a rune sequence from memory |
+| Warded rune vault | anyone | a legendary object (rare, used up) | repeat a rune sequence from memory, played on the doors themselves: six runes of a ward that is burnt into the wood light up one after another, each with its own note, and are touched in that order with the relic in the hand. After each of three rounds a ring of the ward breaks, then the doors swing open; a wrong rune throws the player back, hurt, and the ward is whole again |
 | Cursed relic | anyone | holy water makes it safer *(guessed)* | hold steady while the curse drains health |
 
 ## Reference C: enemies, first build *(guessed, from "dark fantasy mix")*

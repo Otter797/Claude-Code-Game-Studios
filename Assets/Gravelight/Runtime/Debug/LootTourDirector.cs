@@ -196,13 +196,24 @@ namespace Gravelight.DebugTools
             // A step that did not open (the vault's unlock price, say) is logged and skipped, so the tour still ends.
             if (_raid.LootHost.IsActive && _raid.LootHost.Game is RuneVaultGame vault)
             {
-                yield return new WaitForSeconds(vault.Model.ShowSeconds * 1.3f);
+                yield return new WaitForSeconds(vault.Model.ShowSeconds * 2.6f);
                 yield return Shot("step4-10-rune-vault");
                 t0 = Time.time;
-                while (_raid.LootHost.IsActive && Time.time - t0 < 30f)
+                bool touched = false;
+                while (_raid.LootHost.IsActive && Time.time - t0 < 60f)
                 {
-                    if (!vault.Model.Showing) _mini.PressNumber(vault.Model.Sequence[vault.Model.Entered] + 1);
-                    yield return null;
+                    RuneMemoryModel ward = vault.Model;
+                    if (ward.Showing || ward.State != PuzzleState.Working) { yield return null; continue; }
+                    int entered = ward.Entered, round = ward.Round, rune = ward.Sequence[entered];
+                    _mini.Pointer = vault.WayTo(rune);
+                    yield return new WaitForSeconds(0.25f);
+                    _mini.PressPrimary();
+                    _mini.PressNumber(rune + 1);   // where it is played in words
+                    float clicked = Time.time;
+                    yield return new WaitWhile(() => ward.Entered == entered && ward.Round == round && ward.State == PuzzleState.Working && Time.time - clicked < 1.5f);
+                    if (touched) continue;
+                    touched = true;
+                    yield return Shot("step4-10b-rune-touched");
                 }
                 Log($"Rune vault: {Outcome(LootKind.RuneVault)}; legendary relics left {_raid.Carry.Gear.Count("legendary_relic")}");
             }

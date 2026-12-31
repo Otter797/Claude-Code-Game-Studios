@@ -36,6 +36,7 @@ namespace Gravelight.Game
         private LongswordAttack _sword;
         private RaidSession _raid;
         private LockpickMinigame _lockpick;
+        private Gravelight.Loot.LootMinigameHost _games;
         private AudioSource _music;
 
         /// <summary>One-shots played so far (for tests).</summary>
@@ -88,16 +89,6 @@ namespace Gravelight.Game
             EnemyBolt.Launched += HandleBolt;
             _raid = FindFirstObjectByType<RaidSession>();
             if (_raid != null) _raid.BellsTolled += HandleBells;
-            _lockpick = FindFirstObjectByType<LockpickMinigame>();
-            if (_lockpick != null)
-            {
-                _lockpick.TensionStarted += HandleLockClick;
-                _lockpick.Straining += HandlePickStrain;
-                _lockpick.PickSnapped += HandlePickSnap;
-            }
-
-            if (_raid != null && _raid.LootHost != null) _raid.LootHost.SoundRequested += HandleMinigameSound;
-
             _chests = FindObjectsByType<LockedChest>(FindObjectsSortMode.None);
             _chestOpen = new bool[_chests.Length];
             for (int i = 0; i < _chests.Length; i++) _chestOpen[i] = _chests[i].IsOpen;
@@ -113,11 +104,23 @@ namespace Gravelight.Game
             _dripTimer = Random.Range(_config.DripInterval.x, _config.DripInterval.y);
         }
 
+        // The raid makes its minigames when it starts, and that may be after this has: so they are looked for until they are there.
+        private void ListenToMinigames()
+        {
+            if (_games != null || _raid == null || _raid.LootHost == null) return;
+            _games = _raid.LootHost;
+            _games.SoundRequested += HandleMinigameSound;
+            if (!_raid.TryGetComponent(out _lockpick)) return;
+            _lockpick.TensionStarted += HandleLockClick;
+            _lockpick.Straining += HandlePickStrain;
+            _lockpick.PickSnapped += HandlePickSnap;
+        }
+
         private void OnDestroy()
         {
             EnemyBolt.Launched -= HandleBolt;
             if (_raid != null) _raid.BellsTolled -= HandleBells;
-            if (_raid != null && _raid.LootHost != null) _raid.LootHost.SoundRequested -= HandleMinigameSound;
+            if (_games != null) _games.SoundRequested -= HandleMinigameSound;
             if (_lockpick != null)
             {
                 _lockpick.TensionStarted -= HandleLockClick;
@@ -138,6 +141,7 @@ namespace Gravelight.Game
 
         private void Update()
         {
+            ListenToMinigames();
             if (_music != null)
             {
                 float target = InHub ? _config.MusicVolume : 0f;
@@ -232,6 +236,20 @@ namespace Gravelight.Game
                 case Gravelight.Loot.MinigameSound.CatchSprings: Play(_config.CatchSprings, LockPoint, _config.LatchVolume); break;
                 case Gravelight.Loot.MinigameSound.SwingsOpen: Play(_config.LidRises, LockPoint, _config.LatchVolume, 0.8f); break;
                 case Gravelight.Loot.MinigameSound.StonesSlide: Play(_config.StonesSlide, LockPoint, _config.LatchVolume); break;
+                case Gravelight.Loot.MinigameSound.Rune1:
+                case Gravelight.Loot.MinigameSound.Rune2:
+                case Gravelight.Loot.MinigameSound.Rune3:
+                case Gravelight.Loot.MinigameSound.Rune4:
+                case Gravelight.Loot.MinigameSound.Rune5:
+                case Gravelight.Loot.MinigameSound.Rune6:
+                {
+                    int rune = sound - Gravelight.Loot.MinigameSound.Rune1;
+                    float note = rune < _config.RuneNotes.Length ? _config.RuneNotes[rune] : 2f * rune;
+                    Play(_config.RuneTone, LockPoint, _config.WardVolume, Mathf.Pow(2f, note / 12f));
+                    break;
+                }
+                case Gravelight.Loot.MinigameSound.WardBreaks: Play(_config.WardBreaks, LockPoint, _config.WardVolume); break;
+                case Gravelight.Loot.MinigameSound.WardFlares: Play(_config.WardFlares, LockPoint, 1f); break;
             }
         }
 

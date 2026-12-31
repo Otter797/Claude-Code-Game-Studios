@@ -348,6 +348,8 @@ namespace Gravelight.EditorTools
             l.CluePaper = CluePaper.Build();
             l.WinchModel = l.WinchModel != null ? l.WinchModel : SfModel("winch");
             l.VaultDoorModel = l.VaultDoorModel != null ? l.VaultDoorModel : PhModel("large_castle_door");
+            l.WardMark = WardAssets.Build();
+            l.HeldRelicModel = HeldRelic.Build();
             l.RelicIdolModel = l.RelicIdolModel != null ? l.RelicIdolModel : AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gravelight/Models/Items/cursed_relic.glb");
             if (l.ShrineTableParts == "Table_low,Bone,Jaw") l.ShrineTableParts = "Table_low,Bone,Jaw,Skull";   // the table's own skulls rest on it; loose ones hung in the air
             SigilAssets.Fill(l);
