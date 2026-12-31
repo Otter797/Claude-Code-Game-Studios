@@ -211,7 +211,18 @@ namespace Gravelight.Config
         [Min(0f)] public float TrapDamage = 30f;
 
         [Header("Hidden mechanism (ranger)")]
+        [Tooltip("How long it takes to press a place and take the hand back, seconds.")]
         [Min(0f)] public float LatchProbeTime = 0.6f;
+        [Tooltip("How near to the catch it has to be pressed, metres.")]
+        [Min(0.005f)] public float LatchReach = 0.045f;
+        [Tooltip("How each kind of thing is felt. The first whose part a thing has is taken.")]
+        public LatchPlace[] LatchPlaces =
+        {
+            new LatchPlace { Part = "Portrait", On = "Frame", Hint = "The catch is somewhere in the frame. Watch the flame.", Inside = new Vector2(0.025f, 0.025f), Light = 0.5f },
+            new LatchPlace { Part = "Tapestry", Hint = "There is a catch somewhere under the cloth. Watch the flame.", Inside = new Vector2(0.1f, 0.1f), Heights = new Vector2(0.95f, 1.95f), Follow = new Vector2(0.5f, 0.55f), Light = 0.45f },
+            new LatchPlace { Part = "BookcaseDoor", On = "Books", Hint = "One of these books is the catch. Watch the flame.", Inside = new Vector2(0.06f, 0.03f), Heights = new Vector2(1.08f, 1.76f), Eyes = new Vector3(0.03f, 0.05f, 0.9f), Follow = new Vector2(0.6f, 0.4f) },
+            new LatchPlace { Part = "Heap", Hint = "One of these stones holds the others. Watch the flame.", EachGives = true, Slope = 38f, Inside = new Vector2(0.05f, 0.05f), Eyes = new Vector3(0.03f, 0.1f, 0.9f), Follow = new Vector2(0.4f, 0.3f) },
+        };
 
         [Header("Alchemist's seal and ritual skulls (wizard)")]
         [Min(0f)] public float SealFailDamage = 12f;

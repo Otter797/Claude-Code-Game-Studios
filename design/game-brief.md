@@ -123,7 +123,7 @@ Answers to the questions (2026-11-30):
 | Safe cracking | rogue only | none *(guessed)* | turn the dial, feel for clicks |
 | Pickpocketing | rogue only | none | sneak up, timing lift on sleeping or distracted enemies |
 | Trap disarming | ranger only | disarm kit *(guessed)* | played on the chest itself: lean in, feel its cords with the shears, and cut the slack one before the slow match burns down to the powder; failure fires the trap |
-| Hidden mechanisms (paintings, levers, bookshelves) | ranger only | pry bar for nailed frames *(guessed)* | examine the room for the latch |
+| Hidden mechanisms (paintings, levers, bookshelves) | ranger only | pry bar for nailed frames *(guessed)* | played on the thing itself: lean in with a candle, feel along it with a bare hand and press where its catch may be; it gives more the nearer that is, and the flame leans to it. It cannot fail |
 | Alchemist's seal | wizard only | reagents *(guessed)* | mix the right reagents from nearby clues |
 | Ritual skulls | wizard only | ritual candles *(guessed)* | light or place offerings in the right order from clues |
 | Puzzle box | fighter only | none | turn and slide parts until it opens |

@@ -17,6 +17,9 @@ namespace Gravelight.Raid
             }
         }
 
+        /// <summary>The scenes of all the maps, in the order in which the stash screen offers them.</summary>
+        public string[] MapScenes => _config != null && _config.Maps != null ? System.Array.ConvertAll(_config.Maps, m => m.SceneName) : new string[0];
+
         /// <summary>The map the stash screen offers to travel to, or null when there is no other loadable map.</summary>
         public MapEntry? NextMap
         {

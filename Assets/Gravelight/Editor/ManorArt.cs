@@ -181,6 +181,12 @@ namespace Gravelight.EditorTools
             a.MatchBurns = a.MatchBurns != null ? a.MatchBurns : Clip("match_burns");
             a.Bang = a.Bang != null ? a.Bang : Clip("powder_bang");
             a.LidRises = a.LidRises != null ? a.LidRises : Clip("lid_rises");
+            a.HandSlides = a.HandSlides != null ? a.HandSlides : Clip("hand_slides");
+            a.PressSolid = a.PressSolid != null ? a.PressSolid : Clip("press_solid");
+            a.PressGives = a.PressGives != null ? a.PressGives : Clip("press_gives");
+            a.PressLoose = a.PressLoose != null ? a.PressLoose : Clip("press_loose");
+            a.CatchSprings = a.CatchSprings != null ? a.CatchSprings : Clip("catch_springs");
+            a.StonesSlide = a.StonesSlide != null ? a.StonesSlide : Clip("stones_slide");
             EditorUtility.SetDirty(a);
             return a;
         }

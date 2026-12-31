@@ -129,17 +129,19 @@ namespace Gravelight.DebugTools
             yield return Visit(LootKind.HiddenMechanism, PlayerClass.Ranger, null, "Portrait");
             yield return Open();
             var latch = (LatchGame)_raid.LootHost.Game;
-            int[] order = { 0, 8, 4, 2, 6, 1, 3, 5, 7 };
-            int probes = 0;
-            foreach (int spot in order)
+            var hidden = new Vector2(latch.Model.LatchAcross, latch.Model.LatchUp);
+            foreach (float off in new[] { 0.55f, 0.3f, 0.09f })
             {
-                if (spot == latch.Model.Latch) continue;
-                _mini.PressNumber(spot + 1);
-                yield return WaitWhile(() => latch.Model.Probing >= 0 || latch.Model.WarmthAt(spot) < 0f, 3f);
-                if (++probes == 3) break;
+                int before = latch.Model.Presses;
+                _mini.Pointer = latch.WayTo(Vector2.MoveTowards(hidden, latch.Middle, off));
+                yield return null;
+                _mini.PressPrimary();
+                yield return WaitWhile(() => latch.Model.Presses == before || latch.Model.Pressing, 3f);
             }
             yield return Shot("step4-04-portrait-latch");
-            _mini.PressNumber(latch.Model.Latch + 1);
+            _mini.Pointer = latch.WayTo(hidden);
+            yield return null;
+            _mini.PressPrimary();
             yield return WaitClosed();
             Log($"Portrait: {Outcome(LootKind.HiddenMechanism)}");
 

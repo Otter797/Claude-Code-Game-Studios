@@ -199,50 +199,32 @@ namespace Gravelight.Loot
     }
 
     /// <summary>Hidden mechanisms (ranger): search the frame for the latch.</summary>
-    public sealed class LatchGame : ILootGame
+    public sealed class LatchGame : IWorldGame
     {
         private readonly LatchSearchModel _model;
-        private readonly string _what;
-        private readonly StringBuilder _sb = new StringBuilder();
+        private readonly LatchRig _rig;
+        private LatchWork _work;
 
-        public LatchGame(LatchSearchModel model, string what)
-        {
-            _model = model;
-            _what = what;
-        }
+        public LatchGame(LatchSearchModel model, LatchRig rig) => (_model, _rig) = (model, rig);
 
         public LatchSearchModel Model => _model;
         public string Title => "HIDDEN MECHANISM";
-        public string Help => "1-9: probe a spot on the " + _what + " (laid out like a number pad from the top left)   RMB: leave";
+        public string Help => "Mouse: feel along it   LMB: press   RMB: leave";
         public PuzzleState State => _model.State;
+        public bool Lingers => _work != null && _work.Lingers;
+        /// <summary>Where the hand is, in the frame of the thing's front: across and up, metres.</summary>
+        public Vector2 Hand => _work != null ? _work.Hand : Middle;
+        /// <summary>The middle of where the hand can go.</summary>
+        public Vector2 Middle => _rig.Area.center;
+        /// <summary>How far the mouse has to go for the hand to go to a place, pixels. For tours and tests.</summary>
+        public Vector2 WayTo(Vector2 place) => _work != null ? _work.WayTo(place) : Vector2.zero;
+
+        public void End(bool thrown) => _work?.End(thrown);
 
         public void Tick(float dt, MinigameInputFrame input, LootContext ctx, MinigameView view)
         {
-            if (input.Number >= 1 && input.Number <= _model.Columns * _model.Rows) _model.Probe(input.Number - 1);
-            _model.Tick(dt);
-
-            _sb.Clear();
-            _sb.Append("<size=26>");
-            for (int y = 0; y < _model.Rows; y++)
-            {
-                for (int x = 0; x < _model.Columns; x++)
-                {
-                    int i = y * _model.Columns + x;
-                    float w = _model.WarmthAt(i);
-                    if (_model.Probing == i) _sb.Append("<color=#CCCCFF>[ ... ]</color>  ");
-                    else if (w < 0f) _sb.Append("[ ").Append(i + 1).Append(" ]  ");
-                    else
-                    {
-                        Color c = Color.Lerp(new Color(0.4f, 0.55f, 1f), new Color(1f, 0.45f, 0.25f), w);
-                        _sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(c)).Append(">[ ")
-                            .Append(w >= 0.999f ? "LATCH" : w >= 0.66f ? "warm" : w >= 0.33f ? "cool" : "cold").Append(" ]</color>  ");
-                    }
-                }
-                _sb.Append('\n');
-            }
-            _sb.Append("</size><size=18>Run your fingers over the ").Append(_what).Append(": warmer means closer.</size>");
-            view.Body(_sb.ToString());
-            if (_model.Probing >= 0) view.Progress(_model.ProbeProgress, new Color(0.6f, 0.8f, 1f));
+            _work ??= new LatchWork(_model, _rig, ctx, view);
+            _work.Tick(dt, input);
         }
     }
 

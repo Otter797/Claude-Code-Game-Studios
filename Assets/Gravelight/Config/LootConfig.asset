@@ -159,6 +159,48 @@ MonoBehaviour:
   TrapProbeTime: 1.2
   TrapDamage: 30
   LatchProbeTime: 0.6
+  LatchReach: 0.045
+  LatchPlaces:
+  - Part: Portrait
+    Hint: The catch is somewhere in the frame. Watch the flame.
+    On: Frame
+    EachGives: 0
+    Inside: {x: 0.025, y: 0.025}
+    Heights: {x: 0, y: 3}
+    Slope: 0
+    Eyes: {x: 0.03, y: 0.05, z: 0.86}
+    Follow: {x: 0.4, y: 0.55}
+    Light: 0.5
+  - Part: Tapestry
+    Hint: There is a catch somewhere under the cloth. Watch the flame.
+    On: 
+    EachGives: 0
+    Inside: {x: 0.1, y: 0.1}
+    Heights: {x: 0.95, y: 1.95}
+    Slope: 0
+    Eyes: {x: 0.03, y: 0.05, z: 0.86}
+    Follow: {x: 0.5, y: 0.55}
+    Light: 0.45
+  - Part: BookcaseDoor
+    Hint: One of these books is the catch. Watch the flame.
+    On: Books
+    EachGives: 0
+    Inside: {x: 0.06, y: 0.03}
+    Heights: {x: 1.08, y: 1.76}
+    Slope: 0
+    Eyes: {x: 0.03, y: 0.05, z: 0.9}
+    Follow: {x: 0.6, y: 0.4}
+    Light: 1
+  - Part: Heap
+    Hint: One of these stones holds the others. Watch the flame.
+    On: 
+    EachGives: 1
+    Inside: {x: 0.05, y: 0.05}
+    Heights: {x: 0, y: 3}
+    Slope: 38
+    Eyes: {x: 0.03, y: 0.1, z: 0.9}
+    Follow: {x: 0.4, y: 0.3}
+    Light: 1
   SealFailDamage: 12
   SkullsFailDamage: 10
   WinchCranks: 6

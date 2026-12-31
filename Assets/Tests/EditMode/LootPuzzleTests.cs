@@ -96,16 +96,27 @@ namespace Gravelight.Tests.EditMode
         // ---------- latch search ----------
 
         [Test]
-        public void Latch_WarmthGrowsTowardTheLatch_ProbingItOpens()
+        public void Latch_TheNearerItIsPressed_TheMoreItGives_AndOnItItOpens()
         {
-            var latch = new LatchSearchModel(3, 3, 8, 0f);
-            latch.Probe(0);
-            latch.Probe(5);
-            Assert.AreEqual(0f, latch.WarmthAt(0), Tolerance, "far corner");
-            Assert.AreEqual(0.75f, latch.WarmthAt(5), Tolerance);
-            latch.Probe(8);
+            var latch = new LatchSearchModel(0.3f, 1.4f, 0.05f, 0.85f, 1f);
+            Assert.AreEqual(0f, latch.WarmthAt(0.3f, 2.4f), Tolerance, "too far off");
+            Assert.AreEqual(0.5f, latch.WarmthAt(-0.15f, 1.4f), Tolerance, "half-way");
+            Assert.AreEqual(1f, latch.WarmthAt(0.33f, 1.43f), Tolerance, "within reach of it");
+            Assert.Less(latch.WarmthAt(0.36f, 1.4f), 1f, "just beside it");
+
+            Assert.IsTrue(latch.Press(-0.15f, 1.4f));
+            latch.Tick(0.99f);
+            Assert.IsFalse(latch.Press(0.3f, 1.4f), "the hand is still at the other place");
+            latch.Tick(0.02f);
+            Assert.AreEqual(PuzzleState.Working, latch.State);
+            Assert.AreEqual(0.5f, latch.Warmth, Tolerance);
+            Assert.IsTrue(latch.Press(0.3f, 1.44f));
+            latch.Tick(LatchSearchModel.Known - 0.01f);
+            Assert.AreEqual(PuzzleState.Working, latch.State, "it has to go in first");
+            latch.Tick(0.02f);
             Assert.AreEqual(PuzzleState.Solved, latch.State);
-            Assert.AreEqual(3, latch.Probes);
+            Assert.AreEqual(2, latch.Presses);
+            Assert.IsFalse(latch.Press(0f, 0f), "once is enough");
         }
 
         // ---------- sequence (seal, skulls) ----------

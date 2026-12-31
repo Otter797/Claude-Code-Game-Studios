@@ -34,6 +34,8 @@ namespace Gravelight.Loot
         private float _glintPhase;
         private float _glintSize;
         private TrapRig _rig;   // the trap on a coffer, once a raid has begun
+        private LatchRig _latch;   // what a hidden mechanism is felt by, once someone has begun to
+        private Vector2? _catch;   // where its catch is: it stays there for as long as the raid lasts
 
         /// <summary>Which interaction.</summary>
         public LootKind Kind => _kind;
@@ -121,6 +123,7 @@ namespace Gravelight.Loot
         public void Roll()
         {
             Done = false;
+            _catch = null;
             if (_kind == LootKind.RitualSkulls)
             {
                 _skullsTruthful = Random.value < 0.5f ? 1 : Skulls.Length - 1;
@@ -155,9 +158,10 @@ namespace Gravelight.Loot
         public void Ready(LootConfig config)
         {
             if (_kind != LootKind.TrappedChest || _visual == null || config == null) return;
-            GameObject candle = GameObject.Find(CandleName + _displayName);
-            _rig = TrapRig.Fit(_visual, config, candle != null ? candle.transform : null);
+            _rig = TrapRig.Fit(_visual, config, FindCandle());
         }
+
+        private Transform FindCandle() => GameObject.Find(CandleName + _displayName) is GameObject candle && candle != null ? candle.transform : null;
 
         /// <summary>What the name of the candle that stands before a loot spot begins with; the spot's own name follows.</summary>
         public const string CandleName = "Candle_";
@@ -180,7 +184,11 @@ namespace Gravelight.Loot
                 case LootKind.TrappedChest:
                     return new WireTrapGame(new WireTrapModel(c.TrapWires, Random.Range(0, c.TrapWires), c.TrapFuse, c.TrapProbeTime), _rig != null && _rig.Cords == c.TrapWires ? _rig : null);
                 case LootKind.HiddenMechanism:
-                    return new LatchGame(new LatchSearchModel(3, 3, Random.Range(0, 9), c.LatchProbeTime), _displayName.ToLowerInvariant());
+                {
+                    _latch = LatchRig.Fit(_visual, c, FindCandle());
+                    Vector2 at = _catch ??= _latch.Hide();
+                    return new LatchGame(new LatchSearchModel(at.x, at.y, c.LatchReach, _latch.Far, c.LatchProbeTime), _latch);
+                }
                 case LootKind.AlchemistSeal:
                     if (_answer == null) Roll();
                     return new SequenceGame(new SequencePuzzleModel(Reagents.Length, _answer), "ALCHEMIST'S SEAL", Reagents,
@@ -321,7 +329,7 @@ namespace Gravelight.Loot
                     if (!SwingLeaves(_visual)) SwingOpen(_visual);   // a real door: its two leaves open
                     break;
                 case LootKind.HiddenMechanism:
-                    if (!SlideHeap(_visual) && !SwingCase(_visual)) SwingOpen(_visual);   // loose stones: dragged aside; bookcases: one is a door
+                    if (!_visual.TryGetComponent(out LatchRig felt) || !felt.Open) OpenHidden(_visual);   // one that has opened before one's eyes stays as it is
                     Hide(_visual.Find(PlugName));
                     break;
                 case LootKind.TrappedChest:
@@ -337,6 +345,12 @@ namespace Gravelight.Loot
                     break;
             }
             Hide(_visual.Find("Sigil"));   // the ward or the seal is broken
+        }
+
+        // Opens a hidden mechanism: loose stones are dragged aside, of bookcases one is a door, and a picture or a cloth swings.
+        internal static void OpenHidden(Transform visual)
+        {
+            if (!SlideHeap(visual) && !SwingCase(visual)) SwingOpen(visual);
         }
 
         private static void SwingOpen(Transform visual) => visual.localRotation = Quaternion.Euler(0f, -100f, 0f);
@@ -489,7 +503,7 @@ namespace Gravelight.Loot
             Transform glint = _glint.transform;
             if (_glintSize <= 0f) _glintSize = glint.localScale.x;   // as large as it was built is as large as it grows
             float beat = Mathf.Sin(_glintPhase * GlintBeat);
-            glint.localScale = _rig != null && _rig.Worked ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
+            glint.localScale = (_rig != null && _rig.Worked) || (_latch != null && _latch.Worked) ? Vector3.zero : Vector3.one * (_glintSize * (0.75f + 0.25f * beat));   // nobody needs the hint who is at work on it
             if (_camera == null) _camera = Camera.main;
             if (_camera != null) glint.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, GlintSway * beat);
         }

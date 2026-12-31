@@ -225,6 +225,13 @@ namespace Gravelight.Game
                 case Gravelight.Loot.MinigameSound.CoverFalls: Play(_config.DialReset, LockPoint, _config.TrapVolume, 1.35f); break;
                 case Gravelight.Loot.MinigameSound.Bang: Play(_config.Bang, LockPoint, 1f); break;
                 case Gravelight.Loot.MinigameSound.LidRises: Play(_config.LidRises, LockPoint, _config.TrapVolume); break;
+                case Gravelight.Loot.MinigameSound.HandSlides: Play(_config.HandSlides, LockPoint, _config.LatchVolume * 0.35f, Random.Range(0.85f, 1.15f)); break;
+                case Gravelight.Loot.MinigameSound.PressSolid: Play(_config.PressSolid, LockPoint, _config.LatchVolume, Random.Range(0.94f, 1.04f)); break;
+                case Gravelight.Loot.MinigameSound.PressGives: Play(_config.PressGives, LockPoint, _config.LatchVolume, Random.Range(0.94f, 1.06f)); break;
+                case Gravelight.Loot.MinigameSound.PressLoose: Play(_config.PressLoose, LockPoint, _config.LatchVolume, Random.Range(0.96f, 1.05f)); break;
+                case Gravelight.Loot.MinigameSound.CatchSprings: Play(_config.CatchSprings, LockPoint, _config.LatchVolume); break;
+                case Gravelight.Loot.MinigameSound.SwingsOpen: Play(_config.LidRises, LockPoint, _config.LatchVolume, 0.8f); break;
+                case Gravelight.Loot.MinigameSound.StonesSlide: Play(_config.StonesSlide, LockPoint, _config.LatchVolume); break;
             }
         }
 

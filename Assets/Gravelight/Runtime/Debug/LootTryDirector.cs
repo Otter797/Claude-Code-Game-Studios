@@ -15,9 +15,10 @@ namespace Gravelight.DebugTools
 {
     /// <summary>
     /// Puts the player right before a loot spot to try its minigame by hand: as the class that can do it, with plenty of the tools that
-    /// such spots take, and with no enemy about. When it is over, the map is set up anew and the player stands before it again. The stash
-    /// is a throwaway one, so that nothing which happens is saved. Starts only when asked: <c>--try-loot TrappedChest</c>, or any other
-    /// <see cref="LootKind"/>.
+    /// such spots take, and with no enemy about. When it is over, the map is set up anew and the player stands before the next spot of its
+    /// kind: from the first to the last one in the map, then in the next map, and round again. The stash is a throwaway one, so that
+    /// nothing which happens is saved. Starts only when asked: <c>--try-loot TrappedChest</c>, or any other <see cref="LootKind"/>; with a
+    /// part of its name after that it is always the same one: <c>--try-loot HiddenMechanism "Loose stones"</c>.
     /// </summary>
     public sealed class LootTryDirector : MonoBehaviour
     {
@@ -28,6 +29,7 @@ namespace Gravelight.DebugTools
         private const int Tools = 9;
 
         private LootKind _kind;
+        private string _named;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -35,48 +37,75 @@ namespace Gravelight.DebugTools
             string[] args = Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, "--try-loot");
             if (at < 0) return;
-            if (at + 1 < args.Length && Enum.TryParse(args[at + 1], true, out LootKind kind)) Try(kind);
+            if (at + 1 < args.Length && Enum.TryParse(args[at + 1], true, out LootKind kind)) Try(kind, at + 2 < args.Length && !args[at + 2].StartsWith("-") ? args[at + 2] : "");
             else Debug.LogError("[Gravelight] --try-loot needs one of these: " + string.Join(", ", Enum.GetNames(typeof(LootKind))));
         }
 
-        /// <summary>Begins at the first spot of this kind in the map that is loaded.</summary>
-        public static LootTryDirector Try(LootKind kind)
+        /// <summary>Begins at the first spot of this kind in the map that is loaded, or in the next one that has such a spot.</summary>
+        /// <param name="named">Only spots that have this in their name.</param>
+        public static LootTryDirector Try(LootKind kind, string named = "")
         {
             var director = new GameObject(nameof(LootTryDirector)).AddComponent<LootTryDirector>();
-            director._kind = kind;
+            (director._kind, director._named) = (kind, named);
             DontDestroyOnLoad(director.gameObject);
             return director;
         }
 
         private IEnumerator Start()
         {
-            string map = SceneManager.GetActiveScene().name;
+            var without = new HashSet<string>();   // maps that have no such spot
+            int turn = 0;
             while (true)
             {
                 yield return null;   // the game's own screens are made first
+                string map = SceneManager.GetActiveScene().name;
                 var raid = FindFirstObjectByType<RaidSession>();
                 var player = FindFirstObjectByType<FighterController>();
-                LootInteractable loot = raid != null ? raid.LootSpots.FirstOrDefault(l => l != null && l.Kind == _kind) : null;
-                if (player == null || loot == null)
+                LootInteractable[] spots = raid == null || player == null ? Array.Empty<LootInteractable>()
+                    : raid.LootSpots.Where(l => l != null && l.Kind == _kind && l.DisplayName.IndexOf(_named, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
+                if (spots.Length == 0) without.Add(map);
+                else
                 {
-                    Debug.LogError($"[Gravelight] There is nothing of the kind {_kind} in {map}.");
-                    yield break;
+                    LootInteractable loot = spots[turn++];
+                    raid.BeginEphemeralRaid(loot.RequiredClass ?? PlayerClass.Fighter);
+                    foreach (string tool in LootTourDirector.LootTools) raid.Carry.Gear.Add(tool, Tools);
+                    StandBefore(loot, player);
+                    Debug.Log($"[Gravelight] To be tried: {loot.DisplayName}, as {raid.ChosenClass.Class}.");
+                    while (!loot.Done || raid.LootHost.IsActive)
+                    {
+                        if (raid.CurrentPhase != RaidSession.Phase.Raid) yield break;   // the raid is over: from here on it is the game as ever
+                        foreach (BanditAI enemy in new List<BanditAI>(BanditAI.Living))
+                            if (enemy != loot.Victim) enemy.gameObject.SetActive(false);
+                        yield return null;
+                    }
+                    yield return new WaitForSeconds(Again);
+                    if (raid.CurrentPhase != RaidSession.Phase.Raid) yield break;
                 }
-                raid.BeginEphemeralRaid(loot.RequiredClass ?? PlayerClass.Fighter);
-                foreach (string tool in LootTourDirector.LootTools) raid.Carry.Gear.Add(tool, Tools);
-                StandBefore(loot, player);
-                Debug.Log($"[Gravelight] To be tried: {loot.DisplayName}, as {raid.ChosenClass.Class}.");
-                while (!loot.Done || raid.LootHost.IsActive)
+                if (turn >= spots.Length)
                 {
-                    if (raid.CurrentPhase != RaidSession.Phase.Raid) yield break;   // the raid is over: from here on it is the game as ever
-                    foreach (BanditAI enemy in new List<BanditAI>(BanditAI.Living))
-                        if (enemy != loot.Victim) enemy.gameObject.SetActive(false);
-                    yield return null;
+                    turn = 0;
+                    map = Next(map, raid, without);
+                    if (map == null)
+                    {
+                        Debug.LogError($"[Gravelight] There is nothing of the kind {_kind} {_named} in any map.");
+                        yield break;
+                    }
                 }
-                yield return new WaitForSeconds(Again);
-                if (raid.CurrentPhase != RaidSession.Phase.Raid) yield break;
                 yield return SceneManager.LoadSceneAsync(map);
             }
+        }
+
+        // The map after this one that may have such a spot. It is this one again when no other has; null = none has.
+        private static string Next(string map, RaidSession raid, HashSet<string> without)
+        {
+            string[] maps = raid != null ? raid.MapScenes : Array.Empty<string>();
+            int here = Array.IndexOf(maps, map);
+            for (int i = 1; i <= maps.Length; i++)
+            {
+                string other = maps[(Mathf.Max(here, 0) + i) % maps.Length];
+                if (!without.Contains(other)) return other;
+            }
+            return null;
         }
 
         private static void StandBefore(LootInteractable loot, FighterController player)

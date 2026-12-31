@@ -31,6 +31,20 @@ namespace Gravelight.Loot
         Bang,
         /// <summary>A heavy lid goes up.</summary>
         LidRises,
+        /// <summary>A hand slides over something.</summary>
+        HandSlides,
+        /// <summary>A hand presses something that holds fast.</summary>
+        PressSolid,
+        /// <summary>Something that gives a little.</summary>
+        PressGives,
+        /// <summary>Something that is loose: iron rattles in it.</summary>
+        PressLoose,
+        /// <summary>A hidden catch springs.</summary>
+        CatchSprings,
+        /// <summary>A picture or a bookcase swings open.</summary>
+        SwingsOpen,
+        /// <summary>A heap of stones slides aside.</summary>
+        StonesSlide,
     }
 
     /// <summary>

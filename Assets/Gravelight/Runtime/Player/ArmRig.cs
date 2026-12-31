@@ -93,17 +93,37 @@ namespace Gravelight.Player
         }
 
         /// <summary>Puts the hand somewhere by itself, its fingers bent by <paramref name="bends"/> (three for each finger, degrees; the thumb's from where it is at ease).</summary>
-        public void Rest(Vector3 wrist, Quaternion hand, Vector3 shoulder, Vector3 elbow, float[] bends)
+        /// <param name="fan">How far each finger is turned aside at its root, away from the thumb, and how far the thumb is lifted out of the palm to lie beside it, degrees. Null = not at all.</param>
+        public void Rest(Vector3 wrist, Quaternion hand, Vector3 shoulder, Vector3 elbow, float[] bends, float[] fan = null)
         {
             Bend(shoulder, elbow, wrist, hand);
             RememberThumb();
             for (int f = 0; f < Fingers; f++)
                 for (int j = 0; j < FingerJoints; j++)
                 {
-                    Quaternion bent = Quaternion.Euler(bends[f * FingerJoints + j], 0f, 0f);
-                    Joint(f, j).localRotation = f == 0 ? _thumb[j] * bent : bent;
+                    float aside = fan != null && j == 0 ? fan[f] : 0f;
+                    Quaternion bent = Quaternion.Euler(bends[f * FingerJoints + j], f == 0 ? 0f : -Side * aside, 0f);
+                    Joint(f, j).localRotation = f == 0 ? Lifted(j, aside) * bent : bent;
                 }
         }
+
+        /// <summary>Where a joint of the thumb ends when that is lifted out of the palm by so much, degrees: in the frame of the hand, and for the last of them in the middle of its tip.</summary>
+        public Vector3 ThumbAt(float lift, int joints)
+        {
+            RememberThumb();
+            Vector3 at = Joint(0, 0).localPosition;
+            Quaternion turned = Quaternion.identity;
+            for (int j = 0; j < joints; j++)
+            {
+                turned *= Lifted(j, lift);
+                at += turned * Vector3.forward * (j + 1 < FingerJoints ? Joint(0, j + 1).localPosition.z : Tips[0] - Thick[0]);
+            }
+            return at;
+        }
+
+        // The thumb hangs before the palm at ease. It is lifted at its root.
+        private Quaternion Lifted(int joint, float lift) =>
+            joint > 0 || lift == 0f ? _thumb[joint] : Quaternion.AngleAxis(lift, Vector3.Cross(_thumb[0] * Vector3.forward, Vector3.up).normalized) * _thumb[0];
 
         // Where a bar lies in the hand, and which way it runs on the side of the thumb.
         private Vector3 Bar(float radius) => new Vector3(-Side * TowardsRing, -(Palm + radius), Knuckle(2).z + BeforeKnuckle);

@@ -212,65 +212,85 @@ namespace Gravelight.Core
     }
 
     /// <summary>
-    /// Hidden mechanisms (ranger): probe spots on a grid; each probe takes time and says how warm
-    /// (close) it is to the latch; probing the latch opens it.
+    /// Hidden mechanisms (ranger): somewhere on the thing is a catch that opens it when it is pressed. Pressed elsewhere the thing only
+    /// gives, the more the nearer that is to the catch. It cannot fail. Places are told in metres, across and up, from wherever the caller
+    /// measures.
     /// </summary>
     public sealed class LatchSearchModel
     {
-        private readonly float[] _warmth;
-        private int _probing = -1;
+        /// <summary>After this share of a press it is known what it did; for the rest of it the hand comes back.</summary>
+        public const float Known = 0.45f;
+
         private float _timer;
+        private bool _known;
 
-        /// <summary>Creates a <paramref name="columns"/> x <paramref name="rows"/> grid with the latch at <paramref name="latch"/>.</summary>
-        public LatchSearchModel(int columns, int rows, int latch, float probeSeconds)
+        /// <summary>Hides the catch.</summary>
+        /// <param name="reach">How near to it a press has to be.</param>
+        /// <param name="far">So far from it the thing does not give at all.</param>
+        /// <param name="pressSeconds">How long a press takes.</param>
+        public LatchSearchModel(float latchAcross, float latchUp, float reach, float far, float pressSeconds)
         {
-            Columns = Math.Max(1, columns);
-            Rows = Math.Max(1, rows);
-            Latch = Math.Max(0, Math.Min(Columns * Rows - 1, latch));
-            ProbeSeconds = Math.Max(0f, probeSeconds);
-            _warmth = new float[Columns * Rows];
-            for (int i = 0; i < _warmth.Length; i++) _warmth[i] = -1f;
+            LatchAcross = latchAcross;
+            LatchUp = latchUp;
+            Reach = Math.Max(0f, reach);
+            Far = Math.Max(Reach + 0.001f, far);
+            PressSeconds = Math.Max(0f, pressSeconds);
         }
 
-        public int Columns { get; }
-        public int Rows { get; }
-        public int Latch { get; }
-        public float ProbeSeconds { get; }
+        public float LatchAcross { get; }
+        public float LatchUp { get; }
+        public float Reach { get; }
+        public float Far { get; }
+        public float PressSeconds { get; }
         public PuzzleState State { get; private set; }
-        public int Probing => _probing;
-        public float ProbeProgress => _probing < 0 || ProbeSeconds <= 0f ? 0f : _timer / ProbeSeconds;
-        /// <summary>Spots probed so far.</summary>
-        public int Probes { get; private set; }
+        /// <summary>The hand is pressing, or coming back from it.</summary>
+        public bool Pressing { get; private set; }
+        /// <summary>How much of the press is over, 0 to 1.</summary>
+        public float Progress => !Pressing || PressSeconds <= 0f ? 0f : Math.Min(1f, _timer / PressSeconds);
+        /// <summary>How near to the catch the place is that is pressed or was last: 1 = right at it, 0 = so far off that nothing gives. -1 before the first.</summary>
+        public float Warmth { get; private set; } = -1f;
+        /// <summary>The place that is pressed, or was last, is the catch.</summary>
+        public bool OnLatch { get; private set; }
+        /// <summary>How often it was pressed so far.</summary>
+        public int Presses { get; private set; }
 
-        /// <summary>Warmth of a probed spot (1 = the latch, 0 = farthest), or -1 when not probed.</summary>
-        public float WarmthAt(int i) => i >= 0 && i < _warmth.Length ? _warmth[i] : -1f;
+        /// <summary>How near to the catch a place is, 0 to 1.</summary>
+        public float WarmthAt(float across, float up) => Math.Max(0f, Math.Min(1f, 1f - (From(across, up) - Reach) / (Far - Reach)));
 
-        /// <summary>Starts probing spot <paramref name="i"/>.</summary>
-        public void Probe(int i)
+        /// <summary>Begins to press there. False while the hand is still at another place, or once the catch is found.</summary>
+        public bool Press(float across, float up)
         {
-            if (State != PuzzleState.Working || i < 0 || i >= _warmth.Length || _warmth[i] >= 0f || _probing >= 0) return;
-            _probing = i;
+            if (State != PuzzleState.Working || Pressing) return false;
+            Warmth = WarmthAt(across, up);
+            OnLatch = From(across, up) <= Reach;
+            Pressing = true;
+            _known = false;
             _timer = 0f;
-            if (ProbeSeconds <= 0f) Finish();
+            if (PressSeconds <= 0f) Tell();
+            return true;
         }
 
-        /// <summary>Advances a probe.</summary>
+        /// <summary>Goes on with a press.</summary>
         public void Tick(float deltaTime)
         {
-            if (State != PuzzleState.Working || _probing < 0 || deltaTime <= 0f) return;
+            if (!Pressing || deltaTime <= 0f) return;
             _timer += deltaTime;
-            if (_timer >= ProbeSeconds) Finish();
+            if (_timer >= PressSeconds * Known) Tell();
+            if (_timer >= PressSeconds) Pressing = false;
         }
 
-        private void Finish()
+        private void Tell()
         {
-            int i = _probing;
-            _probing = -1;
-            Probes++;
-            int dx = Math.Abs(i % Columns - Latch % Columns), dy = Math.Abs(i / Columns - Latch / Columns);
-            int max = (Columns - 1) + (Rows - 1);
-            _warmth[i] = max == 0 ? 1f : 1f - (float)(dx + dy) / max;
-            if (i == Latch) State = PuzzleState.Solved;
+            if (_known) return;
+            _known = true;
+            Presses++;
+            if (OnLatch) State = PuzzleState.Solved;
+        }
+
+        private float From(float across, float up)
+        {
+            float x = across - LatchAcross, y = up - LatchUp;
+            return (float)Math.Sqrt(x * x + y * y);
         }
     }
 

@@ -281,6 +281,54 @@ def main():
     knock = [0.0] * n(0.74) + mul(add(chirp(150, 88, n(0.2)), [s * 0.6 for s in bandpass(noise(n(0.2), rng), 200, 1400)]), env_ad(n(0.2), 0.002, 7.0))
     write("lid_rises", add(groan, [s * 0.75 for s in knock]), 0.6)
 
+    # A hand feels its way along a wall. It slides: skin on dry wood.
+    c = n(0.3)
+    write("hand_slides", mul(bandpass(noise(c, rng), 1500, 5200), [math.sin(math.pi * i / c) ** 2 for i in range(c)]), 0.25)
+
+    # It presses something that holds fast: a dull knock against the wall.
+    def knocks(low, seconds, bright):
+        k = n(seconds)
+        return mul(add(chirp(low * 1.5, low, k), [s * bright for s in bandpass(noise(k, rng), 180, 1100)]), env_ad(k, 0.002, 9.0))
+    write("press_solid", knocks(84, 0.22, 0.45), 0.6)
+
+    # Something that gives a little: it creaks as it goes in, and knocks hollow.
+    c = n(0.34)
+    creak, ph = [], 0.0
+    for i in range(c):
+        t = i / c
+        ph += (96 - 34 * t + 7 * math.sin(2 * math.pi * 5 * t)) / RATE
+        creak.append((2.0 * (ph % 1.0) - 1.0) * math.sin(math.pi * t) ** 0.7)
+    write("press_gives", add([s * 0.8 for s in bandpass(creak, 420, 1900)], [0.0] * n(0.13) + [s * 0.9 for s in knocks(128, 0.24, 0.7)]), 0.6)
+
+    # Something that is loose: the iron behind it rattles.
+    def clinks(times, tones, seconds):
+        out = [0.0] * n(seconds)
+        for at, much in times:
+            k = n(0.075)
+            ring = mul(add(*[[s * share for s in sine(f * rng.uniform(0.985, 1.015), k)] for f, share in tones]), env_ad(k, 0.0004, 7.0))
+            tick = mul(bandpass(noise(k, rng), 2200, 9000), env_ad(k, 0.0004, 26.0))
+            for i in range(k):
+                if n(at) + i < len(out):
+                    out[n(at) + i] += much * (ring[i] + 0.8 * tick[i])
+        return out
+    iron = [(1870, 0.5), (3140, 0.35), (4730, 0.2)]
+    write("press_loose", add([s * 0.8 for s in knocks(118, 0.25, 0.8)],
+                             clinks([(0.02, 0.55), (0.075, 0.8), (0.118, 0.5), (0.171, 0.42), (0.232, 0.25), (0.31, 0.14)], iron, 0.46)), 0.6)
+
+    # A hidden catch springs: a heavy iron bolt snaps back, and its spring hums after it.
+    c = n(0.7)
+    hum = mul(add(sine([212 + 5 * math.sin(2 * math.pi * 23 * i / RATE) for i in range(c)], c), [0.5 * s for s in sine(431, c)]), env_ad(c, 0.004, 5.0))
+    snap = clinks([(0.0, 1.0), (0.021, 0.9), (0.094, 0.35)], [(980, 0.7), (2210, 0.5), (3620, 0.35), (5480, 0.2)], 0.7)
+    write("catch_springs", add(snap, [s * 0.3 for s in hum], [s * 0.9 for s in knocks(96, 0.3, 0.8)]), 0.8)
+
+    # A heap of stones is dragged over a stone floor.
+    c = n(1.35)
+    grind = bandpass(noise(c, rng), 90, 1300)
+    jerks = lowpass([abs(s) ** 3 for s in noise(c, rng)], 14)
+    top = max(jerks)
+    slide = [math.sin(math.pi * min(1.0, i / c)) ** 0.6 * (0.35 + 0.65 * jerks[i] / top) for i in range(c)]
+    write("stones_slide", add(mul(grind, slide), [0.0] * n(1.02) + [s * 0.5 for s in knocks(70, 0.3, 1.0)]), 0.7)
+
     print("Wrote", len(os.listdir(OUT)), "files to", OUT)
 
 

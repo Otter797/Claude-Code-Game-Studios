@@ -58,6 +58,15 @@ namespace Gravelight.Config
         public AudioClip LidRises;
         [Range(0f, 1f)] public float TrapVolume = 0.7f;
 
+        [Header("Hidden mechanism")]
+        public AudioClip HandSlides;
+        public AudioClip PressSolid;
+        public AudioClip PressGives;
+        public AudioClip PressLoose;
+        public AudioClip CatchSprings;
+        public AudioClip StonesSlide;
+        [Range(0f, 1f)] public float LatchVolume = 0.7f;
+
         [Header("Raid")]
         [Tooltip("The bells at the bell time (the hunters are loose).")]
         public AudioClip Bell;

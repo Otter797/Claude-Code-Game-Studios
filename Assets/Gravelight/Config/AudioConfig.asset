@@ -45,6 +45,13 @@ MonoBehaviour:
   Bang: {fileID: 8300000, guid: 8d3d6ec8db912d347be7a24a211460e2, type: 3}
   LidRises: {fileID: 8300000, guid: d0efe0a6844146f46bffed7724c6adca, type: 3}
   TrapVolume: 0.7
+  HandSlides: {fileID: 8300000, guid: 87b06f5bfc697c948859cfbfa522e88b, type: 3}
+  PressSolid: {fileID: 8300000, guid: 83bb021a00c06f34e8113b43d8601e95, type: 3}
+  PressGives: {fileID: 8300000, guid: c9b3a62ca092c164093cda93653539f7, type: 3}
+  PressLoose: {fileID: 8300000, guid: 6789660ee0c05a543af73cea8f6cf73e, type: 3}
+  CatchSprings: {fileID: 8300000, guid: 74b5a45313554e649a535bac70e445d9, type: 3}
+  StonesSlide: {fileID: 8300000, guid: f1d4ebd0880817a47a2b386c0e425757, type: 3}
+  LatchVolume: 0.7
   Bell: {fileID: 8300000, guid: fb08ac8e94a476f4fb890dd18fc8c4e0, type: 3}
   BellVolume: 0.8
   HubMusic: {fileID: 8300000, guid: 8de644c86f2cde449924342c616a1310, type: 3}

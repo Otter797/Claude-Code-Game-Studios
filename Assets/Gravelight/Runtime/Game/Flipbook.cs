@@ -37,6 +37,8 @@ namespace Gravelight.Game
         public int Frame => Mathf.Min((int)_frame, FrameCount - 1);
         /// <summary>Frames on the sheet.</summary>
         public int FrameCount => _columns * _rows;
+        /// <summary>How far it leans over from how it was made, about the point that it stands on: to the left as one sees it, degrees.</summary>
+        public float Lean { get; set; }
         /// <summary>The sheet's material.</summary>
         public Material Material => _renderer != null ? _renderer.sharedMaterial : null;
 
@@ -144,7 +146,7 @@ namespace Gravelight.Game
             Show();
             if (_camera == null) _camera = Camera.main;
             if (_camera == null) return;
-            transform.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, _roll);
+            transform.rotation = _camera.transform.rotation * Quaternion.Euler(0f, 0f, _roll + Lean);
             if (_deep > 0f) Bend(_camera.transform.position);
         }
 
