@@ -406,6 +406,7 @@ namespace Gravelight.Raid
             if (!RaidResolver.TryStartRaid(Stash, CurrentLoadout(), out RaidCarry carry)) return false;
             Carry = carry;
             BeginTally();
+            BeginBag();
             if (ChosenClass != null) _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
             HookUpArrows();
             Save();
@@ -491,17 +492,16 @@ namespace Gravelight.Raid
             Toast = t => Toast(t),
             ItemName = ItemName,
             MakeNoise = MakeNoise,
+            Hoard = Hoard,
         };
 
         /// <summary>Tries a loot interaction (also used by the tour and tests): checks the class lock and item, then opens its minigame.</summary>
         public bool TryStartLoot(LootInteractable loot)
         {
             if (CurrentPhase != Phase.Raid || loot == null || _loot == null || loot.Done || _lootHost.IsActive || _minigame.IsActive) return false;
-            LockCheck check = LootLocks.Check(ChosenClass != null ? ChosenClass.Class : PlayerClass.Fighter, loot.RequiredClass,
-                loot.RequiredItem(_loot), id => Carry.Gear.Count(id) > 0);
-            if (check != LockCheck.Ok)
+            if (WhyNot(loot) is string why)
             {
-                Toast($"{loot.DisplayName}: {WhyNot(loot)}");
+                Toast($"{loot.DisplayName}: {why}");
                 return false;
             }
             LootContext ctx = LootContext();
@@ -525,7 +525,7 @@ namespace Gravelight.Raid
             {
                 case LockCheck.WrongClass: return $"only a {loot.RequiredClass.Value.ToString().ToLowerInvariant()} could manage this";
                 case LockCheck.MissingItem: return $"needs {ItemName(loot.RequiredItem(_loot)).ToLowerInvariant()}";
-                default: return null;
+                default: return loot.Kind == LootKind.CursedRelic ? NoRoomFor(LootInteractable.RelicId) : null;     // it goes from the altar into the bag
             }
         }
 
@@ -589,22 +589,6 @@ namespace Gravelight.Raid
         {
             if (_persist) StashStore.Save(Stash, _config, ChosenClass != null ? ChosenClass.Class.ToString() : null,
                 _caster != null && _caster.Roster != null ? LoadoutLines() : null);
-        }
-
-        private void OpenChest(LockedChest chest)
-        {
-            chest.Open(Carry);
-            _player.NotifyLooted();
-            // Scavenger: more gold and some arrows from every chest.
-            PerkModifiers mods = _player.Modifiers;
-            int bonusGold = Mathf.RoundToInt(chest.Gold * (mods.ChestGold - 1f));
-            if (bonusGold > 0) Carry.AddLootGold(bonusGold);
-            var bow = _player.GetComponent<RangedAttack>();
-            if (mods.ChestArrows > 0 && bow != null && bow.enabled && bow.Config != null && !string.IsNullOrEmpty(bow.Config.ArrowItemId)) Carry.Gear.Add(bow.Config.ArrowItemId, mods.ChestArrows);
-            _sb.Clear();
-            _sb.Append("+").Append(chest.Gold).Append(" gold");
-            if (!string.IsNullOrEmpty(chest.ItemId)) _sb.Append(", ").Append(ItemName(chest.ItemId).ToLowerInvariant());
-            Toast(_sb.ToString());
         }
 
         private void Start()
@@ -679,12 +663,15 @@ namespace Gravelight.Raid
         private void UpdateRaid()
         {
             if (_lootHost != null && _lootHost.IsActive && _looted != null && _looted.IsLost) _lootHost.Close();   // a sleeper that something else has woken
-            if (_minigame.IsActive || _player.IsDead || (_lootHost != null && _lootHost.IsActive))
+            if (_minigame.IsActive || _player.IsDead || InventoryOpen || (_lootHost != null && _lootHost.IsActive))
             {
                 Target = null;
+                _extractProgress = 0f;
                 ClearTheMiddle();
                 return;
             }
+            WaitForTheLid();
+            if (InventoryOpen) return;
 
             NameTheRoom();
             Target = FindTarget();
@@ -701,6 +688,7 @@ namespace Gravelight.Raid
                 return;
             }
 
+            if (input.InteractPressed && LookInto(Target)) return;     // it has been opened before
             if (Target is LockedChest chest && input.InteractPressed) TryStartLockpicking(chest);
             if (Target is LockedDoor lockedDoor && input.InteractPressed) TryStartLockpicking(lockedDoor);
             if (Target is LootInteractable loot && input.InteractPressed) TryStartLoot(loot);
@@ -738,6 +726,7 @@ namespace Gravelight.Raid
                     if (_clues[i] != null) Consider(_clues[i], _clues[i].InteractPoint, eyes, ref best, ref bestAngle);
             }
             ConsiderFreeLoot(eyes, ref best, ref bestAngle);
+            ConsiderWhatIsLeft(eyes, ref best, ref bestAngle);
             return best;
         }
 
@@ -755,6 +744,7 @@ namespace Gravelight.Raid
         {
             if (result.Outcome == HitOutcome.NoEffect) return;
             _extractProgress = 0f;
+            _opened = null;      // no time to look into it now
             if (_lootHost != null && _lootHost.IsActive) _lootHost.Close();
             if (_minigame != null && _minigame.IsActive) _minigame.Close("A blow knocks you off the lock!");
         }

@@ -144,7 +144,7 @@ namespace Gravelight.Raid
             _shopScreen.SellClicked += i => HandleSellClicked(i, 1);
             _shopScreen.SellStackDropped += i => HandleSellClicked(i, int.MaxValue);
             _shopScreen.SellAllClicked += () => SellAllTreasure();
-            _shopScreen.StashMoved += (i, c, r) => { if (i < _shownSell.Count && !MoveInStash(_shownSell[i], c, r)) Toast("No room there."); };
+            _shopScreen.StashMoved += (i, c, r, turned) => { if (i < _shownSell.Count && !MoveInStash(_shownSell[i], c, r, turned)) Toast("No room there."); };
             _shopScreen.QuestClicked += i => { if (i < _shownQuests.Count) TurnInQuest(_shownQuests[i].Id); };
         }
 

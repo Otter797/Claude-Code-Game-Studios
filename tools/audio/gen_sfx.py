@@ -854,7 +854,39 @@ def purse():
     write("purse_missed", add(out, lowpass(thrown, 5200)), 0.85)
 
 
-SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal, "relic": relic, "purse": purse}
+def bag():
+    rng = random.Random(41)
+
+    def put(out, at, what, much=1.0):
+        first = n(at)
+        for i in range(min(len(what), len(out) - first)):
+            out[first + i] += much * what[i]
+        return out
+
+    def stroke(seconds, low, high, attack, power):
+        k = n(seconds)
+        return mul(bandpass(noise(k, rng), low, high), env_ad(k, attack, power))
+
+    # A thing goes into the bag: a hand brushes along canvas, the thing settles, and the strap gives a little.
+    out = [0.0] * n(0.36)
+    put(out, 0.0, stroke(0.15, 420, 3200, 0.035, 1.8), 1.0)
+    put(out, 0.085, stroke(0.19, 260, 2100, 0.02, 2.6), 1.15)
+    k = n(0.1)
+    put(out, 0.1, mul(chirp(128, 74, k), env_ad(k, 0.005, 3.4)), 0.42)
+    k = n(0.14)
+    put(out, 0.16, mul(resonate(noise(k, rng), [690 + 130 * math.sin(i / k * 7) for i in range(k)], 55), env_ad(k, 0.03, 2.4)), 0.16)
+    write("bag_rustle", lowpass(out, 5200), 0.5)
+
+    # The next thing in a chest comes to light: a flick of cloth, and it stirs against its neighbour.
+    out = [0.0] * n(0.17)
+    put(out, 0.0, stroke(0.075, 800, 4600, 0.006, 3.4), 1.0)
+    for f, share in ((1180, 0.17), (1730, 0.1), (2610, 0.05)):
+        k = n(0.12)
+        put(out, 0.03, [share * s * math.exp(-(i / RATE) * 46) * min(1.0, i / n(0.002)) for i, s in enumerate(sine(f, k))])
+    write("find_shows", lowpass(out, 6000), 0.45)
+
+
+SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal, "relic": relic, "purse": purse, "bag": bag}
 
 
 if __name__ == "__main__":

@@ -79,6 +79,7 @@ namespace Gravelight.Tests.PlayMode
             // Nobody disturbs whoever is at work.
             Configs.Bandit.AttackCooldown = new Vector2(100f, 100f);
             Configs.Bandit.DetectionRadius = 0.5f;
+            Configs.Raid.FindsShare = Vector2.zero;     // gold is gold here, not things worth as much
             Configs.Manor.LootSpots = Configs.Manor.LootSpots.Where(s => s.Kind == Kind).Take(1).ToArray();
             _owned = new Object[]
             {
@@ -106,6 +107,7 @@ namespace Gravelight.Tests.PlayMode
             Configs.Roster.Classes = new[] { UnityEditor.AssetDatabase.LoadAssetAtPath<ClassConfig>($"{Config}{who}Class.asset") };
             _manor = ManorBuilder.Build(Configs, default);
             Raid = _manor.Raid;
+            Raid.TakesAllAtOnce = true;      // the page with the finds has tests of its own
             Thing = Raid.LootSpots.Single(l => l.Kind == Kind);
             GameObject stands = GameObject.Find(LootInteractable.CandleName + Thing.DisplayName);
             Candle = stands != null ? stands.transform : new GameObject(LootInteractable.CandleName + Thing.DisplayName).transform;

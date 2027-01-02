@@ -123,9 +123,37 @@ namespace Gravelight.Tests.EditMode
         }
 
         [Test]
+        public void AThingOnItsSide_LiesSo_AfterSavingAndLoading()
+        {
+            var layout = new ItemLayout();
+            layout.Arrange(6, 5, Ids, W, H);
+            Assert.IsTrue(layout.Move(6, 5, Ids, W, H, 0, 5, 1, turned: true), "four long, it stands in the last column");
+
+            ItemLayout back = ItemLayout.Decode(layout.Encode());
+
+            Assert.IsTrue(back.IsTurned("longsword"));
+            Assert.IsFalse(back.IsTurned("lockpick"), "nothing else was turned");
+            GridPacker.Placement sword = back.Arrange(6, 5, Ids, W, H)[0];
+            Assert.AreEqual((5, 1, 1, 4), (sword.Column, sword.Row, sword.Width, sword.Height));
+        }
+
+        [Test]
+        public void Move_ThatTurnsAThing_IsRefused_WhereItWouldHangOverTheEdge()
+        {
+            var layout = new ItemLayout();
+            layout.Arrange(6, 3, Ids, W, H);
+
+            Assert.IsFalse(layout.Move(6, 3, Ids, W, H, 0, 5, 0, turned: true), "four high, in three rows");
+
+            Assert.IsFalse(layout.IsTurned("longsword"));
+            Assert.IsTrue(layout.Move(6, 3, Ids, W, H, 2, 5, 2, turned: true));
+            Assert.IsFalse(layout.IsTurned("holy_water"), "what is as wide as it is high has no side to lie on");
+        }
+
+        [Test]
         public void Decode_Garbage_GivesWhatItCanRead()
         {
-            ItemLayout back = ItemLayout.Decode("longsword=1.2,bad,=3.4,x=a.b,,cup=2.0");
+            ItemLayout back = ItemLayout.Decode("longsword=1.2,bad,=3.4,x=a.b,,cup=2.0,y=1.2.z,z=1.2.t.4");
             Assert.AreEqual(2, back.Count);
             Assert.IsTrue(back.TryGet("cup", out int c, out _));
             Assert.AreEqual(2, c);

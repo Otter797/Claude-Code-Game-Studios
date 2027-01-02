@@ -308,6 +308,9 @@ namespace Gravelight.Loot
                 MinigameView.WriteAt(_names[i], _eyes.Eye, place, new Vector2(0.5f, 1f));
                 MinigameView.WriteAt(_words[i], _eyes.Eye, place, new Vector2(0.5f, 1f), WordsWide);
                 _words[i].rectTransform.anchoredPosition += Vector2.down * NameHigh;
+                // Near a side of the screen the words move inward; the name stays over them.
+                RectTransform over = _names[i].rectTransform;
+                over.anchoredPosition = new Vector2(_words[i].rectTransform.anchoredPosition.x, over.anchoredPosition.y);
             }
             _note.text = _game.Note + $"   <color=#CFC6A6>{_game.OfferingsLeft(_ctx)}</color>";
             _note.enabled = _eyes.Arrived;

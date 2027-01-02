@@ -105,9 +105,23 @@ namespace Gravelight.EditorTools
             { "arrows", new[] { "Box001", "Box009", "Box013" } },
         };
 
+        // Of a wide scatter of parts a picture shows so many, those around the topmost: a heap that can still be made out in one cell.
+        private static readonly Dictionary<string, int> ItemHeaps = new Dictionary<string, int> { { Gravelight.Core.LootBox.Coins, 15 } };
+
         // Hides every part the picture leaves out and returns the parts it keeps.
         private static Renderer[] OnlyParts(string itemId, Renderer[] parts)
         {
+            if (ItemHeaps.TryGetValue(itemId, out int most) && parts.Length > most)
+            {
+                Renderer top = parts[0];
+                foreach (Renderer r in parts)
+                    if (r.bounds.max.y > top.bounds.max.y) top = r;
+                Vector3 middle = top.bounds.center;
+                System.Array.Sort(parts, (a, b) => Vector3.SqrMagnitude(a.bounds.center - middle).CompareTo(Vector3.SqrMagnitude(b.bounds.center - middle)));
+                for (int i = most; i < parts.Length; i++) parts[i].enabled = false;
+                System.Array.Resize(ref parts, most);
+                return parts;
+            }
             if (!ItemOnlyParts.TryGetValue(itemId, out string[] keep)) return parts;
             var kept = new List<Renderer>();
             foreach (Renderer r in parts)
@@ -184,6 +198,15 @@ namespace Gravelight.EditorTools
         /// </summary>
         public static void RenderIconsFromCommandLine()
         {
+            string[] args = System.Environment.GetCommandLineArgs();
+            int only = System.Array.IndexOf(args, "-iconsOnly");
+            RenderIcons(only >= 0 && only < args.Length - 1 ? args[only + 1].Split(',') : null);
+            EditorApplication.Exit(0);
+        }
+
+        /// <summary>Takes the pictures of these items (of all with <paramref name="wanted"/> null), and tells RaidConfig of the new ones.</summary>
+        public static void RenderIcons(string[] wanted)
+        {
             SetUpStage(linear: true);   // first: a new scene unloads assets loaded before it
             var raid = AssetDatabase.LoadAssetAtPath<Gravelight.Config.RaidConfig>("Assets/Gravelight/Config/RaidConfig.asset");
             var log = new System.Text.StringBuilder();
@@ -201,17 +224,12 @@ namespace Gravelight.EditorTools
                 ItemTints.TryGetValue(id, out Color tint);
                 shots.Add((id, path, ModelAssets.ItemIconDir, tilt, tint, TrueColours.ForThePhotograph(id, AssetDatabase.LoadAssetAtPath<GameObject>(path))));
             }
+            shots.Add((Gravelight.Core.LootBox.Coins, Models + "Decor/coin_pile.glb", ModelAssets.ItemIconDir, Vector3.zero, Color.clear, null));
             if (raid != null && raid.LooseTreasures != null)
                 foreach (Gravelight.Config.TreasureItem t in raid.LooseTreasures)
                     if (t.Model != null)
                         shots.Add((t.ItemId, AssetDatabase.GetAssetPath(t.Model), ModelAssets.TreasureIconDir, t.ModelTilt, t.ModelTint, t.Swaps));
-            string[] args = System.Environment.GetCommandLineArgs();
-            int only = System.Array.IndexOf(args, "-iconsOnly");
-            if (only >= 0 && only < args.Length - 1)
-            {
-                string[] wanted = args[only + 1].Split(',');
-                shots.RemoveAll(s => System.Array.IndexOf(wanted, s.id) < 0);
-            }
+            if (wanted != null) shots.RemoveAll(s => System.Array.IndexOf(wanted, s.id) < 0);
 
             foreach (var s in shots)
             {
@@ -219,14 +237,15 @@ namespace Gravelight.EditorTools
                 if (prefab == null) { log.AppendLine($"{s.id}: no model at {s.model}"); continue; }
                 int w = 1, h = 1;
                 if (raid != null) raid.SizeOf(s.id, out w, out h);
-                bool laid = w != h;
+                // Gear that is longer than high lies along its picture. A treasure stands or lies as it does in the world.
+                bool laid = w > h && s.dir == ModelAssets.ItemIconDir;
                 var holder = new GameObject(s.id);
                 GameObject fitted = Gravelight.Game.ModelFit.Place(prefab, holder.transform, Gravelight.Game.ModelFit.Measure.Longest, 1f, 0f,
                     tilt: laid ? Vector3.zero : s.tilt);
                 Gravelight.Game.ModelFit.Swap(fitted, s.swaps);
                 if (s.tint.a > 0f) Gravelight.Game.ModelFit.ApplyColor(fitted, s.tint);
                 Renderer[] parts = OnlyParts(s.id, fitted.GetComponentsInChildren<Renderer>());
-                Vector3 from = laid ? LaidView : PhotoView;
+                Vector3 from = laid ? LaidView : SeenFromAbove.Contains(s.id) ? AboveView : PhotoView;
                 if (laid) LayAlong(holder.transform, parts, from, w > h);
                 if (OpenCases.Contains(s.id))
                 {
@@ -254,8 +273,9 @@ namespace Gravelight.EditorTools
                 importer.mipmapEnabled = false;
                 importer.SaveAndReimport();
             }
+            ModelAssets.FillItemIcons(raid);
+            AssetDatabase.SaveAssetIfDirty(raid);
             Debug.Log("[Gravelight] Item pictures:\n" + log);
-            EditorApplication.Exit(0);
         }
 
         // Rendered this many times larger, then averaged down: smooth edges without the camera's own smoothing.
@@ -264,6 +284,25 @@ namespace Gravelight.EditorTools
         private const float TargetBright = 0.62f;
         // The most a picture is brightened, and darkened (shiny metal catches the lights many times over).
         private const float MaxGain = 3.5f, MinGain = 0.03f;
+
+        // A round thing does not reach the corners of its box: once it is in the picture it is framed again by what is seen of it.
+        private static void FrameWhatIsSeen(Camera cam, HDAdditionalCameraData hd, RenderTexture rt)
+        {
+            Color[] black = Capture(cam, hd, rt, Color.black), white = Capture(cam, hd, rt, Color.white);
+            float back = Mathf.Max(1e-6f, Background(white, rt.width, rt.height));
+            int left = rt.width, right = -1, bottom = rt.height, top = -1;
+            for (int y = 0; y < rt.height; y++)
+                for (int x = 0; x < rt.width; x++)
+                {
+                    Color k = black[y * rt.width + x], w = white[y * rt.width + x];
+                    if ((w.r - k.r + w.g - k.g + w.b - k.b) / (3f * back) > 0.5f) continue;     // the background shows
+                    (left, right, bottom, top) = (Mathf.Min(left, x), Mathf.Max(right, x), Mathf.Min(bottom, y), Mathf.Max(top, y));
+                }
+            if (right < left) return;
+            float pixel = 2f * cam.orthographicSize / rt.height;
+            cam.transform.position += cam.transform.right * ((left + right + 1 - rt.width) * 0.5f * pixel) + cam.transform.up * ((bottom + top + 1 - rt.height) * 0.5f * pixel);
+            cam.orthographicSize = Mathf.Max(top + 1 - bottom, (right + 1 - left) * (float)rt.height / rt.width) * pixel * 0.5f * 1.06f;
+        }
 
         /// <summary>
         /// Films <paramref name="renderers"/> straight-on (orthographic) from <paramref name="from"/>,
@@ -308,6 +347,7 @@ namespace Gravelight.EditorTools
             int sw = width * Supersample, sh = height * Supersample;
             var rt = new RenderTexture(sw, sh, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
             cam.targetTexture = rt;
+            FrameWhatIsSeen(cam, hd, rt);
             Color[] over = Capture(cam, hd, rt, Color.black);
             // The clear colour is scaled by the exposure: find the white that comes out at about 1.
             Color[] probe = Capture(cam, hd, rt, Color.white);
@@ -474,6 +514,9 @@ namespace Gravelight.EditorTools
         private const int CellPixels = 256;
         // Where the lens looks from: a three-quarter view, and a nearly straight-on one for long items laid flat.
         private static readonly Vector3 PhotoView = new Vector3(0.75f, 0.62f, -1f), LaidView = new Vector3(0.22f, 0.3f, -1f);
+        // And one from above, for what is flat and shows its face to the ceiling.
+        private static readonly Vector3 AboveView = new Vector3(0.3f, 1.5f, -1f);
+        private static readonly HashSet<string> SeenFromAbove = new HashSet<string> { "ruby_brooch", "ancient_coin" };
 
         // Turns the holder so the parts' longest side runs across the lens (down it when !across)
         // and their second-longest side runs up it, so the broad face looks at the lens.

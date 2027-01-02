@@ -44,6 +44,7 @@ namespace Gravelight.Tests.PlayMode
             yield return Load("AshfordManorGreybox");
             var first = Object.FindFirstObjectByType<RaidSession>();
             first.UseEphemeralStash();
+            first.TakesAllAtOnce = true;      // nobody is here to close the page with the finds
             _try = LootTryDirector.Try(LootKind.TrappedChest);
             yield return Ready(first, LootKind.TrappedChest, "Trapped coffer");
 
@@ -77,6 +78,7 @@ namespace Gravelight.Tests.PlayMode
             yield return Ready(null, LootKind.HiddenMechanism, "Portrait");
 
             var raid = Object.FindFirstObjectByType<RaidSession>();
+            raid.TakesAllAtOnce = true;
             var portrait = (LootInteractable)raid.Target;
             var mini = new ScriptedMinigameInput();
             raid.LootHost.SetInput(mini);

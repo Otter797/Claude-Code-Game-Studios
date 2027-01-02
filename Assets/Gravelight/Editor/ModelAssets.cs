@@ -96,6 +96,7 @@ namespace Gravelight.EditorTools
 
             FillTreasures(configs.Raid);
             FillItemIcons(configs.Raid);
+            FillFinds(configs.Raid, configs.Shop);
 
             GameObject sword = Model("Longsword/Longsword.glb");
             GameObject shield = Model("KiteShield/KiteShield.glb");
@@ -218,6 +219,33 @@ namespace Gravelight.EditorTools
             list.Sort((a, b) => string.CompareOrdinal(a.ItemId, b.ItemId));
             raid.ItemIcons = list.ToArray();
             EditorUtility.SetDirty(raid);
+        }
+
+        /// <summary>
+        /// What came with the limit of the bag: the sack in which things lie that were put down, a size for every treasure and a price for
+        /// the relic. Only what is missing; what has been set stays as it is.
+        /// </summary>
+        public static void FillFinds(RaidConfig raid, ShopConfig shop)
+        {
+            if (raid != null)
+            {
+                raid.SackModel = raid.SackModel != null ? raid.SackModel : Model("Decor/sack.glb");
+                var usual = ScriptableObject.CreateInstance<RaidConfig>();
+                var sizes = new System.Collections.Generic.List<ItemSize>(raid.ItemSizes ?? new ItemSize[0]);
+                foreach (ItemSize size in usual.ItemSizes)
+                    if (!sizes.Exists(s => s.ItemId == size.ItemId)) sizes.Add(size);
+                raid.ItemSizes = sizes.ToArray();
+                Object.DestroyImmediate(usual);
+                EditorUtility.SetDirty(raid);
+            }
+            if (shop == null) return;
+            var first = ScriptableObject.CreateInstance<ShopConfig>();
+            var prices = new System.Collections.Generic.List<TreasurePrice>(shop.Treasures ?? new TreasurePrice[0]);
+            foreach (TreasurePrice price in first.Treasures)
+                if (price.ItemId == Gravelight.Loot.LootInteractable.RelicId && !prices.Exists(p => p.ItemId == price.ItemId)) prices.Add(price);
+            shop.Treasures = prices.ToArray();
+            Object.DestroyImmediate(first);
+            EditorUtility.SetDirty(shop);
         }
 
         /// <summary>

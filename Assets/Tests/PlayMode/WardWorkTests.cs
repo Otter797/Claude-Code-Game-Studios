@@ -72,6 +72,7 @@ namespace Gravelight.Tests.PlayMode
             Assume.That(Loot.WardMark != null && Loot.VaultDoorModel != null && Loot.HeldRelicModel != null, "the game has the ward, the doors and the relic");
             _configs.Bandit.AttackCooldown = new Vector2(100f, 100f);
             _configs.Bandit.DetectionRadius = 0.5f;
+            _configs.Raid.FindsShare = Vector2.zero;     // gold is gold here, not things worth as much
             _configs.Manor.LootSpots = _configs.Manor.LootSpots.Where(s => s.Kind == LootKind.RuneVault).ToArray();
             _owned = new Object[]
             {
@@ -98,6 +99,7 @@ namespace Gravelight.Tests.PlayMode
             _configs.Roster.Classes = new[] { UnityEditor.AssetDatabase.LoadAssetAtPath<ClassConfig>($"{Config}{who}Class.asset") };
             _manor = ManorBuilder.Build(_configs, default);
             _raid = _manor.Raid;
+            _raid.TakesAllAtOnce = true;      // the page with the finds has tests of its own
             _vault = _raid.LootSpots.Single();
             GameObject stands = GameObject.Find(LootInteractable.CandleName + _vault.DisplayName);
             _candle = stands != null ? stands.transform : new GameObject(LootInteractable.CandleName + _vault.DisplayName).transform;

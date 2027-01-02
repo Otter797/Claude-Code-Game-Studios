@@ -42,6 +42,7 @@ namespace Gravelight.Tests.PlayMode
             _configs.Fighter.MaxHealth = 100000f;
             _configs.Bandit.AttackCooldown = new Vector2(100f, 100f);
             _configs.Bandit.DetectionRadius = 0.5f;   // they only stir when something makes them
+            _configs.Raid.FindsShare = Vector2.zero;     // gold is gold here, not things worth as much
             ClassConfig fighter = Class(PlayerClass.Fighter, "longsword");
             ClassConfig rogue = Class(PlayerClass.Rogue, "daggers");
             ClassConfig wizard = Class(PlayerClass.Wizard, "staff");
@@ -75,6 +76,7 @@ namespace Gravelight.Tests.PlayMode
         {
             _manor = ManorBuilder.Build(_configs, default);
             RaidSession raid = _manor.Raid;
+            raid.TakesAllAtOnce = true;      // the page with the finds has tests of its own
             Assert.IsTrue(raid.BeginEphemeralRaid(playerClass));
             _manor.Player.SetInput(new ScriptedFighterInput());
             return raid;

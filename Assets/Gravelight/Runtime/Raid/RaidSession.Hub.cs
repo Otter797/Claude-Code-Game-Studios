@@ -137,10 +137,10 @@ namespace Gravelight.Raid
 
         /// <summary>
         /// Packs every one of a stash item that the stash still has, its block's top left on bag cell
-        /// (column, row) (a drag from the stash). An item already in the bag just gains the count.
+        /// (column, row), upright or on its side (a drag from the stash). An item already in the bag just gains the count.
         /// </summary>
         /// <returns>How many went in; 0 when the spot is off the bag or taken.</returns>
-        public int PackAddAt(string itemId, int column, int row)
+        public int PackAddAt(string itemId, int column, int row, bool turned = false)
         {
             if (CurrentPhase != Phase.Stash || ChosenClass == null || Stash == null || !CanBring(itemId)) return 0;
             if (IsOtherOwnWeapon(itemId)) return SelectWeapon(itemId) ? 1 : 0;
@@ -150,7 +150,7 @@ namespace Gravelight.Raid
                 ids.Remove(itemId);
                 ids.Add(itemId);
                 Sizes(ids, out int[] w, out int[] h);
-                if (!BagLayout(ChosenClass).Move(_config.BagColumns, _config.BagRows, ids, w, h, ids.Count - 1, column, row))
+                if (!BagLayout(ChosenClass).Move(_config.BagColumns, _config.BagRows, ids, w, h, ids.Count - 1, column, row, turned))
                 {
                     Toast("No room there in your bag.");
                     return 0;
@@ -163,33 +163,33 @@ namespace Gravelight.Raid
         /// Puts every one of a packed item back (a drag from the bag), its block's top left on stash
         /// cell (column, row) when that is free; elsewhere in the stash when it is not.
         /// </summary>
-        public int PackRemoveAt(string itemId, int column, int row)
+        public int PackRemoveAt(string itemId, int column, int row, bool turned = false)
         {
             int removed = PackRemove(itemId, int.MaxValue);
-            if (removed > 0) MoveInStash(itemId, column, row);
+            if (removed > 0) MoveInStash(itemId, column, row, turned);
             return removed;
         }
 
-        /// <summary>Moves a stash item so its block's top left is on cell (column, row); false when that is off the grid or taken.</summary>
-        public bool MoveInStash(string itemId, int column, int row)
+        /// <summary>Moves a stash item so its block's top left is on cell (column, row), upright or on its side; false when that is off the grid or taken.</summary>
+        public bool MoveInStash(string itemId, int column, int row, bool turned = false)
         {
             if (CurrentPhase != Phase.Stash || _config == null) return false;
             List<string> ids = IsShopOpen ? _shownSell : _shownStash;
             if (!ids.Contains(itemId)) return false;
             Sizes(ids, out int[] w, out int[] h);
-            bool moved = StashLayout().Move(_config.StashColumns, _config.StashRows, ids, w, h, ids.IndexOf(itemId), column, row);
+            bool moved = StashLayout().Move(_config.StashColumns, _config.StashRows, ids, w, h, ids.IndexOf(itemId), column, row, turned);
             AfterLayoutChange();
             return moved;
         }
 
-        /// <summary>Moves a bag item so its block's top left is on cell (column, row); false when that is off the bag or taken.</summary>
-        public bool MoveInBag(string itemId, int column, int row)
+        /// <summary>Moves a bag item so its block's top left is on cell (column, row), upright or on its side; false when that is off the bag or taken.</summary>
+        public bool MoveInBag(string itemId, int column, int row, bool turned = false)
         {
             if (CurrentPhase != Phase.Stash || _config == null || ChosenClass == null) return false;
             var ids = new List<string>(_shownPack);
             if (!ids.Contains(itemId)) return false;
             Sizes(ids, out int[] w, out int[] h);
-            bool moved = BagLayout(ChosenClass).Move(_config.BagColumns, _config.BagRows, ids, w, h, ids.IndexOf(itemId), column, row);
+            bool moved = BagLayout(ChosenClass).Move(_config.BagColumns, _config.BagRows, ids, w, h, ids.IndexOf(itemId), column, row, turned);
             AfterLayoutChange();
             return moved;
         }
@@ -276,6 +276,7 @@ namespace Gravelight.Raid
                 slot.HasSpot = true;
                 slot.Column = placed[i].Column;
                 slot.Row = placed[i].Row;
+                slot.Turned = layout.IsTurned(ids[i]);
                 slots[i] = slot;
             }
         }
@@ -490,10 +491,10 @@ namespace Gravelight.Raid
             _packScreen.StashSent += i => FromStash(i, id => PackAdd(id, int.MaxValue));
             _packScreen.PackClicked += i => { if (i < _shownPack.Count) PackRemove(_shownPack[i]); };
             _packScreen.PackSent += i => { if (i < _shownPack.Count) PackRemove(_shownPack[i], int.MaxValue); };
-            _packScreen.StashDraggedToBag += (i, c, r) => FromStash(i, id => PackAddAt(id, c, r));
-            _packScreen.PackDraggedToStash += (i, c, r) => { if (i < _shownPack.Count) PackRemoveAt(_shownPack[i], c, r); };
-            _packScreen.StashMoved += (i, c, r) => { if (i < _shownStash.Count && !MoveInStash(_shownStash[i], c, r)) Toast("No room there."); };
-            _packScreen.PackMoved += (i, c, r) => { if (i < _shownPack.Count && !MoveInBag(_shownPack[i], c, r)) Toast("No room there."); };
+            _packScreen.StashDraggedToBag += (i, c, r, turned) => FromStash(i, id => PackAddAt(id, c, r, turned));
+            _packScreen.PackDraggedToStash += (i, c, r, turned) => { if (i < _shownPack.Count) PackRemoveAt(_shownPack[i], c, r, turned); };
+            _packScreen.StashMoved += (i, c, r, turned) => { if (i < _shownStash.Count && !MoveInStash(_shownStash[i], c, r, turned)) Toast("No room there."); };
+            _packScreen.PackMoved += (i, c, r, turned) => { if (i < _shownPack.Count && !MoveInBag(_shownPack[i], c, r, turned)) Toast("No room there."); };
             _packScreen.UsualClicked += PackUsualKit;
             _packScreen.SortClicked += SortStash;
 
@@ -920,6 +921,7 @@ namespace Gravelight.Raid
         /// <summary>The name shown for an item: a treasure's own name, else its id in plain words.</summary>
         public string ItemName(string itemId)
         {
+            if (itemId == LootBox.Coins) return "Gold coins";
             if (_config != null && _config.LooseTreasures != null)
                 foreach (TreasureItem t in _config.LooseTreasures)
                     if (t.ItemId == itemId && !string.IsNullOrEmpty(t.DisplayName)) return t.DisplayName;
@@ -942,6 +944,11 @@ namespace Gravelight.Raid
             var slot = new PackSlot { Icon = ItemIcon(itemId), Name = ItemName(itemId), Count = count, Enabled = true };
             if (_config != null) _config.SizeOf(itemId, out slot.Width, out slot.Height);
             ClassRoster roster = _caster != null ? _caster.Roster : null;
+            if (itemId == LootBox.Coins)
+            {
+                (slot.Kind, slot.Note, slot.Look) = ("Coins", "They go into your purse and need no room.", MenuKit.LookOf(count, _shopConfig != null ? _shopConfig.WorthTiers : null));
+                return slot;
+            }
             if (!IsTreasure(itemId))
             {
                 slot.Kind = roster != null && roster.IsClassWeapon(itemId) ? "Weapon" : "Supplies";

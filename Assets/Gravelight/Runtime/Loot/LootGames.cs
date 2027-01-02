@@ -22,6 +22,11 @@ namespace Gravelight.Loot
         public Action<Vector3, float> MakeNoise;
         /// <summary>The thing that is being worked on, to blame for what it does; null when it does not matter.</summary>
         public GameObject WorkedOn;
+        /// <summary>
+        /// Takes over what an opened thing holds, its gold and its treasure's id (or null), and returns what to say of it. Not set = all of
+        /// it goes to what is carried at once.
+        /// </summary>
+        public Func<LootInteractable, int, string, string> Hoard;
 
         /// <summary>What <paramref name="itemId"/> is called in the middle of a sentence.</summary>
         public string Called(string itemId) => (ItemName != null ? ItemName(itemId) : itemId.Replace('_', ' ')).ToLowerInvariant();

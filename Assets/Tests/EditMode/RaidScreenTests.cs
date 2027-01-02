@@ -163,7 +163,7 @@ namespace Gravelight.Tests.EditMode
             _screen.Prompt(new PromptView { Text = "Novice lock", Note = "no lockpicks left" });
             StringAssert.Contains("Novice lock\nno lockpicks left", _screen.Words());
             StringAssert.DoesNotContain("F\n", _screen.Words());
-            Assert.AreEqual(MenuKit.Warning, The("Note").color);
+            Assert.AreEqual(MenuKit.WarningOnPicture, The("Note").color);
             _screen.Prompt(null);
             StringAssert.DoesNotContain("lock", _screen.Words());
             _screen.Prompt(new PromptView { Text = "Novice lock", Note = "no lockpicks left" });

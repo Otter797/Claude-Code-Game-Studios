@@ -19,7 +19,7 @@ namespace Gravelight.Raid
         private string _lastRoom;
         // What the prompt was made for: it is made anew only when one of these changes.
         private Component _promptFor;
-        private int _promptGear;
+        private int _promptGear, _promptLoot;
         private bool _promptLeaving;
 
         /// <summary>The raid's display, once it is built (for tests).</summary>
@@ -27,9 +27,12 @@ namespace Gravelight.Raid
 
         /// <summary>The short message shown last, empty before the first.</summary>
         public string LastMessage => _toast ?? "";
+        /// <summary>How many short messages there have been, so that one can tell whether there is a new one.</summary>
+        public int MessagesSaid { get; private set; }
 
         private void Toast(string text, float seconds = 2.2f)
         {
+            MessagesSaid++;
             _toast = text;
             _toastTimer = seconds;
             if (_screen == null) return;
@@ -93,9 +96,9 @@ namespace Gravelight.Raid
         private void ShowPrompt(bool leaving)
         {
             _screen.Hold(leaving ? ExtractProgress : 0f);
-            int gear = Carry.Gear.TotalCount;
-            if (Target != null && Target == _promptFor && gear == _promptGear && leaving == _promptLeaving) return;
-            (_promptFor, _promptGear, _promptLeaving) = (Target, gear, leaving);
+            int gear = Carry.Gear.TotalCount, loot = Carry.LootItems.TotalCount;
+            if (Target != null && Target == _promptFor && gear == _promptGear && loot == _promptLoot && leaving == _promptLeaving) return;
+            (_promptFor, _promptGear, _promptLoot, _promptLeaving) = (Target, gear, loot, leaving);
             _screen.Prompt(Target != null ? PromptFor(Target, leaving) : (PromptView?)null);
         }
 
@@ -103,6 +106,7 @@ namespace Gravelight.Raid
 
         private PromptView PromptFor(Component target, bool leaving)
         {
+            if (HasMore(target)) return PromptForBox(target);
             switch (target)
             {
                 case LockedChest chest: return AtLock("Pick the lock", chest.Tier);
@@ -113,7 +117,7 @@ namespace Gravelight.Raid
                 case LootInteractable loot: return new PromptView { Key = Interact, Text = loot.Verb };
                 case ClueNote _: return new PromptView { Key = Interact, Text = "Read the note" };
                 case LootBarrel _: return new PromptView { Key = Interact, Text = "Search the barrel" };
-                case TreasurePickup treasure: return new PromptView { Key = Interact, Text = $"Take the {treasure.DisplayName.ToLowerInvariant()}" };
+                case TreasurePickup treasure: return PromptForTreasure(treasure);
                 default: return default;
             }
         }

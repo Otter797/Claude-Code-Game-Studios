@@ -82,6 +82,7 @@ namespace Gravelight.DebugTools
 
             _input = new ScriptedFighterInput();
             _raid.BeginEphemeralRaid(PlayerClass.Rogue);
+            _raid.TakesAllAtOnce = true;
             _fighter.SetInput(_input);
             yield return null;
             _mini = new ScriptedMinigameInput();

@@ -162,6 +162,33 @@ namespace Gravelight.Config
         [Range(0f, 1f)] public float TreasureChance = 0.35f;
         public string[] TreasureItems = { "silver_chalice", "jeweled_ring", "gold_candlestick" };
 
+        [Header("What is found, and looking through it")]
+        [Tooltip("How much room there is in a chest, cells across and down.")]
+        public Vector2Int ChestCells = new Vector2Int(6, 4);
+        [Tooltip("How much room there is on the floor before the player, for what is put down, cells across and down.")]
+        public Vector2Int FloorCells = new Vector2Int(9, 6);
+        [Tooltip("The part of a hoard's gold that is made into things worth as much, between these two. The rest lies there in coins.")]
+        public Vector2 FindsShare = new Vector2(0.25f, 0.85f);
+        [Tooltip("So many things are made of it at most.")]
+        [Min(0)] public int MostFinds = 5;
+        [Tooltip("Chance that something useful lies in a chest as well.")]
+        [Range(0f, 1f)] public float SupplyChance = 0.2f;
+        [Tooltip("What that can be, and how many of it at most.")]
+        public ItemCount[] Supplies =
+        {
+            new ItemCount("lockpick", 2), new ItemCount("arrows", 6), new ItemCount("holy_water", 1), new ItemCount("ritual_candles", 1),
+            new ItemCount("reagents", 1), new ItemCount("disarm_kit", 1),
+        };
+        [Tooltip("Seconds from one thing in it coming to light to the next.")]
+        [Min(0f)] public float SearchSeconds = 0.35f;
+        [Tooltip("Seconds in which a lid or a door is seen to open before what is behind it is looked through.")]
+        [Min(0f)] public float LidOpens = 0.7f;
+        [Tooltip("The sack in which things lie that were put down on the floor. Null = a round heap.")]
+        public GameObject SackModel;
+        [Tooltip("How high it is, and how far before the player it is put, metres.")]
+        [Min(0.05f)] public float SackHeight = 0.32f;
+        [Min(0.3f)] public float SackAhead = 0.75f;
+
         [Header("Free loot: barrels and loose treasure (designer, 2026-12-03)")]
         [Tooltip("Gold in a barrel that is not empty (min, max inclusive). Kept very low on purpose.")]
         public Vector2Int BarrelGold = new Vector2Int(1, 6);
@@ -202,7 +229,7 @@ namespace Gravelight.Config
         public ItemIcon[] ItemIcons = { };
 
         [Header("Inventory grids")]
-        [Tooltip("Cells each item takes in the bag and the stash (one block per item, whatever the count). Unlisted items take 1 x 1.")]
+        [Tooltip("Cells each item takes in the bag and the stash while it stands upright. Unlisted items take 1 x 1. In the stash, and of supplies in the bag too, all of a kind are one block; in a raid every treasure has its own.")]
         public ItemSize[] ItemSizes =
         {
             new ItemSize("longsword", 4, 1),
@@ -213,7 +240,15 @@ namespace Gravelight.Config
             new ItemSize("daggers", 2, 1),
             new ItemSize("disarm_kit", 2, 1),
             new ItemSize("lockpick", 2, 1),
+            new ItemSize("pearl_necklace", 2, 1),
+            new ItemSize("silver_goblet", 1, 2),
+            new ItemSize("silver_chalice", 1, 2),
+            new ItemSize("bronze_bell", 1, 2),
+            new ItemSize("pewter_tankard", 2, 2),
+            new ItemSize("gold_candlestick", 2, 2),
             new ItemSize("illuminated_book", 2, 2),
+            new ItemSize("cursed_relic", 2, 2),
+            new ItemSize("golden_idol", 2, 3),
         };
         [Tooltip("The bag taken into a raid, in cells. A new kind of item is refused when its block no longer fits.")]
         [Min(1)] public int BagColumns = 9;

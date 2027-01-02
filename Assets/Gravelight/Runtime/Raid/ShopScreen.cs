@@ -97,7 +97,7 @@ namespace Gravelight.Raid
         /// <summary>Sell every treasure.</summary>
         public event Action SellAllClicked;
         /// <summary>A stash item was moved within the stash (index into the shown stash, then its new top-left cell).</summary>
-        public event Action<int, int, int> StashMoved;
+        public event Action<int, int, int, bool> StashMoved;
         /// <summary>A quest was clicked (index into the shown quests).</summary>
         public event Action<int> QuestClicked;
 
@@ -165,8 +165,8 @@ namespace Gravelight.Raid
             _stash = new ItemGrid(on, "ShopStash", HubLayout.StashLeft, HubLayout.StashTop, stashColumns, stashRows, Cell, tip);
             _stash.Clicked += i => SellClicked?.Invoke(i);
             _stash.Sent += i => SellStackDropped?.Invoke(i);
-            _stash.Received += (from, i, col, row) => { if (from == _wares) BuyItemClicked?.Invoke(i); };
-            _stash.Moved += (i, col, row) => StashMoved?.Invoke(i, col, row);
+            _stash.Received += (from, i, col, row, turned) => { if (from == _wares) BuyItemClicked?.Invoke(i); };
+            _stash.Moved += (i, col, row, turned) => StashMoved?.Invoke(i, col, row, turned);
             _panel.gameObject.SetActive(false);
         }
 

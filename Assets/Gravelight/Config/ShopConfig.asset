@@ -169,6 +169,8 @@ MonoBehaviour:
     Price: 95
   - ItemId: golden_idol
     Price: 140
+  - ItemId: cursed_relic
+    Price: 140
   WorthTiers: 19000000370000005000000078000000
   Quests:
   - Id: garrison_dice

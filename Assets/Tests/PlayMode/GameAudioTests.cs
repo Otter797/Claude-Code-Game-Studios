@@ -1,9 +1,11 @@
 using System.Collections;
+using System.Linq;
 using Gravelight.Combat;
 using Gravelight.Config;
 using Gravelight.Core;
 using Gravelight.Enemies;
 using Gravelight.Game;
+using Gravelight.Loot;
 using Gravelight.Player;
 using Gravelight.Raid;
 using NUnit.Framework;
@@ -19,6 +21,7 @@ namespace Gravelight.Tests.PlayMode
         private ArenaConfigs _configs;
         private ScriptedFighterInput _input;
         private GameAudio _audio;
+        private readonly System.Collections.Generic.List<Object> _more = new System.Collections.Generic.List<Object>();
 
         private static AudioClip Clip(string name) => AudioClip.Create(name, 4410, 1, 44100, false);
 
@@ -56,6 +59,8 @@ namespace Gravelight.Tests.PlayMode
             foreach (Object o in new Object[]
                      { _configs.Fighter, _configs.Longsword, _configs.Bandit, _configs.Overwhelmed, _configs.Arena, _configs.Hud, _configs.Audio })
                 Object.Destroy(o);
+            foreach (Object o in _more) Object.Destroy(o);
+            _more.Clear();
         }
 
         private IEnumerator Build(Vector3 enemy)
@@ -123,35 +128,64 @@ namespace Gravelight.Tests.PlayMode
             Object.Destroy(bolt.gameObject);
         }
 
-        // A raid makes its minigames when it starts, and in the game's own maps that is after the sound has.
-        [UnityTest]
-        public IEnumerator TheLockOfAChest_IsHeard()
+        // In the manor, with a longsword and nobody near, when the raid has begun.
+        private IEnumerator BeginRaid()
         {
             var fighter = ScriptableObject.CreateInstance<ClassConfig>();
             (fighter.Class, fighter.Weapon, fighter.WeaponItemId, fighter.StarterWeapons) = (PlayerClass.Fighter, _configs.Longsword, "longsword", 1);
             (_configs.Manor, _configs.Raid, _configs.Lockpick) = (ScriptableObject.CreateInstance<ManorConfig>(), ScriptableObject.CreateInstance<RaidConfig>(), ScriptableObject.CreateInstance<LockpickConfig>());
             (_configs.Roster, _configs.Loot) = (ScriptableObject.CreateInstance<ClassRoster>(), ScriptableObject.CreateInstance<LootConfig>());
             _configs.Roster.Classes = new[] { fighter };
+            _more.AddRange(new Object[] { fighter, _configs.Manor, _configs.Raid, _configs.Lockpick, _configs.Roster, _configs.Loot });
             _configs.Bandit.DetectionRadius = 0.5f;
-            _configs.Audio.LockClick = Clip("click");
             _arena = ManorBuilder.Build(_configs, default);
             _arena.Player.SetInput(new ScriptedFighterInput());
+            _arena.Raid.UseEphemeralStash();
+            yield return null;
+            Assert.IsTrue(_arena.Raid.BeginRaid());
+            yield return null;
+            _audio = _arena.Root.GetComponentInChildren<GameAudio>();
+        }
+
+        // A raid makes its minigames when it starts, and in the game's own maps that is after the sound has.
+        [UnityTest]
+        public IEnumerator TheLockOfAChest_IsHeard()
+        {
+            _configs.Audio.LockClick = Clip("click");
+            yield return BeginRaid();
             RaidSession raid = _arena.Raid;
-            raid.UseEphemeralStash();
-            yield return null;
-            Assert.IsTrue(raid.BeginRaid());
-            yield return null;
             var picks = new ScriptedLockpickInput { Speed = 2000f };
             var lockpick = raid.GetComponent<LockpickMinigame>();
             lockpick.SetInput(picks);
             Assert.IsTrue(raid.TryStartLockpicking(Object.FindFirstObjectByType<LockedChest>()));
             picks.TargetAngle = lockpick.Model.SweetSpotAngle;
             yield return new WaitForSeconds(0.3f);
-            _audio = _arena.Root.GetComponentInChildren<GameAudio>();
             picks.TensionHeld = true;
             for (float t = 0f; _audio.LastClip == null && t < 1f; t += Time.deltaTime) yield return null;   // it clicks as it begins to turn
             Assert.AreEqual(_configs.Audio.LockClick, _audio.LastClip);
-            foreach (Object o in new Object[] { fighter, _configs.Manor, _configs.Raid, _configs.Lockpick, _configs.Roster, _configs.Loot }) Object.Destroy(o);
+        }
+
+        [UnityTest]
+        public IEnumerator WhatIsFound_IsHeard_AsItShows_AndAsItIsTaken()
+        {
+            (_configs.Audio.Coins, _configs.Audio.BagRustle, _configs.Audio.FindShows) = (Clip("coins"), Clip("rustle"), Clip("shows"));
+            yield return BeginRaid();
+            RaidSession raid = _arena.Raid;
+            // Some gold and a treasure, in the strongbox.
+            (_configs.Raid.FindsShare, _configs.Loot.TreasureChance) = (Vector2.zero, 1f);
+            LootInteractable safe = raid.LootSpots.First(l => l != null && l.Kind == LootKind.Safe);
+            safe.Resolve(PuzzleState.Solved, raid.LootContext());
+            Assert.IsTrue(raid.LookInto(safe));
+            yield return null;
+            Assert.IsTrue(raid.UncoverNext());
+            Assert.AreEqual(_configs.Audio.FindShows, _audio.LastClip);
+            while (raid.UncoverNext()) { }
+
+            GridStore.Block coins = raid.Box.Store.Find(LootBox.Coins);
+            Assert.IsTrue(raid.TakeOut(coins));
+            Assert.AreEqual(_configs.Audio.Coins, _audio.LastClip);
+            Assert.IsTrue(raid.TakeOut(raid.Box.Store.Blocks[0]));
+            Assert.AreEqual(_configs.Audio.BagRustle, _audio.LastClip);
         }
     }
 }

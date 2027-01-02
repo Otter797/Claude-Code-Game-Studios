@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Gravelight.Raid
 {
     /// <summary>
-    /// A greybox chest locked with a pick lock. Its contents are rolled when it is built;
-    /// opening it hands them to the raid carry (at risk until extraction).
+    /// A chest locked with a pick lock. What is in it is rolled when a raid starts; once it is open, <see cref="RaidSession"/> keeps what
+    /// is still in it.
     /// </summary>
     public sealed class LockedChest : MonoBehaviour
     {
@@ -60,19 +60,20 @@ namespace Gravelight.Raid
             _itemId = itemId;
         }
 
-        /// <summary>Opens the chest and moves its contents into <paramref name="carry"/>.</summary>
-        public void Open(RaidCarry carry)
+        /// <summary>Shows what lies in it, or that nothing does any more.</summary>
+        public void ShowTreasure(bool shown)
+        {
+            if (_treasure != null) _treasure.SetActive(shown);
+            foreach (GameObject part in _treasureParts)
+                if (part != null) part.SetActive(shown);
+        }
+
+        /// <summary>Opens the lid, and shows that there is something in it.</summary>
+        public void Open()
         {
             if (IsOpen) return;
             IsOpen = true;
-            if (carry != null)
-            {
-                carry.AddLootGold(_gold);
-                if (!string.IsNullOrEmpty(_itemId)) carry.LootItems.Add(_itemId);
-            }
-            if (_treasure != null) _treasure.SetActive(true);
-            foreach (GameObject part in _treasureParts)
-                if (part != null) part.SetActive(true);
+            ShowTreasure(true);
             if (_animation != null)
             {
                 foreach (AnimationState s in _animation) s.wrapMode = WrapMode.ClampForever;

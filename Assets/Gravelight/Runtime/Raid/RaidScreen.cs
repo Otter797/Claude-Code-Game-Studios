@@ -51,6 +51,8 @@ namespace Gravelight.Raid
         private const int ClockWarns = 60;
         // How wide what is in a corner may get, and how far down the middle of the clock is and the line under it.
         private const float BlockWide = 420f, RoomWide = 760f, ClockMiddle = 15f, RuleAt = 43f;
+        // How far the dark behind what can be done here reaches beyond the words until it is gone.
+        private const float ShadeReach = 28f;
         private static readonly Color Unit = MenuKit.Of(0xB9AB8A), Gilded = MenuKit.Of(0xD9AE55, 0.75f);
 
         private sealed class Tally
@@ -66,7 +68,7 @@ namespace Gravelight.Raid
         private readonly CanvasGroup _ways;
         private readonly List<Text> _wayNames = new List<Text>();
         private readonly Tally _gold, _treasures, _ammo;
-        private readonly Image _roomRule, _held;
+        private readonly Image _roomRule, _held, _promptShade;
         private float _waysLit, _roomTime, _saidTime;
         private int _clockShown = int.MinValue;
         private bool _rung;
@@ -117,6 +119,10 @@ namespace Gravelight.Raid
             var middle = new Vector2(0.5f, 0.5f);
             _prompt = MenuKit.Empty(_root, "Prompt");
             UiKit.Anchor(_prompt, middle, new Vector2(0f, -52f), new Vector2(900f, 80f), new Vector2(0.5f, 1f));
+            // A soft dark behind the words: on pale wood by a torch they were lost without it.
+            _promptShade = UiKit.MakeImage(_prompt, "Shade", new Color(1f, 1f, 1f, 0.7f));
+            _promptShade.sprite = MenuArt.Shadow;
+            _promptShade.type = Image.Type.Sliced;
             _promptRow = MenuKit.Empty(_prompt, "Row");
             _cap = MenuKit.Key(_promptRow, "F", 0f, 5f);
             _promptText = MenuKit.OnPicture(MenuKit.Words(_promptRow, "Text", "", 25, MenuKit.Bright, 0f, 0f, 0f));
@@ -249,13 +255,15 @@ namespace Gravelight.Raid
             _cap.gameObject.SetActive(can);
             if (can) _cap.GetComponentInChildren<Text>().text = now.Key;
             _promptText.text = now.Text;
-            _promptText.color = can ? MenuKit.Bright : MenuKit.Idle;
+            _promptText.color = can ? MenuKit.Bright : MenuKit.Body;
             _promptNote.text = now.Note ?? "";
-            _promptNote.color = can ? MenuKit.Body : MenuKit.Warning;
+            _promptNote.color = can ? MenuKit.Body : MenuKit.WarningOnPicture;
             float before = can ? _cap.sizeDelta.x + 11f : 0f, wide = before + _promptText.preferredWidth;
             var top = new Vector2(0.5f, 1f);
             UiKit.Anchor(_promptRow, top, Vector2.zero, new Vector2(Mathf.Round(wide), 37f), top);
             MenuKit.Place(_promptText.rectTransform, before, 0f, wide - before, 37f);
+            float words = Mathf.Max(wide, _promptNote.preferredWidth), lines = string.IsNullOrEmpty(now.Note) ? 37f : 63f;
+            UiKit.Anchor(_promptShade.rectTransform, top, new Vector2(0f, ShadeReach), new Vector2(words + 2f * ShadeReach, lines + 2f * ShadeReach), top);
         }
 
         /// <summary>How far leaving has come, 0..1; 0 = nobody is leaving.</summary>

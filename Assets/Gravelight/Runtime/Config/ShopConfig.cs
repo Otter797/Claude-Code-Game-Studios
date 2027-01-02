@@ -206,6 +206,7 @@ namespace Gravelight.Config
             new TreasurePrice("illuminated_book", 70),
             new TreasurePrice("pearl_necklace", 95),
             new TreasurePrice("golden_idol", 140),
+            new TreasurePrice("cursed_relic", 140),
         };
         [Tooltip("From how much gold on a treasure lies on a green, a blue, a purple and an orange tile. Below the first it is grey.")]
         public int[] WorthTiers = { 25, 55, 80, 120 };

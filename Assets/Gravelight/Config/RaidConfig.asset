@@ -39,6 +39,29 @@ MonoBehaviour:
   - silver_chalice
   - jeweled_ring
   - gold_candlestick
+  ChestCells: {x: 6, y: 4}
+  FloorCells: {x: 9, y: 6}
+  FindsShare: {x: 0.25, y: 0.85}
+  MostFinds: 5
+  SupplyChance: 0.2
+  Supplies:
+  - ItemId: lockpick
+    Count: 2
+  - ItemId: arrows
+    Count: 6
+  - ItemId: holy_water
+    Count: 1
+  - ItemId: ritual_candles
+    Count: 1
+  - ItemId: reagents
+    Count: 1
+  - ItemId: disarm_kit
+    Count: 1
+  SearchSeconds: 0.35
+  LidOpens: 0.7
+  SackModel: {fileID: -6689036041284674117, guid: 0300d335e7eaa49488c623af7c95e36f, type: 3}
+  SackHeight: 0.32
+  SackAhead: 0.75
   BarrelGold: {x: 1, y: 6}
   BarrelEmptyChance: 0.35
   ActiveLooseTreasures: 4
@@ -193,6 +216,9 @@ MonoBehaviour:
   - ItemId: arrows
     Icon: {fileID: 21300000, guid: 163f981d8857613469427801507db861, type: 3}
     Model: {fileID: -6689036041284674117, guid: 416bcd80730944c448f4f3b40133ed65, type: 3}
+  - ItemId: coins
+    Icon: {fileID: 21300000, guid: 6285c2f1e094d21489091dd86798d075, type: 3}
+    Model: {fileID: 0}
   - ItemId: cursed_relic
     Icon: {fileID: 21300000, guid: 953c6240c2e233246b48ddb6a088a1b4, type: 3}
     Model: {fileID: -6689036041284674117, guid: dfb2464d1612470419de8fd6039ecd1a, type: 3}
@@ -296,6 +322,30 @@ MonoBehaviour:
   - ItemId: bolts
     Width: 2
     Height: 1
+  - ItemId: pearl_necklace
+    Width: 2
+    Height: 1
+  - ItemId: silver_goblet
+    Width: 1
+    Height: 2
+  - ItemId: silver_chalice
+    Width: 1
+    Height: 2
+  - ItemId: bronze_bell
+    Width: 1
+    Height: 2
+  - ItemId: pewter_tankard
+    Width: 2
+    Height: 2
+  - ItemId: gold_candlestick
+    Width: 2
+    Height: 2
+  - ItemId: cursed_relic
+    Width: 2
+    Height: 2
+  - ItemId: golden_idol
+    Width: 2
+    Height: 3
   BagColumns: 9
   BagRows: 5
   StashColumns: 12

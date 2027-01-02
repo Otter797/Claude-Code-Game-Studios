@@ -13,6 +13,9 @@ namespace Gravelight.Loot
     /// </summary>
     public sealed class LootInteractable : MonoBehaviour
     {
+        /// <summary>The id of what lies on the altar.</summary>
+        public const string RelicId = "cursed_relic";
+
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly string[] Reagents = { "Salt", "Ember", "Mercury", "Bone ash", "Wormwood" };
         private static readonly string[] Skulls = { "Monk", "Knight", "Maiden", "King" };
@@ -267,7 +270,7 @@ namespace Gravelight.Loot
                     case LootKind.TrappedChest:
                         ctx.Hurt(c.TrapDamage);
                         string half = GiveLoot(ctx, 0.5f);
-                        return "The trap fires! Half the loot is ruined. " + half;
+                        return ("The trap fires! Half the loot is ruined. " + half).TrimEnd();
                     case LootKind.Pickpocket:
                         MarkDone(taken: false);
                         if (_victim != null)
@@ -289,33 +292,23 @@ namespace Gravelight.Loot
         private string GiveLoot(LootContext ctx, float share)
         {
             LootConfig c = ctx.Config;
-            Vector2Int range = GoldRange(c);
+            Vector2Int range = c.GoldOf(_kind);
             int gold = Mathf.RoundToInt(Random.Range(range.x, range.y + 1) * share * ctx.Player.Modifiers.ChestGold);
             string item = null;
-            if (share >= 1f && c.Treasures.Length > 0 && (Random.value < c.TreasureChance || _kind == LootKind.RuneVault || _kind == LootKind.CursedRelic))
-                item = _kind == LootKind.CursedRelic ? "cursed_relic" : c.Treasures[Random.Range(0, c.Treasures.Length)];
-            ctx.Carry.AddLootGold(gold);
-            if (item != null) ctx.Carry.LootItems.Add(item);
+            string[] treasures = _kind == LootKind.Pickpocket ? c.PurseTreasures : c.Treasures;
+            if (_kind == LootKind.CursedRelic) item = share >= 1f ? RelicId : null;
+            else if (share >= 1f && treasures.Length > 0 && (Random.value < c.TreasureChance || _kind == LootKind.RuneVault)) item = treasures[Random.Range(0, treasures.Length)];
+            string said;
+            if (ctx.Hoard != null) said = ctx.Hoard(this, gold, item);
+            else
+            {
+                ctx.Carry.AddLootGold(gold);
+                if (item != null) ctx.Carry.LootItems.Add(item);
+                said = "+" + gold + " gold" + (item != null ? ", " + ctx.Called(item) : "");
+            }
             ctx.Player.NotifyLooted();
             MarkDone();
-            return "+" + gold + " gold" + (item != null ? ", " + ctx.Called(item) : "");
-        }
-
-        private Vector2Int GoldRange(LootConfig c)
-        {
-            switch (_kind)
-            {
-                case LootKind.Safe: return c.SafeGold;
-                case LootKind.Pickpocket: return c.PickpocketGold;
-                case LootKind.TrappedChest: return c.TrappedChestGold;
-                case LootKind.HiddenMechanism: return c.HiddenGold;
-                case LootKind.AlchemistSeal: return c.SealGold;
-                case LootKind.RitualSkulls: return c.SkullsGold;
-                case LootKind.PuzzleBox: return c.PuzzleBoxGold;
-                case LootKind.RuneVault: return c.VaultGold;
-                case LootKind.CursedRelic: return c.RelicGold;
-                default: return Vector2Int.zero;
-            }
+            return said;
         }
 
         /// <summary>Shows the glint only to a class that can open this.</summary>

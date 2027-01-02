@@ -252,8 +252,10 @@ namespace Gravelight.Raid
         /// <summary>A line about it (why it cannot be packed, or what it is to you).</summary>
         public string Note;
         public bool Enabled;
-        /// <summary>Cells the item's block takes in a grid, across and down (below 1 counts as 1).</summary>
+        /// <summary>Cells the item's block takes in a grid, across and down, while it stands upright (below 1 counts as 1).</summary>
         public int Width, Height;
+        /// <summary>It lies on its side.</summary>
+        public bool Turned;
         /// <summary>A quiet last line in the tooltip (what clicking or dragging does).</summary>
         public string Tip;
         /// <summary>The colour of its tile.</summary>
@@ -314,14 +316,14 @@ namespace Gravelight.Raid
         public event Action<int> PackClicked;
         /// <summary>All of a packed item are to go back (index into the shown pack).</summary>
         public event Action<int> PackSent;
-        /// <summary>A stash item was dragged into the bag (index into the shown stash, then the bag cell it landed on).</summary>
-        public event Action<int, int, int> StashDraggedToBag;
-        /// <summary>A bag item was dragged into the stash (index into the shown pack, then the stash cell it landed on).</summary>
-        public event Action<int, int, int> PackDraggedToStash;
-        /// <summary>A stash item was moved within the stash (index, then its new top-left cell).</summary>
-        public event Action<int, int, int> StashMoved;
-        /// <summary>A bag item was moved within the bag (index, then its new top-left cell).</summary>
-        public event Action<int, int, int> PackMoved;
+        /// <summary>A stash item was dragged into the bag (index into the shown stash, then the bag cell it landed on, and whether it lies on its side).</summary>
+        public event Action<int, int, int, bool> StashDraggedToBag;
+        /// <summary>A bag item was dragged into the stash (index into the shown pack, then the stash cell it landed on, and whether it lies on its side).</summary>
+        public event Action<int, int, int, bool> PackDraggedToStash;
+        /// <summary>A stash item was moved or turned within the stash (index, then its new top-left cell, and whether it lies on its side).</summary>
+        public event Action<int, int, int, bool> StashMoved;
+        /// <summary>A bag item was moved or turned within the bag (index, then its new top-left cell, and whether it lies on its side).</summary>
+        public event Action<int, int, int, bool> PackMoved;
         /// <summary>Pack the usual kit again.</summary>
         public event Action UsualClicked;
         /// <summary>Put the stash in order.</summary>
@@ -363,7 +365,7 @@ namespace Gravelight.Raid
 
             RectTransform side = HubLayout.StashPanel(on, stashRows * Cell);
             _stashNote = HubLayout.StashNote(on);
-            MenuKit.Keys(on, "StashKeys", HubLayout.StashLeft + stashColumns * Cell - 92f, 107f, TextAnchor.MiddleRight, "Shift + click", "move all");
+            MenuKit.Keys(on, "StashKeys", HubLayout.StashLeft + stashColumns * Cell - 92f, 107f, TextAnchor.MiddleRight, "R", "turn", "Shift + click", "move all");
             Button sort = MenuKit.PlainButton(on, "Sort", "Sort", 20, HubLayout.StashLeft + stashColumns * Cell - 76f, 104f, 76f, 36f, out _);
             sort.onClick.AddListener(() => SortClicked?.Invoke());
 
@@ -375,10 +377,10 @@ namespace Gravelight.Raid
             _pack.Sent += i => PackSent?.Invoke(i);
             _stash.Clicked += i => StashClicked?.Invoke(i);
             _stash.Sent += i => StashSent?.Invoke(i);
-            _pack.Received += (from, i, col, row) => { if (from == _stash) StashDraggedToBag?.Invoke(i, col, row); };
-            _stash.Received += (from, i, col, row) => { if (from == _pack) PackDraggedToStash?.Invoke(i, col, row); };
-            _pack.Moved += (i, col, row) => PackMoved?.Invoke(i, col, row);
-            _stash.Moved += (i, col, row) => StashMoved?.Invoke(i, col, row);
+            _pack.Received += (from, i, col, row, turned) => { if (from == _stash) StashDraggedToBag?.Invoke(i, col, row, turned); };
+            _stash.Received += (from, i, col, row, turned) => { if (from == _pack) PackDraggedToStash?.Invoke(i, col, row, turned); };
+            _pack.Moved += (i, col, row, turned) => PackMoved?.Invoke(i, col, row, turned);
+            _stash.Moved += (i, col, row, turned) => StashMoved?.Invoke(i, col, row, turned);
             _panel.gameObject.SetActive(false);
         }
 

@@ -207,6 +207,19 @@ MonoBehaviour:
   - gold_candlestick
   - ruby_brooch
   - ancient_coin
+  PurseTreasures:
+  - jeweled_ring
+  - ruby_brooch
+  - ancient_coin
+  SafeCells: {x: 5, y: 3}
+  PurseCells: {x: 3, y: 2}
+  TrappedChestCells: {x: 6, y: 4}
+  HiddenCells: {x: 4, y: 3}
+  SealCells: {x: 5, y: 3}
+  SkullsCells: {x: 5, y: 3}
+  PuzzleBoxCells: {x: 4, y: 2}
+  VaultCells: {x: 9, y: 5}
+  AltarCells: {x: 3, y: 3}
   SafeDialSize: 40
   SafeNumbers: 3
   SafeDialPerPixel: 0.08

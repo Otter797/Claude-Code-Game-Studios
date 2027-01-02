@@ -28,6 +28,10 @@ namespace Gravelight.Config
 
         [Header("Loot")]
         public AudioClip Coins;
+        [Tooltip("A thing goes into the bag or is taken out of it: cloth and leather, whatever the thing is.")]
+        public AudioClip BagRustle;
+        [Tooltip("The next thing in a chest comes to light.")]
+        public AudioClip FindShows;
         public AudioClip LockOpen;
         [Range(0f, 1f)] public float LootVolume = 0.7f;
 

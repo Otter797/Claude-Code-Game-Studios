@@ -73,6 +73,37 @@ namespace Gravelight.Tests.EditMode
             finally { Destroy(raid); }
         }
 
+        // A thing that stands needs a picture that is higher than wide: a goblet lay small in the middle of two places (2026-12-31).
+        [Test]
+        public void ATreasuresPicture_HasTheShapeOfItsPlaceInTheBag()
+        {
+            var raid = UnityEditor.AssetDatabase.LoadAssetAtPath<RaidConfig>(RaidPath);
+            var ids = new System.Collections.Generic.List<string> { "cursed_relic", Gravelight.Core.LootBox.Coins };
+            foreach (TreasureItem treasure in raid.LooseTreasures) ids.Add(treasure.ItemId);
+            foreach (string id in ids)
+            {
+                Sprite picture = raid.IconFor(id);
+                Assert.IsNotNull(picture, $"no picture of '{id}'");
+                raid.SizeOf(id, out int across, out int down);
+                Assert.AreEqual(across / (float)down, picture.rect.width / picture.rect.height, 0.02f, $"'{id}' takes {across} by {down} places");
+            }
+        }
+
+        [Test]
+        public void EveryTreasure_HasASizeOfItsOwn_AndAPrice()
+        {
+            var raid = UnityEditor.AssetDatabase.LoadAssetAtPath<RaidConfig>(RaidPath);
+            var shop = UnityEditor.AssetDatabase.LoadAssetAtPath<ShopConfig>(ShopPath);
+            System.Collections.Generic.Dictionary<string, int> prices = shop.TreasurePrices();
+            var ids = new System.Collections.Generic.List<string> { "cursed_relic" };
+            foreach (TreasureItem treasure in raid.LooseTreasures) ids.Add(treasure.ItemId);
+            foreach (string id in ids)
+                Assert.IsTrue(prices.TryGetValue(id, out int price) && price > 0, $"nobody buys '{id}'");
+            raid.SizeOf("golden_idol", out int wide, out int high);
+            Assert.AreEqual((2, 3), (wide, high), "the dearest takes most room");
+            Assert.IsNotNull(raid.SackModel, "the sack for what is put down");
+        }
+
         private static Sprite MakeSprite()
         {
             var tex = new Texture2D(2, 2);

@@ -102,8 +102,9 @@ namespace Gravelight.Raid
         {
             if (!IsActive) return;
             float dt = Time.deltaTime;
-            LockpickInputFrame input = _input.Read(dt, _config);
+            // Before it is read: told a frame late, a quick scripted pick swings past its place and back for ever.
             if (_input is ScriptedLockpickInput scripted) scripted.CurrentAngle = _model.PickAngle;
+            LockpickInputFrame input = _input.Read(dt, _config);
 
             if (input.CancelPressed && Time.frameCount > _startFrame)
             {

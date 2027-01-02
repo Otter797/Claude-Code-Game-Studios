@@ -69,6 +69,7 @@ namespace Gravelight.DebugTools
             Directory.CreateDirectory(_dir);
             fighter.SetInput(new ScriptedFighterInput());
             raid.BeginEphemeralRaid(PlayerClass.Wizard);
+            raid.TakesAllAtOnce = true;
             fighter.SetInput(new ScriptedFighterInput());
             foreach (Enemies.BanditAI b in Enemies.BanditAI.Living.ToList()) b.enabled = false;   // a quiet manor for the shots
             yield return new WaitForSeconds(0.5f);

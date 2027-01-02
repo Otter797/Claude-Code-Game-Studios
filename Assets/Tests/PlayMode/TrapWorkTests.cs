@@ -63,6 +63,7 @@ namespace Gravelight.Tests.PlayMode
             Assume.That(Loot.TrapChestModel != null && Loot.TrapCordModel != null && Loot.TrapMatchModel != null && Loot.ShearsModel != null, "the game has the coffer, its cords, its match and the shears");
             _configs.Bandit.AttackCooldown = new Vector2(100f, 100f);
             _configs.Bandit.DetectionRadius = 0.5f;
+            _configs.Raid.FindsShare = Vector2.zero;     // gold is gold here, not things worth as much
             _configs.Manor.LootSpots = _configs.Manor.LootSpots.Where(s => s.Kind == LootKind.TrappedChest).ToArray();
             _configs.Roster.Classes = new[] { UnityEditor.AssetDatabase.LoadAssetAtPath<ClassConfig>(Config + "RangerClass.asset") };
             _owned = new Object[]
@@ -87,6 +88,7 @@ namespace Gravelight.Tests.PlayMode
         {
             _manor = ManorBuilder.Build(_configs, default);
             _raid = _manor.Raid;
+            _raid.TakesAllAtOnce = true;      // the page with the finds has tests of its own
             _coffer = _raid.LootSpots.Single();
             GameObject stands = GameObject.Find(LootInteractable.CandleName + _coffer.DisplayName);
             _candle = stands != null ? stands.transform : new GameObject(LootInteractable.CandleName + _coffer.DisplayName).transform;

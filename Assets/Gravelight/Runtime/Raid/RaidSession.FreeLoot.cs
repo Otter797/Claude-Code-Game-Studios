@@ -44,15 +44,23 @@ namespace Gravelight.Raid
             if (CurrentPhase != Phase.Raid || barrel == null || barrel.IsSearched) return false;
             int gold = barrel.Search();
             Carry.AddLootGold(gold);
+            if (gold > 0) Taken?.Invoke(LootBox.Coins);
             Toast(gold > 0 ? $"You find {gold} gold in the barrel." : "Nothing but stale water.");
             return true;
         }
 
-        /// <summary>Takes a loose treasure item (also used by tests).</summary>
+        /// <summary>Takes a loose treasure item, if the bag has room for it (also used by tests).</summary>
         public bool TryTakeTreasure(TreasurePickup pickup)
         {
-            if (CurrentPhase != Phase.Raid || pickup == null || !pickup.Take()) return false;
-            Carry.LootItems.Add(pickup.ItemId, 1);
+            if (CurrentPhase != Phase.Raid || pickup == null) return false;
+            if (NoRoomFor(pickup.ItemId) is string why)
+            {
+                Toast($"{pickup.DisplayName}: {why}");
+                return false;
+            }
+            if (!pickup.Take()) return false;
+            Bag.Take(pickup.ItemId, 1);
+            Taken?.Invoke(pickup.ItemId);
             Toast($"Taken: {pickup.DisplayName}.");
             return true;
         }

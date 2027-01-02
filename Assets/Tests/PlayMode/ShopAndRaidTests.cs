@@ -437,8 +437,7 @@ namespace Gravelight.Tests.PlayMode
 
             Assert.IsTrue(inventory.Open());
 
-            CollectionAssert.AreEqual(new[] { "Lockpick", "Longsword" }, inventory.GearShown.ToList());
-            CollectionAssert.AreEqual(new[] { "Golden idol", "Bone dice" }, inventory.LootShown.ToList(), "the most valuable first");
+            CollectionAssert.AreEquivalent(new[] { "lockpick", "bone_dice", "bone_dice", "golden_idol" }, inventory.InBag.Select(b => b.Id).ToList(), "each treasure on its own, and the sword is in hand");
             Assert.AreEqual(goldFound + 2 * prices["bone_dice"] + prices["golden_idol"], inventory.WorthShown);
             Assert.AreEqual(1f, Time.timeScale, "the world does not stop");
         }

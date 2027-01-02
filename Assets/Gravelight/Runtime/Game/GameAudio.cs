@@ -85,10 +85,15 @@ namespace Gravelight.Game
                 _sword.OnHitLanded += HandleHitLanded;
             }
             _player.OnHitReceived += HandleHitReceived;
-            _player.OnLooted += HandleLooted;
             EnemyBolt.Launched += HandleBolt;
             _raid = FindFirstObjectByType<RaidSession>();
-            if (_raid != null) _raid.BellsTolled += HandleBells;
+            if (_raid != null)
+            {
+                _raid.BellsTolled += HandleBells;
+                _raid.Taken += HandleTaken;
+                _raid.PutDown += HandlePutDown;
+                _raid.Uncovered += HandleUncovered;
+            }
             UI.MenuKit.Touched += HandleMenuTouched;
             _chests = FindObjectsByType<LockedChest>(FindObjectsSortMode.None);
             _chestOpen = new bool[_chests.Length];
@@ -126,7 +131,13 @@ namespace Gravelight.Game
         private void OnDestroy()
         {
             EnemyBolt.Launched -= HandleBolt;
-            if (_raid != null) _raid.BellsTolled -= HandleBells;
+            if (_raid != null)
+            {
+                _raid.BellsTolled -= HandleBells;
+                _raid.Taken -= HandleTaken;
+                _raid.PutDown -= HandlePutDown;
+                _raid.Uncovered -= HandleUncovered;
+            }
             UI.MenuKit.Touched -= HandleMenuTouched;
             if (_games != null) _games.SoundRequested -= HandleMinigameSound;
             if (_lockpick != null)
@@ -143,7 +154,6 @@ namespace Gravelight.Game
             if (_player != null)
             {
                 _player.OnHitReceived -= HandleHitReceived;
-                _player.OnLooted -= HandleLooted;
             }
         }
 
@@ -210,7 +220,15 @@ namespace Gravelight.Game
         private void HandleHitReceived(DamageResult result) =>
             Play(result.Outcome == HitOutcome.Blocked ? _config.BlockClang : _config.HitFlesh, _player.transform.position + Vector3.up, _config.CombatVolume);
 
-        private void HandleLooted() => Play(_config.Coins, _player.transform.position, _config.LootVolume);
+        private void HandleTaken(string itemId)
+        {
+            if (itemId == LootBox.Coins) Play(_config.Coins, _player.transform.position, _config.LootVolume);
+            else Play(_config.BagRustle, LockPoint, _config.LootVolume, Random.Range(0.94f, 1.08f));
+        }
+
+        private void HandlePutDown(string itemId) => Play(_config.BagRustle, LockPoint, _config.LootVolume, Random.Range(0.8f, 0.88f));
+
+        private void HandleUncovered(string itemId) => Play(_config.FindShows, LockPoint, _config.LootVolume * 0.6f, Random.Range(0.92f, 1.1f));
 
         private void HandleBolt(Vector3 from) => Play(_config.BoltCast, from, _config.EnemyVolume);
 

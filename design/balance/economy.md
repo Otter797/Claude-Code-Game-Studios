@@ -54,6 +54,50 @@ bells) is about **400–550 gold**.
   gold candlestick 75, jeweled ring 90, pearl necklace 95, sapphire brooch 110,
   golden idol 140. The dearest ones sit deepest (treasury, reliquary).
 
+### What fits in the bag (designer, 2026-12-31: "more like Tarkov or Dark and Darker")
+
+Before, everything found was carried at once, however much it was. Now it has to fit in the bag.
+
+- **The bag has 9 by 5 places** (`RaidConfig.BagColumns`, `BagRows`) for what is brought and what is found.
+  Coins need no room. A thing takes as much room as it is big (`RaidConfig.ItemSizes`): a ring 1, a goblet 2,
+  a book 4, the golden idol 6. Supplies of a kind share one block; every treasure has its own.
+- **A hoard is worth what it was worth before.** A random part of its gold, `RaidConfig.FindsShare` (25 to 85%),
+  becomes treasures that fetch as much; the rest stays coins. At most `MostFinds` (5) things, and nothing that fetches
+  less than a tenth of what the whole hoard is worth, so a rich one is not full of trifles.
+- **The cursed relic is now what its altar is worth**: it fetches 140 (`ShopConfig.Treasures`), the rest of the
+  altar's 120 to 200 gold lies there in coins. It was worth nothing by itself before.
+- **New: now and then a supply in a chest** (`SupplyChance`, 20%): one or two lockpicks, up to six arrows, or one
+  holy water, candle, reagent or disarm kit.
+- **What is put down stays in the raid**, in a sack on the floor.
+
+How much room a raid's loot needs, from 6,000 raids rolled on paper with these numbers (the class's gear takes 5 to 13 places):
+
+| Class | Free places | Half the map: places needed | does not fit | All of it: places needed | does not fit |
+|---|---|---|---|---|---|
+| Fighter (with the vault) | 39 | 29 | 17% of raids | 58 | 99% |
+| Rogue | 40 | 27 | 9% | 54 | 94% |
+| Ranger | 32 | 34 | 52% | 67 | 100% |
+| Wizard | 37 | 28 | 19% | 57 | 99% |
+
+So a short raid seldom has to choose, and clearing the map always does. What has to stay behind then is worth about 60 to 180
+gold when the worst for its room is left first: a full clear earns less than before, and a second raid pays more than a longer one.
+
+| Treasure | Fetches | Places | Gold for each place |
+|---|---|---|---|
+| Sapphire brooch | 110 | 1 | 110 |
+| Jeweled ring | 90 | 1 | 90 |
+| Ancient coin | 50 | 1 | 50 |
+| Pearl necklace | 95 | 2 | 48 |
+| Cursed relic | 140 | 4 | 35 |
+| Silver chalice | 60 | 2 | 30 |
+| Golden idol | 140 | 6 | 23 |
+| Silver goblet | 40 | 2 | 20 |
+| Gold candlestick | 75 | 4 | 19 |
+| Illuminated book | 70 | 4 | 18 |
+| Bronze bell | 30 | 2 | 15 |
+| Bone dice | 8 | 1 | 8 |
+| Iron-bound tankard | 15 | 4 | 4 |
+
 ## Gold out
 
 | Cost | Price | Why |

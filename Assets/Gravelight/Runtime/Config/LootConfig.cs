@@ -268,6 +268,55 @@ namespace Gravelight.Config
         public Vector2Int RelicGold = new Vector2Int(120, 200);
         [Range(0f, 1f)] public float TreasureChance = 0.5f;
         public string[] Treasures = { "silver_chalice", "jeweled_ring", "gold_candlestick", "ruby_brooch", "ancient_coin" };
+        [Tooltip("The same for a sleeper's purse: nobody has a chalice in one.")]
+        public string[] PurseTreasures = { "jeweled_ring", "ruby_brooch", "ancient_coin" };
+
+        [Header("How much room there is in each, cells across and down")]
+        public Vector2Int SafeCells = new Vector2Int(5, 3);
+        public Vector2Int PurseCells = new Vector2Int(3, 2);
+        public Vector2Int TrappedChestCells = new Vector2Int(6, 4);
+        public Vector2Int HiddenCells = new Vector2Int(4, 3);
+        public Vector2Int SealCells = new Vector2Int(5, 3);
+        public Vector2Int SkullsCells = new Vector2Int(5, 3);
+        public Vector2Int PuzzleBoxCells = new Vector2Int(4, 2);
+        public Vector2Int VaultCells = new Vector2Int(9, 5);
+        public Vector2Int AltarCells = new Vector2Int(3, 3);
+
+        /// <summary>What a thing of this kind is worth, gold from and to.</summary>
+        public Vector2Int GoldOf(LootKind kind)
+        {
+            switch (kind)
+            {
+                case LootKind.Safe: return SafeGold;
+                case LootKind.Pickpocket: return PickpocketGold;
+                case LootKind.TrappedChest: return TrappedChestGold;
+                case LootKind.HiddenMechanism: return HiddenGold;
+                case LootKind.AlchemistSeal: return SealGold;
+                case LootKind.RitualSkulls: return SkullsGold;
+                case LootKind.PuzzleBox: return PuzzleBoxGold;
+                case LootKind.RuneVault: return VaultGold;
+                case LootKind.CursedRelic: return RelicGold;
+                default: return Vector2Int.zero;
+            }
+        }
+
+        /// <summary>How much room there is in a thing of this kind, cells across and down.</summary>
+        public Vector2Int CellsOf(LootKind kind)
+        {
+            switch (kind)
+            {
+                case LootKind.Safe: return SafeCells;
+                case LootKind.Pickpocket: return PurseCells;
+                case LootKind.TrappedChest: return TrappedChestCells;
+                case LootKind.HiddenMechanism: return HiddenCells;
+                case LootKind.AlchemistSeal: return SealCells;
+                case LootKind.RitualSkulls: return SkullsCells;
+                case LootKind.PuzzleBox: return PuzzleBoxCells;
+                case LootKind.RuneVault: return VaultCells;
+                case LootKind.CursedRelic: return AltarCells;
+                default: return Vector2Int.one;
+            }
+        }
 
         [Header("Strongbox (rogue)")]
         [Tooltip("How many numbers its dial has. The dial of the model is marked with 40.")]

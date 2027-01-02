@@ -229,7 +229,13 @@ namespace Gravelight.Loot
             return screen;
         }
 
-        /// <summary>Puts a text of that screen (see <see cref="UseWorld"/>) beside a place in the world, as <paramref name="eye"/> sees it.</summary>
+        // So far from the sides of the screen stays what is written beside a thing.
+        private const float FromTheSides = 24f;
+
+        /// <summary>
+        /// Puts a text of that screen (see <see cref="UseWorld"/>) beside a place in the world, as <paramref name="eye"/> sees it. Where the
+        /// place is near a side of the screen the text moves inward, so that all of it can be read.
+        /// </summary>
         /// <param name="pivot">Which point of the text lies there, 0..1: (0, 0) = its lower left corner.</param>
         /// <param name="wide">How wide it may get before it goes on in the next line. 0 = it stays in one.</param>
         public static void WriteAt(Text text, Camera eye, Vector3 place, Vector2 pivot, float wide = 0f)
@@ -237,7 +243,12 @@ namespace Gravelight.Loot
             Vector3 seen = eye.WorldToScreenPoint(place);
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)text.transform.parent, seen, text.canvas.worldCamera, out Vector2 there)) return;
             text.horizontalOverflow = wide > 0f ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
-            UiKit.Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), there, new Vector2(wide > 0f ? wide : text.preferredWidth, text.preferredHeight), pivot);
+            float box = wide > 0f ? wide : text.preferredWidth, words = Mathf.Min(box, text.preferredWidth);
+            // The words stand in the middle of a box that is wider than they are.
+            float left = there.x + (0.5f - pivot.x) * box - words * 0.5f, right = left + words;
+            Rect screen = ((RectTransform)text.transform.parent).rect;
+            there.x += Mathf.Max(0f, screen.xMin + FromTheSides - left) - Mathf.Max(0f, right - (screen.xMax - FromTheSides));
+            UiKit.Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), there, new Vector2(box, text.preferredHeight), pivot);
         }
 
         /// <summary>Asks for a sound (played by the audio system, if any is listening).</summary>

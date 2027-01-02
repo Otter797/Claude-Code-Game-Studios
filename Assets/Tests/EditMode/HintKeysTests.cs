@@ -45,6 +45,42 @@ namespace Gravelight.Tests.EditMode
             Assert.AreEqual(row.sizeDelta.x, at, 2f);
         }
 
+        // The words of the skull at the left began at the very edge of the screen (2026-12-31).
+        [Test]
+        public void WordsBesideAThing_StayClearOfTheSidesOfTheScreen([Values(-1f, 0f, 1f)] float side)
+        {
+            var picture = new RenderTexture(1600, 900, 0);
+            var eye = new GameObject("HintKeysEye").AddComponent<Camera>();
+            try
+            {
+                eye.targetTexture = picture;
+                var canvas = _root.AddComponent<Canvas>();
+                (canvas.renderMode, canvas.worldCamera, canvas.planeDistance) = (RenderMode.ScreenSpaceCamera, eye, 1f);
+                RectTransform screen = UiKit.MakeImage((RectTransform)_root.transform, "Screen", Color.clear).rectTransform;
+                UiKit.Stretch(screen);
+                Canvas.ForceUpdateCanvases();
+                Text words = UiKit.MakeText(screen, "Words", 23, TextAnchor.UpperCenter, Color.white);
+                words.text = "\u201CThe flame is not in the Knight.\u201D";
+                // At the side of what the eye sees, or in the middle of it.
+                Vector3 thing = eye.ViewportToWorldPoint(new Vector3(0.5f + side * 0.47f, 0.4f, 3f));
+                foreach (float wide in new[] { 0f, 420f })
+                {
+                    MinigameView.WriteAt(words, eye, thing, new Vector2(0.5f, 1f), wide);
+                    float middle = words.rectTransform.anchoredPosition.x, half = words.preferredWidth * 0.5f, edge = screen.rect.width * 0.5f;
+                    Assert.Greater(half, 60f, "there are words");
+                    Assert.LessOrEqual(Mathf.Abs(middle) + half, edge - 20f, $"all of it can be read ({wide} wide)");
+                    if (side == 0f) Assert.AreEqual(0f, middle, 1f, "with room on both sides it stays where the thing is");
+                    else Assert.Greater(middle * side, edge - half - 40f, "and no further from the thing than it has to be");
+                }
+            }
+            finally
+            {
+                eye.targetTexture = null;
+                Object.DestroyImmediate(eye.gameObject);
+                Object.DestroyImmediate(picture);
+            }
+        }
+
         // On a small screen words are a little wider for their height: a key's frame stood on the words before it (2026-12-31).
         [Test]
         public void KeysInARow_StandClearOfEachOther_AndStayWhereTheyAre_OnASmallerScreen([Values(TextAnchor.MiddleLeft, TextAnchor.MiddleCenter, TextAnchor.MiddleRight)] TextAnchor side)

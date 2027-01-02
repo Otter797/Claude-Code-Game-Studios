@@ -108,6 +108,7 @@ namespace Gravelight.DebugTools
                 yield break;
             }
             foreach (BanditAI enemy in FindObjectsByType<BanditAI>(FindObjectsSortMode.None)) Destroy(enemy.gameObject);
+            _raid.TakesAllAtOnce = true;
             _raid.Carry.Gear.Add("lockpick", Lockpicks);
             yield return WaitRealtimeWhile(() => _navigator.Map == null || !_navigator.Map.Done, 20f);
 

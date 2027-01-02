@@ -163,6 +163,8 @@ namespace Gravelight.EditorTools
             a.GhoulScreech = a.GhoulScreech != null ? a.GhoulScreech : Clip("ghoul_screech");
             a.BoltCast = a.BoltCast != null ? a.BoltCast : Clip("bolt_cast");
             a.Coins = a.Coins != null ? a.Coins : Clip("coins");
+            a.BagRustle = a.BagRustle != null ? a.BagRustle : Clip("bag_rustle");
+            a.FindShows = a.FindShows != null ? a.FindShows : Clip("find_shows");
             a.LockOpen = a.LockOpen != null ? a.LockOpen : Clip("lock_open");
             a.HubMusic = a.HubMusic != null ? a.HubMusic : Clip("Music/the_old_tower_inn_loop");
             a.TorchCrackle = a.TorchCrackle != null ? a.TorchCrackle : Clip("torch_crackle");

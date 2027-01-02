@@ -175,7 +175,7 @@ namespace Gravelight.DebugTools
             Time.timeScale = 1f;
             LookFrom(chest.transform.position + chest.transform.forward * 2.0f + chest.transform.right * 0.6f, chest.transform.position + Vector3.up * 0.35f);
             chest.SetContents(40, null);
-            chest.Open(raid.Carry);
+            chest.Open();
             yield return new WaitForSeconds(3.9f);
             Log($"Chest opened: {chest.IsOpen}.");
             yield return Shot("props-13-chest-open");

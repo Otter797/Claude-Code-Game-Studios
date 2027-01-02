@@ -41,6 +41,8 @@ namespace Gravelight.UI
         public static readonly Color Accent = Of(0xD9AE55);
         /// <summary>What may cost the player something.</summary>
         public static readonly Color Warning = Of(0xD08A78);
+        /// <summary>The same over the world, where it may stand on pale wood by a torch.</summary>
+        public static readonly Color WarningOnPicture = Of(0xEDA896);
         /// <summary>The lines round panels, and round places and rows.</summary>
         public static readonly Color PanelLine = Of(0x3A3022), PlaceLine = Of(0x453B2A);
         /// <summary>The floor of a panel, and of a place or a row (as when the pointer is on it).</summary>

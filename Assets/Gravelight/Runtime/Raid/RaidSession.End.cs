@@ -112,38 +112,55 @@ namespace Gravelight.Raid
             if (prices != null) lines.Add(new EndLine($"Treasure{lost}, at {FenceName}\u2019s prices", Sum(treasure), MenuKit.Gold));
             if (gotOut && treasure > 0) lines.Add(new EndLine("All in all", Sum(all), MenuKit.Gold));
 
+            // Supplies that were found are finds too, as far as there are more of them than were brought.
+            string weapon = ChosenClass != null ? ChosenClass.WeaponItemId : null;
+            List<PackSlot> found = SlotsOf(loot), bag = new List<PackSlot>();
+            foreach (InventoryEntry e in gear)
+            {
+                int brought = Mathf.Min(e.Count, Brought(e.ItemId)), inBag = brought - (e.ItemId == weapon && brought > 0 ? 1 : 0);
+                if (inBag > 0) bag.Add(GridSlot(e.ItemId, inBag));
+                if (e.Count > brought) found.Add(GridSlot(e.ItemId, e.Count - brought));
+            }
             var view = new EndView
             {
-                Title = title, GotOut = gotOut, Account = lines.ToArray(), Found = SlotsOf(loot, null),
+                Title = title, GotOut = gotOut, Account = lines.ToArray(), Found = found.ToArray(), Bag = bag.ToArray(),
                 Note = gotOut ? $"There are {Sum(Stash.Gold + Carry.LootGold)} gold in your stash now." : $"Your stash is safe, with the {Sum(Stash.Gold)} gold in it.",
-                BroughtNote = UsedUp(),
+                BroughtNote = WhatIsGone(),
             };
-            string weapon = ChosenClass != null ? ChosenClass.WeaponItemId : null;
             if (gear.Exists(e => e.ItemId == weapon)) view.Weapon = GridSlot(weapon, 1);
-            view.Bag = SlotsOf(gear, weapon);
             return view;
         }
 
         private static string Sum(int gold) => gold.ToString("N0", CultureInfo.InvariantCulture);
 
-        private PackSlot[] SlotsOf(List<InventoryEntry> entries, string but)
+        private List<PackSlot> SlotsOf(List<InventoryEntry> entries)
         {
             var slots = new List<PackSlot>();
-            foreach (InventoryEntry entry in entries)
-                if (entry.ItemId != but) slots.Add(GridSlot(entry.ItemId, entry.Count));
-            return slots.ToArray();
+            foreach (InventoryEntry entry in entries) slots.Add(GridSlot(entry.ItemId, entry.Count));
+            return slots;
         }
 
-        // What was brought and is not there any more.
-        private string UsedUp()
+        private int Brought(string itemId) => _brought.TryGetValue(itemId, out int count) ? count : 0;
+
+        // What was brought and is not there any more: used up, or put down somewhere.
+        private string WhatIsGone()
         {
             _sb.Clear();
-            foreach (KeyValuePair<string, int> item in _brought)
-            {
-                int gone = item.Value - Carry.Gear.Count(item.Key);
-                if (gone > 0) _sb.Append(_sb.Length == 0 ? "Used up: " : ", ").Append(ItemName(item.Key).ToLowerInvariant()).Append(Times(gone));
-            }
+            Tell("Used up: ", id => Brought(id) + Gained(id) - Carry.Gear.Count(id));
+            Tell("Left there: ", id => -Gained(id));
             return _sb.ToString();
+
+            void Tell(string what, System.Func<string, int> howMany)
+            {
+                bool first = true;
+                foreach (KeyValuePair<string, int> item in _brought)
+                {
+                    int count = howMany(item.Key);
+                    if (count <= 0) continue;
+                    _sb.Append(!first ? ", " : _sb.Length > 0 ? ". " + what : what).Append(ItemName(item.Key).ToLowerInvariant()).Append(Times(count));
+                    first = false;
+                }
+            }
         }
 
         private void EndRaid(float delay)

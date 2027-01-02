@@ -63,6 +63,7 @@ namespace Gravelight.Tests.PlayMode
             };
             _configs.Bandit.AttackCooldown = new Vector2(100f, 100f);
             _configs.Bandit.DetectionRadius = 0.5f;
+            _configs.Raid.FindsShare = Vector2.zero;     // gold is gold here, not things worth as much
             _configs.Manor.LootSpots = _configs.Manor.LootSpots.Where(s => s.Kind == LootKind.HiddenMechanism && s.Name == "Portrait").ToArray();
             _configs.Roster.Classes = new[] { UnityEditor.AssetDatabase.LoadAssetAtPath<ClassConfig>(Config + "RangerClass.asset") };
             _owned = new Object[]
@@ -88,6 +89,7 @@ namespace Gravelight.Tests.PlayMode
         {
             _manor = ManorBuilder.Build(_configs, default);
             _raid = _manor.Raid;
+            _raid.TakesAllAtOnce = true;      // the page with the finds has tests of its own
             _portrait = _raid.LootSpots.Single();
             _visual = _portrait.transform.Find("Visual");
             GameObject stands = GameObject.Find(LootInteractable.CandleName + _portrait.DisplayName);

@@ -79,6 +79,7 @@ namespace Gravelight.DebugTools
                         yield return null;
                     }
                     yield return new WaitForSeconds(Again);
+                    while (raid.InventoryOpen) yield return null;      // what was in it is being looked through
                     if (raid.CurrentPhase != RaidSession.Phase.Raid) yield break;
                 }
                 if (turn >= spots.Length)
