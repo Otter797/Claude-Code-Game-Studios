@@ -190,7 +190,7 @@ namespace Gravelight.Raid
             {
                 RectTransform row = MenuKit.Empty(on, "Skill" + Keys[i]);
                 MenuKit.Place(row, Inside + i * InsideWide * 0.5f, below, InsideWide * 0.5f, 30f);
-                float key = MenuKit.Key(row, Keys[i], 0f, 0f);
+                float key = MenuKit.Key(row, Keys[i], 0f, 0f).sizeDelta.x;
                 _skills[i] = MenuKit.Words(row, "Name", "", 20, MenuKit.Body, key + 10f, 0f, InsideWide * 0.5f - key - 10f);
                 _skillRows[i] = row.gameObject;
             }

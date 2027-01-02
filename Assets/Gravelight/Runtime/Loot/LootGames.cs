@@ -20,6 +20,8 @@ namespace Gravelight.Loot
         public Func<string, string> ItemName;
         /// <summary>Makes noise at a point heard within a radius.</summary>
         public Action<Vector3, float> MakeNoise;
+        /// <summary>The thing that is being worked on, to blame for what it does; null when it does not matter.</summary>
+        public GameObject WorkedOn;
 
         /// <summary>What <paramref name="itemId"/> is called in the middle of a sentence.</summary>
         public string Called(string itemId) => (ItemName != null ? ItemName(itemId) : itemId.Replace('_', ' ')).ToLowerInvariant();
@@ -33,7 +35,7 @@ namespace Gravelight.Loot
         /// <summary>Hurts the player without a stagger (curses, traps, poison puffs).</summary>
         public void Hurt(float damage)
         {
-            if (Player != null && Player.Health != null && damage > 0f) Player.Health.TakeDamage(damage * Player.Modifiers.DamageTaken);
+            if (Player != null) Player.Suffer(damage * Player.Modifiers.DamageTaken, WorkedOn);
         }
     }
 

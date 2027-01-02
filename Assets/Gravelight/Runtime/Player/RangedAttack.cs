@@ -79,17 +79,15 @@ namespace Gravelight.Player
             _recovery = 0f;
         }
 
-        /// <summary>A line for the HUD, such as "Bolts 12" or "Knives 4/6"; null for magic.</summary>
-        public string AmmoText(int carried)
-        {
-            if (_config == null) return null;
-            switch (_config.Mode)
-            {
-                case RangedMode.Thrown: return "Knives " + _inHand + "/" + _config.Carried;
-                case RangedMode.Magic: return null;
-                default: return (_config.ArrowItemId == "bolts" ? "Bolts " : "Arrows ") + carried;
-            }
-        }
+        /// <summary>What it shoots or throws, in plain words ("arrows"); null when there is nothing to run out of, as with magic.</summary>
+        public string AmmoName => _config == null || _config.Mode == RangedMode.Magic ? null
+            : _config.Mode == RangedMode.Thrown ? "knives" : _config.ArrowItemId == "bolts" ? "bolts" : "arrows";
+
+        /// <summary>How many of them are left. <paramref name="carried"/> = those in the bag; knives are at the belt.</summary>
+        public int AmmoLeft(int carried) => _config != null && _config.Mode == RangedMode.Thrown ? _inHand : carried;
+
+        /// <summary>How many there can be at most: knives come back from where they were thrown. 0 = no such number.</summary>
+        public int AmmoMost => _config != null && _config.Mode == RangedMode.Thrown ? _config.Carried : 0;
 
         /// <summary>Picks up a thrown weapon (walked over); false when the belt is full.</summary>
         public bool PickUp()

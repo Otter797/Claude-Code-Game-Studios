@@ -127,7 +127,7 @@ namespace Gravelight.Loot
         private readonly RectTransform _panel;
         private readonly Vector2 _home;
         private readonly Text _title;
-        private readonly Text _help;
+        private readonly RectTransform _help;
         private readonly Text _body;
         private readonly RectTransform _track;
         private readonly RectTransform _window;
@@ -141,7 +141,7 @@ namespace Gravelight.Loot
 
         /// <summary>Raised when a minigame asks for a sound.</summary>
         public event System.Action<MinigameSound> SoundRequested;
-        private const float TrackWidth = 640f;
+        private const float TrackWidth = 640f, HelpWide = 760f;
         // How high the screen is that all this is laid out for, pixels.
         private const float LaidOutFor = 1080f;
 
@@ -180,8 +180,8 @@ namespace Gravelight.Loot
             _progressFill = fill;
             _progressRoot = fill.transform.parent.gameObject;
 
-            _help = UiKit.MakeText(_panel, "Help", 18, TextAnchor.MiddleCenter, new Color(0.72f, 0.72f, 0.76f));
-            UiKit.Anchor(_help.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(760f, 28f), new Vector2(0.5f, 0.5f));
+            _help = MenuKit.Empty(_panel, "Help");
+            UiKit.Anchor(_help, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(HelpWide, 30f), new Vector2(0.5f, 0.5f));
 
             _message = UiKit.MakeText(_panel, "Message", 24, TextAnchor.MiddleCenter, new Color(1f, 0.65f, 0.4f));
             UiKit.Anchor(_message.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 26f), new Vector2(760f, 30f), new Vector2(0.5f, 0f));
@@ -224,7 +224,7 @@ namespace Gravelight.Loot
             RectTransform screen = UseStage();
             // The panel is in the middle of the screen, however high that is; these two are at its foot.
             float lower = (screen.rect.height - LaidOutFor) * 0.5f;
-            _help.rectTransform.anchoredPosition = new Vector2(0f, -164f - lower);
+            _help.anchoredPosition = new Vector2(0f, -164f - lower);
             _message.rectTransform.anchoredPosition = new Vector2(0f, -516f - lower);
             return screen;
         }
@@ -251,7 +251,7 @@ namespace Gravelight.Loot
             _title.enabled = true;
             _body.enabled = true;
             _message.rectTransform.anchoredPosition = new Vector2(0f, 26f);
-            _help.rectTransform.anchoredPosition = new Vector2(0f, 26f);
+            _help.anchoredPosition = new Vector2(0f, 26f);
         }
 
         /// <summary>Clears the optional parts before a minigame draws.</summary>
@@ -259,12 +259,28 @@ namespace Gravelight.Loot
         {
             ClearStage();
             _title.text = title;
-            _help.text = help;
+            ShowKeys(help);
             _body.text = "";
             _track.gameObject.SetActive(false);
             _progressRoot.SetActive(false);
             _panel.anchoredPosition = _home;
         }
+
+        // "Mouse: turn the dial   LMB: set the number": each key in a frame of its own, and beside it what it does.
+        private void ShowKeys(string help)
+        {
+            for (int i = _help.childCount - 1; i >= 0; i--) Object.Destroy(_help.GetChild(i).gameObject);
+            var pairs = new System.Collections.Generic.List<string>();
+            foreach (string part in help.Split(new[] { "   " }, System.StringSplitOptions.RemoveEmptyEntries))
+            {
+                int end = part.IndexOf(": ", System.StringComparison.Ordinal);
+                pairs.Add(end < 0 ? "" : KeyName(part.Substring(0, end).Trim()));
+                pairs.Add(end < 0 ? part.Trim() : part.Substring(end + 2).Trim());
+            }
+            MenuKit.KeysOnPicture(MenuKit.Keys(_help, "Keys", HelpWide * 0.5f, 0f, TextAnchor.MiddleCenter, pairs.ToArray()));
+        }
+
+        private static string KeyName(string key) => key == "LMB" ? "Click" : key == "RMB" ? "Right click" : key;
 
         /// <summary>Hides the track and progress bar until the minigame draws them this frame.</summary>
         public void ClearFrame()

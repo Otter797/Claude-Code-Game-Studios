@@ -82,7 +82,7 @@ namespace Gravelight.Raid
             _messageTimer = 0f;
             _wasTurning = false;
             _wasStraining = false;
-            _title.text = $"{LockTiers.Name(tier).ToUpperInvariant()} LOCK";
+            _title.text = $"{LockTiers.Name(tier)} lock";
             IsActive = true;
             _panel.gameObject.SetActive(true);
             Refresh();
@@ -165,7 +165,7 @@ namespace Gravelight.Raid
             _view.Draw(swing, _model.Turn, _model.IsPickBroken, _model.IsStraining ? _config.StrainShakePixels : 0f);
 
             int picks = _picksLeft != null ? _picksLeft() : 0;
-            _picksText.text = $"Lockpicks: {picks}";
+            _picksText.text = picks == 1 ? "1 lockpick" : $"{picks} lockpicks";
         }
 
         private void BuildUi(RectTransform root)
@@ -178,17 +178,17 @@ namespace Gravelight.Raid
 
             _view = new LockpickView(_panel, _config.Pictures, new Vector2(0f, 30f));
 
-            _title = UiKit.MakeText(_panel, "Title", 40, TextAnchor.MiddleCenter, new Color(0.92f, 0.86f, 0.7f));
+            _title = MenuKit.OnPicture(MenuKit.Heading(_panel, "Title", "", 44, MenuKit.Bright, 0f, 0f, 0f, TextAnchor.MiddleCenter, 4f));
             UiKit.Anchor(_title.rectTransform, c, new Vector2(0f, 405f), new Vector2(900f, 56f), c);
 
-            _picksText = UiKit.MakeText(_panel, "Picks", 28, TextAnchor.MiddleCenter, Color.white);
+            _picksText = MenuKit.OnPicture(MenuKit.Words(_panel, "Picks", "", 26, MenuKit.Bright, 0f, 0f, 0f, TextAnchor.MiddleCenter));
             UiKit.Anchor(_picksText.rectTransform, c, new Vector2(0f, -345f), new Vector2(600f, 40f), c);
 
-            Text help = UiKit.MakeText(_panel, "Help", 22, TextAnchor.MiddleCenter, new Color(0.75f, 0.75f, 0.78f));
-            help.text = "Mouse: move the pick     Hold D (or A / LMB): turn the lock     Esc / F: leave";
-            UiKit.Anchor(help.rectTransform, c, new Vector2(0f, -395f), new Vector2(1100f, 32f), c);
+            RectTransform help = MenuKit.KeysOnPicture(MenuKit.Keys(_panel, "Help", 0f, 0f, TextAnchor.MiddleCenter,
+                "Mouse", "move the pick", "D", "", "Click", "hold to turn the lock", "Esc", "leave"));
+            UiKit.Anchor(help, c, new Vector2(0f, -395f), help.sizeDelta, c);
 
-            _message = UiKit.MakeText(_panel, "Message", 30, TextAnchor.MiddleCenter, new Color(1f, 0.6f, 0.4f));
+            _message = MenuKit.OnPicture(MenuKit.Words(_panel, "Message", "", 26, MenuKit.Of(0xF0B98A), 0f, 0f, 0f, TextAnchor.MiddleCenter));
             UiKit.Anchor(_message.rectTransform, c, new Vector2(0f, 358f), new Vector2(900f, 40f), c);
             _message.enabled = false;
 

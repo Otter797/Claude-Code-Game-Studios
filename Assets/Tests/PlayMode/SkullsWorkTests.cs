@@ -119,7 +119,7 @@ namespace Gravelight.Tests.PlayMode
                 {
                     Text name = Named("Name" + skull), words = Named("Whisper" + skull);
                     Assert.AreEqual(Game.Riddle.Claims[skull].Describe(new[] { "Monk", "Knight", "Maiden", "King" }), words.text);
-                    words.text = "\"The flame sleeps in the Maiden.\"";   // no line is longer
+                    words.text = "\u201CThe flame sleeps in the Maiden.\u201D";   // no line is longer
                     Rect at = On(words);
                     Assert.IsTrue(at.xMin > 0f && at.xMax < Eye.pixelWidth && at.yMin > 0f, $"all of what skull {skull} says is on the screen while {meant} is meant: {at}");
                     Assert.Less(Mathf.Abs(On(name).center.x - Eye.WorldToScreenPoint(Rig.UnderOf(skull)).x), 3f, "it is written under it");

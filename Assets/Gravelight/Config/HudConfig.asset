@@ -12,19 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1528e9e3f1df371489079a77a23ab84e, type: 3}
   m_Name: HudConfig
   m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.HudConfig
-  BarSize: {x: 440, y: 28}
-  ScreenMargin: {x: 32, y: 32}
-  BarSpacing: 8
-  HealthColor: {r: 0.72, g: 0.12, b: 0.1, a: 1}
-  StaminaColor: {r: 0.25, g: 0.7, b: 0.3, a: 1}
-  StaminaRegenBlockedColor: {r: 0.45, g: 0.45, b: 0.45, a: 1}
-  BarBackgroundColor: {r: 0, g: 0, b: 0, a: 0.6}
-  OverwhelmedText: OVERWHELMED
+  Margin: {x: 44, y: 38}
+  HealthBar: {x: 320, y: 15}
+  ManaBarHeight: 9
+  HealthRed: {r: 0.68, g: 0.17, b: 0.12, a: 1}
+  ManaBlue: {r: 0.25, g: 0.42, b: 0.74, a: 1}
+  WardBlue: {r: 0.6, g: 0.8, b: 1, a: 1}
+  LostStays: 0.45
+  LostGoes: 0.9
+  LostColor: {r: 0.87, g: 0.72, b: 0.52, a: 0.85}
+  LowHealth: 0.3
+  LowHealthGlow: {r: 0.36, g: 0.015, b: 0.01, a: 0.38}
+  LowHealthClear: 0.72
+  LowHealthPulse: 0.9
   OverwhelmedColor: {r: 0.9, g: 0.15, b: 0.1, a: 1}
-  OverwhelmedFontSize: 48
   OverwhelmedPulseRate: 2
-  SmallFontSize: 22
   DeathText: 'YOU DIED
 
     <size=20>Press R to restart</size>'
   HitFlashDuration: 0.15
+  DamageIndicatorSeconds: 1.1
+  DamageIndicatorRadius: 190
+  DamageIndicatorSize: {x: 170, y: 13}
+  DamageIndicatorColor: {r: 0.85, g: 0.1, b: 0.08, a: 0.9}
+  BlockedIndicatorColor: {r: 0.85, g: 0.85, b: 0.9, a: 0.7}

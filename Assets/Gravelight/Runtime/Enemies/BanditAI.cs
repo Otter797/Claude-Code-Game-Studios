@@ -187,6 +187,9 @@ namespace Gravelight.Enemies
         /// </summary>
         public static event System.Action<BanditAI, float, DamageKind> Hurt;
 
+        /// <summary>Raised once when any enemy dies. Main thread only.</summary>
+        public static event System.Action<BanditAI> Fell;
+
         /// <summary>True while winding up, striking or lunging: a started attack that ordinary hits do not stop.</summary>
         public bool IsAttacking => CurrentState == State.WindUp || CurrentState == State.Strike || CurrentState == State.Lunge;
 
@@ -952,6 +955,7 @@ namespace Gravelight.Enemies
             // A model with a death clip falls by itself; tipping it over as well would fold it twice.
             if (_config.Model == null || string.IsNullOrEmpty(_config.DeathClip)) StartCoroutine(FallOver());
             OnDied?.Invoke(this);
+            Fell?.Invoke(this);
         }
 
         private System.Collections.IEnumerator FallOver()

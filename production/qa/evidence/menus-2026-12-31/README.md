@@ -40,6 +40,6 @@ Prices, kits, what fits in the bag and what a raid risks are as they were.
 dark behind the pause menu, what is asked for twice), `MenuPlacesTests` (nothing stands before the figure in either map as it is built) and
 one in `UiSkinTests` (a dark veil thins out without an edge). Twenty things were broken on purpose, and each was noticed.
 
-## Not yet
+## Since then
 
-What is on the screen during a raid (health, skills, clock, messages) and the page at its end still have the old look.
+What is on the screen during a raid and the page at its end: see [raid-screen-2026-12-31](../raid-screen-2026-12-31/README.md).

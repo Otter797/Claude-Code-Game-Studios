@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -174,6 +175,39 @@ namespace Gravelight.UI
             return words;
         }
 
+        /// <summary>
+        /// How far under the middle of its box a line of <paramref name="text"/> stands. Two texts in different fonts, or of different sizes, stand
+        /// on one line when the middle of the one is lower by as much as this is less.
+        /// </summary>
+        public static float Foot(Text text)
+        {
+            Font font = text.font;
+            if (font == null) return 0f;
+            if (!Feet.TryGetValue(font, out float share)) Feet[font] = share = FootOf(font);
+            return share * text.fontSize;
+        }
+
+        private static readonly Dictionary<Font, float> Feet = new Dictionary<Font, float>();
+
+        // As a share of the size of its letters. What a font tells of itself is not enough: some have a gap over each line that is kept
+        // to themselves. So a letter is set, large, and looked at.
+        private static float FootOf(Font font)
+        {
+            const int size = 100;
+            const string letter = "n";
+            var set = new TextGenerator();
+            bool done = set.Populate(letter, new TextGenerationSettings
+            {
+                font = font, fontSize = size, color = Color.white, lineSpacing = 1f, scaleFactor = 1f, textAnchor = TextAnchor.MiddleCenter,
+                generationExtents = Vector2.one * 2f * size, pivot = Vector2.one * 0.5f,
+                horizontalOverflow = HorizontalWrapMode.Overflow, verticalOverflow = VerticalWrapMode.Overflow, generateOutOfBounds = true,
+            });
+            font.RequestCharactersInTexture(letter, size);
+            if (!done || set.vertexCount < 4 || !font.GetCharacterInfo(letter[0], out CharacterInfo painted, size)) return 0f;
+            const int lowerRight = 2;
+            return (painted.minY - set.verts[lowerRight].position.y) / size;
+        }
+
         /// <summary>A thin line that fades out to its right, or to both ends.</summary>
         public static Image Rule(RectTransform parent, float x, float y, float width, Color color, bool bothEnds = false)
         {
@@ -330,42 +364,38 @@ namespace Gravelight.UI
         /// <summary>
         /// A row of keys and what they do. <paramref name="x"/> is its left end, its middle or its right end, as <paramref name="side"/> says.
         /// </summary>
-        /// <param name="pairs">A key, what it does, the next key, and so on.</param>
+        /// <param name="pairs">A key, what it does, the next key, and so on. An empty key: only the words; empty words: the next key does the same.</param>
         public static RectTransform Keys(RectTransform parent, string name, float x, float y, TextAnchor side, params string[] pairs)
         {
-            const float high = 30f, apart = 22f, close = 9f;
             RectTransform row = Empty(parent, name);
-            float at = 0f;
-            for (int i = 0; i + 1 < pairs.Length; i += 2)
-            {
-                at += Key(row, pairs[i], at, 0f) + close;
-                if (pairs[i + 1].Length == 0)                 // the next key does the same
-                {
-                    at -= close - 5f;
-                    continue;
-                }
-                Text does = Words(row, "Does", pairs[i + 1], 18, Quiet, at, 1.5f, 10f);
-                at += does.preferredWidth + apart;
-            }
-            float wide = Mathf.Max(0f, at - apart);
-            float from = side == TextAnchor.MiddleRight ? wide : side == TextAnchor.MiddleCenter ? wide * 0.5f : 0f;
-            Place(row, x - from, y, wide, high);
+            row.gameObject.AddComponent<KeyRow>().Build(x, y, side, pairs);
             return row;
         }
 
-        /// <summary>One key: its name in a small frame. Returns how wide it is.</summary>
-        public static float Key(RectTransform parent, string key, float x, float y)
+        /// <summary>Makes what a row of keys does easy to read over the world. Returns the same row.</summary>
+        public static RectTransform KeysOnPicture(RectTransform keys)
         {
-            const float high = 25f;
+            foreach (Text word in keys.GetComponentsInChildren<Text>(true))
+                if (word.name == "Does") OnPicture(word).color = Of(0xE2D4B1);
+            return keys;
+        }
+
+        /// <summary>One key: its name in a small frame.</summary>
+        public static RectTransform Key(RectTransform parent, string key, float x, float y)
+        {
             Image cap = UiKit.MakeImage(parent, "Key", Of(0x1A1610));
             Text label = Words(cap.rectTransform, "Name", key, 15, Of(0xDCCEAA), 0f, 0f, 10f, TextAnchor.MiddleCenter);
             label.font = UiSkin.PlainFont;
-            float wide = Mathf.Max(high, label.preferredWidth + 15f);
-            Place(cap.rectTransform, x, y + 2f, wide, high);
+            Place(cap.rectTransform, x, y + 2f, KeyWide(label), KeyHigh);
             UiKit.Stretch(label.rectTransform);
             Line(cap.rectTransform, Of(0x7B6A4A));
-            return wide;
+            return cap.rectTransform;
         }
+
+        private const float KeyHigh = 25f;
+
+        // How wide the frame round a key's name is: never narrower than high.
+        internal static float KeyWide(Text name) => Mathf.Max(KeyHigh, name.preferredWidth + 15f);
 
         // ---------- the rest ----------
 

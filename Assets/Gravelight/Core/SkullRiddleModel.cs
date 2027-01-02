@@ -50,17 +50,19 @@ namespace Gravelight.Core
         }
 
         /// <summary>The whisper as the player reads it.</summary>
-        public string Describe(IReadOnlyList<string> names)
+        public string Describe(IReadOnlyList<string> names) => "\u201C" + Words(names) + "\u201D";
+
+        private string Words(IReadOnlyList<string> names)
         {
             string subject = Subject >= 0 && Subject < names.Count ? names[Subject] : "?";
             switch (Kind)
             {
-                case SkullClaimKind.IsMe: return "\"The flame burns in me.\"";
-                case SkullClaimKind.NotMe: return "\"The flame is not in me.\"";
-                case SkullClaimKind.Is: return $"\"The flame sleeps in the {subject}.\"";
-                case SkullClaimKind.IsNot: return $"\"The flame is not in the {subject}.\"";
-                case SkullClaimKind.LeftOfMe: return "\"It lies somewhere to my left.\"";
-                default: return "\"It lies somewhere to my right.\"";
+                case SkullClaimKind.IsMe: return "The flame burns in me.";
+                case SkullClaimKind.NotMe: return "The flame is not in me.";
+                case SkullClaimKind.Is: return $"The flame sleeps in the {subject}.";
+                case SkullClaimKind.IsNot: return $"The flame is not in the {subject}.";
+                case SkullClaimKind.LeftOfMe: return "It lies somewhere to my left.";
+                default: return "It lies somewhere to my right.";
             }
         }
     }

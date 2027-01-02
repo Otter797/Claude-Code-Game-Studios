@@ -73,7 +73,7 @@ namespace Gravelight.Tests.EditMode
         [Test]
         public void Describe_NamesTheSubject()
         {
-            Assert.AreEqual("\"The flame sleeps in the King.\"", new SkullClaim(SkullClaimKind.Is, 0, 3).Describe(Names));
+            Assert.AreEqual("\u201CThe flame sleeps in the King.\u201D", new SkullClaim(SkullClaimKind.Is, 0, 3).Describe(Names));
         }
     }
 }

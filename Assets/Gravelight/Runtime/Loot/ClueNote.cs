@@ -25,7 +25,7 @@ namespace Gravelight.Loot
         public string Read()
         {
             IsRead = true;
-            return "The note reads: \"" + _text + "\"";
+            return "The note reads: \u201C" + _text + "\u201D";
         }
     }
 }

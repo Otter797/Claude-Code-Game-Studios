@@ -45,9 +45,6 @@ namespace Gravelight.Raid
         private bool _persist = true;
         private bool _built;
         private float _extractProgress;
-        private float _summaryDelay;
-        private string _toast;
-        private float _toastTimer;
 
         [SerializeField] private LootConfig _loot;
         [SerializeField] private LootInteractable[] _lootSpots = new LootInteractable[0];
@@ -60,16 +57,6 @@ namespace Gravelight.Raid
         private readonly Dictionary<PlayerClass, LoadoutPicker<PerkId>> _perkPicks = new Dictionary<PlayerClass, LoadoutPicker<PerkId>>();
         private readonly List<string> _savedLoadouts = new List<string>();
         private LockpickMinigame _minigame;
-        private RectTransform _summaryPanel;
-        private Text _summaryText;
-        private Text _carryText;
-        private Image _carryPlaque;
-        private Text _prompt;
-        private Image _extractFill;
-        private Text _toastText;
-        private Text _roomText;
-        private string _lastRoom;
-        private float _roomTimer;
 
         /// <summary>Current phase.</summary>
         public Phase CurrentPhase { get; private set; } = Phase.Stash;
@@ -418,6 +405,7 @@ namespace Gravelight.Raid
             if (CurrentPhase != Phase.Stash) return false;
             if (!RaidResolver.TryStartRaid(Stash, CurrentLoadout(), out RaidCarry carry)) return false;
             Carry = carry;
+            BeginTally();
             if (ChosenClass != null) _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
             HookUpArrows();
             Save();
@@ -452,6 +440,7 @@ namespace Gravelight.Raid
             SetMenuCursor(false);
             RestorePlayerInput();
             HideMenus();   // does nothing when started before Start built them
+            ShowWaysOut();
             return true;
         }
 
@@ -512,10 +501,11 @@ namespace Gravelight.Raid
                 loot.RequiredItem(_loot), id => Carry.Gear.Count(id) > 0);
             if (check != LockCheck.Ok)
             {
-                Toast(LootPrompt(loot));
+                Toast($"{loot.DisplayName}: {WhyNot(loot)}");
                 return false;
             }
             LootContext ctx = LootContext();
+            ctx.WorkedOn = loot.gameObject;
             TakePlayerInput();
             _looted = loot;
             _lootHost.Begin(loot.CreateGame(ctx), ctx, state =>
@@ -527,15 +517,16 @@ namespace Gravelight.Raid
             return true;
         }
 
-        private string LootPrompt(LootInteractable loot)
+        // Why the player cannot try it; null when they can.
+        private string WhyNot(LootInteractable loot)
         {
             PlayerClass me = ChosenClass != null ? ChosenClass.Class : PlayerClass.Fighter;
-            LockCheck check = LootLocks.Check(me, loot.RequiredClass, loot.RequiredItem(_loot), id => Carry != null && Carry.Gear.Count(id) > 0);
-            if (check == LockCheck.WrongClass)
-                return $"{loot.DisplayName}: only a {loot.RequiredClass.Value.ToString().ToLowerInvariant()} could manage this";
-            if (check == LockCheck.MissingItem)
-                return $"{loot.DisplayName}: needs {loot.RequiredItem(_loot).Replace('_', ' ')}";
-            return $"[F] {loot.Verb}";
+            switch (LootLocks.Check(me, loot.RequiredClass, loot.RequiredItem(_loot), id => Carry != null && Carry.Gear.Count(id) > 0))
+            {
+                case LockCheck.WrongClass: return $"only a {loot.RequiredClass.Value.ToString().ToLowerInvariant()} could manage this";
+                case LockCheck.MissingItem: return $"needs {ItemName(loot.RequiredItem(_loot)).ToLowerInvariant()}";
+                default: return null;
+            }
         }
 
         private static void MakeNoise(Vector3 at, float radius)
@@ -544,18 +535,7 @@ namespace Gravelight.Raid
             for (int i = living.Count - 1; i >= 0; i--) living[i].HearNoise(at, radius);
         }
 
-        /// <summary>Extracts now (end of the exit channel; also used by tests).</summary>
-        public void Extract()
-        {
-            if (CurrentPhase != Phase.Raid) return;
-            if (_minigame.IsActive) _minigame.Close("");
-            if (_lootHost != null && _lootHost.IsActive) _lootHost.Close();
-            LastSummary = RaidResolver.Extract(Stash, Carry);
-            Save();
-            ShowSummary(0f);
-        }
-
-        // Opens OpenExitCount exits at random and bars the rest; tells the player which.
+        // Opens OpenExitCount exits at random and bars the rest.
         private void OpenRandomExits()
         {
             int n = _exits.Length;
@@ -569,19 +549,6 @@ namespace Gravelight.Raid
                 (order[i], order[j]) = (order[j], order[i]);
             }
             for (int k = 0; k < n; k++) _exits[order[k]].SetOpen(k < open);
-            if (n <= 1) return;
-
-            _sb.Clear();
-            _sb.Append("Open exits tonight: ");
-            bool first = true;
-            foreach (ExitPoint e in _exits)
-            {
-                if (!e.IsOpen) continue;
-                if (!first) _sb.Append(", ");
-                first = false;
-                _sb.Append(e.DisplayName);
-            }
-            Toast(_sb.ToString(), 5f);
         }
 
         // A bow shoots the raid's carried arrows.
@@ -658,6 +625,7 @@ namespace Gravelight.Raid
             if (_step1Session != null) _step1Session.AllowRestart = false;
             _player.OnDied += HandlePlayerDied;
             _player.OnHitReceived += HandlePlayerHit;
+            Enemies.BanditAI.Fell += HandleEnemyFell;
             BuildUi();
 
             if (CurrentPhase == Phase.Stash)
@@ -672,6 +640,7 @@ namespace Gravelight.Raid
 
         private void OnDestroy()
         {
+            Enemies.BanditAI.Fell -= HandleEnemyFell;
             if (_player != null)
             {
                 _player.OnDied -= HandlePlayerDied;
@@ -695,23 +664,16 @@ namespace Gravelight.Raid
                     break;
 
                 case Phase.Raid:
+                    _inside += Time.deltaTime;
                     TickClock(Time.deltaTime);
                     UpdateRaid();
                     break;
 
                 case Phase.Summary:
-                    _summaryDelay -= Time.unscaledDeltaTime;
-                    bool show = _summaryDelay <= 0f;
-                    if (show && !_summaryPanel.gameObject.activeSelf) _summaryPanel.gameObject.SetActive(true);
-                    if (show && confirm && !_curtain.IsDown) ReturnToStash();
+                    UpdateEnd(confirm);
                     break;
             }
-
-            _toastTimer -= Time.unscaledDeltaTime;
-            bool said = _toastTimer > 0f, between = CurrentPhase == Phase.Stash;
-            _toastText.enabled = said && !between;
-            _notice.gameObject.SetActive(said && between);
-            RefreshCarryText();
+            UpdateDisplay();
         }
 
         private void UpdateRaid()
@@ -720,13 +682,11 @@ namespace Gravelight.Raid
             if (_minigame.IsActive || _player.IsDead || (_lootHost != null && _lootHost.IsActive))
             {
                 Target = null;
-                _prompt.enabled = false;
-                (_roomTimer, _roomText.enabled) = (0f, false);   // it would stand before what is being done, and stay there: its time does not run meanwhile
-                _extractFill.transform.parent.gameObject.SetActive(false);
+                ClearTheMiddle();
                 return;
             }
 
-            UpdateRoomBanner();
+            NameTheRoom();
             Target = FindTarget();
             FighterInputFrame input = _player.LastInput;
             var exitTarget = Target as ExitPoint;
@@ -747,47 +707,7 @@ namespace Gravelight.Raid
             if (Target is ClueNote note && input.InteractPressed) Toast(note.Read(), 5f);
             if (Target is LootBarrel barrel && input.InteractPressed) TrySearchBarrel(barrel);
             if (Target is TreasurePickup pickup && input.InteractPressed) TryTakeTreasure(pickup);
-
-            _extractFill.transform.parent.gameObject.SetActive(atExit && _extractProgress > 0f);
-            UiKit.SetFill(_extractFill, ExtractProgress);
-
-            _prompt.enabled = Target != null;
-            if (Target is LockedChest c)
-                _prompt.text = Carry.Gear.Count(_config.LockpickId) > 0 ? $"[F] Pick the lock  ({LockTiers.Name(c.Tier)})" : $"{LockTiers.Name(c.Tier)} lock - no lockpicks left";
-            else if (Target is LockedDoor d)
-                _prompt.text = Carry.Gear.Count(_config.LockpickId) > 0 ? $"[F] Pick the {d.DisplayName.ToLowerInvariant()}  ({LockTiers.Name(d.Tier)})" : $"{d.DisplayName}: {LockTiers.Name(d.Tier)} lock - no lockpicks left";
-            else if (atExit)
-                _prompt.text = _extractProgress > 0f ? "Extracting..." : $"[F] Hold to extract ({exitTarget.DisplayName})";
-            else if (exitTarget != null)
-                _prompt.text = $"{exitTarget.DisplayName} is barred tonight";
-            else if (Target is LootInteractable lootTarget)
-                _prompt.text = LootPrompt(lootTarget);
-            else if (Target is ClueNote)
-                _prompt.text = "[F] Read the note";
-            else if (Target is LootBarrel)
-                _prompt.text = "[F] Search the barrel";
-            else if (Target is TreasurePickup treasure)
-                _prompt.text = $"[F] Take the {treasure.DisplayName.ToLowerInvariant()}";
-        }
-
-        private void UpdateRoomBanner()
-        {
-            if (_navigator == null) return;
-            string room = _navigator.RoomName(_player.transform.position);
-            if (room != null && room != _lastRoom)
-            {
-                _lastRoom = room;
-                _roomText.text = room.ToUpperInvariant();
-                _roomTimer = 2.5f;
-            }
-            _roomTimer -= Time.deltaTime;
-            _roomText.enabled = _roomTimer > 0f;
-            if (_roomText.enabled)
-            {
-                Color c = _roomText.color;
-                c.a = Mathf.Clamp01(_roomTimer / 0.8f);
-                _roomText.color = c;
-            }
+            ShowPrompt(atExit && _extractProgress > 0f);
         }
 
         private Component FindTarget()
@@ -859,73 +779,6 @@ namespace Gravelight.Raid
 
         private bool _inventoryOpen;
 
-        private bool _abandoned;
-
-        /// <summary>Gives up the raid from the pause menu: like a death, the loot and gear carried are lost.</summary>
-        public void AbandonRaid()
-        {
-            if (CurrentPhase != Phase.Raid) return;
-            _abandoned = true;
-            HandlePlayerDied();
-        }
-
-        private void HandlePlayerDied()
-        {
-            if (CurrentPhase != Phase.Raid) return;
-            if (_lootHost != null && _lootHost.IsActive) _lootHost.Close();
-            if (_minigame.IsActive) _minigame.Close("");
-            LastSummary = RaidResolver.Die(Stash, Carry);
-            Save();
-            ShowSummary(_abandoned ? 0f : 1.2f);
-        }
-
-        private void ShowSummary(float delay)
-        {
-            CurrentPhase = Phase.Summary;
-            _summaryDelay = delay;
-            _prompt.enabled = false;
-            _extractFill.transform.parent.gameObject.SetActive(false);
-            if (LastSummary.Extracted)
-            {
-                Time.timeScale = 0f;
-                TakePlayerInput();
-            }
-            SetMenuCursor(true);
-
-            RaidSummary s = LastSummary;
-            _sb.Clear();
-            if (s.Extracted)
-            {
-                _sb.Append("<color=#7CE08F><size=72>EXTRACTED</size></color>\n\n");
-                _sb.Append("Banked ").Append(s.Gold).Append(" gold");
-                if (s.LootItems > 0) _sb.Append(" and ").Append(s.LootItems).Append(s.LootItems == 1 ? " treasure" : " treasures");
-                _sb.Append(".\n").Append(s.GearItems).Append(" pieces of gear returned to the stash.");
-            }
-            else
-            {
-                _sb.Append(_abandoned ? "<color=#D23A2A><size=72>YOU FLED</size></color>\n\n" : "<color=#D23A2A><size=72>YOU DIED</size></color>\n\n");
-                _sb.Append("Lost ").Append(s.Gold).Append(" gold");
-                if (s.LootItems > 0) _sb.Append(", ").Append(s.LootItems).Append(s.LootItems == 1 ? " treasure" : " treasures");
-                _sb.Append(" and ").Append(s.GearItems).Append(" pieces of gear.\nYour stash is safe.");
-            }
-            _sb.Append("\n\n<size=24>Stash: ").Append(Stash.Gold).Append(" gold</size>");
-            _sb.Append("\n\n<size=26>[Enter] Back to the stash</size>");
-            _summaryText.text = _sb.ToString();
-            _summaryPanel.gameObject.SetActive(delay <= 0f);
-        }
-
-        private void ReturnToStash()
-        {
-            Scene scene = SceneManager.GetActiveScene();
-            if (scene.buildIndex >= 0)
-            {
-                StartCoroutine(Load(CurrentMapName, () => SceneManager.LoadScene(scene.buildIndex)));
-                return;
-            }
-            Time.timeScale = 1f;
-            Debug.LogWarning("[Gravelight] Returning to the stash needs the scene in Build Settings (Gravelight > Build Step 1 Greybox adds it).");
-        }
-
         private void SetMenuCursor(bool menu)
         {
             if (_step1Session != null) _step1Session.AutoLockCursor = !menu;
@@ -964,54 +817,11 @@ namespace Gravelight.Raid
             if (!string.IsNullOrEmpty(reason) && CurrentPhase == Phase.Raid) Toast(reason);
         }
 
-        /// <summary>The short message shown last, empty before the first.</summary>
-        public string LastMessage => _toast ?? "";
-
-        private void Toast(string text, float seconds = 2.2f)
-        {
-            _toast = text;
-            _toastTimer = seconds;
-            if (_toastText == null) return;
-            _toastText.text = _noticeText.text = _toast;
-            _notice.rectTransform.sizeDelta = new Vector2(_noticeText.preferredWidth + 32f, _notice.rectTransform.sizeDelta.y);
-        }
-
         private static int IndexOf<T>(IReadOnlyList<T> list, T item)
         {
             for (int i = 0; i < list.Count; i++)
                 if (EqualityComparer<T>.Default.Equals(list[i], item)) return i;
             return -1;
-        }
-
-        private void RefreshCarryText()
-        {
-            if (CurrentPhase != Phase.Raid || Carry == null)
-            {
-                _carryText.enabled = _carryPlaque.enabled = false;
-                return;
-            }
-            _carryText.enabled = _carryPlaque.enabled = true;
-            _sb.Clear();
-            _sb.Append("Carrying  <color=#FFD15A>").Append(Carry.LootGold).Append(" gold</color>");
-            int treasures = Carry.LootItems.TotalCount;
-            if (treasures > 0) _sb.Append("  ·  ").Append(treasures).Append(treasures == 1 ? " treasure" : " treasures");
-            _sb.Append("  ·  Lockpicks ").Append(Carry.Gear.Count(_config.LockpickId));
-            var bow = _player.GetComponent<RangedAttack>();
-            string ammo = bow != null && bow.enabled && bow.Config != null
-                ? bow.AmmoText(string.IsNullOrEmpty(bow.Config.ArrowItemId) ? 0 : Carry.Gear.Count(bow.Config.ArrowItemId)) : null;
-            if (ammo != null) _sb.Append("  ·  ").Append(ammo);
-            if (_clock != null)
-            {
-                if (_bellsRung) _sb.Append("  ·  <color=#D23A2A>Hunters loose</color>");
-                else
-                {
-                    int left = Mathf.CeilToInt(_clock.UntilBells);
-                    _sb.Append("  ·  Bells in ").Append(left / 60).Append(':').Append((left % 60).ToString("00"));
-                }
-            }
-            _carryText.text = _sb.ToString();
-            // The plaque is as wide as its line.
-            _carryPlaque.rectTransform.sizeDelta = new Vector2(_carryText.preferredWidth + 64f, 60f);
         }
 
         private static string Pretty(string itemId)
@@ -1023,30 +833,9 @@ namespace Gravelight.Raid
 
         private void BuildUi()
         {
-            RectTransform root = UiKit.MakeCanvas(transform, "RaidCanvas", 110);
-
-            // The raid's tally, on an iron-bound plaque in the top right corner.
-            Image carryPlaque = UiSkin.Apply(UiKit.MakeImage(root, "CarryPlaque", Color.white), UiSkin.Panel);
-            UiKit.Anchor(carryPlaque.rectTransform, new Vector2(1f, 1f), new Vector2(-20f, -16f), new Vector2(790f, 60f), new Vector2(1f, 1f));
-            _carryPlaque = carryPlaque;
-            _carryText = UiKit.MakeText(carryPlaque.rectTransform, "Carry", 23, TextAnchor.MiddleCenter, UiSkin.Ivory);
-            UiKit.Stretch(_carryText.rectTransform);
-
-            _prompt = UiKit.MakeText(root, "Prompt", 28, TextAnchor.MiddleCenter, Color.white);
-            UiKit.Anchor(_prompt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(800f, 40f), new Vector2(0.5f, 0.5f));
-            _prompt.enabled = false;
-
-            _extractFill = UiKit.MakeBar(root, "Extract", new Vector2(0.5f, 0.5f), new Vector2(0f, -110f), new Vector2(360f, 16f), _config.ExitColor);
-            _extractFill.transform.parent.gameObject.SetActive(false);
-
-            _toastText = UiKit.MakeText(root, "Toast", 28, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.45f));
-            UiKit.Anchor(_toastText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1000f, 40f), new Vector2(0.5f, 0.5f));
-            _toastText.enabled = false;
-
-            _roomText = UiKit.MakeText(root, "RoomName", 40, TextAnchor.MiddleCenter, UiSkin.Ivory);
-            UiKit.Anchor(_roomText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(900f, 60f), new Vector2(0.5f, 0.5f));
-            _roomText.enabled = false;
-
+            _screen = new RaidScreen(transform, _combatHud != null ? _combatHud.Margin : new Vector2(44f, 38f));
+            ShowWaysOut();
+            RectTransform root = UiKit.MakeCanvas(transform, "RaidCanvas", 110);      // what is worked on up close
             BuildMenus();
 
             if (EventSystem.current == null && FindFirstObjectByType<EventSystem>() == null)
@@ -1055,12 +844,8 @@ namespace Gravelight.Raid
                 es.transform.SetParent(transform, false);
             }
 
-            Image summary = UiKit.MakeImage(root, "SummaryPanel", new Color(0.03f, 0.03f, 0.05f, 0.8f));
-            _summaryPanel = summary.rectTransform;
-            UiKit.Stretch(_summaryPanel);
-            _summaryText = UiKit.MakeText(_summaryPanel, "SummaryText", 30, TextAnchor.MiddleCenter, Color.white);
-            UiKit.Stretch(_summaryText.rectTransform);
-            _summaryPanel.gameObject.SetActive(false);
+            _end = new EndScreen(transform, _config);
+            _end.WentOn += ReturnToStash;
 
             _lootHost = gameObject.AddComponent<LootMinigameHost>();
             _lootHost.Configure(root);

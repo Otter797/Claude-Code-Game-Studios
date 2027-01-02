@@ -68,6 +68,17 @@ namespace Gravelight.UI
             return cell;
         });
 
+        /// <summary>What fills a bar: lit along its upper edge, darker to its foot. Tint = its colour.</summary>
+        public static Sprite Bar => Cached("bar", () =>
+        {
+            const int high = 16;
+            return UiSkin.Make(4, high, 0, (x, y) =>
+            {
+                float v = y > high - 4f ? 1f : Mathf.Lerp(0.6f, 0.86f, y / high);
+                return new Color(v, v, v, 1f);
+            });
+        });
+
         /// <summary>The gilt button. Untinted it is as when the pointer is on it.</summary>
         public static Sprite Gilt => Cached("gilt", () =>
         {

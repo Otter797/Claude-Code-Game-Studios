@@ -52,6 +52,8 @@ namespace Gravelight.Player
 
         /// <summary>Where the most recent hit came from (set before <see cref="OnHitReceived"/> fires).</summary>
         public Vector3 LastHitSource { get; private set; }
+        /// <summary>Who or what took health last: an enemy, or something with a trap or a curse on it. Null when that is not known.</summary>
+        public GameObject LastHurtBy { get; private set; }
 
         /// <summary>Raised once when health reaches zero.</summary>
         public event Action OnDied;
@@ -291,7 +293,7 @@ namespace Gravelight.Player
                 // Held: struggle (Space); the grab drains health.
                 if (input.StrugglePressed) _grab.Struggle();
                 float drain = _grab.Tick(dt) * Modifiers.DamageTaken;
-                if (drain > 0f) Health.TakeDamage(drain);
+                if (drain > 0f) Suffer(drain, _grabber != null ? _grabber.gameObject : null);
                 if (!_grab.Holding)
                 {
                     _grab = null;
@@ -378,7 +380,7 @@ namespace Gravelight.Player
         public DamageResult ReceiveHit(in Hit hit)
         {
             if (!_initialized || IsDead) return DamageResult.None;
-            LastHitSource = hit.SourcePosition;
+            (LastHitSource, LastHurtBy) = (hit.SourcePosition, hit.Source);
 
             if (IsIronStance)
             {
@@ -445,6 +447,14 @@ namespace Gravelight.Player
 
             OnHitReceived?.Invoke(result);
             return result;
+        }
+
+        /// <summary>Takes health without a blow: a trap, a curse, poison, a grip. <paramref name="by"/> is to blame.</summary>
+        public void Suffer(float damage, GameObject by)
+        {
+            if (Health == null || IsDead || damage <= 0f) return;
+            LastHurtBy = by;
+            Health.TakeDamage(damage);
         }
 
         /// <summary>The body zone the last hit taken landed on.</summary>

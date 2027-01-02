@@ -45,7 +45,6 @@ namespace Gravelight.Raid
             int gold = barrel.Search();
             Carry.AddLootGold(gold);
             Toast(gold > 0 ? $"You find {gold} gold in the barrel." : "Nothing but stale water.");
-            RefreshCarryText();
             return true;
         }
 
@@ -55,7 +54,6 @@ namespace Gravelight.Raid
             if (CurrentPhase != Phase.Raid || pickup == null || !pickup.Take()) return false;
             Carry.LootItems.Add(pickup.ItemId, 1);
             Toast($"Taken: {pickup.DisplayName}.");
-            RefreshCarryText();
             return true;
         }
 

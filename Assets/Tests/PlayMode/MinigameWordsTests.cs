@@ -116,7 +116,7 @@ namespace Gravelight.Tests.PlayMode
             }
             Transform hud = Object.FindFirstObjectByType<CombatHud>().transform.Find("HudCanvas");
             foreach (Transform bar in hud)
-                if (bar.gameObject.activeInHierarchy && (bar.name.StartsWith("Health") || bar.name.StartsWith("Mana"))) all.Add((bar.name, Seen((RectTransform)bar)));
+                if (bar.gameObject.activeInHierarchy && bar.name.EndsWith("Bar")) all.Add((bar.name, Seen((RectTransform)bar)));
             return all;
         }
 

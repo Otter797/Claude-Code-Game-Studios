@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Gravelight.Config;
 using Gravelight.Core;
 using Gravelight.Player;
@@ -8,50 +9,84 @@ using UnityEngine.UI;
 namespace Gravelight.UI
 {
     /// <summary>
-    /// The raid HUD, built in code at runtime in the steel-and-brass look of <see cref="UiSkin"/>:
-    /// health and (Wizard) mana bars in brass-capped troughs, the engaged-enemy count, a pulsing
-    /// Overwhelmed indicator, a hit flash, a ring crosshair, skill plaques with a brass key cap and
-    /// the death message. Uses a Screen Space Overlay canvas, which ScreenCapture includes in screenshots.
+    /// What the screen shows of the fight (display only), small and at its edges: health and a wizard's mana in the lower left corner,
+    /// the two skills at the foot, a ring in the middle to aim by and round it where blows come from. In words, high up in the middle,
+    /// only what is wrong: too many enemies at once, held fast, unseen. A bar in a corner is easily overlooked in a fight, so with little
+    /// health left the edges of the screen turn red. What there is to know of the raid itself is on <see cref="Raid.RaidScreen"/>.
+    /// <example><code>
+    /// hud.Configure(player, hudConfig);
+    /// hud.Hidden = true;                  // between raids
+    /// hud.ShowDamageFrom(attacker.position, blocked: false);
+    /// </code></example>
     /// </summary>
     public sealed class CombatHud : MonoBehaviour
     {
         [SerializeField] private FighterController _fighter;
         [SerializeField] private HudConfig _config;
 
-        private RectTransform _healthFill;
+        // Between the bars, and from a bar to its number.
+        private const float BetweenBars = 11f, Beside = 12f;
+        // A skill: how wide it is, how high, and how far from the next.
+        private const float SkillWide = 216f, SkillHigh = 40f, SkillsApart = 48f;
+        // Seconds in which a skill that has come back fades from white to its own colour, and "Revealed" stays.
+        private const float SkillFlash = 0.6f, RevealedStays = 1.5f;
+        // How far below the top of the screen the warnings stand.
+        private const float WarningTop = 172f, StateTop = 274f;
+        private static readonly Color Calm = MenuKit.Of(0xA9C0EC), Waiting = MenuKit.Of(0x9A8E77), Ready = MenuKit.Of(0xE2D4B1);
 
-        private Text _overwhelmed;
-        private Text _engaged;
-        private Text _death;
-        private Image _flash;
-        private Image _cross;
-        private float _flashTimer;
-        private bool _built;
-
-        // Step 3: class resources and skills.
-        private SkillCaster _caster;
-        private RectTransform _manaBar;
-        private RectTransform _manaFill;
-        private readonly SkillSlotView[] _slotViews = new SkillSlotView[2];
-        private Image _vanishTint;
-        private Text _vanishLabel;
-        private Image _blinkFlash;
-        private float _blinkTimer;
-        private bool _wasHidden;
-        private float _revealTimer;
-        private Text _wardLabel;
-        private RectTransform _drawBar;
-        private RectTransform _drawFill;
-        private RangedAttack _bow;
-        private readonly System.Collections.Generic.List<Image> _sightMarkers = new System.Collections.Generic.List<Image>();
-        private RectTransform _hudRoot;
+        private bool _built, _hidden;
+        private Canvas _canvas;
+        private RectTransform _root;
         private Camera _camera;
+        private SkillCaster _caster;
+        private RangedAttack _bow;
 
-        private struct SkillSlotView
+        private Bar _health, _mana;
+        private Text _healthNumber, _manaNumber, _wardNumber;
+        private Image _ward;
+        private int _healthShown = -1, _manaShown = -1, _wardShown = -1;
+        private float _lost = 1f, _healthBefore = 1f, _lostAt = -100f;
+
+        private readonly SkillView[] _skills = new SkillView[LoadoutRules.MaxSkills];
+        private Image _cross, _drawn;
+        private RectTransform _draw;
+
+        private Text _overwhelmed, _howMany, _state, _stateLine, _death;
+        private RectTransform _grabKeys, _grabLine;
+        private Image _grabbed;
+        private int _countShown = -1;
+        private Image _vanishTint, _lowGlow, _blinkFlash, _hitFlash;
+        private float _hitTimer, _blinkTimer, _revealTimer;
+        private bool _wasHidden;
+
+        private readonly List<Image> _sightMarkers = new List<Image>();
+        private DamageArc[] _arcs;
+        private int _nextArc;
+
+        private sealed class Bar
         {
-            public GameObject Root;
-            public Image CooldownFill;
-            public Text Label;
+            public RectTransform Root;
+            public Image Fill, Lost;
+        }
+
+        private sealed class SkillView
+        {
+            public RectTransform Root;
+            public Text Name, Wait;
+            public Image Line;
+            public float Flash;
+            public bool WasReady = true;
+            public string Shown;
+            public int WaitShown = -1;
+        }
+
+        private struct DamageArc
+        {
+            public RectTransform Pivot;
+            public Image Image;
+            public Vector3 Source;
+            public float Timer;
+            public bool Blocked;
         }
 
         /// <summary>Wires dependencies (used by ArenaBuilder).</summary>
@@ -62,10 +97,10 @@ namespace Gravelight.UI
             if (Application.isPlaying) Build();
         }
 
-        /// <summary>Show the built-in "YOU DIED" message. The raid layer turns it off and shows its own summary.</summary>
+        /// <summary>Show the built-in "YOU DIED" message. The raid layer turns it off and shows its own page.</summary>
         public bool ShowDeathMessage { get; set; } = true;
 
-        /// <summary>True while the player works on something up close: what is only for fighting (the crosshair, the skills) is out of the way. How hurt they are still shows.</summary>
+        /// <summary>True while the player works on something up close: what is only for fighting (the ring, the skills) is out of the way. How hurt they are still shows.</summary>
         public bool Quiet { get; set; }
 
         /// <summary>Takes all of it off the screen, for the menus between raids.</summary>
@@ -79,186 +114,353 @@ namespace Gravelight.UI
             }
         }
 
-        private bool _hidden;
-        private Canvas _canvas;
+        /// <summary>How far the display stays from the edges of the screen.</summary>
+        public Vector2 Margin => _config != null ? _config.Margin : new Vector2(44f, 38f);
 
-        /// <summary>True while the Overwhelmed indicator is visible (for tests and the demo).</summary>
+        /// <summary>True while the warning of too many enemies is up (for tests and the demo).</summary>
         public bool IsOverwhelmedShown => _overwhelmed != null && _overwhelmed.enabled;
 
+        /// <summary>How red the edges of the screen are for want of health, 0..1 (for tests).</summary>
+        public float LowHealthShown => _lowGlow != null ? _lowGlow.color.a : 0f;
+
         private void Start() => Build();
+
+        private void OnDestroy()
+        {
+            if (_fighter == null) return;
+            _fighter.OnHitReceived -= HandleHit;
+            _fighter.OnDied -= HandleDied;
+        }
+
+        // ---------- building it ----------
 
         private void Build()
         {
             if (_built || _fighter == null || _config == null) return;
             _built = true;
+            _caster = _fighter.GetComponent<SkillCaster>();
+            _bow = _fighter.GetComponent<RangedAttack>();
+            _root = MenuKit.MakeCanvas(transform, "HudCanvas", 100);
+            _canvas = _root.GetComponent<Canvas>();
+            _canvas.enabled = !_hidden;
 
-            var canvasGo = new GameObject("HudCanvas", typeof(Canvas), typeof(CanvasScaler));
-            canvasGo.transform.SetParent(transform, false);
-            var canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 100;
-            _canvas = canvas;
-            canvas.enabled = !_hidden;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-            var root = (RectTransform)canvasGo.transform;
-            Font font = UiKit.DefaultFont;
+            // What covers the whole screen lies under all that is written.
+            _vanishTint = Cover("VanishTint");
+            _lowGlow = Cover("LowHealth");
+            _lowGlow.sprite = UiShapes.EdgeGlowSprite(_config.LowHealthClear);
+            _blinkFlash = Cover("BlinkFlash");
+            _hitFlash = Cover("HitFlash");
 
-            _flash = MakeImage(root, "HitFlash", new Color(0.6f, 0f, 0f, 0f));
-            Stretch(_flash.rectTransform);
-            _flash.raycastTarget = false;
-
-            Vector2 m = _config.ScreenMargin;
-            Vector2 size = _config.BarSize;
-            _healthFill = MakeBar(root, "Health", new Vector2(m.x, m.y), size, _config.HealthColor, out _);
-
-            _manaFill = MakeBar(root, "Mana", new Vector2(m.x, m.y + size.y + _config.BarSpacing), size, new Color(0.3f, 0.45f, 0.95f), out _);
-            _manaBar = (RectTransform)_manaFill.parent.parent;
-            _manaBar.gameObject.SetActive(false);
-
-            _engaged = MakeText(root, "Engaged", font, _config.SmallFontSize, TextAnchor.LowerLeft, UiSkin.Ivory);
-            Anchor(_engaged.rectTransform, Vector2.zero, EngagedPosition(false), new Vector2(400f, 30f), Vector2.zero);
-            Shade(_engaged);
-
-            _overwhelmed = MakeText(root, "Overwhelmed", font, _config.OverwhelmedFontSize, TextAnchor.MiddleCenter, _config.OverwhelmedColor);
-            _overwhelmed.text = _config.OverwhelmedText;
-            _overwhelmed.fontStyle = FontStyle.Bold;
-            Anchor(_overwhelmed.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(800f, 60f), new Vector2(0.5f, 1f));
-            var outline = _overwhelmed.gameObject.AddComponent<Outline>();
-            outline.effectColor = Color.black;
-            outline.effectDistance = new Vector2(2f, -2f);
-
-            _death = MakeText(root, "Death", font, 64, TextAnchor.MiddleCenter, new Color(0.75f, 0.05f, 0.05f));
-            _death.text = _config.DeathText;
-            _death.supportRichText = true;
-            Anchor(_death.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 200f), new Vector2(0.5f, 0.5f));
-            _death.enabled = false;
-
-            var cross = MakeImage(root, "Crosshair", new Color(1f, 0.97f, 0.88f, 0.7f));
-            cross.sprite = UiSkin.Reticle;
-            Anchor(cross.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f), new Vector2(0.5f, 0.5f));
-            _cross = cross;
-
-            BuildSkillUi(root, font);
-            BuildDamageIndicators(root);
+            BuildBody();
+            for (int i = 0; i < _skills.Length; i++) _skills[i] = MakeSkill(i);
+            BuildAim();
+            BuildWarnings();
 
             _fighter.OnHitReceived += HandleHit;
-            _fighter.OnDied += () => _death.enabled = ShowDeathMessage;
-        }
-
-        private void BuildSkillUi(RectTransform root, Font font)
-        {
-            _caster = _fighter.GetComponent<SkillCaster>();
-            _hudRoot = root;
-            Vector2 m = _config.ScreenMargin;
-            _wardLabel = MakeText(root, "Ward", font, _config.SmallFontSize, TextAnchor.LowerLeft, new Color(0.6f, 0.8f, 1f));
-            Shade(_wardLabel);
-            Anchor(_wardLabel.rectTransform, Vector2.zero, new Vector2(m.x + _config.BarSize.x + 12f, m.y + _config.BarSize.y + _config.BarSpacing), new Vector2(260f, 30f), Vector2.zero);
-            _wardLabel.enabled = false;
-
-            _bow = _fighter.GetComponent<RangedAttack>();
-            _drawFill = MakeBar(root, "Draw", Vector2.zero, new Vector2(160f, 8f), new Color(0.95f, 0.85f, 0.55f), out _);
-            _drawBar = (RectTransform)_drawFill.parent.parent;
-            Anchor(_drawBar, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(160f, 8f), new Vector2(0.5f, 0.5f));
-            _drawBar.gameObject.SetActive(false);
-
-            _vanishTint = MakeImage(root, "VanishTint", new Color(0f, 0f, 0f, 0f));
-            Stretch(_vanishTint.rectTransform);
-            _vanishTint.transform.SetSiblingIndex(0);
-            _vanishLabel = MakeText(root, "Vanished", font, _config.SmallFontSize + 6, TextAnchor.MiddleCenter, new Color(0.7f, 0.8f, 1f));
-            Anchor(_vanishLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -215f), new Vector2(700f, 40f), new Vector2(0.5f, 1f));
-            _vanishLabel.enabled = false;
-            Shade(_vanishLabel);
-
-            _blinkFlash = MakeImage(root, "BlinkFlash", new Color(0f, 0f, 0f, 0f));
-            Stretch(_blinkFlash.rectTransform);
-
-            for (int i = 0; i < _slotViews.Length; i++)
-            {
-                // An iron-bound plaque: a brass key cap on the left, the skill's name, and a
-                // cooldown that drains across the floor of the plaque.
-                var bg = UiSkin.Apply(MakeImage(root, "Skill" + i, Color.white), UiSkin.Panel);
-                Anchor(bg.rectTransform, new Vector2(0.5f, 0f), new Vector2(i == 0 ? -160f : 160f, 30f), new Vector2(300f, 66f), new Vector2(0.5f, 0f));
-                var floor = new GameObject("Floor", typeof(RectTransform)).GetComponent<RectTransform>();
-                floor.SetParent(bg.rectTransform, false);
-                Stretch(floor);
-                floor.offsetMin = new Vector2(11f, 11f);
-                floor.offsetMax = new Vector2(-11f, -11f);
-                var fill = MakeImage(floor, "Cooldown", new Color(0.42f, 0.36f, 0.26f, 0.55f));
-                fill.rectTransform.anchorMin = Vector2.zero;
-                fill.rectTransform.anchorMax = new Vector2(0f, 1f);
-                fill.rectTransform.offsetMin = Vector2.zero;
-                fill.rectTransform.offsetMax = Vector2.zero;
-                var cap = UiSkin.Apply(MakeImage(bg.rectTransform, "KeyCap", UiSkin.Brass), UiSkin.Plate);
-                Anchor(cap.rectTransform, new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(36f, 36f), new Vector2(0f, 0.5f));
-                var key = MakeText(cap.rectTransform, "Key", font, _config.SmallFontSize, TextAnchor.MiddleCenter, new Color(0.14f, 0.1f, 0.04f));
-                Stretch(key.rectTransform);
-                key.fontStyle = FontStyle.Bold;
-                key.text = i == 0 ? "Q" : "E";
-                var label = MakeText(bg.rectTransform, "Label", font, _config.SmallFontSize, TextAnchor.MiddleLeft, UiSkin.Ivory);
-                Stretch(label.rectTransform);
-                label.rectTransform.offsetMin = new Vector2(62f, 0f);
-                label.supportRichText = true;
-                Shade(label);
-                _slotViews[i] = new SkillSlotView { Root = bg.gameObject, CooldownFill = fill, Label = label };
-                bg.gameObject.SetActive(false);
-            }
-
+            _fighter.OnDied += HandleDied;
             if (_caster != null) _caster.OnSkillCast += s => { if (s is BlinkSkill) _blinkTimer = 1f; };
         }
 
-        private void UpdateSkillUi()
+        private Image Cover(string name)
         {
-            _cross.enabled = !Quiet;
-            ResourcePool mana = _caster != null ? _caster.Mana : null;
-            _manaBar.gameObject.SetActive(mana != null);
-            if (mana != null) SetFill(_manaFill, mana.Normalized);
-            _engaged.rectTransform.anchoredPosition = EngagedPosition(mana != null);
+            Image cover = UiKit.MakeImage(_root, name, Color.clear);
+            UiKit.Stretch(cover.rectTransform);
+            return cover;
+        }
 
-            for (int i = 0; i < _slotViews.Length; i++)
+        private void BuildBody()
+        {
+            _health = MakeBar("Health", _config.HealthBar.y, _config.HealthRed);
+            _mana = MakeBar("Mana", _config.ManaBarHeight, _config.ManaBlue);
+            _ward = UiKit.MakeImage(_health.Root, "Ward", _config.WardBlue);
+            const float thick = 3f, above = 3f;
+            UiKit.Anchor(_ward.rectTransform, new Vector2(0f, 1f), new Vector2(0f, above), new Vector2(0f, thick), Vector2.zero);
+            _healthNumber = Number("HealthNumber", 21, MenuKit.Bright);
+            _manaNumber = Number("ManaNumber", 17, MenuKit.Of(0xA9BEE6));
+            _wardNumber = Number("WardNumber", 17, _config.WardBlue);
+        }
+
+        // A thin dark trough with a line round it, as long as the settings say; the fill grows from its left.
+        private Bar MakeBar(string name, float high, Color colour)
+        {
+            Image trough = UiKit.MakeImage(_root, name + "Bar", MenuKit.Of(0x0B0A09, 0.74f));
+            UiKit.Anchor(trough.rectTransform, Vector2.zero, _config.Margin, new Vector2(_config.HealthBar.x, high), Vector2.zero);
+            RectTransform inner = MenuKit.Empty(trough.rectTransform, "Inner");
+            UiKit.Stretch(inner);
+            (inner.offsetMin, inner.offsetMax) = (Vector2.one * LineWide, Vector2.one * -LineWide);
+            var bar = new Bar { Root = trough.rectTransform, Lost = Fill(inner, name + "Lost", _config.LostColor), Fill = Fill(inner, name + "Fill", colour) };
+            bar.Fill.sprite = MenuArt.Bar;
+            MenuKit.Line(trough.rectTransform, MenuKit.Of(0x6A5B3F));
+            return bar;
+        }
+
+        private const float LineWide = 2f;
+
+        private static Image Fill(RectTransform inner, string name, Color colour)
+        {
+            Image fill = UiKit.MakeImage(inner, name, colour);
+            UiKit.Stretch(fill.rectTransform);
+            return fill;
+        }
+
+        private Text Number(string name, int size, Color colour)
+        {
+            Text number = MenuKit.OnPicture(MenuKit.Words(_root, name, "", size, colour, 0f, 0f, 0f));
+            number.font = UiSkin.PlainFont;
+            return number;
+        }
+
+        private SkillView MakeSkill(int index)
+        {
+            RectTransform root = MenuKit.Empty(_root, "Skill" + index);
+            var foot = new Vector2(0.5f, 0f);
+            UiKit.Anchor(root, foot, new Vector2(0f, _config.Margin.y), new Vector2(SkillWide, SkillHigh), foot);
+            const float line = 3f, words = 36f;
+            float cap = MenuKit.Key(root, index == 0 ? "Q" : "E", 0f, 2f).sizeDelta.x;
+            var view = new SkillView { Root = root };
+            view.Name = MenuKit.OnPicture(MenuKit.Heading(root, "Name", "", 21, Ready, cap + 11f, 1f, SkillWide - words));
+            view.Wait = MenuKit.OnPicture(MenuKit.Words(root, "Wait", "", 17, MenuKit.Body, SkillWide - 90f, 4f, 90f, TextAnchor.MiddleRight));
+            view.Wait.font = UiSkin.PlainFont;
+            Image under = UiKit.MakeImage(root, "Under", new Color(0f, 0f, 0f, 0.62f));
+            MenuKit.Place(under.rectTransform, 0f, SkillHigh - line - 2f, SkillWide, line + 2f);
+            RectTransform inner = MenuKit.Empty(under.rectTransform, "Inner");
+            UiKit.Stretch(inner);
+            (inner.offsetMin, inner.offsetMax) = (Vector2.one, -Vector2.one);
+            view.Line = Fill(inner, "Line", MenuKit.Accent);
+            root.gameObject.SetActive(false);
+            return view;
+        }
+
+        private void BuildAim()
+        {
+            var middle = new Vector2(0.5f, 0.5f);
+            _cross = UiKit.MakeImage(_root, "Crosshair", new Color(1f, 0.97f, 0.88f, 0.62f));
+            _cross.sprite = UiSkin.Reticle;
+            UiKit.Anchor(_cross.rectTransform, middle, Vector2.zero, new Vector2(20f, 20f), middle);
+
+            Image draw = UiKit.MakeImage(_root, "Draw", new Color(0f, 0f, 0f, 0.6f));
+            _draw = draw.rectTransform;
+            UiKit.Anchor(_draw, middle, new Vector2(0f, -38f), new Vector2(132f, 5f), middle);
+            RectTransform inner = MenuKit.Empty(_draw, "Inner");
+            UiKit.Stretch(inner);
+            (inner.offsetMin, inner.offsetMax) = (Vector2.one, -Vector2.one);
+            _drawn = Fill(inner, "DrawFill", MenuKit.Of(0xF0DB96));
+            _draw.gameObject.SetActive(false);
+
+            _arcs = new DamageArc[4];
+            Sprite arc = UiShapes.Arc(_config.DamageIndicatorRadius, _config.DamageIndicatorSize, out Rect place);
+            for (int i = 0; i < _arcs.Length; i++)
             {
-                PlayerSkill skill = _caster != null && i < _caster.Slots.Count ? _caster.Slots[i] : null;
-                SkillSlotView view = _slotViews[i];
-                view.Root.SetActive(skill != null && !_fighter.IsDead && !Quiet);
-                if (skill == null) continue;
-                CooldownTimer cd = skill.Cooldown;
-                float remaining = cd != null ? cd.Remaining : 0f;
-                string state = skill.IsActive ? "<color=#9FB8FF>active</color>"
-                    : remaining > 0f ? $"{Mathf.CeilToInt(remaining)}s"
-                    : mana != null && mana.Current < skill.ManaCost ? "<color=#8899CC>no mana</color>" : "ready";
-                view.Label.text = $"{skill.DisplayName}  <size={_config.SmallFontSize - 4}><color=#A89E88>{state}</color></size>";
-                view.CooldownFill.rectTransform.anchorMax = new Vector2(cd != null ? cd.Normalized : 0f, 1f);
+                RectTransform pivot = UiKit.MakePivot(_root, "DamageArc" + i, Vector2.zero);
+                Image shown = UiKit.MakePicture(pivot, "Arc", arc, place);
+                pivot.gameObject.SetActive(false);
+                _arcs[i] = new DamageArc { Pivot = pivot, Image = shown };
             }
+        }
 
-            bool hidden = _fighter.IsHidden && !_fighter.IsDead;
-            VanishSkill vanish = _caster != null ? _caster.Find<VanishSkill>() : null;
-            bool configured = vanish != null && vanish.Config != null;
-            Color tint = configured ? vanish.Config.ScreenTint : new Color(0.25f, 0.35f, 0.6f, 0.7f);
-            if (hidden) _vanishTint.sprite = UiShapes.EdgeGlowSprite(configured ? vanish.Config.ScreenTintClear : 0.55f);   // edges only
-            _vanishTint.color = hidden ? tint : new Color(0f, 0f, 0f, 0f);
-            if (_wasHidden && !hidden) _revealTimer = 1.5f;
-            _wasHidden = hidden;
-            _revealTimer -= Time.deltaTime;
-            _vanishLabel.enabled = hidden || _revealTimer > 0f;
-            _vanishLabel.text = hidden ? "VANISHED - unseen until you strike or loot" : "REVEALED";
-            if (_fighter.IsGrabbed)
-            {
-                _vanishLabel.enabled = true;
-                _vanishLabel.text = $"GRABBED - mash SPACE to break free ({_fighter.Grab.Presses}/{_fighter.Grab.PressesToBreak})";
-            }
+        private void BuildWarnings()
+        {
+            _overwhelmed = High("Overwhelmed", "Overwhelmed", 42, _config.OverwhelmedColor, WarningTop, heading: true);
+            _howMany = High("HowMany", "", 21, MenuKit.Bright, WarningTop + 58f);
+            _state = High("State", "", 30, Calm, StateTop, heading: true);
+            _stateLine = High("StateLine", "", 20, MenuKit.Body, StateTop + 43f);
 
-            _wardLabel.enabled = _fighter.Ward.IsActive && !_fighter.IsDead;
-            if (_wardLabel.enabled) _wardLabel.text = $"WARD {Mathf.CeilToInt(_fighter.Ward.Amount)}";
+            const float grabWide = 220f;
+            _grabKeys = MenuKit.KeysOnPicture(MenuKit.Keys(_root, "GrabKeys", 0f, 0f, TextAnchor.MiddleCenter, "Space", "again and again to break free"));
+            var top = new Vector2(0.5f, 1f);
+            UiKit.Anchor(_grabKeys, top, new Vector2(0f, -StateTop - 46f), _grabKeys.sizeDelta, top);
+            Image under = UiKit.MakeImage(_root, "Grab", new Color(0f, 0f, 0f, 0.62f));
+            _grabLine = under.rectTransform;
+            UiKit.Anchor(_grabLine, top, new Vector2(0f, -StateTop - 86f), new Vector2(grabWide, 6f), top);
+            RectTransform inner = MenuKit.Empty(_grabLine, "Inner");
+            UiKit.Stretch(inner);
+            (inner.offsetMin, inner.offsetMax) = (Vector2.one, -Vector2.one);
+            _grabbed = Fill(inner, "GrabFill", MenuKit.Accent);
+            _grabKeys.gameObject.SetActive(false);
+            _grabLine.gameObject.SetActive(false);
+
+            _death = UiKit.MakeText(_root, "Death", 64, TextAnchor.MiddleCenter, new Color(0.75f, 0.05f, 0.05f));
+            _death.text = _config.DeathText;
+            var middle = new Vector2(0.5f, 0.5f);
+            UiKit.Anchor(_death.rectTransform, middle, Vector2.zero, new Vector2(900f, 200f), middle);
+            _death.enabled = false;
+        }
+
+        // Words in the middle of the screen, their top this far below that of the screen.
+        private Text High(string name, string words, int size, Color colour, float top, bool heading = false)
+        {
+            Text made = heading ? MenuKit.Heading(_root, name, words, size, colour, 0f, 0f, 0f, TextAnchor.MiddleCenter, size * 0.1f)
+                : MenuKit.Words(_root, name, words, size, colour, 0f, 0f, 0f, TextAnchor.MiddleCenter);
+            var above = new Vector2(0.5f, 1f);
+            UiKit.Anchor(made.rectTransform, above, new Vector2(0f, -top), new Vector2(900f, size * 1.5f), above);
+            made.enabled = false;
+            return MenuKit.OnPicture(made);
+        }
+
+        // ---------- every frame ----------
+
+        private void LateUpdate()
+        {
+            if (!_built || _fighter.Health == null) return;
+            UpdateBody();
+            UpdateSkills();
+            UpdateAim();
+            UpdateWarnings();
             UpdateArcaneSight();
+            UpdateDamageArcs();
 
-            bool drawing = _bow != null && _bow.enabled && _bow.IsDrawing && !_fighter.IsDead && !Quiet;
-            _drawBar.gameObject.SetActive(drawing);
-            if (drawing) SetFill(_drawFill, _bow.Draw);
-
+            _hitTimer -= Time.deltaTime;
+            float hit = _config.HitFlashDuration > 0f ? Mathf.Clamp01(_hitTimer / _config.HitFlashDuration) * 0.35f : 0f;
+            _hitFlash.color = new Color(0.6f, 0f, 0f, hit);
             _blinkTimer = Mathf.Max(0f, _blinkTimer - Time.deltaTime * 5f);
             _blinkFlash.color = new Color(0.6f, 0.7f, 1f, 0.5f * _blinkTimer);
+        }
+
+        private void UpdateBody()
+        {
+            HealthModel health = _fighter.Health;
+            ResourcePool mana = _caster != null ? _caster.Mana : null;
+            float share = health.Normalized;
+
+            // The mana is under the health. What a blow has taken stays pale in the bar for a moment.
+            _mana.Root.gameObject.SetActive(mana != null);
+            float foot = _config.Margin.y + (mana != null ? _config.ManaBarHeight + BetweenBars : 0f);
+            _health.Root.anchoredPosition = new Vector2(_config.Margin.x, foot);
+            if (share < _healthBefore - 0.0005f) _lostAt = Time.time;
+            _healthBefore = share;
+            if (_lost <= share) _lost = share;
+            else if (Time.time - _lostAt > _config.LostStays) _lost = Mathf.MoveTowards(_lost, share, _config.LostGoes * Time.deltaTime);
+            SetShare(_health.Fill, share);
+            SetShare(_health.Lost, _lost);
+            float right = _config.Margin.x + _config.HealthBar.x + Beside;
+            Show(_healthNumber, ref _healthShown, Mathf.CeilToInt(health.Current), "", right, foot + _config.HealthBar.y * 0.5f);
+            _healthNumber.color = share < _config.LowHealth ? MenuKit.Warning : MenuKit.Bright;
+
+            _manaNumber.enabled = mana != null;
+            if (mana != null)
+            {
+                SetShare(_mana.Fill, mana.Normalized);
+                Show(_manaNumber, ref _manaShown, Mathf.FloorToInt(mana.Current), "", right, _config.Margin.y + _config.ManaBarHeight * 0.5f);
+            }
+
+            bool ward = _fighter.Ward.IsActive && !_fighter.IsDead;
+            _ward.enabled = _wardNumber.enabled = ward;
+            if (ward)
+            {
+                _ward.rectTransform.sizeDelta = new Vector2(_config.HealthBar.x * Mathf.Clamp01(_fighter.Ward.Amount / Mathf.Max(1f, health.Max)), _ward.rectTransform.sizeDelta.y);
+                Show(_wardNumber, ref _wardShown, Mathf.CeilToInt(_fighter.Ward.Amount), "+", right + _healthNumber.preferredWidth + Beside, foot + _config.HealthBar.y * 0.5f);
+            }
+
+            // With little left the edges swell red, the more so the less there is.
+            float want = _config.LowHealth > 0f ? Mathf.Clamp01(1f - share / _config.LowHealth) : 0f;
+            Color glow = _config.LowHealthGlow;
+            float swell = 0.86f + 0.14f * Mathf.Sin(Time.unscaledTime * _config.LowHealthPulse * 2f * Mathf.PI);
+            glow.a *= share < _config.LowHealth ? Mathf.Lerp(0.45f, 1f, want) * swell : 0f;
+            _lowGlow.color = glow;
+            _lowGlow.enabled = glow.a > 0f;
+        }
+
+        // A number beside a bar, its middle at the height of the bar's.
+        private static void Show(Text number, ref int shown, int now, string before, float x, float y)
+        {
+            if (now != shown)
+            {
+                shown = now;
+                number.text = before + now;
+            }
+            UiKit.Anchor(number.rectTransform, Vector2.zero, new Vector2(x, y), new Vector2(90f, number.fontSize * 1.5f), new Vector2(0f, 0.5f));
+        }
+
+        private static void SetShare(Image fill, float share) => fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(share), 1f);
+
+        private PlayerSkill SkillIn(int slot) => _caster != null && slot < _caster.Slots.Count ? _caster.Slots[slot] : null;
+
+        private void UpdateSkills()
+        {
+            ResourcePool mana = _caster != null ? _caster.Mana : null;
+            bool shown = !_fighter.IsDead && !Quiet;
+            int count = 0;
+            for (int i = 0; i < _skills.Length; i++) if (SkillIn(i) != null) count++;
+            float x = -(count - 1) * (SkillWide + SkillsApart) * 0.5f;
+            for (int i = 0; i < _skills.Length; i++)
+            {
+                PlayerSkill skill = SkillIn(i);
+                SkillView view = _skills[i];
+                view.Root.gameObject.SetActive(skill != null && shown);
+                if (skill == null) continue;
+                view.Root.anchoredPosition = new Vector2(x, _config.Margin.y);
+                x += SkillWide + SkillsApart;
+                if (shown) Show(view, skill, mana);
+            }
+        }
+
+        // Its line fills as it comes back, and is gilt once it can be used again; while it lasts, or lacks mana, it is blue.
+        private static void Show(SkillView view, PlayerSkill skill, ResourcePool mana)
+        {
+            CooldownTimer rest = skill.Cooldown;
+            int wait = rest != null ? Mathf.CeilToInt(rest.Remaining) : 0;
+            bool poor = mana != null && mana.Current < skill.ManaCost, back = wait == 0 && !skill.IsActive;
+            if (back && !view.WasReady) view.Flash = 1f;
+            view.WasReady = back;
+            view.Flash = Mathf.Max(0f, view.Flash - Time.deltaTime / SkillFlash);
+
+            if (view.Shown != skill.DisplayName) view.Name.text = view.Shown = skill.DisplayName;
+            int say = wait > 0 ? wait : skill.IsActive || !poor ? 0 : -2;      // the seconds; or nothing; or that there is no mana for it
+            if (say != view.WaitShown)
+            {
+                view.WaitShown = say;
+                view.Wait.text = say > 0 ? say.ToString() : say < 0 ? "no mana" : "";
+            }
+            SetShare(view.Line, rest != null && wait > 0 ? 1f - rest.Normalized : 1f);
+            Color line = skill.IsActive ? Calm : wait > 0 ? Waiting : poor ? MenuKit.Of(0x4F5F80) : MenuKit.Accent;
+            Color name = skill.IsActive ? Calm : wait > 0 || poor ? Waiting : Ready;
+            view.Line.color = Color.Lerp(line, Color.white, view.Flash);
+            view.Name.color = Color.Lerp(name, Color.white, view.Flash);
+        }
+
+        private void UpdateAim()
+        {
+            _cross.enabled = !Quiet;
+            bool drawing = _bow != null && _bow.enabled && _bow.IsDrawing && !_fighter.IsDead && !Quiet;
+            _draw.gameObject.SetActive(drawing);
+            if (drawing) SetShare(_drawn, _bow.Draw);
+        }
+
+        private void UpdateWarnings()
+        {
+            bool overwhelmed = _fighter.IsOverwhelmed && !_fighter.IsDead;
+            _overwhelmed.enabled = _howMany.enabled = overwhelmed;
+            if (overwhelmed)
+            {
+                Color c = _config.OverwhelmedColor;
+                c.a = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * _config.OverwhelmedPulseRate * Mathf.PI * 2f);
+                _overwhelmed.color = c;
+                if (_countShown != _fighter.EngagedCount)
+                {
+                    _countShown = _fighter.EngagedCount;
+                    _howMany.text = $"{_countShown} on you: your guard will not hold";
+                }
+            }
+
+            bool unseen = _fighter.IsHidden && !_fighter.IsDead, held = _fighter.IsGrabbed && !_fighter.IsDead;
+            VanishSkill vanish = _caster != null ? _caster.Find<VanishSkill>() : null;
+            bool configured = vanish != null && vanish.Config != null;
+            Color tint = configured ? vanish.Config.ScreenTint : new Color(0.085f, 0.13f, 0.235f, 0.45f);
+            if (unseen) _vanishTint.sprite = UiShapes.EdgeGlowSprite(configured ? vanish.Config.ScreenTintClear : 0.62f);   // edges only
+            _vanishTint.color = unseen ? tint : Color.clear;
+            if (_wasHidden && !unseen) _revealTimer = RevealedStays;
+            _wasHidden = unseen;
+            _revealTimer -= Time.deltaTime;
+
+            _state.enabled = held || unseen || _revealTimer > 0f;
+            _stateLine.enabled = unseen && !held;
+            _grabKeys.gameObject.SetActive(held);
+            _grabLine.gameObject.SetActive(held);
+            if (!_state.enabled) return;
+            _state.text = held ? "Grabbed" : unseen ? "Vanished" : "Revealed";
+            _state.color = held ? MenuKit.Warning : Calm;
+            if (unseen) _stateLine.text = "unseen until you strike or loot";
+            if (held) SetShare(_grabbed, _fighter.Grab.Presses / (float)_fighter.Grab.PressesToBreak);
         }
 
         // Arcane Sight: a marker over every living enemy within range, through walls.
@@ -291,8 +493,8 @@ namespace Gravelight.UI
         {
             while (_sightMarkers.Count <= index)
             {
-                Image img = MakeImage(_hudRoot, "SightMarker", new Color(0.75f, 0.55f, 1f, 0.85f));
-                img.rectTransform.sizeDelta = new Vector2(14f, 14f);
+                Image img = UiKit.MakeImage(_root, "SightMarker", new Color(0.75f, 0.55f, 1f, 0.85f));
+                img.rectTransform.sizeDelta = new Vector2(12f, 12f);
                 img.rectTransform.anchorMin = img.rectTransform.anchorMax = Vector2.zero;
                 img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
                 img.enabled = false;
@@ -301,27 +503,24 @@ namespace Gravelight.UI
             return _sightMarkers[index];
         }
 
-        private void OnDestroy()
-        {
-            if (_fighter != null) _fighter.OnHitReceived -= HandleHit;
-        }
+        // ---------- hits ----------
+
+        private void HandleDied() => _death.enabled = ShowDeathMessage;
 
         private void HandleHit(DamageResult result)
         {
-            if (result.HealthDamage > 0f) _flashTimer = _config.HitFlashDuration;
-            if (result.Outcome == HitOutcome.NoEffect || _config.DamageIndicatorSeconds <= 0f || _indicators == null) return;
+            if (result.HealthDamage > 0f) _hitTimer = _config.HitFlashDuration;
+            if (result.Outcome == HitOutcome.NoEffect || _config.DamageIndicatorSeconds <= 0f || _arcs == null) return;
             ShowDamageFrom(_fighter.LastHitSource, result.Outcome == HitOutcome.Blocked);
         }
 
         /// <summary>Shows an arc pointing at <paramref name="source"/> (also used by tests).</summary>
         public void ShowDamageFrom(Vector3 source, bool blocked)
         {
-            DamageArc arc = _indicators[_nextIndicator];
-            _nextIndicator = (_nextIndicator + 1) % _indicators.Length;
-            arc.Source = source;
-            arc.Timer = _config.DamageIndicatorSeconds;
-            arc.Blocked = blocked;
-            _indicators[(_nextIndicator + _indicators.Length - 1) % _indicators.Length] = arc;
+            DamageArc arc = _arcs[_nextArc];
+            (arc.Source, arc.Timer, arc.Blocked) = (source, _config.DamageIndicatorSeconds, blocked);
+            _arcs[_nextArc] = arc;
+            _nextArc = (_nextArc + 1) % _arcs.Length;
         }
 
         /// <summary>How many damage arcs are showing (for tests).</summary>
@@ -330,7 +529,7 @@ namespace Gravelight.UI
             get
             {
                 int n = 0;
-                if (_indicators != null) foreach (DamageArc a in _indicators) if (a.Timer > 0f) n++;
+                if (_arcs != null) foreach (DamageArc a in _arcs) if (a.Timer > 0f) n++;
                 return n;
             }
         }
@@ -339,182 +538,28 @@ namespace Gravelight.UI
         public float LastIndicatorAngle { get; private set; }
 
         // Arcs follow the player's turning, so the attacker stays pointed at while the arc fades.
-        private void UpdateDamageIndicators()
+        private void UpdateDamageArcs()
         {
-            if (_indicators == null) return;
             Vector3 me = _fighter.transform.position;
-            for (int i = 0; i < _indicators.Length; i++)
+            int newest = (_nextArc + _arcs.Length - 1) % _arcs.Length;
+            for (int i = 0; i < _arcs.Length; i++)
             {
-                DamageArc arc = _indicators[i];
+                DamageArc arc = _arcs[i];
                 if (arc.Timer <= 0f)
                 {
                     if (arc.Pivot.gameObject.activeSelf) arc.Pivot.gameObject.SetActive(false);
                     continue;
                 }
                 arc.Timer -= Time.unscaledDeltaTime;
-                _indicators[i] = arc;
+                _arcs[i] = arc;
                 float angle = HitDirection.RelativeAngle(_fighter.Yaw, arc.Source.x - me.x, arc.Source.z - me.z);
-                if (i == (_nextIndicator + _indicators.Length - 1) % _indicators.Length) LastIndicatorAngle = angle;
+                if (i == newest) LastIndicatorAngle = angle;
                 arc.Pivot.gameObject.SetActive(arc.Timer > 0f && !_fighter.IsDead);
                 arc.Pivot.localRotation = Quaternion.Euler(0f, 0f, -angle);
                 Color c = arc.Blocked ? _config.BlockedIndicatorColor : _config.DamageIndicatorColor;
                 c.a *= Mathf.Clamp01(arc.Timer / (_config.DamageIndicatorSeconds * 0.6f));
                 arc.Image.color = c;
             }
-        }
-
-        private struct DamageArc
-        {
-            public RectTransform Pivot;
-            public Image Image;
-            public Vector3 Source;
-            public float Timer;
-            public bool Blocked;
-        }
-
-        private DamageArc[] _indicators;
-        private int _nextIndicator;
-
-        private void BuildDamageIndicators(RectTransform root)
-        {
-            _indicators = new DamageArc[4];
-            for (int i = 0; i < _indicators.Length; i++)
-            {
-                var pivotGo = new GameObject("DamageArc" + i, typeof(RectTransform));
-                pivotGo.transform.SetParent(root, false);
-                var pivot = (RectTransform)pivotGo.transform;
-                pivot.anchorMin = pivot.anchorMax = new Vector2(0.5f, 0.5f);
-                pivot.sizeDelta = Vector2.zero;
-                Image bar = MakeImage(pivot, "Bar", _config.DamageIndicatorColor);
-                Anchor(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, _config.DamageIndicatorRadius), _config.DamageIndicatorSize, new Vector2(0.5f, 0.5f));
-                bar.raycastTarget = false;
-                pivotGo.SetActive(false);
-                _indicators[i] = new DamageArc { Pivot = pivot, Image = bar };
-            }
-        }
-
-        // The engaged count sits above the health bar, or above the mana bar when there is one.
-        private Vector2 EngagedPosition(bool manaShown)
-        {
-            Vector2 m = _config.ScreenMargin;
-            float rows = manaShown ? 2f : 1f;
-            return new Vector2(m.x + 4f, m.y + (_config.BarSize.y + _config.BarSpacing) * rows);
-        }
-
-        private void LateUpdate()
-        {
-            if (!_built || _fighter.Health == null) return;
-            UpdateDamageIndicators();
-
-            SetFill(_healthFill, _fighter.Health.Normalized);
-
-
-            bool overwhelmed = _fighter.IsOverwhelmed && !_fighter.IsDead;
-            _overwhelmed.enabled = overwhelmed;
-            if (overwhelmed)
-            {
-                float pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * _config.OverwhelmedPulseRate * Mathf.PI * 2f);
-                Color c = _config.OverwhelmedColor;
-                c.a = pulse;
-                _overwhelmed.color = c;
-            }
-
-            int threshold = _fighter.Overwhelmed.Threshold;
-            _engaged.text = $"Engaged: {_fighter.EngagedCount} / {threshold - 1} fair";
-            _engaged.color = overwhelmed ? _config.OverwhelmedColor : UiSkin.Ivory;
-            _engaged.enabled = !Quiet || _fighter.EngagedCount > 0;   // up close there may be words where it stands, so there it is only a warning
-
-            UpdateSkillUi();
-
-            _flashTimer -= Time.deltaTime;
-            float a = _config.HitFlashDuration > 0f ? Mathf.Clamp01(_flashTimer / _config.HitFlashDuration) * 0.35f : 0f;
-            _flash.color = new Color(0.6f, 0f, 0f, a);
-        }
-
-        private const float CapWidth = 9f;
-
-        // A dark edge round HUD text, so it reads over bright stone.
-        private static void Shade(Text text)
-        {
-            var outline = text.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-        }
-
-        private static void SetFill(RectTransform fill, float normalized)
-        {
-            fill.anchorMax = new Vector2(Mathf.Clamp01(normalized), 1f);
-        }
-
-        private static RectTransform MakeBar(RectTransform parent, string name, Vector2 position, Vector2 size, Color color, out Image fillImage)
-        {
-            // A recessed trough with a brass cap at each end; the fill carries a soft shine.
-            var bg = UiSkin.Apply(MakeImage(parent, name + "Bar", Color.white), UiSkin.Trough);
-            Anchor(bg.rectTransform, Vector2.zero, position, size, Vector2.zero);
-            var inner = new GameObject("Inner", typeof(RectTransform)).GetComponent<RectTransform>();
-            inner.SetParent(bg.rectTransform, false);
-            Stretch(inner);
-            inner.offsetMin = new Vector2(CapWidth + 1f, 3f);
-            inner.offsetMax = new Vector2(-CapWidth - 1f, -3f);
-            fillImage = MakeImage(inner, name + "Fill", color);
-            fillImage.sprite = UiSkin.Fill;
-            var fill = fillImage.rectTransform;
-            fill.anchorMin = Vector2.zero;
-            fill.anchorMax = Vector2.one;
-            fill.offsetMin = Vector2.zero;
-            fill.offsetMax = Vector2.zero;
-            for (int side = 0; side < 2; side++)
-            {
-                var cap = UiSkin.Apply(MakeImage(bg.rectTransform, side == 0 ? "CapLeft" : "CapRight", UiSkin.Brass), UiSkin.Plate);
-                cap.rectTransform.anchorMin = new Vector2(side, 0f);
-                cap.rectTransform.anchorMax = new Vector2(side, 1f);
-                cap.rectTransform.pivot = new Vector2(side, 0.5f);
-                cap.rectTransform.sizeDelta = new Vector2(CapWidth, size.y < 16f ? 0f : 4f);
-                cap.rectTransform.anchoredPosition = Vector2.zero;
-            }
-            return fill;
-        }
-
-        private static Image MakeImage(RectTransform parent, string name, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            var image = go.GetComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        private static Text MakeText(RectTransform parent, string name, Font font, int size, TextAnchor align, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            var text = go.GetComponent<Text>();
-            text.font = font == UiSkin.Font ? UiSkin.FontFor(size) : font;   // headings in small capitals
-            text.fontSize = size;
-            text.alignment = align;
-            text.color = color;
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            return text;
-        }
-
-        private static void Anchor(RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size, Vector2 pivot)
-        {
-            rt.anchorMin = anchor;
-            rt.anchorMax = anchor;
-            rt.pivot = pivot;
-            rt.anchoredPosition = position;
-            rt.sizeDelta = size;
-        }
-
-        private static void Stretch(RectTransform rt)
-        {
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
         }
     }
 }

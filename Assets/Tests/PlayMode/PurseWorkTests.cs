@@ -406,9 +406,8 @@ namespace Gravelight.Tests.PlayMode
                 yield return null;
             }
             foreach (bool left in new[] { false, true }) AssertInPicture(Arm(left).Hand.TransformPoint(Arm(left).PalmAt), left ? "the left hand" : "the right hand");
-            Text note = Named("Note"), help = Texts.Single(t => t.text.Contains("RMB"));
+            Text note = Named("Note"), help = Texts.Single(t => t.name == "Does" && t.text.Contains("close your hand"));
             StringAssert.Contains("One try", note.text);
-            StringAssert.Contains("close your hand", help.text);
             Rect words = On(note), below = On(help);
             Assert.IsTrue(words.xMin > 0f && words.xMax < Screen.width && words.yMin > 0f, $"the note is on the screen: {words}");
             Assert.IsFalse(words.Overlaps(below), $"the note {words} is not on the help {below}");

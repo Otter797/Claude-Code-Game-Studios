@@ -364,7 +364,8 @@ namespace Gravelight.Tests.PlayMode
                         foreach (Vector3 p in points)
                         {
                             Vector3 at = jar.InverseTransformPoint(p);
-                            float deep = at.y > 0.002f && at.y < SealRig.JarHigh ? 0.0325f - new Vector2(at.x, at.z).magnitude : 0f;
+                            // The shortest way out of it, to its side or over its top: a finger that brushes over the lid is not deep in it.
+                            float deep = at.y > 0.002f ? Mathf.Min(0.0325f - new Vector2(at.x, at.z).magnitude, SealRig.JarHigh - at.y) : 0f;
                             if (deep > deepest) (deepest, where) = (deep, $"in jar {j + 1} when it {what}, {t:F2} s after that began");
                         }
                     }
