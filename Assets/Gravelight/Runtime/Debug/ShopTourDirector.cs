@@ -114,7 +114,7 @@ namespace Gravelight.DebugTools
             raid.ShowTab(HubTab.Trader);
             yield return new WaitForSecondsRealtime(0.3f);
             yield return Shot("menu-04-trader");
-            string[] merchantShots = { "menu-05-apothecary", "menu-06-fence", "menu-07-trainer", "menu-08-watch" };
+            string[] merchantShots = { "menu-05-apothecary", "menu-06-fence", "menu-07-trainer", "menu-08-watch", "menu-10-armourer" };
             for (int i = 0; i < merchantShots.Length; i++)
             {
                 raid.SelectMerchant(i + 1);

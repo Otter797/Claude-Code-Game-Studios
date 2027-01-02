@@ -29,9 +29,10 @@ namespace Gravelight.Raid
         public EndLine[] Account;
         /// <summary>A line under the account.</summary>
         public string Note;
-        /// <summary>What was found, and what had been brought: the weapon (Name empty = none) and the bag.</summary>
+        /// <summary>What was found, and what had been brought: the weapon (Name empty = none), what was worn of it, and the bag.</summary>
         public PackSlot[] Found, Bag;
         public PackSlot Weapon;
+        public WornView Worn;
         /// <summary>A line under what had been brought.</summary>
         public string BroughtNote;
     }
@@ -68,6 +69,7 @@ namespace Gravelight.Raid
         private readonly Image _rule;
         private readonly Row[] _rows = new Row[MaxLines];
         private readonly ItemGrid _found, _bag, _weapon;
+        private readonly WornPlaces _worn;
         private float _shownFor;
 
         /// <summary>The player has seen enough.</summary>
@@ -119,7 +121,9 @@ namespace Gravelight.Raid
             _broughtTitle = MenuKit.Heading(on, "BroughtTitle", "", 26, MenuKit.Subhead, brought, top + 18f, half);
             _broughtLost = MenuKit.Words(on, "BroughtLost", "lost", 20, MenuKit.Warning, brought, top + 24f, half, TextAnchor.MiddleRight);
             _weapon = new ItemGrid(on, "BroughtWeapon", brought, top + head, 4, 1, Cell, tip, lines: false);
-            _weaponName = MenuKit.Words(on, "WeaponName", "", 21, MenuKit.Body, brought + 4f * Cell + 18f, top + head + 15f, half - 4f * Cell - 18f);
+            _weaponName = MenuKit.Words(on, "WeaponName", "", 20, MenuKit.Body, brought, top + head + Cell + 9f, half);
+            const float apart = 14f;
+            _worn = new WornPlaces(on, "BroughtWorn", WornPlaces.Row(brought + half - 4f * Cell - 3f * apart, top + head, Cell, apart), tip);
             _bag = new ItemGrid(on, "BroughtBag", brought, down - rows * Cell, columns, rows, Cell, tip);
             _broughtNote = MenuKit.Words(on, "BroughtNote", "", 19, MenuKit.Body, brought, down + 20f, half);
             _page.gameObject.SetActive(false);
@@ -173,6 +177,9 @@ namespace Gravelight.Raid
             _found.Show(Shown(view.Found, lost));
             _bag.Show(Shown(view.Bag, lost));
             _weapon.Show(weapon ? Shown(new[] { view.Weapon }, lost) : null);
+            WornView worn = view.Worn;
+            worn.Places = Shown(worn.Places, lost);
+            _worn.Show(worn);
             _weaponName.text = weapon ? view.Weapon.Name : "No weapon";
             _broughtNote.text = view.BroughtNote ?? "";
 

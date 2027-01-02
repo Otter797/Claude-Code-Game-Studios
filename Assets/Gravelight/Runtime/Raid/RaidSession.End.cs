@@ -54,6 +54,7 @@ namespace Gravelight.Raid
             var exit = Target as ExitPoint;
             _account = Account("You got out", true, "Way out", exit != null ? exit.DisplayName : null);
             LastSummary = RaidResolver.Extract(Stash, Carry);
+            KeepWearing();
             Save();
             EndRaid(0f);
         }
@@ -115,20 +116,31 @@ namespace Gravelight.Raid
             // Supplies that were found are finds too, as far as there are more of them than were brought.
             string weapon = ChosenClass != null ? ChosenClass.WeaponItemId : null;
             List<PackSlot> found = SlotsOf(loot), bag = new List<PackSlot>();
+            WornView worn = Worn();
             foreach (InventoryEntry e in gear)
             {
-                int brought = Mathf.Min(e.Count, Brought(e.ItemId)), inBag = brought - (e.ItemId == weapon && brought > 0 ? 1 : 0);
-                if (inBag > 0) bag.Add(GridSlot(e.ItemId, inBag));
-                if (e.Count > brought) found.Add(GridSlot(e.ItemId, e.Count - brought));
+                int brought = Mathf.Min(e.Count, Brought(e.ItemId)), inBag = brought - Mathf.Min(brought, OnBody(e.ItemId));
+                bool alone = IsArmour(e.ItemId);        // each has a place of its own
+                if (inBag > 0) Lie(bag, e.ItemId, inBag, alone);
+                if (e.Count > brought) Lie(found, e.ItemId, e.Count - brought, alone);
+                // What is worn but was found is a find.
+                if (brought == 0 && alone && IsWorn(e.ItemId)) worn.Places[(int)PlaceOf(e.ItemId)] = default;
             }
             var view = new EndView
             {
-                Title = title, GotOut = gotOut, Account = lines.ToArray(), Found = found.ToArray(), Bag = bag.ToArray(),
+                Title = title, GotOut = gotOut, Account = lines.ToArray(), Found = found.ToArray(), Bag = bag.ToArray(), Worn = worn,
                 Note = gotOut ? $"There are {Sum(Stash.Gold + Carry.LootGold)} gold in your stash now." : $"Your stash is safe, with the {Sum(Stash.Gold)} gold in it.",
                 BroughtNote = WhatIsGone(),
             };
             if (gear.Exists(e => e.ItemId == weapon)) view.Weapon = GridSlot(weapon, 1);
             return view;
+        }
+
+        private void Lie(List<PackSlot> on, string itemId, int count, bool alone)
+        {
+            if (!alone) on.Add(GridSlot(itemId, count));
+            else
+                for (; count > 0; count--) on.Add(GridSlot(itemId, 1));
         }
 
         private static string Sum(int gold) => gold.ToString("N0", CultureInfo.InvariantCulture);

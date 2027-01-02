@@ -22,6 +22,20 @@ MonoBehaviour:
   HitFlesh: {fileID: 8300000, guid: edcb4434e7996974999ad5e6ffb4a3f6, type: 3}
   BlockClang: {fileID: 8300000, guid: a13eeb70510cd0e43be5503a0008d882, type: 3}
   CombatVolume: 0.8
+  ArmourStruck:
+  - {fileID: 8300000, guid: 14b95e8505efcea42ae98c9aeca1b64c, type: 3}
+  - {fileID: 8300000, guid: f7199de36372d804ab5bb7d3aede59c1, type: 3}
+  - {fileID: 8300000, guid: 8323474218238df4abebb9d096b30bbd, type: 3}
+  ArmourSteps:
+  - {fileID: 0}
+  - {fileID: 8300000, guid: fe1cf5ad2a9e0d6499a010b13cc7e306, type: 3}
+  - {fileID: 8300000, guid: 0e2debb87aa638040972097ac2284985, type: 3}
+  ArmourPutOn:
+  - {fileID: 8300000, guid: 2369b2625559e224a8462cdbcd033bf5, type: 3}
+  - {fileID: 8300000, guid: f68c72746df48a24fbaf5c02caf6c2a5, type: 3}
+  - {fileID: 8300000, guid: ef97acd383b3d544db33f5e595f0fdb1, type: 3}
+  ArmourStepVolume: 0.4
+  ArmourLoudAt: 0.3
   HoundGrowl: {fileID: 8300000, guid: aadf6b97ec7beca4caa4d3bcc27011f7, type: 3}
   GhoulScreech: {fileID: 8300000, guid: 0fa8d1a0755601946bc94da3279de5e7, type: 3}
   BoltCast: {fileID: 8300000, guid: f0067041c5d1cad48bd054569de5057a, type: 3}

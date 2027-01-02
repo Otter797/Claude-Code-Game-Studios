@@ -20,6 +20,17 @@ namespace Gravelight.Config
         public AudioClip BlockClang;
         [Range(0f, 1f)] public float CombatVolume = 0.8f;
 
+        [Header("Armour (leather, mail, plate)")]
+        [Tooltip("A blow lands on the player's armour, by what it is made of: leather, mail, plate.")]
+        public AudioClip[] ArmourStruck = new AudioClip[0];
+        [Tooltip("What a step adds to the footstep's sound, by the heaviest that is worn. One that is left out adds nothing.")]
+        public AudioClip[] ArmourSteps = new AudioClip[0];
+        [Tooltip("A piece is put on or taken off.")]
+        public AudioClip[] ArmourPutOn = new AudioClip[0];
+        [Tooltip("How loud the steps are in armour that is heard farther by the share below; the lighter it is, the quieter.")]
+        [Range(0f, 1f)] public float ArmourStepVolume = 0.4f;
+        [Min(0.01f)] public float ArmourLoudAt = 0.3f;
+
         [Header("Enemies")]
         public AudioClip HoundGrowl;
         public AudioClip GhoulScreech;

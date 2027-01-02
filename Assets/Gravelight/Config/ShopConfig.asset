@@ -88,6 +88,42 @@ MonoBehaviour:
   - ItemId: bolts
     Price: 25
     Count: 15
+  - ItemId: leather_cap
+    Price: 20
+    Count: 1
+  - ItemId: leather_jerkin
+    Price: 45
+    Count: 1
+  - ItemId: leather_gloves
+    Price: 15
+    Count: 1
+  - ItemId: leather_boots
+    Price: 20
+    Count: 1
+  - ItemId: mail_coif
+    Price: 50
+    Count: 1
+  - ItemId: mail_hauberk
+    Price: 110
+    Count: 1
+  - ItemId: mail_gauntlets
+    Price: 40
+    Count: 1
+  - ItemId: mail_chausses
+    Price: 50
+    Count: 1
+  - ItemId: great_helm
+    Price: 90
+    Count: 1
+  - ItemId: steel_cuirass
+    Price: 220
+    Count: 1
+  - ItemId: steel_gauntlets
+    Price: 70
+    Count: 1
+  - ItemId: steel_greaves
+    Price: 100
+    Count: 1
   Merchants:
   - Name: Hale
     Title: Quartermaster
@@ -144,6 +180,24 @@ MonoBehaviour:
     Kind: 3
     SignItemId: cursed_relic
     ItemIds: []
+  - Name: Hedda
+    Title: Armourer
+    Greeting: It only has to hold once. Mine does.
+    Kind: 0
+    SignItemId: great_helm
+    ItemIds:
+    - leather_cap
+    - leather_jerkin
+    - leather_gloves
+    - leather_boots
+    - mail_coif
+    - mail_hauberk
+    - mail_gauntlets
+    - mail_chausses
+    - great_helm
+    - steel_cuirass
+    - steel_gauntlets
+    - steel_greaves
   Treasures:
   - ItemId: silver_chalice
     Price: 60
@@ -171,6 +225,7 @@ MonoBehaviour:
     Price: 140
   - ItemId: cursed_relic
     Price: 140
+  ArmourSellsFor: 0.4
   WorthTiers: 19000000370000005000000078000000
   Quests:
   - Id: garrison_dice

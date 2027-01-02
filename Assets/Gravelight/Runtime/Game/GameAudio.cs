@@ -93,6 +93,7 @@ namespace Gravelight.Game
                 _raid.Taken += HandleTaken;
                 _raid.PutDown += HandlePutDown;
                 _raid.Uncovered += HandleUncovered;
+                _raid.Dressed += HandleDressed;
             }
             UI.MenuKit.Touched += HandleMenuTouched;
             _chests = FindObjectsByType<LockedChest>(FindObjectsSortMode.None);
@@ -137,6 +138,7 @@ namespace Gravelight.Game
                 _raid.Taken -= HandleTaken;
                 _raid.PutDown -= HandlePutDown;
                 _raid.Uncovered -= HandleUncovered;
+                _raid.Dressed -= HandleDressed;
             }
             UI.MenuKit.Touched -= HandleMenuTouched;
             if (_games != null) _games.SoundRequested -= HandleMinigameSound;
@@ -173,7 +175,11 @@ namespace Gravelight.Game
             _lastPosition = p;
             bool grounded = _controller == null || _controller.isGrounded;
             if (!_player.IsDead && _config.Footsteps.Length > 0 && _steps.Advance(moved.magnitude, grounded))
+            {
+                float heavy = Mathf.Clamp01((_player.Outfit.Heard - 1f) / _config.ArmourLoudAt);
+                Play(Of(_config.ArmourSteps, _player.Outfit.Heaviest), p + Vector3.up * 0.8f, _config.ArmourStepVolume * heavy, Random.Range(0.92f, 1.08f));
                 Play(_config.Footsteps[Random.Range(0, _config.Footsteps.Length)], p, _config.FootstepVolume, Random.Range(0.9f, 1.1f));
+            }
 
             if (_player.IsGrabbed && !_wasGrabbed) Play(_config.GhoulScreech, p, _config.EnemyVolume);
             _wasGrabbed = _player.IsGrabbed;
@@ -217,8 +223,21 @@ namespace Gravelight.Game
             Play(result.Outcome == HitOutcome.Blocked ? _config.BlockClang : _config.HitFlesh, at, _config.CombatVolume);
         }
 
-        private void HandleHitReceived(DamageResult result) =>
-            Play(result.Outcome == HitOutcome.Blocked ? _config.BlockClang : _config.HitFlesh, _player.transform.position + Vector3.up, _config.CombatVolume);
+        private void HandleHitReceived(DamageResult result)
+        {
+            AudioClip armour = Of(_config.ArmourStruck, _player.StruckArmour), open = armour != null ? armour : _config.HitFlesh;
+            Play(result.Outcome == HitOutcome.Blocked ? _config.BlockClang : open, _player.transform.position + Vector3.up, _config.CombatVolume, armour != null ? Random.Range(0.94f, 1.06f) : 1f);
+        }
+
+        // The one among these for leather, mail or plate, if there is one.
+        private static AudioClip Of(AudioClip[] clips, ArmourWeight? made) => made != null && (int)made < clips.Length ? clips[(int)made] : null;
+
+        // Between raids as well, and there the ears are not where the player is.
+        private void HandleDressed(string itemId)
+        {
+            Camera eye = Camera.main;
+            if (eye != null) Play(Of(_config.ArmourPutOn, _raid.WeightOf(itemId)), eye.transform.position, _config.LootVolume, Random.Range(0.95f, 1.05f));
+        }
 
         private void HandleTaken(string itemId)
         {

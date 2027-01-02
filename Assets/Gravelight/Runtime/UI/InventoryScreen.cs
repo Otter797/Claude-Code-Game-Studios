@@ -13,10 +13,11 @@ using UnityEngine.UI;
 namespace Gravelight.UI
 {
     /// <summary>
-    /// The bag page of a raid (Tab or I, or Select on a gamepad; it opens by itself when something is opened): the weapon in hand, the bag,
-    /// and beside it what is being looked through, a chest or the floor before the player. A click moves a thing to the other side; it can
-    /// also be dragged, and turned with R. F takes all there is. What was opened shows its things one after another. The world does not
-    /// stop meanwhile: the player stands still, and a blow closes the page.
+    /// The bag page of a raid (Tab or I, or Select on a gamepad; it opens by itself when something is opened): the weapon in hand and what
+    /// is worn, the bag, and beside it what is being looked through, a chest or the floor before the player. A click moves a thing to the
+    /// other side; it can also be dragged, and turned with R. F takes all there is. Armour is put on by dragging it to its place, with E
+    /// or with the right button, and a click takes it off. What was opened shows its things one after another. The world does not stop
+    /// meanwhile: the player stands still, and a blow closes the page.
     /// </summary>
     public sealed class InventoryScreen : MonoBehaviour
     {
@@ -39,7 +40,8 @@ namespace Gravelight.UI
         private Dictionary<string, int> _prices;
         private RectTransform _panel, _keysAtBox, _keys;
         private ItemGrid _weapon, _bag, _box;
-        private Text _weaponName, _bagNote, _boxName, _boxNote, _purse, _worth, _said;
+        private WornPlaces _worn;
+        private Text _weaponName, _wornNote, _bagNote, _boxName, _boxNote, _purse, _worth, _said;
         private IFighterInput _savedInput;
         private int _shown = -1, _openedIn = -1;
         private float _nextIn, _closeIn, _saidFor;
@@ -52,6 +54,8 @@ namespace Gravelight.UI
         public ItemGrid BagGrid => _bag;
         /// <summary>The bag's grid, and the grid of what is being looked through (for tests).</summary>
         public ItemGrid BoxGrid => _box;
+        /// <summary>The places for what is worn (for tests).</summary>
+        public WornPlaces Worn => _worn;
         /// <summary>What the bag and the purse are worth as last shown, gold (for tests).</summary>
         public int WorthShown { get; private set; }
         /// <summary>What lies in the bag, and in what is being looked through, in the order of their grids' blocks (for tests).</summary>
@@ -229,7 +233,7 @@ namespace Gravelight.UI
             RaidCarry carry = _raid.Carry;
             _raid.Bag.Follow();
             GridStore bag = _raid.Bag.Store, box = _raid.Box.Store;
-            int now = unchecked((bag.Changes * 397 ^ box.Changes) * 397 ^ carry.LootGold);
+            int now = unchecked(((bag.Changes * 397 ^ box.Changes) * 397 ^ carry.LootGold) * 397 ^ _player.Outfit.Changes);
             if (now == _shown) return;
             _shown = now;
 
@@ -238,6 +242,9 @@ namespace Gravelight.UI
             bool armed = !string.IsNullOrEmpty(weapon) && carry.Gear.Count(weapon) > 0;
             _weapon.Show(armed ? new[] { _raid.GridSlot(weapon, 1) } : null);
             _weaponName.text = armed ? _raid.ItemName(weapon) : "No weapon";
+            WornView worn = _raid.Worn();
+            _worn.Show(worn);
+            _wornNote.text = worn.Note;
             _bag.Show(Slots(bag, _inBag, _raid.IsAtBox ? "Click: put it back." : "Click: put it down."));
             _bagNote.text = $"{bag.CellsTaken} of {bag.Columns * bag.Rows}";
 
@@ -261,7 +268,7 @@ namespace Gravelight.UI
                 PackSlot slot = b.Seen ? _raid.GridSlot(b.Id, b.Count) : new PackSlot { Name = "?", Kind = "Not looked at yet" };
                 (slot.Width, slot.Height, slot.Turned) = (b.Wide, b.High, b.Turned);
                 (slot.HasSpot, slot.Column, slot.Row) = (true, b.Column, b.Row);
-                if (b.Seen) slot.Tip = tip;
+                if (b.Seen) slot.Tip = slot.CanWear ? tip + "\nE, or the right button: put it on." : tip;
                 slots[i] = slot;
             }
             return slots;
@@ -310,6 +317,10 @@ namespace Gravelight.UI
             MenuKit.Heading(on, "WeaponTitle", "In hand", 26, MenuKit.Subhead, left, top + 18f, held);
             _weapon = new ItemGrid(on, "GearWeapon", left, grids, WeaponCells, 1, Cell, tip, lines: false);
             _weaponName = MenuKit.Words(on, "WeaponName", "", 20, MenuKit.Body, left, grids + Cell + 8f, held);
+            const float place = 56f, between = (held - 4f * place) / 3f, worn = Cell + 42f;
+            MenuKit.Heading(on, "WornTitle", "Worn", 21, MenuKit.Subhead, left, grids + worn, held);
+            _worn = new WornPlaces(on, "Worn", WornPlaces.Row(left, grids + worn + 34f, place, between), tip, Cell);
+            _wornNote = MenuKit.Lines(on, "WornNote", "", 17, MenuKit.Body, left, grids + worn + 34f + place + 6f, held, 48f);
             float sums = grids + MostRows * Cell - 118f;
             _purse = Sum(on, "Purse", "Gold found", left, sums, held);
             _worth = Sum(on, "Worth", "Worth in all", left, sums + 40f, held);
@@ -324,11 +335,23 @@ namespace Gravelight.UI
             _box = new ItemGrid(on, "Box", box, grids, MostColumns, MostRows, Cell, tip);
 
             _bag.Clicked += i => _raid.PutAway(At(_inBag, i));
-            _bag.Sent += i => _raid.PutAway(At(_inBag, i));
+            _bag.Sent += i => { if (!_bag.ItemAt(i).CanWear) _raid.PutAway(At(_inBag, i)); else _raid.PutOn(At(_inBag, i)); };
+            _bag.Used += i => _raid.PutOn(At(_inBag, i));
             _box.Clicked += i => _raid.TakeOut(At(_inBox, i));
-            _box.Sent += i => _raid.TakeOut(At(_inBox, i));
-            _bag.Received += (from, i, column, row, turned) => { if (from == _box) _raid.TakeOutTo(At(_inBox, i), column, row, turned); };
-            _box.Received += (from, i, column, row, turned) => { if (from == _bag) _raid.PutAway(At(_inBag, i), column, row, turned); };
+            _box.Sent += i => { if (!_box.ItemAt(i).CanWear) _raid.TakeOut(At(_inBox, i)); else _raid.PutOn(At(_inBox, i)); };
+            _box.Used += i => _raid.PutOn(At(_inBox, i));
+            _bag.Received += (from, i, column, row, turned) =>
+            {
+                if (from == _box) _raid.TakeOutTo(At(_inBox, i), column, row, turned);
+                else if (_worn.Is(from, out ArmourPlace off)) _raid.TakeOffTo(off, true, column, row, turned);
+            };
+            _box.Received += (from, i, column, row, turned) =>
+            {
+                if (from == _bag) _raid.PutAway(At(_inBag, i), column, row, turned);
+                else if (_worn.Is(from, out ArmourPlace off)) _raid.TakeOffTo(off, false, column, row, turned);
+            };
+            _worn.PutOn += (from, i) => _raid.PutOn(At(from == _bag ? _inBag : _inBox, i));
+            _worn.TakenOff += off => _raid.TakeOff(off);
             _bag.Moved += (i, column, row, turned) => _raid.MoveThing(At(_inBag, i), column, row, turned);
             _box.Moved += (i, column, row, turned) => _raid.MoveThing(At(_inBox, i), column, row, turned);
 

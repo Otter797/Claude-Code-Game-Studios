@@ -120,6 +120,8 @@ a part at a time and every model is scaled to fit; some are not placed in a map 
   the downloaded file itself is unchanged.
   **Changed (2026-12-25):** the cape's two materials, marked see-through in the file, are cut out by their picture instead
   (`ArmourCapeFront_Cut.mat`, `ArmourCapeBack_Cut.mat`), so its torn edges stay and the armour no longer shows through it.
+  **Changed (2027-01-01):** the pictures of the great helm, the steel cuirass and the steel greaves that lie in the bag
+  (`Assets/Gravelight/Icons/Items/`) are photographs of parts cut out of that copy, taken by `Assets/Gravelight/Editor/Wardrobe.cs`.
 - `arrow.glb`: "CC0 - Wooden Arrow" (https://sketchfab.com/3d-models/cab3cc4e956e469db3b9e431110fbbcd) by plaggy (https://sketchfab.com/plaggy).
   **Changed (2026-12-25):** the arrows that bows let fly, a volley's and the crossbows' bolts are copies of it, turned to point
   along their flight and given a steel head; the bolt is shorter and stouter. `Assets/Gravelight/Editor/FlightModels.cs` makes
@@ -161,8 +163,12 @@ a part at a time and every model is scaled to fit; some are not placed in a map 
   (`held_crossbow.prefab`, made by `Assets/Gravelight/Editor/WeaponModels.cs` in `Assets/Gravelight/Models/Decor/Made/`); the downloaded file itself is unchanged.
 - `crystal_ball.glb`: "Crystal Ball" (https://sketchfab.com/3d-models/23e1b3d8c0f843e0960c673d932712f2) by Yanez-Designs (https://sketchfab.com/Yanez-Designs).
 - `cultist.glb`: "Cultist Tpose" (https://sketchfab.com/3d-models/4ed6ff150848409b99ef64f6d61310a9) by bumstrum (https://sketchfab.com/bumstrum).
-  **Changed (2026-12-29):** the arms that the wizard sees as their own are cut out of it, smoothed, and their sleeves drawn out
+  **Changed (2026-12-29):** the gloved arms that the player sees as their own are cut out of it, smoothed, and their sleeves drawn out
   (`gloves_*.asset` in `Assets/Gravelight/Models/Arms/`, made by `Assets/Gravelight/Editor/ArmsModel.cs`); the downloaded file itself is unchanged.
+  **Changed (2027-01-01):** the leather gloves, mail gauntlets and steel gauntlets of the armour are built on those arms: cuffs, straps, rings
+  and plates of our own over them (`leather_gloves_*.asset`, `mail_gauntlets_*.asset`, `steel_gauntlets_*.asset`, made by
+  `Assets/Gravelight/Editor/Gauntlets.cs`). The pictures of the three pairs, of the mail hauberk and of the mail chausses in the bag are
+  photographs of them and of its clothes, covered with our own mail (`Assets/Gravelight/Editor/Wardrobe.cs`).
 - `dungeon_props.glb`: "Modular Dungeon Props" (https://sketchfab.com/3d-models/62ccabc4e78b4822ac8c5af74fe9c66a) by just_polygons (https://sketchfab.com/just_polygons).
 - `fireplace.glb`: "Medieval Fireplace (Free)" (https://sketchfab.com/3d-models/36b73510064943d2b7a08918339dfb99) by wolfgar74 (https://sketchfab.com/wolfgar74). Changed: its logs are drawn
   charred, with embers glowing in their cracks (`Hearth_Logs.mat`), and lie on a bed of our own embers under our own flames, both made
@@ -417,8 +423,9 @@ Wooden Crate 01, Wooden Barrels 01. Used for exit lanterns, loot candles and roo
   with Rodin. Commercial use depends on the plan a model was made on, so this repository's own licence does not cover him.
   `Thief_mask.png` is packed from his metallic and roughness pictures by `Assets/Gravelight/Editor/ThiefImport.cs`.
   His dagger moves are from Adobe Mixamo and are not part of this repository.
-  The arms that a fighter, a ranger and a rogue see as their own are cut out of him (`bracers_*.asset` in
-  `Assets/Gravelight/Models/Arms/`, made by `Assets/Gravelight/Editor/ArmsModel.cs`).
+  The arms that the player sees as their own without gloves are cut out of him (`bracers_*.asset` in
+  `Assets/Gravelight/Models/Arms/`, made by `Assets/Gravelight/Editor/ArmsModel.cs`). The pictures of the leather jerkin and the
+  leather boots in the bag are photographs of his clothes, taken by `Assets/Gravelight/Editor/Wardrobe.cs`.
 
 ## Animations
 
@@ -506,6 +513,11 @@ shears that one works on it with (`SpringShears.cs`). The wood on them is the he
 from a third party. The lock that one works on the screen is shown with photographs of that strongbox
 (`Assets/Gravelight/Textures/Locks/`, taken by `LockPictures.cs`). The lock that one picks, with its pick and wrench, is photographed in the same way (`ChestLock.cs`): shapes, iron, brass and steel are
 ours, and its boards and the wrench's handle are that hewn oak. The throwing knives are ours too (`WeaponModels.cs`).
+
+Of the armour that one can wear, the leather cap and the hood of mail are ours (`Wardrobe.cs`), and so is what is laid over the gloves
+on the player's own hands: cuffs, straps, sleeves of mail and plates (`Gauntlets.cs`, `ArmourPen.cs`). The mail, the steel, the leather and
+the brass that they are shown in are painted by `ArmourCloth.cs` (`Assets/Gravelight/Textures/Armour/`). The other pieces, and the gloves
+under it all, are cut from models named above: the suit of armour, the cultist's clothes and the thief's.
 
 What lies behind the ways out, and the city round the manor, are our own as well: their shapes are built with the maps by
 `WaysOut.cs`, `WaysOutside.cs`, `BareTree.cs`, `CityBuilder.cs` and `ExitIron.cs` in `Assets/Gravelight/Runtime/Game/`. The

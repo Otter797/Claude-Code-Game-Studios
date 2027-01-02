@@ -1,4 +1,5 @@
 using System;
+using Gravelight.Core;
 using Gravelight.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -102,6 +103,8 @@ namespace Gravelight.Raid
         public string[] Skills;
         /// <summary>The weapon it brings; Name empty = none.</summary>
         public PackSlot Weapon;
+        /// <summary>What it wears.</summary>
+        public WornView Worn;
         /// <summary>What is in the bag, as blocks.</summary>
         public PackSlot[] Bag;
         /// <summary>The weapon turning, for when there is no figure to hold it; else null.</summary>
@@ -130,6 +133,7 @@ namespace Gravelight.Raid
         private readonly GameObject[] _skillRows = new GameObject[2];
         private readonly RawImage _showcase;
         private readonly ItemGrid _bag, _weapon;
+        private readonly WornPlaces _worn;
         private readonly Button _start;
 
         /// <summary>A map was clicked (index into the config's map list).</summary>
@@ -181,9 +185,10 @@ namespace Gravelight.Raid
             MenuKit.Panel(on, "Brought", Right, 112f, 500f, panelHigh);
             var tip = new ItemTooltip(on);
             MenuKit.Heading(on, "What", "What you bring", 26, MenuKit.Subhead, Inside, 130f, InsideWide);
-            const float weaponCell = 55f;
+            const float weaponCell = 55f, worn = 47f, apart = 4f;
             _weapon = new ItemGrid(on, "LobbyWeapon", Inside, 184f, 4, 1, weaponCell, tip, lines: false);
-            _weaponName = MenuKit.Words(on, "WeaponName", "", 20, MenuKit.Body, Inside + 4f * weaponCell + 18f, 196f, 200f);
+            _weaponName = MenuKit.Words(on, "WeaponName", "", 20, MenuKit.Body, Inside, 136f, InsideWide, TextAnchor.MiddleRight);
+            _worn = new WornPlaces(on, "LobbyWorn", WornPlaces.Row(Inside + InsideWide - 4f * worn - 3f * apart, 184f + (weaponCell - worn) * 0.5f, worn, apart), tip);
             _bag = new ItemGrid(on, "LobbyBag", Inside, 256f, bagColumns, bagRows, Cell, tip);
             float below = 256f + bagRows * Cell + 24f;
             for (int i = 0; i < _skills.Length; i++)
@@ -228,6 +233,7 @@ namespace Gravelight.Raid
             bool armed = !string.IsNullOrEmpty(v.Weapon.Name);
             _weapon.Show(armed ? new[] { v.Weapon } : null);
             _weaponName.text = armed ? v.Weapon.Name : "No weapon";
+            _worn.Show(v.Worn);
             _bag.Show(v.Bag);
             for (int i = 0; i < _skills.Length; i++)
             {
@@ -266,6 +272,11 @@ namespace Gravelight.Raid
         public string PriceOf, Price;
         /// <summary>A small label in the block's top left corner (a price); null for none.</summary>
         public string Corner;
+        /// <summary>Where it is worn, when it is armour, and whether the chosen class can wear it.</summary>
+        public ArmourPlace? Place;
+        public bool CanWear;
+        /// <summary>It is a weapon that the chosen class can take in hand.</summary>
+        public bool CanWield;
         /// <summary>Free placement: when set, the block's top left goes on cell (Column, Row) if it is free.</summary>
         public bool HasSpot;
         public int Column, Row;
@@ -282,6 +293,8 @@ namespace Gravelight.Raid
         public bool IsUsual;
         /// <summary>The class's weapon, shown in its own place; Name empty = none.</summary>
         public PackSlot Weapon;
+        /// <summary>What it wears.</summary>
+        public WornView Worn;
         /// <summary>The class that goes.</summary>
         public string ClassName;
         /// <summary>Its skills in the order of their keys, and its perks.</summary>
@@ -291,7 +304,8 @@ namespace Gravelight.Raid
     /// <summary>
     /// The stash page (display only): on the left the figure with their weapon, the bag that goes into the raid and the skills that are
     /// ready; on the right the stash. Each item is a block of its size in cells. Click a stash item to pack one, a bag item to put
-    /// one back; with Shift, or the right button, all of them; or drag a block from one grid to the other.
+    /// one back; with Shift, or the right button, all of them; or drag a block from one grid to the other. Round the figure are the
+    /// places for what it wears: a click puts a piece on or takes it off, or it is dragged.
     /// </summary>
     public sealed class PackScreen
     {
@@ -304,7 +318,8 @@ namespace Gravelight.Raid
 
         private readonly RectTransform _panel;
         private readonly ItemGrid _stash, _pack, _weapon;
-        private readonly Text _className, _bagNote, _stashNote, _perks;
+        private readonly WornPlaces _worn;
+        private readonly Text _className, _bagNote, _stashNote, _perks, _wornNote;
         private readonly Text[] _skills = new Text[2];
         private readonly Button _usual;
 
@@ -324,6 +339,10 @@ namespace Gravelight.Raid
         public event Action<int, int, int, bool> StashMoved;
         /// <summary>A bag item was moved or turned within the bag (index, then its new top-left cell, and whether it lies on its side).</summary>
         public event Action<int, int, int, bool> PackMoved;
+        /// <summary>What is worn there is to be taken off.</summary>
+        public event Action<ArmourPlace> WornClicked;
+        /// <summary>What is worn there was dragged into the stash (the cell it landed on, and whether it lies on its side).</summary>
+        public event Action<ArmourPlace, int, int, bool> WornDraggedToStash;
         /// <summary>Pack the usual kit again.</summary>
         public event Action UsualClicked;
         /// <summary>Put the stash in order.</summary>
@@ -335,6 +354,10 @@ namespace Gravelight.Raid
         public ItemGrid StashGrid => _stash;
         /// <summary>The bag grid (for tests and gamepad selection).</summary>
         public ItemGrid BagGrid => _pack;
+        /// <summary>The place for the weapon (for tests).</summary>
+        public ItemGrid WeaponPlace => _weapon;
+        /// <summary>The places for what is worn (for tests).</summary>
+        public WornPlaces Worn => _worn;
 
         /// <summary>Builds the page on <paramref name="canvas"/> (hidden); grid sizes in cells.</summary>
         public PackScreen(RectTransform canvas, int bagColumns, int bagRows, int stashColumns, int stashRows)
@@ -344,7 +367,21 @@ namespace Gravelight.Raid
             MenuKit.Veil(_panel, true, 0f, 0.5f, 0.16f, 0.1f, 0.4f, 0.08f, 0.54f, 0.95f, 1f, 0.98f);
 
             _className = MenuKit.OnPicture(MenuKit.Heading(on, "ClassName", "", 34, MenuKit.Bright, Left, 92f, 400f));
-            MenuKit.OnPicture(MenuKit.Heading(on, "WeaponHeader", "Weapon", 17, MenuKit.Idle, Left, 218f, 4f * Cell, TextAnchor.MiddleCenter));
+            MenuKit.OnPicture(MenuKit.Heading(on, "WeaponHeader", "Weapon", 17, MenuKit.Body, Left, 218f, 4f * Cell, TextAnchor.MiddleCenter));
+            // On either side of the figure, and each about as high as what it covers.
+            const float right = Left + 748f - 2f * Cell;
+            var places = new Rect[Outfit.Places];
+            places[(int)ArmourPlace.Head] = new Rect(Left, 262f, 2f * Cell, 2f * Cell);
+            places[(int)ArmourPlace.Hands] = new Rect(Left, 430f, 2f * Cell, 2f * Cell);
+            places[(int)ArmourPlace.Body] = new Rect(right, 262f, 2f * Cell, 3f * Cell);
+            places[(int)ArmourPlace.Feet] = new Rect(right, 492f, 2f * Cell, 2f * Cell);
+            for (int p = 0; p < places.Length; p++)
+            {
+                // The wall behind some of them is as bright as the words.
+                MenuKit.Place(UiKit.MakeImage(on, (ArmourPlace)p + "Ground", MenuKit.PlaceFill).rectTransform, places[p].x, places[p].yMax + 3f, places[p].width, 31f);
+                MenuKit.Heading(on, (ArmourPlace)p + "Header", ((ArmourPlace)p).ToString(), 17, MenuKit.Body, places[p].x, places[p].yMax + 6f, places[p].width, TextAnchor.MiddleCenter);
+            }
+            _wornNote = MenuKit.OnPicture(MenuKit.Words(on, "WornNote", "", 18, MenuKit.Body, Left, 622f, 400f));
 
             MenuKit.Heading(on, "BagHeader", "Your bag", 23, MenuKit.Subhead, Left, BagTop - 42f, 300f);
             _bagNote = MenuKit.Words(on, "BagNote", "", 17, MenuKit.Quiet, Left + 118f, BagTop - 37f, 200f);
@@ -373,12 +410,22 @@ namespace Gravelight.Raid
             _weapon = new ItemGrid(on, "Weapon", Left, 150f, 4, 1, Cell, tip, lines: false);
             _pack = new ItemGrid(on, "Pack", Left, BagTop, bagColumns, bagRows, Cell, tip);
             _stash = new ItemGrid(on, "Stash", HubLayout.StashLeft, HubLayout.StashTop, stashColumns, stashRows, Cell, tip);
+            _worn = new WornPlaces(on, "Worn", places, tip, Cell);
+            _worn.PutOn += (from, i) => { if (from == _stash) StashClicked?.Invoke(i); };
+            _worn.TakenOff += place => WornClicked?.Invoke(place);
+            _weapon.Accepts = (from, i) => from == _stash && from.ItemAt(i).CanWield;
+            _weapon.Received += (from, i, col, row, turned) => { if (from == _stash && from.ItemAt(i).CanWield) StashClicked?.Invoke(i); };
+            _pack.Accepts = (from, i) => from == _stash && from.ItemAt(i).Place == null;
             _pack.Clicked += i => PackClicked?.Invoke(i);
             _pack.Sent += i => PackSent?.Invoke(i);
             _stash.Clicked += i => StashClicked?.Invoke(i);
             _stash.Sent += i => StashSent?.Invoke(i);
             _pack.Received += (from, i, col, row, turned) => { if (from == _stash) StashDraggedToBag?.Invoke(i, col, row, turned); };
-            _stash.Received += (from, i, col, row, turned) => { if (from == _pack) PackDraggedToStash?.Invoke(i, col, row, turned); };
+            _stash.Received += (from, i, col, row, turned) =>
+            {
+                if (from == _pack) PackDraggedToStash?.Invoke(i, col, row, turned);
+                else if (_worn.Is(from, out ArmourPlace place)) WornDraggedToStash?.Invoke(place, col, row, turned);
+            };
             _pack.Moved += (i, col, row, turned) => PackMoved?.Invoke(i, col, row, turned);
             _stash.Moved += (i, col, row, turned) => StashMoved?.Invoke(i, col, row, turned);
             _panel.gameObject.SetActive(false);
@@ -390,6 +437,8 @@ namespace Gravelight.Raid
             _stash.Show(v.Stash);
             _pack.Show(v.Bringing);
             _weapon.Show(string.IsNullOrEmpty(v.Weapon.Name) ? null : new[] { v.Weapon });
+            _worn.Show(v.Worn);
+            _wornNote.text = v.Worn.Note;
             _className.text = v.ClassName;
             _bagNote.text = v.BagNote;
             _stashNote.text = v.StashNote;

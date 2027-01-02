@@ -9,7 +9,8 @@ so tuning means editing those assets, not code.
 - **One good raid buys one unlock.** A successful raid that clears about half the manor should pay for
   one skill or perk (150–200 gold) with some left over for tools.
 - **A death stings but doesn't end the run.** A death costs the carried gear (about 135–210 gold
-  to replace) plus that raid's loot. It never costs unlocks or banked gold.
+  to replace, and what was worn: 100 for a set of leather, 480 for a set of plate) plus that raid's loot. It never
+  costs unlocks or banked gold.
 - **Unlocking a whole class takes several raids.** Three skills and three perks per class cost 1,075–1,275
   gold, which is about 2–3 good raids per class and 9–10 across all four classes. That is enough progression for a
   one-map first build.
@@ -98,6 +99,42 @@ gold when the worst for its room is left first: a full clear earns less than bef
 | Bone dice | 8 | 1 | 8 |
 | Iron-bound tankard | 15 | 4 | 4 |
 
+### Armour (designer, 2026-12-31: "Do it all")
+
+Pieces for head, body, hands and feet, in leather, mail or plate. Values: `ArmourConfig.Pieces`; prices: `ShopConfig.Items`.
+
+- **A piece protects what it covers and nothing else**, from blows and arrows, not from fire, frost, lightning or poison.
+  What it stops comes off before the perks count.
+- **Heavier is slower and is heard from farther.** At 3.6 m/s on foot and with a bandit's 3.4 m/s behind, leather gets away,
+  mail just keeps level, and plate has to fight. Enemies notice someone in full plate from 30% farther.
+- **Who wears what** (`ClassConfig.HeaviestArmour`): the fighter everything, the ranger up to mail, the rogue and the wizard leather.
+- **It is lost on a death like everything else.** New stashes, and once every stash from before, get one set of leather.
+
+| Set | Stops | Slows | Walks, m/s | Heard | Costs (head, body, hands, feet) | The fence pays |
+|---|---|---|---|---|---|---|
+| Leather | 15% | 2% | 3.53 | as without | 20 + 45 + 15 + 20 = 100 | 45 |
+| Mail | 25% | 6% | 3.38 | 15% farther | 50 + 110 + 40 + 50 = 250 | 100 |
+| Plate | 40% | 12% | 3.17 | 30% farther | 90 + 220 + 70 + 100 = 480 | 195 |
+
+How many blows to the body it takes to fell someone (100 health, hardest to weakest blow, without perks):
+
+| Enemy | Nothing worn | Leather | Mail | Plate |
+|---|---|---|---|---|
+| Bandit, 10–18 | 6–10 | 7–12 | 8–14 | 10–17 |
+| Skeleton, 8–18 | 6–13 | 7–15 | 8–17 | 10–21 |
+| Ghoul, 7–10 | 10–15 | 12–17 | 14–20 | 17–24 |
+| Dire hound, 10–14 | 8–10 | 9–12 | 10–14 | 12–17 |
+| Thief, 7–14 | 8–15 | 9–17 | 10–20 | 12–24 |
+| Grave Knight, 28–40 | 3–4 | 3–5 | 4–5 | 5–6 |
+
+So leather forgives about one blow more, and plate about two in three more than nothing worn. A set of leather costs a quarter of
+what a realistic raid brings in, mail half of it, plate all of it: whoever wears plate every time has to get out with it at least every
+second time.
+
+**Found:** every chest holds a piece with a chance of 12% (`ArmourConfig.ChestChance`), so less than one a raid; of ten pieces six are leather,
+three mail and one plate (`Often`). Mott gives two fifths of the new price (`ShopConfig.ArmourSellsFor`), so that adds about 14 gold
+to a full clear. It needs room: 4 places, a body piece 6.
+
 ## Gold out
 
 | Cost | Price | Why |
@@ -105,6 +142,7 @@ gold when the worst for its room is left first: a full clear earns less than bef
 | Skill unlock | 150–300 | See the unlock price table: stronger skills cost more. A middle skill is about one good raid. |
 | Perk unlock | 125–250 | Perks are smaller boosts, priced by strength the same way. |
 | Replacement weapon | 80 (90 for the longbow) | Under a fifth of a raid, so dying with your only weapon is painful but survivable. |
+| A set of armour | 100 leather, 250 mail, 480 plate | See "Armour" above. Nobody needs it to raid. |
 | 3 lockpicks | 30 | Lockpicks break; a raid uses 1–3. |
 | 20 arrows | 25 | The ranger's ammo. |
 | Holy water | 25 | Makes the cursed relic safer. |
@@ -113,7 +151,7 @@ gold when the worst for its room is left first: a full clear earns less than bef
 | Legendary relic | 220 | Opens the warded vault (250–400, average 325), so a successful vault returns about 100 profit. Losing the relic on a death is the risk. It was 350 at first, which made the vault lose money on average; I lowered it in this pass. |
 
 **Cost of a death** = the weapon (80) + 3 lockpicks (30) + holy water (25), plus class tools
-(ranger +75, wizard +60), so **135–210 gold** of gear plus everything found that raid.
+(ranger +75, wizard +60), so **135–210 gold** of gear plus what was worn (100 to 480) and everything found that raid.
 
 ## Unlock prices (`ShopConfig.SkillPrices`, `PerkPrices`)
 

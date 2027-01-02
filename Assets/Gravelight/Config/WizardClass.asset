@@ -32,11 +32,12 @@ MonoBehaviour:
     HeadTint: {r: 0, g: 0, b: 0, a: 0}
     Shield: 0
     Twin: 0
+  HeaviestArmour: 0
   Figure: {fileID: 11400000, guid: 127e694353c8ee1408e46674ca1f097a, type: 2}
   FigureMirrored: 0
   FigureStands: {x: 6.85, y: 7.45}
   FigureWeapon: 
-  Arms: {fileID: 2463459184174186939, guid: 602bd045ef95dd84b9a097a092031126, type: 3}
+  Arms: {fileID: 1558041179947496924, guid: c614a201461fbe04a994706bfef43920, type: 3}
   Hands: {fileID: 11400000, guid: 281044599b1501140abcce70710de0ce, type: 2}
   HeldModel: {fileID: -6689036041284674117, guid: 83dca75376d6a334299f4d437670d6cb, type: 3}
   HeldParts: 

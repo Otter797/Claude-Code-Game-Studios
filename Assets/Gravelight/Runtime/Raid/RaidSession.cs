@@ -109,8 +109,9 @@ namespace Gravelight.Raid
                 _weaponChoice[cls.Class] = id;
             }
             if (string.IsNullOrEmpty(id) || id == cls.WeaponItemId || !cls.CanWield(id)) return cls.WeaponItemId;
-            // Between raids a weapon the stash no longer holds (lost on a death) gives way to the class's own.
-            if (CurrentPhase == Phase.Stash && Stash != null && Stash.Items.Count(id) <= 0) return cls.WeaponItemId;
+            // Between raids a weapon the stash no longer holds (lost on a death) gives way to the class's own. One that has just been
+            // taken out of it for the raid is carried already.
+            if (CurrentPhase == Phase.Stash && Carry == null && Stash != null && Stash.Items.Count(id) <= 0) return cls.WeaponItemId;
             return id;
         }
 
@@ -403,8 +404,10 @@ namespace Gravelight.Raid
         public bool BeginRaid()
         {
             if (CurrentPhase != Phase.Stash) return false;
+            List<ArmourItem> worn = GoesIn();
             if (!RaidResolver.TryStartRaid(Stash, CurrentLoadout(), out RaidCarry carry)) return false;
             Carry = carry;
+            Dress(worn);
             BeginTally();
             BeginBag();
             if (ChosenClass != null) _caster.ApplyClass(ChosenClass, ChosenSkills, ChosenPerks);
@@ -782,6 +785,7 @@ namespace Gravelight.Raid
             Stash = StashStore.CreateStarter(_config, _caster != null ? _caster.Roster : null);
             _packs.Clear();
             _savedLoadouts.RemoveAll(line => line.StartsWith(PackLinePrefix + "|"));
+            ForgetWorn();
             ForgetLayouts();
             Save();
             RefreshMenus();

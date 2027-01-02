@@ -407,8 +407,8 @@ namespace Gravelight.Enemies
             Vector3 dir = distance > 0.001f ? toTarget / distance : transform.forward;
 
             UpdateSight(dt, distance);
-            // Light Step: the player is noticed from closer.
-            float detection = _config.DetectionRadius * _target.Modifiers.DetectionRadius;
+            // Light Step: the player is noticed from closer. Heavy armour: from farther.
+            float detection = _config.DetectionRadius * _target.Modifiers.DetectionRadius * _target.Outfit.Heard;
             if (!IsAware && distance <= detection && _canSee)
             {
                 IsAware = true;

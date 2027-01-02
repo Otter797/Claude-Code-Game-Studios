@@ -153,6 +153,18 @@ namespace Gravelight.Config
             new ItemOffer("daggers", 80),
             new ItemOffer("staff", 80),
             new ItemOffer("longbow", 90),
+            new ItemOffer("leather_cap", 20),
+            new ItemOffer("leather_jerkin", 45),
+            new ItemOffer("leather_gloves", 15),
+            new ItemOffer("leather_boots", 20),
+            new ItemOffer("mail_coif", 50),
+            new ItemOffer("mail_hauberk", 110),
+            new ItemOffer("mail_gauntlets", 40),
+            new ItemOffer("mail_chausses", 50),
+            new ItemOffer("great_helm", 90),
+            new ItemOffer("steel_cuirass", 220),
+            new ItemOffer("steel_gauntlets", 70),
+            new ItemOffer("steel_greaves", 100),
         };
 
         [Header("Merchants (in the order their cards are shown)")]
@@ -165,6 +177,9 @@ namespace Gravelight.Config
             new Merchant("Mott", "Fence", "No questions about where it came from.", MerchantKind.Fence, "golden_idol"),
             new Merchant("Old Brannoc", "Trainer", "Gold first. Then I show you.", MerchantKind.Trainer, "staff"),
             new Merchant("Captain Wendt", "The Watch", "The town has work, if you have the nerve.", MerchantKind.Quests, "cursed_relic"),
+            new Merchant("Hedda", "Armourer", "It only has to hold once. Mine does.", MerchantKind.Wares, "great_helm",
+                "leather_cap", "leather_jerkin", "leather_gloves", "leather_boots", "mail_coif", "mail_hauberk", "mail_gauntlets", "mail_chausses",
+                "great_helm", "steel_cuirass", "steel_gauntlets", "steel_greaves"),
         };
 
         /// <summary>
@@ -208,6 +223,8 @@ namespace Gravelight.Config
             new TreasurePrice("golden_idol", 140),
             new TreasurePrice("cursed_relic", 140),
         };
+        [Tooltip("The fence takes armour too, for this share of what it costs new.")]
+        [Range(0f, 1f)] public float ArmourSellsFor = 0.4f;
         [Tooltip("From how much gold on a treasure lies on a green, a blue, a purple and an orange tile. Below the first it is grey.")]
         public int[] WorthTiers = { 25, 55, 80, 120 };
 
@@ -277,6 +294,10 @@ namespace Gravelight.Config
             offer = default;
             return false;
         }
+
+        /// <summary>What the fence gives for a piece of armour: a share of what it costs new, to the nearest 5 gold. 0 when nobody sells it.</summary>
+        public int SecondHand(string itemId) =>
+            TryGetItem(itemId, out ItemOffer offer) ? Mathf.Max(1, Mathf.RoundToInt(offer.Price * ArmourSellsFor / 5f) * 5) : 0;
 
         /// <summary>Treasure prices by item id.</summary>
         public Dictionary<string, int> TreasurePrices()

@@ -164,6 +164,9 @@ namespace Gravelight.Config
             Tint = new Color(0.75f, 0.76f, 0.8f),
         };
 
+        [Tooltip("The heaviest armour this class can wear; it wears everything lighter too.")]
+        public ArmourWeight HeaviestArmour = ArmourWeight.Leather;
+
         [Header("In the menus")]
         [Tooltip("Who stands for this class behind the menus: one of the game's own people, by their config. Null = nobody.")]
         public BanditConfig Figure;

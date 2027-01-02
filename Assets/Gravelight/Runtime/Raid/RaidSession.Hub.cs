@@ -28,6 +28,8 @@ namespace Gravelight.Raid
         private LobbyScreen _lobby;
         private LobbyShowcase _showcase;
         private PackScreen _packScreen;
+        /// <summary>The page with the stash, the bag and what is worn; null until the pages between raids are first shown.</summary>
+        public PackScreen StashPage => _packScreen;
         private HubTab _tab = HubTab.Home, _tabBeforeTrader = HubTab.Home;
         private readonly Dictionary<PlayerClass, PackPlan> _packs = new Dictionary<PlayerClass, PackPlan>();
         // Free placement: where each item sits in the stash grid and in each class's bag.
@@ -56,22 +58,24 @@ namespace Gravelight.Raid
         /// <summary>
         /// The gear taken into a raid. Until the player changes it on the stash screen this is the
         /// usual kit (<see cref="DefaultLoadout"/>); after that, what they packed, as far as the
-        /// stash still has it. The chosen class's weapon always comes.
+        /// stash still has it. The chosen class's weapon always comes, and so does what it wears.
         /// </summary>
         public Dictionary<string, int> CurrentLoadout()
         {
             ClassConfig cls = ChosenClass;
             PackPlan plan = cls != null ? PlanFor(cls, create: false) : null;
-            return plan == null ? DefaultLoadout() : plan.Resolve(Stash != null ? Stash.Items : null, cls.WeaponItemId);
+            Dictionary<string, int> taken = plan == null ? DefaultLoadout() : plan.Resolve(Stash != null ? Stash.Items : null, cls.WeaponItemId);
+            foreach (ArmourItem worn in GoesIn()) taken[worn.Piece.ItemId] = 1;
+            return taken;
         }
 
         /// <summary>True when the player has packed their own kit for the chosen class.</summary>
         public bool HasCustomPack => ChosenClass != null && PlanFor(ChosenClass, create: false) != null;
 
-        /// <summary>True when <paramref name="itemId"/> can go on a raid: not treasure, and not another class's weapon.</summary>
+        /// <summary>True when <paramref name="itemId"/> can go into the bag for a raid, or in hand: not treasure, not armour (that is worn), and not another class's weapon.</summary>
         public bool CanBring(string itemId)
         {
-            if (string.IsNullOrEmpty(itemId) || IsTreasure(itemId)) return false;
+            if (string.IsNullOrEmpty(itemId) || IsTreasure(itemId) || IsArmour(itemId)) return false;
             ClassConfig cls = ChosenClass;
             ClassRoster roster = _caster != null ? _caster.Roster : null;
             return roster == null || cls == null || ChosenBaseClass.CanWield(itemId) || !roster.IsClassWeapon(itemId);
@@ -209,11 +213,12 @@ namespace Gravelight.Raid
             else if (_built) RefreshMenus();
         }
 
-        // What takes room in the bag: everything packed but the weapon in hand.
+        // What takes room in the bag: everything packed but the weapon in hand and what is worn.
         private List<string> BagIds(Dictionary<string, int> packed)
         {
             var ids = new List<string>(packed.Keys);
             if (ChosenClass != null) ids.Remove(ChosenClass.WeaponItemId);
+            ids.RemoveAll(IsArmour);
             return ids;
         }
 
@@ -330,6 +335,7 @@ namespace Gravelight.Raid
                 if (parts.Length == 3 && parts[0] == PackLinePrefix && System.Enum.TryParse(parts[1], out PlayerClass c) && !_packs.ContainsKey(c))
                     lines.Add(line);
             }
+            AddWornLines(lines);
             AddGridLines(lines);
         }
 
@@ -491,7 +497,17 @@ namespace Gravelight.Raid
             _packScreen.StashSent += i => FromStash(i, id => PackAdd(id, int.MaxValue));
             _packScreen.PackClicked += i => { if (i < _shownPack.Count) PackRemove(_shownPack[i]); };
             _packScreen.PackSent += i => { if (i < _shownPack.Count) PackRemove(_shownPack[i], int.MaxValue); };
-            _packScreen.StashDraggedToBag += (i, c, r, turned) => FromStash(i, id => PackAddAt(id, c, r, turned));
+            _packScreen.StashDraggedToBag += (i, c, r, turned) =>
+            {
+                if (i < _shownStash.Count && IsArmour(_shownStash[i])) Toast("Armour is worn, not packed.");
+                else FromStash(i, id => PackAddAt(id, c, r, turned));
+            };
+            _packScreen.WornClicked += place => TakeOff(place);
+            _packScreen.WornDraggedToStash += (place, c, r, turned) =>
+            {
+                string id = WornAt(place);
+                if (TakeOff(place)) MoveInStash(id, c, r, turned);
+            };
             _packScreen.PackDraggedToStash += (i, c, r, turned) => { if (i < _shownPack.Count) PackRemoveAt(_shownPack[i], c, r, turned); };
             _packScreen.StashMoved += (i, c, r, turned) => { if (i < _shownStash.Count && !MoveInStash(_shownStash[i], c, r, turned)) Toast("No room there."); };
             _packScreen.PackMoved += (i, c, r, turned) => { if (i < _shownPack.Count && !MoveInBag(_shownPack[i], c, r, turned)) Toast("No room there."); };
@@ -532,17 +548,22 @@ namespace Gravelight.Raid
             RefreshMenus();
         }
 
-        // An item shown in the stash is wanted in the bag: there with it, or a word on why it stays.
+        // An item shown in the stash is wanted: into the bag with it, or on with it, or a word on why it stays.
         private void FromStash(int shown, System.Action<string> pack)
         {
             if (shown >= _shownStash.Count) return;
             string id = _shownStash[shown];
             if (CanBring(id)) pack(id);
+            else if (CanWear(id)) Wear(id);
             else Toast(WhyItStays(id));
         }
 
-        private string WhyItStays(string itemId) =>
-            IsTreasure(itemId) ? "Treasure stays in the stash." : $"The {ChosenClass.DisplayName.ToLowerInvariant()} cannot use it.";
+        private string WhyItStays(string itemId)
+        {
+            if (IsTreasure(itemId)) return "Treasure stays in the stash.";
+            string who = $"The {ChosenClass.DisplayName.ToLowerInvariant()} cannot";
+            return TryArmour(itemId, out ArmourItem armour) ? $"{who} wear {MadeOf(armour.Piece.Weight).ToLowerInvariant()}." : $"{who} use it.";
+        }
 
         // Shows the open page with fresh contents (between raids).
         private void RefreshMenus()
@@ -712,7 +733,7 @@ namespace Gravelight.Raid
             }
         }
 
-        private static readonly Key[] Digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
+        private static readonly Key[] Digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6 };
 
         private static void HandleDigits(Keyboard kb, System.Action<int> chosen)
         {
@@ -756,6 +777,7 @@ namespace Gravelight.Raid
             view.Skills = Names(ChosenSkills, s => ClassKits.DisplayName(s));
             view.Perks = string.Join(", ", Names(ChosenPerks, p => ClassKits.DisplayName(p)));
             if (!string.IsNullOrEmpty(weapon)) view.Weapon = GridSlot(weapon, 1);
+            view.Worn = Worn();
             if (_stage == null || !_stage.HasFigure)
             {
                 // Nobody to hold it: the weapon itself, turning.
@@ -809,7 +831,8 @@ namespace Gravelight.Raid
 
             // The stash: what is left after packing; things that can come first, then the rest.
             var ids = new List<string>(Stash.Items.Counts.Keys);
-            ids.Sort((a, b) => CanBring(a) != CanBring(b) ? (CanBring(a) ? -1 : 1) : string.CompareOrdinal(ItemName(a), ItemName(b)));
+            bool IsOfUse(string id) => CanBring(id) || CanWear(id);
+            ids.Sort((a, b) => IsOfUse(a) != IsOfUse(b) ? (IsOfUse(a) ? -1 : 1) : string.CompareOrdinal(ItemName(a), ItemName(b)));
             _shownStash.Clear();
             var stash = new List<PackSlot>();
             foreach (string id in ids)
@@ -819,7 +842,9 @@ namespace Gravelight.Raid
                 if (left <= 0) continue;
                 _shownStash.Add(id);
                 PackSlot slot = GridSlot(id, left);
-                if (!CanBring(id)) slot.Tip = WhyItStays(id);
+                if (CanWear(id)) slot.Tip = "Click to put it on.";
+                else if (IsArmour(id)) slot.Tip = null;     // its description says so
+                else if (!CanBring(id)) slot.Tip = WhyItStays(id);
                 else if (IsOtherOwnWeapon(id)) slot.Tip = "Click to bring this one instead.";
                 else slot.Tip = left > 1 ? "Click to pack one, with Shift to pack all." : "Click to pack it.";
                 stash.Add(slot);
@@ -858,6 +883,7 @@ namespace Gravelight.Raid
                 StashNote = StashNote(),
                 IsUsual = !HasCustomPack,
                 Weapon = weaponSlot,
+                Worn = Worn(),
                 ClassName = cls != null ? cls.DisplayName : "",
                 Skills = Names(ChosenSkills, s => ClassKits.DisplayName(s)),
                 Perks = Names(ChosenPerks, p => ClassKits.DisplayName(p)),
@@ -891,6 +917,8 @@ namespace Gravelight.Raid
             {
                 view.ClassName = cls.DisplayName;
                 view.ClassSummary = cls.Summary;
+                if (Armour != null)
+                    view.Wears = cls.HeaviestArmour == ArmourWeight.Plate ? "Wears leather, mail and plate" : cls.HeaviestArmour == ArmourWeight.Mail ? "Wears leather and mail" : "Wears leather only";
                 IReadOnlyList<SkillId> skills = ClassKits.SkillsOf(cls.Class), ready = ChosenSkills;
                 view.Skills = new ChoiceView[skills.Count];
                 for (int i = 0; i < skills.Count; i++)
@@ -918,10 +946,11 @@ namespace Gravelight.Raid
             Price = built && !known ? $"{price} gold" : null,
         };
 
-        /// <summary>The name shown for an item: a treasure's own name, else its id in plain words.</summary>
+        /// <summary>The name shown for an item: its own, else its id in plain words.</summary>
         public string ItemName(string itemId)
         {
             if (itemId == LootBox.Coins) return "Gold coins";
+            if (TryArmour(itemId, out ArmourItem armour) && !string.IsNullOrEmpty(armour.DisplayName)) return armour.DisplayName;
             if (_config != null && _config.LooseTreasures != null)
                 foreach (TreasureItem t in _config.LooseTreasures)
                     if (t.ItemId == itemId && !string.IsNullOrEmpty(t.DisplayName)) return t.DisplayName;
@@ -936,8 +965,8 @@ namespace Gravelight.Raid
         }
 
         /// <summary>
-        /// An item's block for a grid: its picture, name, count, size and what it is; a treasure on the tile of its worth, with what the
-        /// fence gives for it.
+        /// An item's block for a grid: its picture, name, count, size and what it is; a treasure or a piece of armour on the tile of its
+        /// worth, with what the fence gives for it.
         /// </summary>
         public PackSlot GridSlot(string itemId, int count)
         {
@@ -949,9 +978,17 @@ namespace Gravelight.Raid
                 (slot.Kind, slot.Note, slot.Look) = ("Coins", "They go into your purse and need no room.", MenuKit.LookOf(count, _shopConfig != null ? _shopConfig.WorthTiers : null));
                 return slot;
             }
+            if (TryArmour(itemId, out ArmourItem armour))
+            {
+                int worth = SecondHand(itemId);
+                Describe(ref slot, armour, worth);
+                if (worth > 0) (slot.PriceOf, slot.Price) = ($"{FenceName} pays", $"{worth} gold");
+                return slot;
+            }
             if (!IsTreasure(itemId))
             {
                 slot.Kind = roster != null && roster.IsClassWeapon(itemId) ? "Weapon" : "Supplies";
+                slot.CanWield = ChosenBaseClass != null && ChosenBaseClass.CanWield(itemId);
                 return slot;
             }
             slot.Kind = "Treasure";

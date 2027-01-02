@@ -339,9 +339,10 @@ namespace Gravelight.Tests.PlayMode
 
         // The sleeve is as thick as a jar, and they stand in a bow before it.
         [UnityTest]
-        public IEnumerator TheArmGoesOverTheJars_NotThroughThem()
+        public IEnumerator TheArmGoesOverTheJars_NotThroughThem([Values("", "leather_gloves")] string wearing)
         {
             yield return Begin();
+            Wear(wearing);
             Raid.Carry.Gear.Add(Loot.ReagentsId, 8);
             yield return Open();
             float deepest = 0f;
@@ -366,11 +367,12 @@ namespace Gravelight.Tests.PlayMode
                             Vector3 at = jar.InverseTransformPoint(p);
                             // The shortest way out of it, to its side or over its top: a finger that brushes over the lid is not deep in it.
                             float deep = at.y > 0.002f ? Mathf.Min(0.0325f - new Vector2(at.x, at.z).magnitude, SealRig.JarHigh - at.y) : 0f;
-                            if (deep > deepest) (deepest, where) = (deep, $"in jar {j + 1} when it {what}, {t:F2} s after that began");
+                            if (deep > deepest) (deepest, where) = (deep, $"in jar {j + 1} when it {what}, {t:F2} s after that began; there is {Part(p)}");
                         }
                     }
                 }
             }
+            string Part(Vector3 p) => new[] { Hand.Upper, Hand.Fore, Hand.Hand }.Concat(Hand.Joints).OrderBy(j => (j.position - p).magnitude).Select(j => $"{j.name}, and the point lies {j.InverseTransformPoint(p):F3} from it").First();
             // Each jar comes first, second and third.
             for (int shift = 0; shift < SealRig.Jars; shift++)
             {

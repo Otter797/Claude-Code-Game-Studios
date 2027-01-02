@@ -162,6 +162,7 @@ namespace Gravelight.EditorTools
             EditorUtility.SetDirty(wizard);
             // The 16 weapons of design/combat-movesets.md, four per class.
             if (longsword != null) WeaponAssets.Fill(fighter, ranger, rogue, wizard, longsword, daggers, staff, longbow);
+            ArmourAssets.Fill(fighter, ranger);
             AssetDatabase.SaveAssets();
         }
 

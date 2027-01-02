@@ -1,0 +1,141 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 088db1052b410da4e8405e7f93012141, type: 3}
+  m_Name: ArmourConfig
+  m_EditorClassIdentifier: Gravelight.Runtime::Gravelight.Config.ArmourConfig
+  Pieces:
+  - Piece:
+      ItemId: leather_cap
+      Place: 0
+      Weight: 0
+      Stops: 0.15
+      Slows: 0
+      Heard: 0
+    DisplayName: Leather cap
+    Arms: {fileID: 0}
+    Often: 5
+  - Piece:
+      ItemId: leather_jerkin
+      Place: 1
+      Weight: 0
+      Stops: 0.15
+      Slows: 0.01
+      Heard: 0
+    DisplayName: Leather jerkin
+    Arms: {fileID: 0}
+    Often: 5
+  - Piece:
+      ItemId: leather_gloves
+      Place: 2
+      Weight: 0
+      Stops: 0.15
+      Slows: 0
+      Heard: 0
+    DisplayName: Leather gloves
+    Arms: {fileID: 7514790312670514895, guid: 2d740bcc70d79fd46811d384cc302f77, type: 3}
+    Often: 5
+  - Piece:
+      ItemId: leather_boots
+      Place: 3
+      Weight: 0
+      Stops: 0.15
+      Slows: 0.01
+      Heard: 0
+    DisplayName: Leather boots
+    Arms: {fileID: 0}
+    Often: 5
+  - Piece:
+      ItemId: mail_coif
+      Place: 0
+      Weight: 1
+      Stops: 0.25
+      Slows: 0.01
+      Heard: 0.02
+    DisplayName: Mail coif
+    Arms: {fileID: 0}
+    Often: 2.5
+  - Piece:
+      ItemId: mail_hauberk
+      Place: 1
+      Weight: 1
+      Stops: 0.25
+      Slows: 0.03
+      Heard: 0.08
+    DisplayName: Mail hauberk
+    Arms: {fileID: 0}
+    Often: 2.5
+  - Piece:
+      ItemId: mail_gauntlets
+      Place: 2
+      Weight: 1
+      Stops: 0.25
+      Slows: 0.01
+      Heard: 0.01
+    DisplayName: Mail gauntlets
+    Arms: {fileID: 8672712361840628293, guid: 04368d27309df8446ba39f095316637c, type: 3}
+    Often: 2.5
+  - Piece:
+      ItemId: mail_chausses
+      Place: 3
+      Weight: 1
+      Stops: 0.25
+      Slows: 0.01
+      Heard: 0.04
+    DisplayName: Mail chausses
+    Arms: {fileID: 0}
+    Often: 2.5
+  - Piece:
+      ItemId: great_helm
+      Place: 0
+      Weight: 2
+      Stops: 0.4
+      Slows: 0.02
+      Heard: 0.04
+    DisplayName: Great helm
+    Arms: {fileID: 0}
+    Often: 1
+  - Piece:
+      ItemId: steel_cuirass
+      Place: 1
+      Weight: 2
+      Stops: 0.4
+      Slows: 0.06
+      Heard: 0.14
+    DisplayName: Steel cuirass
+    Arms: {fileID: 0}
+    Often: 1
+  - Piece:
+      ItemId: steel_gauntlets
+      Place: 2
+      Weight: 2
+      Stops: 0.4
+      Slows: 0.01
+      Heard: 0.03
+    DisplayName: Steel gauntlets
+    Arms: {fileID: 7029436613479804936, guid: 01fca9e6c8d294947886d4b7db40d757, type: 3}
+    Often: 1
+  - Piece:
+      ItemId: steel_greaves
+      Place: 3
+      Weight: 2
+      Stops: 0.4
+      Slows: 0.03
+      Heard: 0.09
+    DisplayName: Steel greaves
+    Arms: {fileID: 0}
+    Often: 1
+  StarterSet:
+  - leather_cap
+  - leather_jerkin
+  - leather_gloves
+  - leather_boots
+  ChestChance: 0.12

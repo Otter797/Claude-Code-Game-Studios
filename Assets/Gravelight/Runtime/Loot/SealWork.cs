@@ -37,7 +37,7 @@ namespace Gravelight.Loot
         private static readonly Vector3 Knuckles = new Vector3(-0.35f, 0f, 1f);
         private const float Play = 40f;
         // The hand and the arm must not go through a jar. Over the jars, which it is from this height on (it goes up as if to a place that is somewhat higher), and over the dish the arm comes from the right: from that shoulder when the hand is at the row of jars, and from the other one when it is at the dish, in the frame of the table.
-        private static readonly Vector3 ShoulderAtJars = new Vector3(0.2f, 0.32f, -0.62f), ShoulderAtDish = new Vector3(0.42f, 0.3f, -0.62f);
+        private static readonly Vector3 ShoulderAtJars = new Vector3(0.2f, 0.32f, -0.62f), ShoulderAtDish = new Vector3(0.42f, 0.345f, -0.62f);
         private const float ClearFrom = 0.156f, Clear = 0.168f, Higher = 0.03f, AtJars = -0.16f, AsideLeast = 0.06f, BehindLeast = 0.35f;
         // Among them it comes from the front: at the first jar a little from the left, at the second straight from there, for the next jar stands nearer to who pours; at the others from the right, where none does. How long it takes to swing from the one to the other, seconds; how far off the shoulder is, metres (farther than the arm is long: so it is stretched out), and the elbow as a share of the way.
         private const float FromLeft = -0.2f, FromRight = 0.36f, FromAbove = 0.24f, FromBehind = -0.6f, SwingsFor = 0.12f, ArmLong = 0.7f, ElbowAt = 0.5f;

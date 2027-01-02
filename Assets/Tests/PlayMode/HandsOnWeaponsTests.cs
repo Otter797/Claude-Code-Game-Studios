@@ -230,6 +230,27 @@ namespace Gravelight.Tests.PlayMode
             Assert.Less(Vector3.Distance(_view.localPosition, rest), 0.01f, "metres from where it was before");
         }
 
+        [UnityTest]
+        public IEnumerator OtherGloves_TakeHoldWhereTheBareHandsDid([Values("leather_gloves", "mail_gauntlets", "steel_gauntlets")] string gloves)
+        {
+            yield return Take("Fighter longsword");
+            GameObject arms = UnityEditor.AssetDatabase.LoadAssetAtPath<ArmourConfig>(Config + "ArmourConfig.asset").Pieces.Single(p => p.Piece.ItemId == gloves).Arms;
+            SkinnedMeshRenderer before = _right.GetComponentInChildren<SkinnedMeshRenderer>();
+            int points = before.sharedMesh.vertexCount;
+
+            Caster.Wear(arms);
+            yield return Wait(0.5f);
+
+            ArmRig[] now = Arena.Player.GetComponentsInChildren<ArmRig>(true);
+            Assert.AreEqual(2, now.Length, "arms");
+            (_right, _left) = (now.Single(a => !a.Left), now.Single(a => a.Left));
+            Assert.AreNotEqual(points, _right.GetComponentInChildren<SkinnedMeshRenderer>().sharedMesh.vertexCount, "these are others");
+            _watch.Look = () => Off(_right, _view, _class.Held.Hands.Right, "right") ?? Off(_left, _view, _class.Held.Hands.Left, "left");
+            Keys.PressAttack();
+            yield return Wait(1f);
+            Assert.IsNull(_watch.Wrong, _watch.Wrong);
+        }
+
         private IEnumerator Take(string weapon, params SkillId[] skills)
         {
             string[] it = weapon.Split(' ');

@@ -41,7 +41,7 @@ namespace Gravelight.Raid
         public string Name, Title, Greeting;
         /// <summary>What a merchant of wares sells, as blocks with the price in their corner.</summary>
         public PackSlot[] Wares;
-        /// <summary>The player's stash, as blocks (at the fence only treasure can be clicked).</summary>
+        /// <summary>The player's stash, as blocks (at the fence only what they take can be clicked).</summary>
         public PackSlot[] Stash;
         public string StashNote;
         /// <summary>What the trainer teaches, what the watch wants done, and what the fence pays.</summary>
@@ -53,14 +53,14 @@ namespace Gravelight.Raid
     /// <summary>
     /// The merchants page (display only): the merchants on the left, the chosen one's board in the middle (wares, the fence's prices,
     /// what the trainer teaches, or the watch's work), and the stash on the right, where it always is. Buy by clicking a ware or
-    /// dragging it onto the stash; sell treasure to the fence by clicking it in the stash (with Shift or the right button, all of
-    /// its kind) or by dragging it onto the fence's board. It raises events; the raid session applies them and calls
+    /// dragging it onto the stash; sell treasure and armour to the fence by clicking it in the stash (with Shift or the right button,
+    /// all of its kind) or by dragging it onto the fence's board. It raises events; the raid session applies them and calls
     /// <see cref="Show"/> again.
     /// </summary>
     public sealed class ShopScreen
     {
         /// <summary>Most merchants shown.</summary>
-        public const int MaxMerchants = 5;
+        public const int MaxMerchants = 6;
         private const int WareColumns = 9, WareRows = 12, UnlockRows = 8, QuestRows = 3, PriceRows = 14;
         private const float Cell = 62f, Top = 92f, High = 956f;
         private const float ListLeft = 72f, ListWide = 300f, CardHigh = 104f, CardApart = 116f;
@@ -244,7 +244,7 @@ namespace Gravelight.Raid
             _sellAll.gameObject.SetActive(fence);
             _sellAll.interactable = v.CanSellAll;
             _sellAllLabel.text = v.SellAllText;
-            _hint.text = wares ? "Click a ware to buy it, or drag it to your stash." : fence ? "Click a treasure to sell one, drag it here to sell all of its kind." : "";
+            _hint.text = wares ? "Click a ware to buy it, or drag it to your stash." : fence ? "Click treasure or armour to sell one, drag it here to sell all of its kind." : "";
 
             _stash.Show(v.Stash);
             _stashNote.text = v.StashNote;

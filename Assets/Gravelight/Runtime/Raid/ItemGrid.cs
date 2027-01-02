@@ -18,7 +18,8 @@ namespace Gravelight.Raid
     /// While dragging, the cells it would cover light green (free) or red (taken), and R turns it on its
     /// side; R over a block that is not dragged turns it where it lies. Hovering or
     /// selecting a block shows its tooltip. A click with Shift held, or with the right button, raises
-    /// <see cref="Sent"/>: all of them at once.
+    /// <see cref="Sent"/>: all of them at once. E on a block raises <see cref="Used"/>.
+    /// A grid without lines is a place for one thing alone, which fills it whatever its size.
     /// Gamepad: blocks are buttons, so navigation and Submit work through the EventSystem.
     /// <example><code>
     /// var tip = new ItemTooltip(page);
@@ -40,7 +41,7 @@ namespace Gravelight.Raid
         private sealed class BlockUi
         {
             public Button Button;
-            public Image Tile, Line, Icon;
+            public Image Tile, Line, Icon, CornerGround;
             public Text Letters, Count, Corner;
             public BlockHandle Handle;
         }
@@ -53,7 +54,7 @@ namespace Gravelight.Raid
         private readonly ItemTooltip _tooltip;
         private readonly List<BlockUi> _blocks = new List<BlockUi>();
         private readonly Text _overflow;
-        private readonly Image _hint;
+        private readonly Image _hint, _mark;
         private PackSlot[] _items = new PackSlot[0];
         private GridPacker.Placement[] _placed = new GridPacker.Placement[0];
 
@@ -68,6 +69,33 @@ namespace Gravelight.Raid
         public event Action<ItemGrid, int, int, int, bool> Received;
         /// <summary>One of this grid's items (index) was dropped on this grid, its top left on cell (column, row), or turned where it lies; last, whether it lies on its side now.</summary>
         public event Action<int, int, int, bool> Moved;
+
+        /// <summary>E, or a gamepad's upper button, was pressed on an item (index into the shown items): it is to be put on.</summary>
+        public event Action<int> Used;
+
+        /// <summary>Whether an item (index) of another grid may be dropped here, for the light while it is dragged. Null: a grid takes all that fits, a place for one thing nothing.</summary>
+        public Func<ItemGrid, int, bool> Accepts { get; set; }
+
+        /// <summary>
+        /// The side of a cell on the grids that things are dragged to from here, when that is another than here: then what is taken up
+        /// is seen as large as it will lie there. 0 = the same.
+        /// </summary>
+        public float CellElsewhere { get; set; }
+
+        /// <summary>A place for one thing is faintly marked with this while nothing is in it.</summary>
+        public Sprite Mark
+        {
+            set
+            {
+                if (_mark != null) _mark.sprite = value;
+            }
+        }
+
+        /// <summary>How many things it shows.</summary>
+        public int Count => _items.Length;
+
+        /// <summary>A shown item, or an empty one.</summary>
+        public PackSlot ItemAt(int index) => index >= 0 && index < _items.Length ? _items[index] : default;
 
         // A grid that nobody listens to only shows what is there: nothing on it can be taken up.
         private bool IsHandled => Clicked != null || Moved != null || Sent != null;
@@ -110,6 +138,16 @@ namespace Gravelight.Raid
             (round.rectTransform.offsetMin, round.rectTransform.offsetMax) = (new Vector2(-2f, -2f), new Vector2(2f, 2f));
             var drop = _root.gameObject.AddComponent<DropTarget>();
             drop.Grid = this;
+
+            if (_forOne)
+            {
+                const float faint = 0.13f, edge = 5f;
+                _mark = UiKit.MakeImage(_root, "Mark", new Color(1f, 1f, 1f, faint));
+                _mark.preserveAspect = true;
+                _mark.enabled = false;
+                UiKit.Stretch(_mark.rectTransform);
+                (_mark.rectTransform.offsetMin, _mark.rectTransform.offsetMax) = (Vector2.one * edge, Vector2.one * -edge);
+            }
 
             _overflow = MenuKit.Words(page, prefix + "Overflow", "", 16, MenuKit.Quiet, x, y + _rows * cell + 2f, _columns * cell);
             _overflow.enabled = false;
@@ -166,7 +204,9 @@ namespace Gravelight.Raid
                 heights[i] = _items[i].Turned ? _items[i].Width : _items[i].Height;
                 wantC[i] = _items[i].HasSpot ? _items[i].Column : -1;
                 wantR[i] = _items[i].HasSpot ? _items[i].Row : -1;
+                if (_forOne) (widths[i], heights[i], wantC[i], wantR[i]) = (_columns, _rows, 0, 0);
             }
+            if (_mark != null) _mark.enabled = n == 0 && _mark.sprite != null;
             GridPacker.Placement[] placed = _placed = GridPacker.Arrange(_columns, _rows, widths, heights, wantC, wantR);
 
             while (_blocks.Count < _items.Length) _blocks.Add(MakeBlock(_blocks.Count));
@@ -190,13 +230,15 @@ namespace Gravelight.Raid
                 b.Icon.enabled = item.Icon != null;
                 b.Icon.sprite = item.Icon;
                 b.Icon.color = new Color(1f, 1f, 1f, item.Enabled ? 1f : DimIcon);
-                Lay(b.Icon.rectTransform, item, _forOne ? size : new Vector2(Mathf.Max(1, item.Width), Mathf.Max(1, item.Height)));
+                Lay(b.Icon.rectTransform, item, _forOne ? size : Upright(item));
                 b.Letters.enabled = item.Icon == null;
                 b.Letters.text = !string.IsNullOrEmpty(item.Name) && item.Name.Length > 1 ? item.Name.Substring(0, 2) : item.Name;
                 b.Count.enabled = item.Count > 1;
                 b.Count.text = item.Count.ToString();
                 b.Corner.enabled = !string.IsNullOrEmpty(item.Corner);
                 b.Corner.text = item.Corner;
+                b.CornerGround.enabled = b.Corner.enabled;
+                if (b.Corner.enabled) MenuKit.Place(b.CornerGround.rectTransform, LineWide, LineWide, b.Corner.preferredWidth + 2f * (BadgeIn - LineWide), b.Corner.fontSize + 2f * BadgeDown);
             }
             Overflow = missing;
             _overflow.enabled = missing > 0;
@@ -204,6 +246,9 @@ namespace Gravelight.Raid
             if (_tooltip != null) _tooltip.Hide();
             _hint.transform.SetAsLastSibling();
         }
+
+        // An item's size in cells while it stands upright.
+        private static Vector2Int Upright(PackSlot item) => new Vector2Int(Mathf.Max(1, item.Width), Mathf.Max(1, item.Height));
 
         // A block's picture, in the middle of it: as large as the block when that stands upright, and turned with it.
         private void Lay(RectTransform picture, PackSlot item, Vector2 cells)
@@ -296,12 +341,16 @@ namespace Gravelight.Raid
             b.Icon = UiKit.MakeImage(rt, "Icon", Color.white);
             b.Icon.preserveAspect = true;
             b.Count = Badge(rt, "Count", 16, TextAnchor.LowerRight, MenuKit.Of(0xF3EAD3));
+            b.CornerGround = UiKit.MakeImage(rt, "CornerGround", MenuKit.PlaceFill);   // gold does not stand out from leather
             b.Corner = Badge(rt, "Corner", 14, TextAnchor.UpperLeft, MenuKit.Gold);
             b.Handle = b.Button.gameObject.AddComponent<BlockHandle>();
             b.Handle.Grid = this;
             b.Handle.Index = index;
             return b;
         }
+
+        // How far a number lies in from the sides of its block and from its top, and how wide the line round a block is, pixels.
+        private const float BadgeIn = 5f, BadgeDown = 2f, LineWide = 1f;
 
         // A small number in a corner of a block, plain and with a dark edge, to be read at a glance on any picture.
         private static Text Badge(RectTransform block, string name, int size, TextAnchor corner, Color color)
@@ -310,8 +359,8 @@ namespace Gravelight.Raid
             badge.font = UiSkin.PlainFont;
             badge.fontStyle = FontStyle.Bold;
             UiKit.Stretch(badge.rectTransform);
-            badge.rectTransform.offsetMin = new Vector2(5f, 2f);
-            badge.rectTransform.offsetMax = new Vector2(-5f, -2f);
+            badge.rectTransform.offsetMin = new Vector2(BadgeIn, BadgeDown);
+            badge.rectTransform.offsetMax = new Vector2(-BadgeIn, -BadgeDown);
             return badge;
         }
 
@@ -325,13 +374,15 @@ namespace Gravelight.Raid
             public int Index;
             private Image _ghost;
             private Vector2 _grab;    // where on the block it was picked up, from its top left as it lies (y down)
-            private bool _turned, _over;
+            private bool _turned, _over, _chosen;
             private PointerEventData _drag;
             private PackSlot _what;
 
             private bool Draggable => Index < Grid._items.Length && Grid._items[Index].Enabled && Grid.IsHandled;
             // Its size in cells while it stands upright.
-            private Vector2Int Upright => Index < Grid._items.Length ? new Vector2Int(Mathf.Max(1, Grid._items[Index].Width), Mathf.Max(1, Grid._items[Index].Height)) : Vector2Int.one;
+            private Vector2Int Upright => Index < Grid._items.Length ? ItemGrid.Upright(Grid._items[Index]) : Vector2Int.one;
+            // The side of a cell while it is dragged.
+            private float Cell => Grid.CellElsewhere > 0f ? Grid.CellElsewhere : Grid._cell;
             private int CellsWide => _turned ? Upright.y : Upright.x;
             private int CellsHigh => _turned ? Upright.x : Upright.y;
             /// <summary>It lies on its side, as it is dragged now.</summary>
@@ -342,6 +393,13 @@ namespace Gravelight.Raid
             private void Update()
             {
                 Keyboard keys = Keyboard.current;
+                Gamepad pad = Gamepad.current;
+                if (_ghost == null && Grid.Used != null && Draggable
+                    && (_over && keys != null && keys.eKey.wasPressedThisFrame || _chosen && pad != null && pad.buttonNorth.wasPressedThisFrame))
+                {
+                    Grid.Used(Index);
+                    return;
+                }
                 if (keys == null || !keys.rKey.wasPressedThisFrame || Upright.x == Upright.y) return;
                 if (_ghost != null) Turn();
                 else if (_over && Draggable && Grid.Moved != null)
@@ -351,13 +409,13 @@ namespace Gravelight.Raid
                 }
             }
 
-            private void OnDisable() => _over = false;
+            private void OnDisable() => _over = _chosen = false;
 
             /// <summary>Turns what is being dragged, round the place where it is held.</summary>
             public void Turn()
             {
                 // To the right, what was h - y from the left is y from the top; and back.
-                float high = Upright.y * Grid._cell;
+                float high = Upright.y * Cell;
                 _grab = _turned ? new Vector2(_grab.y, high - _grab.x) : new Vector2(high - _grab.y, _grab.x);
                 _turned = !_turned;
                 if (_ghost != null) _ghost.rectTransform.localRotation = _turned ? OnItsSide : Quaternion.identity;
@@ -374,13 +432,15 @@ namespace Gravelight.Raid
                 _grab = new Vector2(Mathf.Clamp(onBlock.x, 0f, rt.rect.width), Mathf.Clamp(-onBlock.y, 0f, rt.rect.height)) + new Vector2(Inset, Inset);
                 _what = Grid._items[Index];
                 _turned = _what.Turned;
+                // From a place that it fills, it is held at the same part of it as it will have elsewhere.
+                if (Grid._forOne) _grab = Vector2.Scale(_grab / Grid._root.rect.size, (Vector2)Upright * Cell);
                 _drag = e;
                 Canvas canvas = GetComponentInParent<Canvas>().rootCanvas;
                 _ghost = UiKit.MakeImage((RectTransform)canvas.transform, "DragGhost", new Color(1f, 1f, 1f, 0.85f));
                 _ghost.sprite = Grid._blocks[Index].Icon.sprite;
                 _ghost.preserveAspect = true;
                 // The picture hangs from where it is held, whichever way it is turned.
-                Vector2 size = (Vector2)Upright * Grid._cell, held = _turned ? new Vector2(_grab.y, size.y - _grab.x) : _grab;
+                Vector2 size = (Vector2)Upright * Cell, held = _turned ? new Vector2(_grab.y, size.y - _grab.x) : _grab;
                 UiKit.Anchor(_ghost.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, size - 2f * (Inset + 3f) * Vector2.one,
                     new Vector2(held.x / size.x, 1f - held.y / size.y));
                 _ghost.rectTransform.localRotation = _turned ? OnItsSide : Quaternion.identity;
@@ -400,12 +460,14 @@ namespace Gravelight.Raid
                 GameObject over = e.pointerCurrentRaycast.gameObject;
                 DropTarget target = over != null ? over.GetComponentInParent<DropTarget>() : null;
                 ItemGrid grid = target != null ? target.Grid : null;
-                if (grid == null || !grid.CellUnder(e, _grab, out int c, out int r))
+                if (grid == null || grid._forOne && (grid == Grid || grid.Accepts == null) || !grid.CellUnder(e, _grab, out int c, out int r))
                 {
                     if (_hinted != null) _hinted.HideHint();
                     return;
                 }
-                grid.ShowHint(c, r, CellsWide, CellsHigh, grid.IsFree(c, r, CellsWide, CellsHigh, grid == Grid ? Index : -1));
+                bool welcome = grid == Grid || grid.Accepts == null || grid.Accepts(Grid, Index);
+                if (grid._forOne) grid.ShowHint(0, 0, grid._columns, grid._rows, welcome);
+                else grid.ShowHint(c, r, CellsWide, CellsHigh, welcome && grid.IsFree(c, r, CellsWide, CellsHigh, grid == Grid ? Index : -1));
             }
 
             public void OnEndDrag(PointerEventData e)
@@ -440,10 +502,15 @@ namespace Gravelight.Raid
 
             public void OnSelect(BaseEventData e)
             {
+                _chosen = true;
                 if (Index < Grid._items.Length) Grid._tooltip?.Show(Grid._items[Index], (RectTransform)transform);
             }
 
-            public void OnDeselect(BaseEventData e) => Grid._tooltip?.Hide();
+            public void OnDeselect(BaseEventData e)
+            {
+                _chosen = false;
+                Grid._tooltip?.Hide();
+            }
         }
 
         /// <summary>Takes drops of grid blocks. Internal to the grid.</summary>

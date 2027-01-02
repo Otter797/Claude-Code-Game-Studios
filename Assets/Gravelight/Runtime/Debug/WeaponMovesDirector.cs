@@ -16,7 +16,7 @@ namespace Gravelight.DebugTools
     /// Evidence for how the weapons move in the player's hands: each one at rest and on guard, and pictures from the middle of each of
     /// its blows, its draw, its reload or its throw, and what each skill does to the weapon that its class begins with. Every frame takes
     /// a sixtieth of a second, so they are the same each time. Starts only when asked: <c>--weapon-moves &lt;dir&gt;</c>, and
-    /// <c>--weapon-only longsword,longbow,skills</c> for some of them.
+    /// <c>--weapon-only longsword,longbow,skills</c> for some of them, <c>--wearing mail_gauntlets</c> for other gloves than those of leather.
     /// </summary>
     public sealed class WeaponMovesDirector : MonoBehaviour
     {
@@ -64,6 +64,12 @@ namespace Gravelight.DebugTools
             foreach (BanditAI b in FindObjectsByType<BanditAI>(FindObjectsSortMode.None)) b.gameObject.SetActive(false);
             raid.Carry.Gear.Add("arrows", 60);
             raid.Carry.Gear.Add("bolts", 60);
+            string gloves = Arg("--wearing");
+            if (!string.IsNullOrEmpty(gloves))
+            {
+                raid.Bag.Take(gloves, 1);
+                Debug.Log($"[Gravelight] Puts on {gloves}: {raid.PutOn(raid.Bag.Store.Blocks.FirstOrDefault(b => b.Id == gloves))}");
+            }
             WeaponShotsDirector.ClearSpot(_fighter.transform, out Vector3 spot, out Vector3 facing);
             var body = _fighter.GetComponent<CharacterController>();
             body.enabled = false;

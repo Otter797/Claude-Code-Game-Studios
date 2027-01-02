@@ -81,7 +81,8 @@ namespace Gravelight.Player
 
         /// <summary>Takes a class's weapon in hand.</summary>
         /// <param name="held">What was put under <paramref name="viewModel"/> for it, or null for what is always there.</param>
-        public void Show(ClassConfig config, FighterController owner, Transform viewModel, Transform held)
+        /// <param name="arms">The arms to hold it with; null = the class's own.</param>
+        public void Show(ClassConfig config, FighterController owner, Transform viewModel, Transform held, GameObject arms = null)
         {
             OutOfSight(false);
             Drop();
@@ -117,17 +118,7 @@ namespace Gravelight.Player
             _leftGuard = _shield != null ? new HeldPose(new Vector3(-0.1f, -0.13f, 0.5f), Quaternion.Euler(-4f, 6f, 0f)) : _guard.Mirrored;
             _leftBase = _leftRest;
 
-            if (config.Arms != null)
-            {
-                _arms = Instantiate(config.Arms, _camera);
-                _arms.name = "Arms";
-                foreach (ArmRig arm in _arms.GetComponentsInChildren<ArmRig>())
-                {
-                    if (arm.Left) _left = arm;
-                    else _right = arm;
-                }
-                if (_left != null) _left.gameObject.SetActive(_hold.Left.Holds || _leftView != null || _shield != null);
-            }
+            Reach(arms != null ? arms : config.Arms);
             Load(config.Bow);
             Lit(config.HeldLength);
 
@@ -147,6 +138,34 @@ namespace Gravelight.Player
             _caster = owner.GetComponent<Skills.SkillCaster>();
             if (_caster != null) _caster.OnSkillCast += Cast;
             owner.OnHitReceived += Struck;
+        }
+
+        /// <summary>Shows other arms on the same weapon: gloves were put on or taken off.</summary>
+        public void ChangeArms(GameObject arms)
+        {
+            if (_owner == null) return;
+            if (_arms != null)
+            {
+                _arms.SetActive(false);
+                Destroy(_arms);
+            }
+            (_arms, _left, _right) = (null, null, null);
+            Reach(arms);
+        }
+
+        private void Reach(GameObject arms)
+        {
+            if (arms == null) return;
+            _arms = Instantiate(arms, _camera);
+            _arms.name = "Arms";
+            foreach (ArmRig arm in _arms.GetComponentsInChildren<ArmRig>())
+            {
+                if (arm.Left) _left = arm;
+                else _right = arm;
+            }
+            if (_left != null) _left.gameObject.SetActive(_hold.Left.Holds || _leftView != null || _shield != null);
+            foreach (Renderer r in _arms.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask |= (uint)HandsLayer;
+            if (_outOfSight) _arms.SetActive(false);
         }
 
         // What cuts is turned by its edge, and what has a string by its front.
@@ -194,7 +213,7 @@ namespace Gravelight.Player
         // Lights for the hands and what they hold, which reach nothing else: one over the shoulder, and one ahead for the steel to mirror.
         private void Lit(float weaponLength)
         {
-            foreach (Transform under in new[] { _arms != null ? _arms.transform : null, _view, _leftView, _shield })
+            foreach (Transform under in new[] { _view, _leftView, _shield })
                 if (under != null)
                     foreach (Renderer r in under.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask |= (uint)HandsLayer;
             _light = new GameObject("HandsLights");

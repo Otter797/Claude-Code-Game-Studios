@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using Gravelight.Core;
 using UnityEngine;
 
 namespace Gravelight.UI
 {
     /// <summary>
     /// Paints a small picture of each piece of gear at runtime (no art assets): weapons, tools,
-    /// vials, candles and relics, lit from the top left on a clear background. Each is painted
+    /// vials, candles, armour and relics, lit from the top left on a clear background. Each is painted
     /// once and kept. Treasures use photographs of their models instead (<c>TreasureItem.Icon</c>).
     /// Main thread only.
     /// <example><code>
@@ -39,6 +40,8 @@ namespace Gravelight.UI
             "holy_water", "reagents", "ritual_candles", "legendary_relic", "cursed_relic",
             "greatsword", "mace", "axe_shield", "crossbow", "hunting_knives", "spear", "short_sword", "throwing_knives",
             "hand_crossbow", "wand", "ritual_dagger", "spell_orb", "bolts",
+            "leather_cap", "leather_jerkin", "leather_gloves", "leather_boots", "mail_coif", "mail_hauberk", "mail_gauntlets", "mail_chausses",
+            "great_helm", "steel_cuirass", "steel_gauntlets", "steel_greaves",
         };
 
         /// <summary>The picture of <paramref name="itemId"/>, or null when there is none.</summary>
@@ -102,6 +105,18 @@ namespace Gravelight.UI
                     Arrow(c, new Vector2(64f, 24f), new Vector2(64f, 104f));
                     Arrow(c, new Vector2(88f, 26f), new Vector2(72f, 102f));
                     break;
+                case "leather_cap": Headgear(c, ArmourWeight.Leather); break;
+                case "leather_jerkin": Coat(c, ArmourWeight.Leather); break;
+                case "leather_gloves": Gloves(c, ArmourWeight.Leather); break;
+                case "leather_boots": Boots(c, ArmourWeight.Leather); break;
+                case "mail_coif": Headgear(c, ArmourWeight.Mail); break;
+                case "mail_hauberk": Coat(c, ArmourWeight.Mail); break;
+                case "mail_gauntlets": Gloves(c, ArmourWeight.Mail); break;
+                case "mail_chausses": Boots(c, ArmourWeight.Mail); break;
+                case "great_helm": Headgear(c, ArmourWeight.Plate); break;
+                case "steel_cuirass": Coat(c, ArmourWeight.Plate); break;
+                case "steel_gauntlets": Gloves(c, ArmourWeight.Plate); break;
+                case "steel_greaves": Boots(c, ArmourWeight.Plate); break;
                 case "legendary_relic": Relic(c, GoldMetal, new Color(0.85f, 0.1f, 0.12f), new Color(1f, 0.85f, 0.4f), 12, 6f); break;
                 case "cursed_relic": Relic(c, new Color(0.2f, 0.18f, 0.24f), new Color(0.6f, 0.2f, 0.9f), new Color(0.55f, 0.2f, 0.85f), 8, 9f); break;
                 default: return null;
@@ -299,6 +314,77 @@ namespace Gravelight.UI
             c.Disc(top + Vector2.up * 8f, 2.6f, new Color(1f, 0.97f, 0.8f), 0f);
         }
 
+        // What a piece of armour is made of, and how it shines.
+        private static (Color colour, float gloss) MadeOf(ArmourWeight weight) => weight == ArmourWeight.Leather ? (Leather, 0.15f) : weight == ArmourWeight.Mail ? (DarkSteel, 0.35f) : (Steel, 0.8f);
+
+        // A cap with straps, a hood of mail with an opening for the face, or a helm with a slit to see through.
+        private static void Headgear(Canvas c, ArmourWeight weight)
+        {
+            (Color colour, float gloss) = MadeOf(weight);
+            if (weight == ArmourWeight.Leather)
+            {
+                c.Stroke(new Vector2(36f, 52f), new Vector2(40f, 20f), 5f, 3f, DarkLeather, 0.1f);
+                c.Stroke(new Vector2(92f, 52f), new Vector2(88f, 20f), 5f, 3f, DarkLeather, 0.1f);
+                c.Stroke(new Vector2(64f, 62f), new Vector2(64f, 74f), 34f, 32f, colour, gloss);
+                c.Box(new Vector2(64f, 46f), new Vector2(36f, 8f), 0f, DarkLeather);
+                return;
+            }
+            c.Stroke(new Vector2(64f, 46f), new Vector2(64f, 76f), 34f, 32f, colour, gloss);
+            if (weight == ArmourWeight.Mail)
+            {
+                c.Stroke(new Vector2(40f, 26f), new Vector2(88f, 26f), 14f, 14f, colour, gloss);
+                c.Rings();
+                c.Stroke(new Vector2(64f, 48f), new Vector2(64f, 72f), 17f, 16f, new Color(0.05f, 0.045f, 0.04f), 0f);
+                return;
+            }
+            c.Box(new Vector2(64f, 70f), new Vector2(26f, 3f), 0f, new Color(0.04f, 0.04f, 0.04f));
+            c.Stroke(new Vector2(64f, 18f), new Vector2(64f, 104f), 3f, 3f, Brass, 0.6f);
+            for (int i = 0; i < 6; i++) c.Disc(new Vector2(46f + 36f * (i / 3), 30f + 10f * (i % 3)), 1.8f, new Color(0.04f, 0.04f, 0.04f), 0f);   // it breathes through these
+        }
+
+        // A coat with its sleeves, and a belt round it.
+        private static void Coat(Canvas c, ArmourWeight weight)
+        {
+            (Color colour, float gloss) = MadeOf(weight);
+            for (int side = -1; side <= 1; side += 2) c.Stroke(new Vector2(64f + side * 28f, 92f), new Vector2(64f + side * 42f, 62f), 13f, 9f, colour, gloss);
+            c.Stroke(new Vector2(64f, 32f), new Vector2(64f, 82f), 24f, 28f, colour, gloss);
+            if (weight == ArmourWeight.Mail) c.Rings();
+            if (weight == ArmourWeight.Plate) c.Stroke(new Vector2(64f, 50f), new Vector2(64f, 100f), 2f, 2f, DarkSteel, 0.4f);
+            c.Box(new Vector2(64f, 44f), new Vector2(26f, 4f), 0f, DarkLeather);
+            c.Disc(new Vector2(64f, 44f), 4.5f, Brass, 0.6f);
+            c.Disc(new Vector2(64f, 113f), 13f, colour, 0f, true);      // the neck
+        }
+
+        // A pair of gloves, their fingers up.
+        private static void Gloves(Canvas c, ArmourWeight weight)
+        {
+            (Color colour, float gloss) = MadeOf(weight);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = 64f + side * 28f;
+                for (int finger = 0; finger < 4; finger++) c.Stroke(new Vector2(x - 11f + finger * 7.3f, 66f), new Vector2(x - 13f + finger * 8.6f, finger == 0 || finger == 3 ? 92f : 100f), 4.4f, 3.6f, colour, gloss);
+                c.Stroke(new Vector2(x - side * 10f, 56f), new Vector2(x - side * 23f, 76f), 5f, 4f, colour, gloss);   // the thumb
+                c.Stroke(new Vector2(x, 52f), new Vector2(x, 64f), 14f, 14f, colour, gloss);
+                c.Stroke(new Vector2(x, 20f), new Vector2(x, 42f), 17f, 12f, colour, gloss);                            // the cuff
+            }
+            if (weight == ArmourWeight.Mail) c.Rings();
+            for (int side = -1; side <= 1; side += 2) c.Box(new Vector2(64f + side * 28f, 42f), new Vector2(13f, 2.6f), 0f, weight == ArmourWeight.Plate ? Brass : DarkLeather);
+        }
+
+        // A pair of boots, or what is worn on the legs down to the toes.
+        private static void Boots(Canvas c, ArmourWeight weight)
+        {
+            (Color colour, float gloss) = MadeOf(weight);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = 64f + side * 24f;
+                c.Stroke(new Vector2(x, 26f), new Vector2(x + side * 18f, 22f), 11f, 8f, weight == ArmourWeight.Mail ? Leather : colour, gloss);
+                c.Stroke(new Vector2(x, 32f), new Vector2(x, 104f), 12f, 16f, colour, gloss);
+            }
+            if (weight == ArmourWeight.Mail) c.Rings();
+            for (int side = -1; side <= 1; side += 2) c.Box(new Vector2(64f + side * 24f, 90f), new Vector2(16f, 3f), 0f, weight == ArmourWeight.Plate ? Brass : DarkLeather);
+        }
+
         // A round amulet with rays and a stone, on a loop.
         private static void Relic(Canvas c, Color metal, Color stone, Color glow, int rays, float rayWidth)
         {
@@ -402,6 +488,21 @@ namespace Gravelight.UI
                     float v = 0.85f + 0.25f * (local.y / half.y);
                     if (inside < 2f) v *= 0.6f;
                     Blend(x, y, new Color(color.r * v, color.g * v, color.b * v, 1f), cover * color.a);
+                }
+            }
+
+            /// <summary>Makes mail of all that is painted so far: rows of small rings, each row half a ring beside the one under it.</summary>
+            public void Rings()
+            {
+                const int wide = 4;
+                for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    int i = y * Size + x;
+                    if (_px[i].a <= 0f) continue;
+                    var at = new Vector2((x + (y / wide % 2) * (wide / 2)) % wide + 0.5f, y % wide + 0.5f) - Vector2.one * (wide * 0.5f);
+                    float v = at.magnitude > 1.2f ? 1.35f : 0.45f;
+                    _px[i] = new Color(_px[i].r * v, _px[i].g * v, _px[i].b * v, _px[i].a);
                 }
             }
 

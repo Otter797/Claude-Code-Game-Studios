@@ -149,6 +149,10 @@ namespace Gravelight.Config
         [Tooltip("Taken out of the stash when a raid starts. Lost on death, returned on extract.")]
         public ItemCount[] Loadout = { new ItemCount("longsword", 1), new ItemCount("lockpick", 3) };
 
+        [Header("Armour")]
+        [Tooltip("The armour there is to wear. Null = none.")]
+        public ArmourConfig Armour;
+
         [Header("Chests")]
         public ChestSpot[] Chests =
         {
@@ -249,6 +253,18 @@ namespace Gravelight.Config
             new ItemSize("illuminated_book", 2, 2),
             new ItemSize("cursed_relic", 2, 2),
             new ItemSize("golden_idol", 2, 3),
+            new ItemSize("leather_cap", 2, 2),
+            new ItemSize("leather_jerkin", 2, 3),
+            new ItemSize("leather_gloves", 2, 2),
+            new ItemSize("leather_boots", 2, 2),
+            new ItemSize("mail_coif", 2, 2),
+            new ItemSize("mail_hauberk", 2, 3),
+            new ItemSize("mail_gauntlets", 2, 2),
+            new ItemSize("mail_chausses", 2, 2),
+            new ItemSize("great_helm", 2, 2),
+            new ItemSize("steel_cuirass", 2, 3),
+            new ItemSize("steel_gauntlets", 2, 2),
+            new ItemSize("steel_greaves", 2, 2),
         };
         [Tooltip("The bag taken into a raid, in cells. A new kind of item is refused when its block no longer fits.")]
         [Min(1)] public int BagColumns = 9;

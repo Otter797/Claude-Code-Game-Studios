@@ -262,6 +262,22 @@ namespace Gravelight.EditorTools
                 log.AppendLine($"{s.id}: {w}x{h} cells, {note}");
             }
 
+            foreach (string id in Wardrobe.Pieces)
+            {
+                if (wanted != null && System.Array.IndexOf(wanted, id) < 0) continue;
+                GameObject piece = Wardrobe.Hang(id, out Vector3 from);
+                if (piece == null) { log.AppendLine($"{id}: nothing to cut it out of"); continue; }
+                int w = 1, h = 1;
+                if (raid != null) raid.SizeOf(id, out w, out h);
+                Texture2D icon = Photograph(piece.GetComponentsInChildren<Renderer>(), CellPixels * w, CellPixels * h, from, out string note);
+                string file = ModelAssets.ItemIconDir + id + ".png";
+                File.WriteAllBytes(file, icon.EncodeToPNG());
+                Object.DestroyImmediate(icon);
+                Object.DestroyImmediate(piece);
+                written.Add(file);
+                log.AppendLine($"{id}: {w}x{h} cells, {note}");
+            }
+
             AssetDatabase.Refresh();
             foreach (string file in written)
             {

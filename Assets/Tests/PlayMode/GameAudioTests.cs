@@ -120,6 +120,61 @@ namespace Gravelight.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ABlow_SoundsLikeWhatItLandsOn()
+        {
+            _configs.Audio.ArmourStruck = new[] { Clip("on leather"), Clip("on mail") };
+            yield return Build(new Vector3(0f, 0f, 20f));
+            void Struck(HitZone zone, DamageKind kind) => _arena.Player.ReceiveHit(new Hit(5f, new Vector3(0f, 0f, 3f), null, kind, zone, null));
+            _arena.Player.Outfit.PutOn(new ArmourPiece("coif", ArmourPlace.Head, ArmourWeight.Mail, 0.2f, 0f, 0f));
+            _arena.Player.Outfit.PutOn(new ArmourPiece("greaves", ArmourPlace.Feet, ArmourWeight.Plate, 0.2f, 0f, 0f));
+
+            Struck(HitZone.Head, DamageKind.Physical);
+            Assert.AreEqual(_configs.Audio.ArmourStruck[1], _audio.LastClip);
+            Struck(HitZone.Torso, DamageKind.Physical);
+            Assert.AreEqual(_configs.Audio.HitFlesh, _audio.LastClip, "nothing is worn there");
+            Struck(HitZone.Head, DamageKind.Physical);
+            Struck(HitZone.Head, DamageKind.Lightning);
+            Assert.AreEqual(_configs.Audio.HitFlesh, _audio.LastClip, "magic does not strike the rings");
+            Struck(HitZone.Head, DamageKind.Physical);
+            Struck(HitZone.Leg, DamageKind.Physical);
+            Assert.AreEqual(_configs.Audio.HitFlesh, _audio.LastClip, "there is no sound for plate here");
+        }
+
+        [UnityTest]
+        public IEnumerator StepsInMail_JingleToo_AndInLeatherTheyDoNot([Values(ArmourWeight.Leather, ArmourWeight.Mail)] ArmourWeight weight)
+        {
+            _configs.Audio.ArmourSteps = new[] { null, Clip("jingle") };
+            yield return Build(new Vector3(0f, 0f, 20f));
+            _arena.Player.Outfit.PutOn(new ArmourPiece("shirt", ArmourPlace.Body, weight, 0.2f, 0f, 0.3f));
+            int before = _audio.Played;
+            _input.Move = new Vector2(1f, 0f);
+            for (float t = 0f; _audio.Played == before && t < 3f; t += Time.deltaTime) yield return null;
+            _input.Move = Vector2.zero;
+
+            Assert.AreEqual(weight == ArmourWeight.Mail ? 2 : 1, _audio.Played - before, "sounds of one step");
+            Assert.AreEqual(_configs.Audio.Footsteps[0], _audio.LastClip);
+        }
+
+        [UnityTest]
+        public IEnumerator PuttingArmourOn_IsHeard_ByWhatItIsMadeOf()
+        {
+            _configs.Audio.ArmourPutOn = new[] { Clip("leather on"), Clip("mail on") };
+            yield return BeginRaid();
+            RaidSession raid = _arena.Raid;
+            _configs.Raid.Armour = ScriptableObject.CreateInstance<ArmourConfig>();
+            _more.Add(_configs.Raid.Armour);
+            foreach ((string id, int sound) in new[] { ("leather_cap", 0), ("mail_coif", 1) })
+            {
+                raid.ChosenBaseClass.HeaviestArmour = ArmourWeight.Mail;
+                Assert.AreEqual(1, raid.Bag.Take(id, 1));
+                Assert.IsTrue(raid.PutOn(raid.Bag.Store.Find(id)));
+                Assert.AreEqual(_configs.Audio.ArmourPutOn[sound], _audio.LastClip);
+            }
+            Assert.IsTrue(raid.TakeOff(ArmourPlace.Head));
+            Assert.AreEqual(_configs.Audio.ArmourPutOn[1], _audio.LastClip);
+        }
+
+        [UnityTest]
         public IEnumerator CultistBolt_PlaysTheBoltClip()
         {
             yield return Build(new Vector3(0f, 0f, 20f));

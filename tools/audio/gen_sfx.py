@@ -886,7 +886,111 @@ def bag():
     write("find_shows", lowpass(out, 6000), 0.45)
 
 
-SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal, "relic": relic, "purse": purse, "bag": bag}
+def armour():
+    rng = random.Random(42)
+
+    def put(out, at, what, much=1.0):
+        first = n(at)
+        for i in range(min(len(what), len(out) - first)):
+            out[first + i] += much * what[i]
+        return out
+
+    def stroke(seconds, low, high, attack, power):
+        k = n(seconds)
+        return mul(bandpass(noise(k, rng), low, high), env_ad(k, attack, power))
+
+    def rings(out, at, count, spread, much, low=3100, top=7000):
+        """Mail: a shower of small rings against each other, each a short thin note."""
+        for _ in range(count):
+            f, k, dies = rng.uniform(low, top), n(0.06), rng.uniform(70, 130)
+            ring = [math.exp(-(i / RATE) * dies) * (math.sin(2 * math.pi * f * i / RATE) + 0.5 * math.sin(2 * math.pi * f * 1.52 * i / RATE)) for i in range(k)]
+            put(out, at + spread * rng.random(), ring, much * rng.uniform(0.2, 1.0))
+
+    def plate(out, at, tones, lasts, fades, much=1.0, tick=0.5):
+        """A steel plate that is struck: it rings dully, for it lies on leather and a body."""
+        k = n(lasts)
+        ring = mul(add(*[[s * share for s in sine(f * rng.uniform(0.98, 1.02), k)] for f, share in tones]), env_ad(k, 0.0006, fades))
+        put(out, at, ring, much)
+        k = n(0.05)
+        put(out, at, mul(bandpass(noise(k, rng), 1300, 6800), env_ad(k, 0.0004, 12.0)), much * tick)
+
+    def thump(out, at, high, low, seconds, much):
+        k = n(seconds)
+        put(out, at, mul(chirp(high, low, k), env_ad(k, 0.002, 3.2)), much)
+
+    def creak(out, at, seconds, much):
+        k = n(seconds)
+        put(out, at, mul(resonate(noise(k, rng), [640 + 180 * math.sin(i / k * 8) for i in range(k)], 50), env_ad(k, seconds * 0.35, 2.0)), much)
+
+    def buckle(out, at, much):
+        plate(out, at, [(2350, 0.6), (3920, 0.4), (5510, 0.2)], 0.06, 7.0, much, 0.8)
+
+    breast, scales = [(208, 0.9), (489, 0.7), (871, 0.5), (1610, 0.3), (2680, 0.16)], [(610, 0.5), (1130, 0.5), (1970, 0.35), (3150, 0.15)]
+
+    # A blow on leather: a thick slap, and the body under it.
+    out = [0.0] * n(0.3)
+    thump(out, 0.0, 152, 68, 0.16, 1.0)
+    put(out, 0.0, stroke(0.11, 320, 2500, 0.0015, 4.2), 1.6)
+    creak(out, 0.06, 0.14, 0.2)
+    write("struck_leather", lowpass(out, 4200), 0.75)
+
+    # On mail: the rings are driven together.
+    out = [0.0] * n(0.42)
+    thump(out, 0.0, 146, 66, 0.15, 0.95)
+    put(out, 0.0, stroke(0.06, 1500, 6500, 0.001, 4.0), 1.1)
+    rings(out, 0.0, 34, 0.06, 0.34)
+    rings(out, 0.07, 16, 0.2, 0.13)
+    write("struck_mail", lowpass(out, 7800), 0.78)
+
+    # On plate: a dull clang, lower and shorter than the shield's.
+    out = [0.0] * n(0.5)
+    thump(out, 0.0, 138, 62, 0.17, 0.9)
+    plate(out, 0.0, breast, 0.42, 5.5, 0.62, 0.9)
+    plate(out, 0.055, scales, 0.12, 7.0, 0.2)
+    write("struck_plate", lowpass(out, 6200), 0.82)
+
+    # Steps in mail: it swings against the leg.
+    out = [0.0] * n(0.3)
+    rings(out, 0.0, 20, 0.19, 0.4, 2900, 6200)
+    put(out, 0.0, stroke(0.16, 2200, 6200, 0.05, 2.2), 0.14)
+    write("steps_mail", lowpass(out, 6000), 0.5)
+
+    # Steps in plate: the plates of the leg close on each other, twice, with some mail between them.
+    out = [0.0] * n(0.3)
+    plate(out, 0.0, scales, 0.09, 6.0, 0.7, 0.5)
+    plate(out, 0.085, [(f * 1.19, s) for f, s in scales], 0.08, 6.0, 0.42, 0.5)
+    rings(out, 0.02, 9, 0.16, 0.16, 2900, 6200)
+    write("steps_plate", lowpass(out, 5200), 0.5)
+
+    # Putting on: leather gives, and a buckle closes.
+    out = [0.0] * n(0.62)
+    put(out, 0.0, stroke(0.2, 300, 2400, 0.05, 1.9), 1.0)
+    creak(out, 0.1, 0.24, 0.5)
+    put(out, 0.24, stroke(0.16, 420, 3000, 0.03, 2.4), 0.7)
+    buckle(out, 0.44, 0.34)
+    write("dress_leather", lowpass(out, 6200), 0.5)
+
+    # Mail is poured over the head.
+    out = [0.0] * n(0.9)
+    for i in range(6):
+        rings(out, 0.04 + 0.085 * i, 20, 0.11, 0.3 * (1.0 - abs(i - 2) * 0.2))
+    put(out, 0.0, stroke(0.5, 1800, 6400, 0.16, 1.9), 0.4)
+    thump(out, 0.5, 120, 70, 0.12, 0.3)
+    rings(out, 0.5, 18, 0.1, 0.3)
+    write("dress_mail", lowpass(out, 7000), 0.55)
+
+    # Plate is laid on, drawn tight and buckled.
+    out = [0.0] * n(0.9)
+    plate(out, 0.0, breast, 0.3, 6.5, 0.6, 0.6)
+    put(out, 0.14, stroke(0.2, 320, 2400, 0.06, 2.0), 0.55)
+    creak(out, 0.2, 0.2, 0.3)
+    plate(out, 0.36, scales, 0.16, 6.0, 0.55, 0.6)
+    plate(out, 0.43, [(f * 1.13, s) for f, s in scales], 0.12, 6.0, 0.3, 0.5)
+    buckle(out, 0.63, 0.3)
+    write("dress_plate", lowpass(out, 6200), 0.6)
+
+
+SETS = {"skulls": skulls, "winch": winch, "puzzle": puzzle, "seal": seal, "relic": relic, "purse": purse, "bag": bag, "armour": armour}
 
 
 if __name__ == "__main__":

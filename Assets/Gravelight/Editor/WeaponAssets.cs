@@ -347,7 +347,7 @@ namespace Gravelight.EditorTools
             foreach (ClassConfig who in new[] { fighter, ranger, rogue, wizard })
             {
                 who.Hands = hands;
-                who.Arms = who == wizard ? ArmsModel.InGloves() : ArmsModel.InBracers();
+                who.Arms = ArmsModel.InBracers();   // bare fingers; gloves and gauntlets come with the armour
             }
 
             fighter.Weapons = new[] { wLongsword, wGreatsword, wMace, wAxeShield };

@@ -47,7 +47,7 @@ namespace Gravelight.Raid
             _boxes.Clear();
             _gained.Clear();
             _opened = null;
-            Bag = new RaidBag(Carry, _config.BagColumns, _config.BagRows, _config.SizeOf, IsSupply, ChosenClass != null ? ChosenClass.WeaponItemId : null);
+            Bag = new RaidBag(Carry, _config.BagColumns, _config.BagRows, _config.SizeOf, IsSupply, OnBody, IsArmour);
             ItemLayout packed = ChosenClass != null ? BagLayout(ChosenClass) : null;
             Bag.Follow(id => packed != null && packed.TryGet(id, out int column, out int row) ? (column, row, packed.IsTurned(id)) : ((int, int, bool)?)null);
         }
@@ -93,6 +93,7 @@ namespace Gravelight.Raid
             PerkModifiers mods = _player.Modifiers;
             var bow = _player.GetComponent<RangedAttack>();
             if (mods.ChestArrows > 0 && bow != null && bow.enabled && bow.Config != null && !string.IsNullOrEmpty(bow.Config.ArrowItemId)) things.Add((bow.Config.ArrowItemId, mods.ChestArrows));
+            if (Armour != null && Random.value < Armour.ChestChance && Armour.Found(Random.value) is string armour) things.Add((armour, 1));
             Fill(chest, ChestName, _config.ChestCells, Mathf.RoundToInt(chest.Gold * mods.ChestGold), FindsShare, things);
             if (TakesAllAtOnce) Toast(TakeAtOnce(chest));
             else LookSoon(chest);
@@ -252,7 +253,7 @@ namespace Gravelight.Raid
             if (Box == null || CurrentPhase != Phase.Raid) return 0;
             Bag.Follow();
             Dictionary<string, int> prices = _shopConfig != null ? _shopConfig.TreasurePrices() : null;
-            int Price(GridStore.Block b) => b.Id == LootBox.Coins ? int.MaxValue : prices != null && prices.TryGetValue(b.Id, out int p) ? p : 0;
+            int Price(GridStore.Block b) => b.Id == LootBox.Coins ? int.MaxValue : prices != null && prices.TryGetValue(b.Id, out int p) ? p : SecondHand(b.Id);
             var things = new List<GridStore.Block>();
             foreach (GridStore.Block b in Box.Store.Blocks)
                 if (b.Seen) things.Add(b);
@@ -279,18 +280,26 @@ namespace Gravelight.Raid
         public bool PutAway(GridStore.Block thing, int column, int row, bool turned)
         {
             if (Box == null || Bag == null || CurrentPhase != Phase.Raid || !Contains(Bag.Store, thing)) return false;
-            GridStore.Block like = IsSupply(thing.Id) ? Box.Store.Find(thing.Id) : null;
-            if (like != null) Box.Store.Join(like, thing.Count);
-            else if ((column < 0 ? Box.Store.Add(thing.Id, thing.Count, thing.Wide, thing.High)
-                : Box.Store.Put(thing.Id, thing.Count, thing.Wide, thing.High, column, row, turned)) == null)
+            if (!LayInBox(thing.Id, thing.Count, column, row, turned))
             {
                 Toast("No room there.");
                 return false;
             }
-            Count(thing.Id, -thing.Count);
             Bag.PutOut(thing, thing.Count);
-            if (_boxAt == null) _boxes[_boxAt = GroundSack.PutDown(_config, _player)] = Box;
             PutDown?.Invoke(thing.Id);
+            return true;
+        }
+
+        // Into what is being looked through, at a cell or (a column below 0) wherever there is room; supplies lie with their like. What is
+        // put down on the floor lies in a sack there.
+        private bool LayInBox(string itemId, int count, int column, int row, bool turned)
+        {
+            GridStore.Block like = IsSupply(itemId) && !IsArmour(itemId) ? Box.Store.Find(itemId) : null;
+            _config.SizeOf(itemId, out int wide, out int high);
+            if (like != null) Box.Store.Join(like, count);
+            else if ((column < 0 ? Box.Store.Add(itemId, count, wide, high) : Box.Store.Put(itemId, count, wide, high, column, row, turned)) == null) return false;
+            Count(itemId, -count);
+            if (_boxAt == null) _boxes[_boxAt = GroundSack.PutDown(_config, _player)] = Box;
             return true;
         }
 

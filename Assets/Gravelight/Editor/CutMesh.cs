@@ -92,6 +92,14 @@ namespace Gravelight.EditorTools
             return kept;
         }
 
+        /// <summary>These faces cut off along a plane: what lies further that way than <paramref name="edge"/> is gone.</summary>
+        internal static List<Corner> Until(List<Corner> faces, Vector3 way, float edge)
+        {
+            var kept = new List<Corner>(faces.Count);
+            for (int t = 0; t + 2 < faces.Count; t += 3) Fan(kept, Side(new List<Corner> { faces[t], faces[t + 1], faces[t + 2] }, way, edge, false));
+            return kept;
+        }
+
         // What of a face lies further along "off" than "edge", or the rest of it.
         private static List<Corner> Side(List<Corner> face, Vector3 off, float edge, bool beyond)
         {
@@ -142,7 +150,7 @@ namespace Gravelight.EditorTools
                 }
                 corners[i] = at;
             }
-            var mesh = new Mesh { name = name };
+            var mesh = new Mesh { name = name, indexFormat = kept.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(kept.ConvertAll(c => c.At));
             mesh.SetNormals(kept.ConvertAll(c => c.Normal));
             mesh.SetTangents(kept.ConvertAll(c => c.Tangent));

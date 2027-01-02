@@ -7,6 +7,7 @@ using Gravelight.Game;
 using Gravelight.Loot;
 using Gravelight.Player;
 using Gravelight.Raid;
+using Gravelight.Skills;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -122,6 +123,10 @@ namespace Gravelight.Tests.PlayMode
             StandBefore();
             yield return Wait(0.6f);
         }
+
+        /// <summary>Shows the player's hands in these gloves of the game's armour; "" = bare, as the class has them.</summary>
+        protected void Wear(string gloves) => Player.GetComponent<SkillCaster>().Wear(gloves == "" ? null
+            : UnityEditor.AssetDatabase.LoadAssetAtPath<ArmourConfig>(Config + "ArmourConfig.asset").Pieces.Single(p => p.Piece.ItemId == gloves).Arms);
 
         /// <summary>Puts the player where they can begin.</summary>
         protected virtual void StandBefore() => Stand(Thing.transform.position + Thing.transform.forward * 1.6f, Thing.transform.eulerAngles.y + 180f);

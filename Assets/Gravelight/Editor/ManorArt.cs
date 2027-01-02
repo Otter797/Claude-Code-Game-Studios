@@ -159,6 +159,10 @@ namespace Gravelight.EditorTools
                 a.Footsteps = new[] { Clip("footstep_stone_1"), Clip("footstep_stone_2"), Clip("footstep_stone_3") };
             a.HitFlesh = a.HitFlesh != null ? a.HitFlesh : Clip("hit_flesh");
             a.BlockClang = a.BlockClang != null ? a.BlockClang : Clip("block_clang");
+            AudioClip[] Three(AudioClip[] there, params string[] names) => there != null && there.Length > 0 ? there : System.Array.ConvertAll(names, name => name != null ? Clip(name) : null);
+            a.ArmourStruck = Three(a.ArmourStruck, "struck_leather", "struck_mail", "struck_plate");
+            a.ArmourSteps = Three(a.ArmourSteps, null, "steps_mail", "steps_plate");      // leather makes no sound
+            a.ArmourPutOn = Three(a.ArmourPutOn, "dress_leather", "dress_mail", "dress_plate");
             a.HoundGrowl = a.HoundGrowl != null ? a.HoundGrowl : Clip("hound_growl");
             a.GhoulScreech = a.GhoulScreech != null ? a.GhoulScreech : Clip("ghoul_screech");
             a.BoltCast = a.BoltCast != null ? a.BoltCast : Clip("bolt_cast");

@@ -14,8 +14,8 @@ namespace Gravelight.Raid
     /// </summary>
     public static class StashStore
     {
-        /// <summary>Version 2 added class weapons (daggers, staff) and the chosen class; version 3 the ranger (longbow, arrows).</summary>
-        public const int CurrentVersion = 5;
+        /// <summary>Version 2 added class weapons (daggers, staff) and the chosen class; version 3 the ranger (longbow, arrows); version 6 armour.</summary>
+        public const int CurrentVersion = 6;
 
         /// <summary>Loot tools (disarm kits, reagents, ...) given to new stashes and once to older ones (version 4).</summary>
         public static LootConfig Loot { get; set; }
@@ -46,7 +46,15 @@ namespace Gravelight.Raid
                 if (!string.IsNullOrEmpty(item.ItemId) && item.Count > 0) stash.Items.Add(item.ItemId, item.Count);
             AddClassWeapons(stash, roster, onlyMissing: true);
             AddLootTools(stash);
+            AddArmour(stash, config);
             return stash;
+        }
+
+        private static void AddArmour(StashModel stash, RaidConfig config)
+        {
+            if (config.Armour == null || config.Armour.StarterSet == null) return;
+            foreach (string id in config.Armour.StarterSet)
+                if (!string.IsNullOrEmpty(id) && stash.Items.Count(id) == 0) stash.Items.Add(id, 1);
         }
 
         private static void AddLootTools(StashModel stash)
@@ -96,9 +104,10 @@ namespace Gravelight.Raid
                         StashModel stash = FromData(data);
                         lastClass = data.LastClass;
                         if (data.Loadouts != null) loadouts.AddRange(data.Loadouts);
-                        // A stash saved before class weapons existed gets the new starter weapons once.
-                        if (data.Version < CurrentVersion) AddClassWeapons(stash, roster, onlyMissing: true);
+                        // A stash saved before something existed gets the new starter things once.
+                        if (data.Version < 5) AddClassWeapons(stash, roster, onlyMissing: true);
                         if (data.Version < 4) AddLootTools(stash);
+                        if (data.Version < 6) AddArmour(stash, config);
                         return stash;
                     }
                 }

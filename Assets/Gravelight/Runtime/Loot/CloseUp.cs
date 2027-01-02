@@ -256,9 +256,9 @@ namespace Gravelight.Loot
         {
             _kit = new GameObject("CloseUp");
             _kit.transform.SetParent(_camera.transform, false);
-            ClassConfig worn = TryGetComponent(out SkillCaster caster) ? caster.CurrentClass : null;
-            if (worn != null && worn.Arms != null)
-                foreach (ArmRig arm in Instantiate(worn.Arms, _kit.transform).GetComponentsInChildren<ArmRig>())
+            GameObject arms = TryGetComponent(out SkillCaster caster) ? caster.Arms : null;
+            if (arms != null)
+                foreach (ArmRig arm in Instantiate(arms, _kit.transform).GetComponentsInChildren<ArmRig>())
                 {
                     if (arm.Left) _left = arm;
                     else _right = arm;

@@ -24,6 +24,8 @@ namespace Gravelight.Raid
     {
         public ChoiceView[] Classes;
         public string ClassName, ClassSummary;
+        /// <summary>What armour the class can wear; null for none.</summary>
+        public string Wears;
         public ChoiceView[] Skills;
         /// <summary>How many of the skills are chosen ("2 of 2").</summary>
         public string SkillNote;
@@ -56,7 +58,7 @@ namespace Gravelight.Raid
         private readonly Button[] _classes = new Button[Classes];
         private readonly Text[] _classNames = new Text[Classes];
         private readonly Row[] _skills = new Row[Rows], _perks = new Row[Rows];
-        private readonly Text _className, _summary, _skillNote, _perkNote;
+        private readonly Text _className, _wears, _summary, _skillNote, _perkNote;
 
         /// <summary>A class was clicked (index into the roster).</summary>
         public event Action<int> ClassClicked;
@@ -77,6 +79,7 @@ namespace Gravelight.Raid
             MenuKit.Veil(_panel, false, 0f, 0.3f, 0.12f, 0f, 0.84f, 0f, 1f, 0.55f);
             MenuKit.Veil(_panel, true, 0f, 0.5f, 0.14f, 0.08f, 0.32f, 0.06f, 0.44f, 0.94f, 1f, 0.98f);
             _className = MenuKit.OnPicture(MenuKit.Heading(on, "ClassName", "", 34, MenuKit.Bright, 72f, Top, 400f));
+            _wears = MenuKit.OnPicture(MenuKit.Words(on, "Wears", "", 19, MenuKit.Body, 72f, Top + 48f, 400f));
 
             const float classHigh = 56f, apart = 12f, classWide = (Wide - (Classes - 1) * apart) / Classes;
             float y = Top + 22f, skills = y + classHigh + 62f, perks = skills + 42f + Rows * RowApart + 14f;
@@ -131,6 +134,7 @@ namespace Gravelight.Raid
         public void Show(CharacterView v)
         {
             _className.text = v.ClassName;
+            _wears.text = v.Wears ?? "";
             for (int i = 0; i < Classes; i++)
             {
                 bool shown = v.Classes != null && i < v.Classes.Length;

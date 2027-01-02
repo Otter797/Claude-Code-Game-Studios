@@ -52,6 +52,11 @@ namespace Gravelight.Player
 
         /// <summary>Where the most recent hit came from (set before <see cref="OnHitReceived"/> fires).</summary>
         public Vector3 LastHitSource { get; private set; }
+        /// <summary>
+        /// What the armour is made of that the most recent hit landed on (set before <see cref="OnHitReceived"/> fires). Null when none is
+        /// worn there, or when armour does nothing against such a hit.
+        /// </summary>
+        public ArmourWeight? StruckArmour { get; private set; }
         /// <summary>Who or what took health last: an enemy, or something with a trap or a curse on it. Null when that is not known.</summary>
         public GameObject LastHurtBy { get; private set; }
 
@@ -89,6 +94,8 @@ namespace Gravelight.Player
 
         /// <summary>The two equipped perks' effects (identity without perks).</summary>
         public PerkModifiers Modifiers { get; set; } = PerkModifiers.Identity;
+        /// <summary>The armour worn: it stops a part of what strikes the body, and its weight is felt and heard.</summary>
+        public Outfit Outfit { get; } = new Outfit();
         /// <summary>True during Iron Stance: every hit is blocked and part of it reflected.</summary>
         public bool IsIronStance => _ironStanceTimer > 0f;
         /// <summary>Seconds of Iron Stance left.</summary>
@@ -334,7 +341,7 @@ namespace Gravelight.Player
             bool swinging = _sword != null && !_sword.IsIdle;
             float speed = IsCrouching ? _config.CrouchSpeed : _config.WalkSpeed;
 
-            speed *= Modifiers.MoveSpeed;
+            speed *= Modifiers.MoveSpeed * Outfit.MoveSpeed;
             if (IsBlocking || swinging) speed *= Modifiers.CombatMoveSpeed;   // Escape Artist footwork
             if (IsSlowed) speed *= _slowFactor;
             if (IsBlocking && _sword != null && _sword.Weapon != null) speed *= _sword.Weapon.BlockMoveSpeed;
@@ -405,6 +412,7 @@ namespace Gravelight.Player
             var defense = new DefenseState(IsBlocking, fromFront);
             float incoming = hit.Damage * Modifiers.DamageTaken * _config.ZoneDamage.Of(hit.Zone);
             LastHitZone = hit.Zone;
+            StruckArmour = hit.Kind == DamageKind.Physical ? Outfit.WeightAt(Outfit.Covering(hit.Zone)) : null;
             if (Ward.IsActive)
             {
                 // Arcane Ward soaks the hit first; a fully absorbed hit counts as blocked.
@@ -416,6 +424,7 @@ namespace Gravelight.Player
                     return absorbed;
                 }
             }
+            incoming = Outfit.Through(incoming, hit.Zone, hit.Kind, hit.ArmorCounts);     // what the ward has let through
             DamageResult result = DamageResolver.Resolve(incoming, defense, tuning);
 
             Health.TakeDamage(result.HealthDamage);

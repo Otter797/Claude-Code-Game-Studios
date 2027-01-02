@@ -148,11 +148,19 @@ namespace Gravelight.Raid
             _shopScreen.QuestClicked += i => { if (i < _shownQuests.Count) TurnInQuest(_shownQuests[i].Id); };
         }
 
-        /// <summary>Sells up to <paramref name="count"/> of a treasure from the stash; returns the gold earned.</summary>
+        /// <summary>
+        /// Sells up to <paramref name="count"/> of a treasure or of a piece of armour from the stash; returns the gold earned. What the
+        /// chosen class wears is not sold.
+        /// </summary>
         public int SellTreasure(string itemId, int count)
         {
             if (_shopConfig == null || Stash == null || count <= 0) return 0;
-            if (!_shopConfig.TreasurePrices().TryGetValue(itemId, out int price)) return 0;
+            if (!_shopConfig.TreasurePrices().TryGetValue(itemId, out int price))
+            {
+                price = SecondHand(itemId);
+                count = Mathf.Min(count, Spare(itemId));
+                if (price <= 0) return 0;
+            }
             int sold = 0;
             while (sold < count && Shop.TrySell(Stash, itemId, price)) sold++;
             if (sold > 0)
@@ -163,6 +171,12 @@ namespace Gravelight.Raid
             RefreshShopIfOpen();
             return sold * price;
         }
+
+        // What the fence gives for a piece of armour; 0 for anything else.
+        private int SecondHand(string itemId) => _shopConfig != null && IsArmour(itemId) ? _shopConfig.SecondHand(itemId) : 0;
+
+        // How many of it are in the stash and not worn.
+        private int Spare(string itemId) => Stash.Items.Count(itemId) - (IsWorn(itemId) ? 1 : 0);
 
         private static string Times(int count) => count > 1 ? $" ×{count}" : "";
 
@@ -222,7 +236,8 @@ namespace Gravelight.Raid
                 slot.Enabled = afford;
                 slot.Corner = $"{o.Price}g";
                 (slot.PriceOf, slot.Price) = (o.Count > 1 ? $"{o.Count} for" : "Costs", $"{o.Price} gold");
-                slot.Note = $"You have {Stash.Items.Count(o.ItemId)}.";
+                string have = $"You have {Stash.Items.Count(o.ItemId)}.";
+                slot.Note = string.IsNullOrEmpty(slot.Note) ? have : $"{slot.Note}\n{have}";
                 slot.Tip = afford ? "Click to buy." : $"<color={MenuKit.Tag(MenuKit.Warning)}>You cannot pay for it.</color>";
                 wares.Add(slot);
             }
@@ -267,13 +282,17 @@ namespace Gravelight.Raid
                 if (have <= 0) continue;
                 _shownSell.Add(id);
                 PackSlot slot = GridSlot(id, have);
-                bool sellable = prices.TryGetValue(id, out int price);
-                if (sellable) total += have * price;
+                bool treasure = prices.TryGetValue(id, out int price);
+                if (treasure) total += have * price;
+                else price = SecondHand(id);
+                int spare = Spare(id);
+                bool sellable = treasure || price > 0 && spare > 0;
+                if (spare < have) slot.Note += have > 1 ? "\nYou wear one of them." : "\nYou wear it.";
                 slot.Enabled = !fence || sellable;
                 if (fence && sellable)
                 {
                     slot.Corner = $"{price}g";
-                    slot.Tip = have > 1 ? many : "Click to sell it.";
+                    slot.Tip = spare > 1 ? many : "Click to sell it.";
                 }
                 stash.Add(slot);
             }

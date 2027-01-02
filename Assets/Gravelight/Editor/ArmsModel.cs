@@ -296,7 +296,8 @@ namespace Gravelight.EditorTools
             }
         }
 
-        private static BoneWeight Strongest(float[] weights)
+        /// <summary>The four joints that hold a point most, out of a share for each joint.</summary>
+        internal static BoneWeight Strongest(float[] weights)
         {
             int[] best = Enumerable.Range(0, weights.Length).OrderByDescending(i => weights[i]).Take(4).ToArray();
             float all = Mathf.Max(1e-5f, best.Sum(i => weights[i]));

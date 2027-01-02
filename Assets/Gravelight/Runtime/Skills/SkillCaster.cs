@@ -37,11 +37,14 @@ namespace Gravelight.Skills
         private MaterialPropertyBlock _block;
         private Transform _held;
         private Transform _standIn;
+        private GameObject _gloved;
         // The shared sword on the view model (ArenaBuilder): the prop longsword, or the greybox parts.
         private static readonly string[] SwordParts = { "LongswordModel", "Grip", "Crossguard", "Blade" };
 
         /// <summary>The class in use, or null before one is applied.</summary>
         public ClassConfig CurrentClass { get; private set; }
+        /// <summary>The arms that the player sees as their own: in the gloves that are worn, else as the class has them. Null = none are seen.</summary>
+        public GameObject Arms => _gloved != null ? _gloved : CurrentClass != null ? CurrentClass.Arms : null;
         /// <summary>Mana for spell classes, else null.</summary>
         public ResourcePool Mana { get; private set; }
         /// <summary>Skill slots (Q, E); entries may be null.</summary>
@@ -199,7 +202,7 @@ namespace Gravelight.Skills
             ApplyVisual(config.Visual);
             ApplyHeldModel(config);
             if (!TryGetComponent(out WeaponView view)) view = gameObject.AddComponent<WeaponView>();
-            view.Show(config, _fighter, _viewModel, _held != null ? _held : _standIn);   // takes the second of a pair away to the other hand
+            view.Show(config, _fighter, _viewModel, _held != null ? _held : _standIn, Arms);   // takes the second of a pair away to the other hand
             if (_fighter.Sword != null) _fighter.Sword.FitBladeToModel();   // the drawn weapon is the hitbox
 
             _equippedPerks.Clear();
@@ -221,6 +224,14 @@ namespace Gravelight.Skills
             for (int i = 0; i < equip.Count; i++) _slots[i] = AddSkill(equip[i]);
 
             OnClassApplied?.Invoke(config);
+        }
+
+        /// <summary>Shows the player's arms in gloves, whatever the class; null = as the class has them.</summary>
+        public void Wear(GameObject gloved)
+        {
+            if (gloved == _gloved) return;
+            _gloved = gloved;
+            if (CurrentClass != null && TryGetComponent(out WeaponView view)) view.ChangeArms(Arms);
         }
 
         private PlayerSkill AddSkill(SkillId id)

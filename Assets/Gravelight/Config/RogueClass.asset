@@ -32,6 +32,7 @@ MonoBehaviour:
     HeadTint: {r: 0, g: 0, b: 0, a: 0}
     Shield: 0
     Twin: 0
+  HeaviestArmour: 0
   Figure: {fileID: 11400000, guid: 44861142b2c553141b00095fe93cc8a6, type: 2}
   FigureMirrored: 0
   FigureStands: {x: 0, y: 0}
